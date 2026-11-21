@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -135,7 +136,7 @@ internal fun StartTile(
         animationSpec = motion.fastSpatialSpec(),
         label = "scale",
     )
-    val alpha = animateFloatAsState(
+    val tileAlpha = animateFloatAsState(
         targetValue = if (emphasis == TileEmphasis.Dimmed) StartDimens.DIMMED_ALPHA else 1f,
         animationSpec = motion.defaultEffectsSpec(),
         label = "alpha",
@@ -174,8 +175,18 @@ internal fun StartTile(
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
-                    this.alpha = alpha.value
-                    shadowElevation = elevation.value.toPx()
+                    alpha = tileAlpha.value
+                }
+                // A blurred drop shadow rather than layer elevation: the platform's elevation
+                // shadow tessellates the outline, which can hang the render thread on concave
+                // shapes (cookies, flowers) and while one shape morphs into another.
+                .dropShadow(outline.shape) {
+                    val lift = elevation.value.toPx()
+                    radius = lift * SHADOW_RADIUS_PER_ELEVATION
+                    offset = Offset(0f, lift * SHADOW_OFFSET_PER_ELEVATION)
+                    alpha = if (lift > 0f) SHADOW_ALPHA else 0f
+                }
+                .graphicsLayer {
                     shape = outline.shape
                     clip = true
                 }
@@ -229,6 +240,15 @@ private val TileEmphasis.scale: Float
         TileEmphasis.Dimmed -> StartDimens.DIMMED_SCALE
         TileEmphasis.Dragged -> StartDimens.DRAGGED_SCALE
     }
+
+/** Blur radius of the tile shadow, per pixel of elevation. */
+private const val SHADOW_RADIUS_PER_ELEVATION = 2f
+
+/** Downward offset of the tile shadow, per pixel of elevation. */
+private const val SHADOW_OFFSET_PER_ELEVATION = 0.5f
+
+/** Opacity of the tile shadow while the tile is lifted. */
+private const val SHADOW_ALPHA = 0.35f
 
 /** Target shadow elevation of a tile with this emphasis. */
 private val TileEmphasis.elevation: Dp
