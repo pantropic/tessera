@@ -27,6 +27,7 @@ import me.ax4w.tessera.R
  * @param onQueryChange called with the new text on every edit.
  * @param onClear called when the trailing clear button is tapped.
  * @param onGo called for the keyboard "Go" action.
+ * @param hint placeholder text shown while the field is empty.
  */
 @Composable
 fun AppSearchField(
@@ -35,13 +36,14 @@ fun AppSearchField(
     onClear: () -> Unit,
     onGo: () -> Unit,
     modifier: Modifier = Modifier,
+    hint: String = stringResource(R.string.applist_search_hint),
 ) {
     val container = MaterialTheme.colorScheme.surfaceContainerHigh
     TextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(stringResource(R.string.applist_search_hint)) },
+        placeholder = { Text(hint) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_applist_search), contentDescription = null) },
         trailingIcon = if (query.isEmpty()) null else {
             {

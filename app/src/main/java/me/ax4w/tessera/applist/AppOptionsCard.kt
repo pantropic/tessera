@@ -107,12 +107,22 @@ class AppCardActions(
 )
 
 /**
+ * The settings button of one of Tessera's own tiles.
+ *
+ * @property label the button's text.
+ * @property onClick opens the tile's part of the settings.
+ */
+class TileSettingsAction(@param:StringRes val label: Int, val onClick: () -> Unit)
+
+/**
  * The action buttons of an open card: pin/unpin (emphasised), then for apps app info and
- * uninstall. Uninstall stays neutral because Android asks for confirmation itself.
+ * uninstall, or for an own tile its settings button. These stay neutral: uninstall because Android
+ * asks for confirmation itself, settings because it only navigates.
  *
  * @param pinned whether the entry already has a start tile, which flips the first button.
  * @param onTogglePin pins or unpins the entry.
- * @param appActions the app-only buttons; null for Tessera's own tiles, which leaves pin/unpin alone.
+ * @param appActions the app-only buttons; null for Tessera's own tiles.
+ * @param settingsAction the own tile's settings button; null for apps and tiles without settings.
  */
 @Composable
 fun CardActions(
@@ -120,6 +130,7 @@ fun CardActions(
     onTogglePin: () -> Unit,
     appActions: AppCardActions?,
     modifier: Modifier = Modifier,
+    settingsAction: TileSettingsAction? = null,
 ) {
     val view = LocalView.current
     val infoAnchor = rememberLaunchAnchor()
@@ -151,6 +162,9 @@ fun CardActions(
                 modifier = Modifier.launchAnchor(infoAnchor),
             )
             CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall)
+        }
+        if (settingsAction != null) {
+            CardButton(settingsAction.label, R.drawable.ic_tile_settings, neutral, settingsAction.onClick)
         }
     }
 }

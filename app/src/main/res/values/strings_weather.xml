@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of the weather tile and its settings. -->
+<resources>
+    <!-- What the sky is doing; shown on the tile and read by screen readers. -->
+    <string name="weather_condition_clear">Clear</string>
+    <string name="weather_condition_mostly_clear">Mostly clear</string>
+    <string name="weather_condition_partly_cloudy">Partly cloudy</string>
+    <string name="weather_condition_cloudy">Cloudy</string>
+    <string name="weather_condition_fog">Fog</string>
+    <string name="weather_condition_drizzle">Drizzle</string>
+    <string name="weather_condition_rain">Rain</string>
+    <string name="weather_condition_freezing_rain">Freezing rain</string>
+    <string name="weather_condition_snow">Snow</string>
+    <string name="weather_condition_showers">Showers</string>
+    <string name="weather_condition_thunderstorm">Thunderstorm</string>
+
+    <!-- Screen reader summary of the current weather: temperature (e.g. "12°") and condition in lower case. -->
+    <string name="weather_summary">%1$s, %2$s</string>
+
+    <!-- Shown on the weather tile when it has nothing to show yet; tapping opens the weather settings. -->
+    <string name="weather_prompt_set_location">Set location</string>
+    <string name="weather_prompt_allow_location">Allow location</string>
+
+    <!-- Weather section of the settings. -->
+    <string name="weather_settings_section">Weather</string>
+    <string name="weather_location">Location</string>
+    <string name="weather_location_not_set">Not set</string>
+    <string name="weather_location_current">Current location</string>
+    <string name="weather_location_dialog_title">Weather location</string>
+    <string name="weather_location_use_current">Use current location</string>
+    <string name="weather_location_use_current_summary">Approximate position, read only while Tessera is open</string>
+    <string name="weather_location_choose_city">Choose a city</string>
+    <string name="weather_location_choose_city_summary">Search for a place by name</string>
+    <string name="weather_dialog_cancel">Cancel</string>
+    <string name="weather_permission_denied_title">Location access is off</string>
+    <string name="weather_permission_denied_text">To use your current location, allow approximate location for Tessera in the system settings. Or choose a city instead.</string>
+    <string name="weather_permission_open_settings">Open settings</string>
+    <string name="weather_units">Temperature units</string>
+    <string name="weather_units_system">Follow system</string>
+    <string name="weather_units_celsius">°C</string>
+    <string name="weather_units_fahrenheit">°F</string>
+
+    <!-- City search page of the settings. -->
+    <string name="weather_city_search_title">Choose a city</string>
+    <string name="weather_city_search_hint">Search for a city</string>
+    <string name="weather_city_search_empty">No cities found</string>
+    <string name="weather_city_search_error">Couldn\'t search. Check your connection and try again.</string>
+
+    <!-- Second button on the weather card in the app list; opens the weather section of the settings. -->
+    <string name="weather_settings_button">Weather settings</string>
+</resources>

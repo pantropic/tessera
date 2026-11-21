@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.WeatherLocation
+
 /**
  * All user preferences of the launcher, as one immutable snapshot.
  *
@@ -15,6 +18,9 @@ package me.ax4w.tessera.settings
  *   them static. Read by the photo slideshow (milestone 7); until then it only persists.
  * @property liveMedia whether a media app's tile shows what it's playing; off keeps it static.
  *   Read by the media sessions source (milestone 6); until then it only persists.
+ * @property weatherLocation where the weather tile shows the weather for; null until the user
+ *   chooses.
+ * @property temperatureUnit the unit of the weather tile's temperatures.
  */
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.System,
@@ -22,4 +28,6 @@ data class LauncherSettings(
     val themeAllAppIcons: Boolean = true,
     val livePhotos: Boolean = true,
     val liveMedia: Boolean = true,
+    val weatherLocation: WeatherLocation? = null,
+    val temperatureUnit: TemperatureUnit = TemperatureUnit.System,
 )

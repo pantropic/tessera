@@ -11,18 +11,25 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
 import me.ax4w.tessera.ui.startActivitySafely
+import kotlin.math.roundToInt
 import me.ax4w.tessera.ui.tesseraViewModel
 
 /** External addresses linked from the About section. */
@@ -40,31 +47,48 @@ private object SettingsLinks {
 /** Fraction (1/n) of the width a page travels while sliding between the two screens. */
 private const val SLIDE_DIVISOR = 8
 
+/** The pages of the settings UI: the main list and the screens it leads to. */
+private enum class SettingsPage { Main, Libraries, CitySearch }
+
 /**
- * Root of the settings UI: the main list, and the libraries list as a second screen that
- * slides in. Back from the libraries list returns to the main list; back from the main list
+ * Root of the settings UI: the main list, and the libraries list and city search as second screens
+ * that slide in. Back from a second screen returns to the main list; back from the main list
  * calls [onExit].
  *
  * @param onExit called when the user leaves settings.
+ * @param initialTarget the section the main list scrolls to when it first appears, if any. It
+ *   scrolls there again when coming back from the city search, which belongs to the weather section.
  */
 @Composable
-fun SettingsApp(onExit: () -> Unit) {
-    var showLibraries by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = showLibraries) { showLibraries = false }
+fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
+    var page by rememberSaveable { mutableStateOf(SettingsPage.Main) }
+    var scrollTarget by rememberSaveable { mutableStateOf(initialTarget) }
+    BackHandler(enabled = page != SettingsPage.Main) { page = SettingsPage.Main }
 
     AnimatedContent(
-        targetState = showLibraries,
+        targetState = page,
         transitionSpec = {
-            val direction = if (targetState) 1 else -1
+            val direction = if (targetState == SettingsPage.Main) -1 else 1
             (slideInHorizontally { direction * it / SLIDE_DIVISOR } + fadeIn()) togetherWith
                 (slideOutHorizontally { -direction * it / SLIDE_DIVISOR } + fadeOut())
         },
         label = "settings-page",
-    ) { libraries ->
-        if (libraries) {
-            LibrariesScreen(onBack = { showLibraries = false })
-        } else {
-            SettingsScreen(onBack = onExit, onOpenLibraries = { showLibraries = true })
+    ) { current ->
+        when (current) {
+            SettingsPage.Libraries -> LibrariesScreen(onBack = { page = SettingsPage.Main })
+            SettingsPage.CitySearch -> CitySearchScreen(
+                onBack = { page = SettingsPage.Main },
+                onPicked = { page = SettingsPage.Main },
+            )
+            SettingsPage.Main -> SettingsScreen(
+                onBack = onExit,
+                onOpenLibraries = { page = SettingsPage.Libraries },
+                onChooseCity = {
+                    scrollTarget = SettingsTarget.Weather
+                    page = SettingsPage.CitySearch
+                },
+                scrollTarget = scrollTarget,
+            )
         }
     }
 }
@@ -74,15 +98,31 @@ fun SettingsApp(onExit: () -> Unit) {
  *
  * @param onBack called when the back arrow is tapped.
  * @param onOpenLibraries opens the open-source libraries list.
+ * @param onChooseCity opens the city search for the weather location.
+ * @param scrollTarget the section to scroll to once it has been laid out, or null to stay at the top.
  */
 @Composable
-private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
+private fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenLibraries: () -> Unit,
+    onChooseCity: () -> Unit,
+    scrollTarget: SettingsTarget?,
+) {
     val viewModel = tesseraViewModel { SettingsViewModel(it.settingsRepository) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val versionName = remember(context) { context.versionName() }
+    val scrollState = rememberScrollState()
+    var weatherTop by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(scrollTarget, weatherTop) {
+        if (scrollTarget == SettingsTarget.Weather && weatherTop >= 0) scrollState.animateScrollTo(weatherTop)
+    }
 
-    SettingsScaffold(title = stringResource(R.string.settings_screen_title), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.settings_screen_title),
+        onBack = onBack,
+        scrollState = scrollState,
+    ) {
         SettingsSection(stringResource(R.string.settings_section_appearance)) {
             SingleChoiceSettingItem(
                 title = stringResource(R.string.settings_theme),
@@ -120,6 +160,15 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
                 onCheckedChange = viewModel::setLiveMedia,
             )
         }
+        WeatherSettingsSection(
+            location = settings.weatherLocation,
+            unit = settings.temperatureUnit,
+            onSetLocation = viewModel::setWeatherLocation,
+            onSetUnit = viewModel::setTemperatureUnit,
+            onChooseCity = onChooseCity,
+            onOpenCredit = { context.openUrl(SettingsLinks.OPEN_METEO) },
+            modifier = Modifier.onGloballyPositioned { weatherTop = it.positionInParent().y.roundToInt() },
+        )
         SettingsSection(stringResource(R.string.settings_section_about)) {
             SettingsItem(title = stringResource(R.string.settings_version), supportingText = versionName)
             SettingsItem(
@@ -131,12 +180,7 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
                 supportingText = stringResource(R.string.settings_libraries_summary),
                 onClick = onOpenLibraries,
             )
-            NavigationSettingItem(
-                title = stringResource(R.string.settings_open_meteo),
-                supportingText = stringResource(R.string.settings_open_meteo_summary),
-                trailingIcon = R.drawable.ic_settings_open_in_new,
-                onClick = { context.openUrl(SettingsLinks.OPEN_METEO) },
-            )
+            OpenMeteoCreditItem(onClick = { context.openUrl(SettingsLinks.OPEN_METEO) })
             SettingsLinks.SOURCE_CODE?.let { url ->
                 NavigationSettingItem(
                     title = stringResource(R.string.settings_source_code),

@@ -65,6 +65,7 @@ import kotlinx.coroutines.flow.filter
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppShortcut
+import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.LaunchSource
 import me.ax4w.tessera.ui.components.AppIcon
@@ -109,6 +110,7 @@ private val HEADER_CORNER = CARD_CORNER - CARD_INSET
  * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
  * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
+ * @property onOpenSettings opens the given part of the settings, for own tiles that have settings.
  */
 @Stable
 class EntryRowActions(
@@ -119,6 +121,7 @@ class EntryRowActions(
     val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
     val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
+    val onOpenSettings: (SettingsTarget) -> Unit,
 )
 
 /**
@@ -257,6 +260,9 @@ private fun CardBody(
                     onUninstall = { actions.onUninstall(appEntry) },
                 )
             },
+            settingsAction = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { settings ->
+                TileSettingsAction(settings.label) { actions.onOpenSettings(settings.target) }
+            },
         )
     }
 }
@@ -372,7 +378,7 @@ private fun EntryIcon(entry: ListEntry) {
 
 /**
  * The card's actions as accessibility actions of the closed row: pin/unpin, plus app info and
- * uninstall for apps.
+ * uninstall for apps, or the settings action of an own tile that has one.
  */
 @Composable
 private fun rowAccessibilityActions(
@@ -385,13 +391,22 @@ private fun rowAccessibilityActions(
     val pinLabel = stringResource(if (pinned) R.string.applist_unpin_from_start else R.string.applist_pin_to_start)
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
-    return remember(entry, actions, anchor, view, pinLabel, infoLabel, uninstallLabel) {
+    val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }
+    return remember(entry, actions, anchor, view, pinLabel, infoLabel, uninstallLabel, settingsLabel) {
         val pin = CustomAccessibilityAction(pinLabel) {
             actions.onTogglePin(entry)
             true
         }
         when (entry) {
-            is ListEntry.OwnTile -> listOf(pin)
+            is ListEntry.OwnTile -> listOfNotNull(
+                pin,
+                entry.tile.settings?.let { settings ->
+                    CustomAccessibilityAction(settingsLabel.orEmpty()) {
+                        actions.onOpenSettings(settings.target)
+                        true
+                    }
+                },
+            )
             is ListEntry.App -> listOf(
                 pin,
                 CustomAccessibilityAction(infoLabel) {

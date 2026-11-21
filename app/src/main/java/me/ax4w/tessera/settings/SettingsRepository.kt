@@ -12,6 +12,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.WeatherLocation
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -35,6 +37,8 @@ class SettingsRepository(context: Context) {
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
+            weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
+            temperatureUnit = TemperatureUnit.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
         )
     }
 
@@ -77,6 +81,19 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.LIVE_MEDIA] = enabled }
     }
 
+    /** Sets where the weather tile shows the weather for; null clears the choice. */
+    suspend fun setWeatherLocation(location: WeatherLocation?) {
+        store.edit { prefs ->
+            val encoded = WeatherLocation.encode(location)
+            if (encoded == null) prefs.remove(Keys.WEATHER_LOCATION) else prefs[Keys.WEATHER_LOCATION] = encoded
+        }
+    }
+
+    /** Sets the unit of the weather tile's temperatures. */
+    suspend fun setTemperatureUnit(unit: TemperatureUnit) {
+        store.edit { it[Keys.TEMPERATURE_UNIT] = unit.name }
+    }
+
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -84,5 +101,7 @@ class SettingsRepository(context: Context) {
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val LIVE_MEDIA = booleanPreferencesKey("live_media")
+        val WEATHER_LOCATION = stringPreferencesKey("weather_location")
+        val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
     }
 }

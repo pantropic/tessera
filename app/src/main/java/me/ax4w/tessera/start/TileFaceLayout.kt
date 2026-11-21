@@ -58,6 +58,19 @@ fun placeTileFace(tile: Size, frame: TileFaceFrame, metrics: TileFaceMetrics, la
     )
 }
 
+/**
+ * The area live faces may fill on a tile of size [tile]: the tile inset by [padding] on rounded
+ * squares, the centered safe area on every other shape, and in between while the shape morphs.
+ * Unlike [placeTileFace] this leaves the arrangement to the face.
+ */
+fun faceContentBounds(tile: Size, frame: TileFaceFrame, padding: Float): Rect {
+    val corner = Rect(padding, padding, tile.width - padding, tile.height - padding)
+    val centered = Rect(Offset.Zero, tile * frame.clampedSafeScale).let {
+        it.translate((tile.width - it.width) / 2, (tile.height - it.height) / 2)
+    }
+    return lerp(corner, centered, frame.centered)
+}
+
 /** [TileFaceFrame.safeScale] limited to the tile; springs may briefly overshoot. */
 private val TileFaceFrame.clampedSafeScale: Float get() = safeScale.coerceIn(0f, 1f)
 

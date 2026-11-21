@@ -19,11 +19,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
+import me.ax4w.tessera.R
+import me.ax4w.tessera.live.TileFace
+import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
 import me.ax4w.tessera.ui.components.AppIcon
 import me.ax4w.tessera.ui.components.AppIconStyle
+import me.ax4w.tessera.weather.formatTemperature
 
 /** The name of [tile]: the app's label, or the own tile's name. Empty while apps load. */
 @Composable
@@ -32,13 +36,37 @@ internal fun tileLabel(tile: StartTileUi): String =
     tile.appLabel ?: tile.tile.kind.ownTileInfo()?.let { stringResource(it.label) }.orEmpty()
 
 /**
- * What a tile shows inside its surface. This is the seam for live tiles: each [TileKind] gets its
- * own branch, and live content (weather, notification previews, now playing, photos on gallery tiles) will
- * replace the static faces here without touching the grid or gesture code.
+ * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
+ * current conditions, e.g. "Weather, 12°, partly cloudy".
+ *
+ * @param faces the tile's live faces.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
+    val current = faces.filterIsInstance<WeatherFace.Current>().firstOrNull()?.weather
+    val detail = tile.prompt?.let { stringResource(it.label) }
+        ?: current?.let {
+            stringResource(
+                R.string.weather_summary,
+                formatTemperature(it.temperature),
+                stringResource(it.condition.label).lowercase(),
+            )
+        }
+    return listOfNotNull(tileLabel(tile), detail).joinToString(", ")
+}
+
+/**
+ * What a tile shows inside its surface: the front face (the tile's icon and label) and, when the
+ * tile has live [faces], those faces in turn (see [CyclingFaces]). Each [TileKind] gets its own
+ * front face; live content comes from the live sources and never touches the grid or gesture code.
  *
  * Colors come from `LocalContentColor`, which the tile surface sets to its role's on-color.
  *
- * @param showLabel whether the user wants names on tiles; small tiles never show one.
+ * @param showLabel whether the user wants names on tiles; small tiles never show one. A tile's
+ *   prompt ("Set location") shows regardless, as it tells the user what to do.
+ * @param faces the tile's live faces, in order after the front face.
+ * @param paused whether cycling is suspended (edit mode), which shows the front face.
  * @param themeAllAppIcons whether apps without a themed icon get a generated one; otherwise they
  *   show their colored icon. Tessera's own tiles always use their glyph in the content color.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
@@ -49,33 +77,50 @@ internal fun TileContent(
     tile: StartTileUi,
     showLabel: Boolean,
     themeAllAppIcons: Boolean,
+    faces: List<TileFace>,
+    paused: Boolean,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
 ) {
     val size = tile.tile.size
-    val label = tileLabel(tile).takeIf { showLabel && size != TileSize.Small }
+    val prompt = tile.prompt?.let { stringResource(it.label) }
+    val label = (prompt ?: tileLabel(tile).takeIf { showLabel }).takeIf { size != TileSize.Small }
+    CyclingFaces(
+        tileId = tile.tile.id,
+        faces = faces,
+        paused = paused,
+        modifier = modifier,
+        front = { FrontFace(tile, label, themeAllAppIcons, frame) },
+        face = { LiveFaceContent(it, size, frame) },
+    )
+}
+
+/** The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one. */
+@Composable
+private fun FrontFace(tile: StartTileUi, label: String?, themeAllAppIcons: Boolean, frame: () -> TileFaceFrame) {
+    val size = tile.tile.size
     when (val kind = tile.tile.kind) {
-        is TileKind.App -> TileFace(size, label, frame, modifier) { iconModifier ->
+        is TileKind.App -> StaticFace(size, label, frame) { iconModifier ->
             AppIcon(
                 key = kind.app,
                 modifier = iconModifier,
                 style = AppIconStyle.Monochrome(LocalContentColor.current, useGenerated = themeAllAppIcons),
             )
         }
-        // Placeholder faces until the live tiles exist; ownTileInfo() covers every other kind.
+        // ownTileInfo() covers every other kind.
         else -> kind.ownTileInfo()?.let { info ->
-            TileFace(size, label, frame, modifier) { iconModifier ->
+            StaticFace(size, label, frame) { iconModifier ->
                 Icon(painterResource(info.icon), contentDescription = null, modifier = iconModifier)
             }
         }
     }
 }
 
-/** The parts of a [TileFace], as layout ids. */
+/** The parts of a [StaticFace], as layout ids. */
 private enum class TileFacePart { Icon, Label }
 
 /**
- * The static tile face: a glyph and an optional name, arranged by [placeTileFace] for the tile's
+ * The front face: a glyph and an optional name, arranged by [placeTileFace] for the tile's
  * shape. Positions are computed at layout time so the face follows size and shape animations
  * smoothly.
  *
@@ -84,7 +129,7 @@ private enum class TileFacePart { Icon, Label }
  * @param icon draws the glyph using the given modifier, which sizes and places it.
  */
 @Composable
-private fun TileFace(
+private fun StaticFace(
     size: TileSize,
     label: String?,
     frame: () -> TileFaceFrame,

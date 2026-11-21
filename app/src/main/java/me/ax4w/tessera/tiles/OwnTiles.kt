@@ -4,6 +4,7 @@ package me.ax4w.tessera.tiles
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import me.ax4w.tessera.R
+import me.ax4w.tessera.settings.SettingsTarget
 
 /**
  * Glyph and name of one of Tessera's own tile kinds, shared by the start screen (placeholder
@@ -12,17 +13,33 @@ import me.ax4w.tessera.R
  * @property kind the tile kind described.
  * @property icon the kind's glyph.
  * @property label the kind's name, also its accessibility label.
+ * @property settings the part of the settings this tile is configured in, if it has one; the app
+ *   list then offers a button for it next to pinning.
  */
 data class OwnTileInfo(
     val kind: TileKind,
     @param:DrawableRes val icon: Int,
     @param:StringRes val label: Int,
+    val settings: OwnTileSettings? = null,
 )
+
+/**
+ * A button that opens part of the settings, shown on an own tile's card in the app list.
+ *
+ * @property label the button's text.
+ * @property target the settings section it opens.
+ */
+data class OwnTileSettings(@param:StringRes val label: Int, val target: SettingsTarget)
 
 /** Glyph and name of this kind if it is one of Tessera's own tiles; null for app tiles. */
 fun TileKind.ownTileInfo(): OwnTileInfo? = when (this) {
     is TileKind.App -> null
-    TileKind.Weather -> OwnTileInfo(this, R.drawable.ic_tile_weather, R.string.start_tile_weather)
+    TileKind.Weather -> OwnTileInfo(
+        kind = this,
+        icon = R.drawable.ic_tile_weather,
+        label = R.string.start_tile_weather,
+        settings = OwnTileSettings(R.string.weather_settings_button, SettingsTarget.Weather),
+    )
 }
 
 /**

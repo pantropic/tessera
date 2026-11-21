@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.WeatherLocation
 
 /**
  * State holder of the settings screen: exposes the current [LauncherSettings] and forwards
@@ -41,6 +43,16 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     /** Turns now-playing info on media app tiles on or off. */
     fun setLiveMedia(enabled: Boolean) {
         viewModelScope.launch { repository.setLiveMedia(enabled) }
+    }
+
+    /** Sets where the weather tile shows the weather for. */
+    fun setWeatherLocation(location: WeatherLocation) {
+        viewModelScope.launch { repository.setWeatherLocation(location) }
+    }
+
+    /** Sets the unit of the weather tile's temperatures. */
+    fun setTemperatureUnit(unit: TemperatureUnit) {
+        viewModelScope.launch { repository.setTemperatureUnit(unit) }
     }
 
     private companion object {

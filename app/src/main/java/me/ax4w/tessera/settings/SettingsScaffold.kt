@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import me.ax4w.tessera.R
  *
  * @param title text of the top bar.
  * @param onBack called when the back arrow is tapped.
+ * @param scrollState the body's scroll position; pass one to scroll it from outside.
  * @param content the page body, usually a few [SettingsSection]s.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,6 +41,7 @@ import me.ax4w.tessera.R
 fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -66,7 +69,7 @@ fun SettingsScaffold(
                     top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp),
         ) {
             content()

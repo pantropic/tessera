@@ -21,5 +21,6 @@ class TesseraApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.applicationScope.launch { container.settingsRepository.applyStoredThemeMode() }
+        container.weatherRepository.start(container.applicationScope)
     }
 }
