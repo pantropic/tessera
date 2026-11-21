@@ -23,10 +23,12 @@ sealed interface AppIconStyle {
     data object Full : AppIconStyle
 
     /**
-     * The app's themed (monochrome) glyph tinted with [tint]. Falls back to [Full] for apps
-     * that don't provide a monochrome layer.
+     * The app's themed (monochrome) glyph tinted with [tint].
+     *
+     * @property useGenerated for apps without their own glyph, use the silhouette Tessera
+     *   generated instead; when false (or no silhouette exists) such apps fall back to [Full].
      */
-    data class Monochrome(val tint: Color) : AppIconStyle
+    data class Monochrome(val tint: Color, val useGenerated: Boolean = true) : AppIconStyle
 }
 
 /**
@@ -58,7 +60,9 @@ fun AppIcon(
     style: AppIconStyle = AppIconStyle.Full,
 ) {
     val icons = rememberAppIcons(key)
-    val monochrome = icons?.monochrome.takeIf { style is AppIconStyle.Monochrome }
+    val monochrome = (style as? AppIconStyle.Monochrome)?.let { mono ->
+        icons?.monochrome ?: icons?.generatedMonochrome?.takeIf { mono.useGenerated }
+    }
     when {
         icons == null -> Box(modifier.size(size))
         monochrome != null -> Image(

@@ -22,13 +22,17 @@ import kotlinx.coroutines.withContext
  * The two renderings of an app icon that Tessera uses.
  *
  * @property full the regular, colored icon (with the work-profile badge where relevant).
- * @property monochrome the app's themed-icon glyph as an alpha mask, or null if the app does
+ * @property monochrome the app's own themed-icon glyph as an alpha mask, or null if the app does
  *   not ship one (or the device runs Android 12, which has no themed icons). Draw it with a tint
  *   color filter.
+ * @property generatedMonochrome a silhouette Tessera derived from the colored icon, for apps
+ *   without [monochrome]; null when the app has its own glyph or no usable silhouette could be
+ *   made. Drawn the same way as [monochrome].
  */
 data class AppIcons(
     val full: ImageBitmap,
     val monochrome: ImageBitmap?,
+    val generatedMonochrome: ImageBitmap? = null,
 )
 
 /**
