@@ -13,10 +13,10 @@ from your wallpaper and everything follows Android's own design language.
 - A–Z app list with search and letter jump
 - Live tiles:
   - notification previews and counts on app tiles
-  - clock, date and next calendar event
-  - photo slideshow
-  - now playing
-  - weather
+  - clock and date
+  - weather, as a widget
+  - now-playing media shown on the playing app's own tile
+  - gallery tile with a photo slideshow (planned, later)
 
 ## Requirements
 
@@ -45,9 +45,8 @@ Every permission is optional. A tile that's missing its permission says so and l
 
 | Permission | Used for |
 | --- | --- |
-| Notification access | Notification previews and counts on tiles, and now-playing info |
-| Calendar | Next event on the calendar tile |
-| Photos | Photo slideshow tile |
+| Notification access | Notification previews and counts on tiles, and now-playing info on the playing app's tile |
+| Photos | Slideshow on the gallery tile (planned, later) |
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Internet | Fetching weather. Nothing else is sent anywhere. |
 

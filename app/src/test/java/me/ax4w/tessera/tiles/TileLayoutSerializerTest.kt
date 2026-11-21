@@ -2,10 +2,14 @@
 package me.ax4w.tessera.tiles
 
 import java.io.ByteArrayInputStream
+import androidx.datastore.core.CorruptionException
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Tests for [TileLayoutSerializer], especially compatibility with files from other versions. */
@@ -41,7 +45,7 @@ class TileLayoutSerializerTest {
     @Test
     fun shapesSurviveARoundTrip() = runTest {
         val layout = TileLayout(
-            tiles = listOf(Tile("a", TileKind.Music, TileSize.Large, TileShape.Clover8Leaf)),
+            tiles = listOf(Tile("a", TileKind.Photos, TileSize.Large, TileShape.Clover8Leaf)),
             seeded = true,
         )
         val output = ByteArrayOutputStream()
@@ -55,5 +59,46 @@ class TileLayoutSerializerTest {
         val tile = layout.tiles.single()
         assertNull(tile.shape)
         assertEquals(TileShape.Clover4Leaf, effectiveShape(tile))
+    }
+
+    @Test
+    fun removedMusicTileIsDroppedAndOthersStayIntact() = runTest {
+        val layout = decode(
+            """
+            {"tiles":[
+              {"id":"clock","kind":{"type":"clock"},"size":"Wide"},
+              {"id":"music","kind":{"type":"music"},"size":"Medium","shape":"cookie_9"},
+              {"id":"weather","kind":{"type":"weather"},"size":"Medium"}
+            ],"seeded":true}
+            """.trimIndent(),
+        )
+        val expected = TileLayout(
+            tiles = listOf(
+                Tile("clock", TileKind.Clock, TileSize.Wide),
+                Tile("weather", TileKind.Weather, TileSize.Medium),
+            ),
+            seeded = true,
+        )
+        assertEquals(expected, layout)
+    }
+
+    @Test
+    fun malformedTilesAreSkipped() = runTest {
+        val layout = decode(
+            """{"tiles":[42,{"id":"x"},{"id":"clock","kind":{"type":"clock"}}],"seeded":true}""",
+        )
+        assertEquals(listOf("clock"), layout.tiles.map { it.id })
+        assertTrue(layout.seeded)
+    }
+
+    @Test
+    fun missingFieldsFallBackToDefaults() = runTest {
+        assertEquals(TileLayout(), decode("{}"))
+    }
+
+    @Test
+    fun garbageIsReportedAsCorruption() = runTest {
+        assertThrows(CorruptionException::class.java) { runBlocking { decode("not json at all") } }
+        assertThrows(CorruptionException::class.java) { runBlocking { decode("[1,2]") } }
     }
 }

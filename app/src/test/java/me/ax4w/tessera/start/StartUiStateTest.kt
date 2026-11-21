@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileShape
@@ -75,7 +76,7 @@ class StartUiStateTest {
     @Test
     fun labelSettingIsPassedThrough() {
         assertTrue(buildStartUiState(stored, labels, EditState()).showTileLabels)
-        assertFalse(buildStartUiState(stored, labels, EditState(), showTileLabels = false).showTileLabels)
+        assertFalse(buildStartUiState(stored, labels, EditState(), LauncherSettings(showTileLabels = false)).showTileLabels)
     }
 
     @Test

@@ -4,6 +4,7 @@ package me.ax4w.tessera.settings
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -83,6 +84,22 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
 
     SettingsScaffold(title = stringResource(R.string.settings_screen_title), onBack = onBack) {
         SettingsSection(stringResource(R.string.settings_section_tiles)) {
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_tile_icons),
+                options = TileIconStyle.entries,
+                selected = settings.tileIconStyle,
+                onSelect = viewModel::setTileIconStyle,
+                label = { stringResource(it.labelRes()) },
+                supportingText = stringResource(settings.tileIconStyle.summaryRes()),
+            )
+            if (settings.tileIconStyle == TileIconStyle.Themed) {
+                SwitchSettingItem(
+                    title = stringResource(R.string.settings_theme_all_icons),
+                    supportingText = stringResource(R.string.settings_theme_all_icons_summary),
+                    checked = settings.themeAllAppIcons,
+                    onCheckedChange = viewModel::setThemeAllAppIcons,
+                )
+            }
             SwitchSettingItem(
                 title = stringResource(R.string.settings_show_tile_labels),
                 supportingText = stringResource(R.string.settings_show_tile_labels_summary),
@@ -117,6 +134,20 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
             }
         }
     }
+}
+
+/** Short name of this style in the "Tile icons" choice. */
+@StringRes
+private fun TileIconStyle.labelRes(): Int = when (this) {
+    TileIconStyle.Themed -> R.string.settings_tile_icons_themed
+    TileIconStyle.Colored -> R.string.settings_tile_icons_colored
+}
+
+/** One-line explanation of this style, shown under the "Tile icons" choice. */
+@StringRes
+private fun TileIconStyle.summaryRes(): Int = when (this) {
+    TileIconStyle.Themed -> R.string.settings_tile_icons_themed_summary
+    TileIconStyle.Colored -> R.string.settings_tile_icons_colored_summary
 }
 
 /** Opens [url] in the user's browser. */

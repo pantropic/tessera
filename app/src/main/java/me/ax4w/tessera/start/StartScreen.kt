@@ -160,6 +160,8 @@ fun StartScreen(
                     tile = tile,
                     emphasis = state.emphasisOf(tile, dragState),
                     showLabel = state.showTileLabels,
+                    iconStyle = state.tileIconStyle,
+                    themeAllAppIcons = state.themeAllAppIcons,
                     actions = actions,
                 )
             }
@@ -338,8 +340,8 @@ private class StartScreenActions(
         when (val kind = tile.tile.kind) {
             is TileKind.App -> viewModel.launch(kind.app, source.bounds, source.options)
             TileKind.Clock -> view.context.startActivitySafely(Intent(AlarmClock.ACTION_SHOW_ALARMS), source)
-            // Photos, music and weather get their tap actions with their live content.
-            TileKind.Photos, TileKind.Music, TileKind.Weather -> Unit
+            // Photos and weather get their tap actions with their live content.
+            TileKind.Photos, TileKind.Weather -> Unit
         }
     }
 }

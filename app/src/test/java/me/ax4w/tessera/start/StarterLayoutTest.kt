@@ -12,29 +12,52 @@ class StarterLayoutTest {
 
     private val specialTiles = listOf(
         TileKind.Clock to TileSize.Wide,
-        TileKind.Photos to TileSize.Medium,
-        TileKind.Music to TileSize.Medium,
         TileKind.Weather to TileSize.Medium,
     )
 
+    private val gallery = appKey("gallery")
+
     @Test
     fun withoutDefaultAppsOnlySpecialTilesRemain() {
-        assertEquals(specialTiles, starterTiles(listOf(null, null)))
+        assertEquals(specialTiles, starterTiles(null, listOf(null, null)))
     }
 
     @Test
-    fun defaultAppsFollowInOrderAsMediumTiles() {
+    fun theGalleryIsAWideTileRightAfterTheSpecialTiles() {
+        assertEquals(
+            specialTiles + (TileKind.App(gallery) to TileSize.Wide),
+            starterTiles(gallery, emptyList()),
+        )
+    }
+
+    @Test
+    fun defaultAppsFollowTheGalleryInOrderAsMediumTiles() {
         val dialer = appKey("dialer")
         val camera = appKey("camera")
         assertEquals(
-            specialTiles + listOf(TileKind.App(dialer) to TileSize.Medium, TileKind.App(camera) to TileSize.Medium),
-            starterTiles(listOf(dialer, null, camera)),
+            specialTiles + listOf(
+                TileKind.App(gallery) to TileSize.Wide,
+                TileKind.App(dialer) to TileSize.Medium,
+                TileKind.App(camera) to TileSize.Medium,
+            ),
+            starterTiles(gallery, listOf(dialer, null, camera)),
         )
     }
 
     @Test
     fun anAppHandlingSeveralDefaultsGetsOneTile() {
         val google = appKey("google")
-        assertEquals(specialTiles + listOf(TileKind.App(google) to TileSize.Medium), starterTiles(listOf(google, google)))
+        assertEquals(
+            specialTiles + listOf(TileKind.App(google) to TileSize.Medium),
+            starterTiles(null, listOf(google, google)),
+        )
+    }
+
+    @Test
+    fun theGalleryAppKeepsOnlyItsWideTile() {
+        assertEquals(
+            specialTiles + listOf(TileKind.App(gallery) to TileSize.Wide),
+            starterTiles(gallery, listOf(gallery)),
+        )
     }
 }

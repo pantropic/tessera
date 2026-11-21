@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,6 +99,11 @@ internal fun TileShapePicker(tile: StartTileUi, onPick: (TileShape) -> Unit, onD
 /**
  * One choice in the shape picker: the shape filled with the tile's container color, with a ring
  * and a check mark when [selected]. Announced by [label] as a radio button.
+ *
+ * Tile container colors are light tonal colors that nearly vanish on the sheet's surface, so each
+ * preview sits on a `surfaceContainerHighest` cell (one step darker than the sheet in light and
+ * dark theme) and carries a thin `outlineVariant` outline. Both are theme roles, so contrast holds
+ * in either theme; the selection ring stays `primary`.
  */
 @Composable
 private fun ShapeOption(
@@ -114,22 +121,31 @@ private fun ShapeOption(
     }
     Box(
         modifier = Modifier
-            .aspectRatio(aspectRatio)
-            .then(ring)
-            .padding(StartDimens.ShapeSelectionRing + StartDimens.ShapeSelectionGap)
-            .clip(geometry.shape)
-            .background(colors.container)
+            .clip(RoundedCornerShape(StartDimens.ShapeCellRadius))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+            .semantics { contentDescription = label }
+            .padding(StartDimens.ShapeCellPadding),
     ) {
-        if (selected) {
-            Icon(
-                painter = painterResource(R.drawable.ic_tile_check),
-                contentDescription = null,
-                tint = colors.content,
-                modifier = Modifier.size(StartDimens.ShapeCheckSize),
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .then(ring)
+                .padding(StartDimens.ShapeSelectionRing + StartDimens.ShapeSelectionGap)
+                .clip(geometry.shape)
+                .background(colors.container)
+                .border(StartDimens.ShapeOutline, MaterialTheme.colorScheme.outlineVariant, geometry.shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tile_check),
+                    contentDescription = null,
+                    tint = colors.content,
+                    modifier = Modifier.size(StartDimens.ShapeCheckSize),
+                )
+            }
         }
     }
 }
