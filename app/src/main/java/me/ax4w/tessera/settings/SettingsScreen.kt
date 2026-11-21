@@ -29,8 +29,11 @@ private object SettingsLinks {
     /** Required attribution target for Open-Meteo weather data (CC BY 4.0). */
     const val OPEN_METEO = "https://open-meteo.com/"
 
-    // TODO: replace with the real GitLab URL once the repository is published.
-    const val SOURCE_CODE = "https://gitlab.com/TODO/tessera"
+    /**
+     * Public repository. Null until the GitLab project is published; the "Source code" entry
+     * stays hidden until then so users never see a dead link.
+     */
+    val SOURCE_CODE: String? = null
 }
 
 /** Fraction (1/n) of the width a page travels while sliding between the two screens. */
@@ -104,12 +107,14 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
                 trailingIcon = R.drawable.ic_settings_open_in_new,
                 onClick = { context.openUrl(SettingsLinks.OPEN_METEO) },
             )
-            NavigationSettingItem(
-                title = stringResource(R.string.settings_source_code),
-                supportingText = stringResource(R.string.settings_source_code_summary),
-                trailingIcon = R.drawable.ic_settings_open_in_new,
-                onClick = { context.openUrl(SettingsLinks.SOURCE_CODE) },
-            )
+            SettingsLinks.SOURCE_CODE?.let { url ->
+                NavigationSettingItem(
+                    title = stringResource(R.string.settings_source_code),
+                    supportingText = stringResource(R.string.settings_source_code_summary),
+                    trailingIcon = R.drawable.ic_settings_open_in_new,
+                    onClick = { context.openUrl(url) },
+                )
+            }
         }
     }
 }

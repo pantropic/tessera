@@ -13,7 +13,7 @@ import me.ax4w.tessera.R
 @Composable
 fun LibrariesScreen(onBack: () -> Unit) {
     SettingsScaffold(title = stringResource(R.string.settings_libraries), onBack = onBack) {
-        SettingsSection(stringResource(R.string.settings_libraries)) {
+        SettingsSection(title = null) {
             openSourceLibraries.forEach { SettingsItem(title = it.name, supportingText = it.license) }
         }
     }

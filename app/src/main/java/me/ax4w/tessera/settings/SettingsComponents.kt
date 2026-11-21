@@ -31,22 +31,25 @@ private val ItemSpacing = 2.dp
 /**
  * A titled group of settings items on rounded cards, like the system settings.
  *
- * @param title section header, shown in the primary color.
+ * @param title section header, shown in the primary color; null for a section without a header
+ *   (e.g. the only section of a page whose title already says it all).
  * @param content the items; use [SettingsItem], [SwitchSettingItem] or [NavigationSettingItem].
  */
 @Composable
 fun SettingsSection(
-    title: String,
+    title: String?,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-        )
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(ItemSpacing),
             modifier = Modifier.clip(RoundedCornerShape(SectionCornerRadius)),
