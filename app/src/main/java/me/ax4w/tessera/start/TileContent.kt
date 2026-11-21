@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -21,31 +19,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
-import me.ax4w.tessera.R
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.ownTileInfo
 import me.ax4w.tessera.ui.components.AppIcon
 import me.ax4w.tessera.ui.components.AppIconStyle
 
-/**
- * Icon and name of one of Tessera's own tiles, shown until its live content exists.
- *
- * @property icon placeholder glyph.
- * @property label tile name, also its accessibility label.
- */
-private data class SpecialTileInfo(@param:DrawableRes val icon: Int, @param:StringRes val label: Int)
-
-/** Placeholder icon and name for Tessera's own tile kinds; null for app tiles. */
-private fun TileKind.specialInfo(): SpecialTileInfo? = when (this) {
-    is TileKind.App -> null
-    TileKind.Weather -> SpecialTileInfo(R.drawable.ic_tile_weather, R.string.start_tile_weather)
-}
-
-/** The name of [tile]: the app's label, or the special tile's name. Empty while apps load. */
+/** The name of [tile]: the app's label, or the own tile's name. Empty while apps load. */
 @Composable
 @ReadOnlyComposable
 internal fun tileLabel(tile: StartTileUi): String =
-    tile.appLabel ?: tile.tile.kind.specialInfo()?.let { stringResource(it.label) }.orEmpty()
+    tile.appLabel ?: tile.tile.kind.ownTileInfo()?.let { stringResource(it.label) }.orEmpty()
 
 /**
  * What a tile shows inside its surface. This is the seam for live tiles: each [TileKind] gets its
@@ -78,8 +62,8 @@ internal fun TileContent(
                 style = AppIconStyle.Monochrome(LocalContentColor.current, useGenerated = themeAllAppIcons),
             )
         }
-        // Placeholder faces until the live tiles exist; specialInfo() covers every other kind.
-        else -> kind.specialInfo()?.let { info ->
+        // Placeholder faces until the live tiles exist; ownTileInfo() covers every other kind.
+        else -> kind.ownTileInfo()?.let { info ->
             TileFace(size, label, frame, modifier) { iconModifier ->
                 Icon(painterResource(info.icon), contentDescription = null, modifier = iconModifier)
             }

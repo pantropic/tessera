@@ -13,10 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
-import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.OWN_TILES
 import me.ax4w.tessera.tiles.TileRepository
 
 /**
@@ -25,12 +24,18 @@ import me.ax4w.tessera.tiles.TileRepository
  * The state is a plain [MutableStateFlow] updated synchronously on query changes, so the text
  * field never sees a stale value (which would make the cursor jump).
  *
+ * The list holds Tessera's own tiles ([OWN_TILES]) in their own section above the apps; search
+ * matches both.
+ *
  * It also owns which row is open as an options card ([AppListUiState.expanded]): searching and
  * every action (launching, pinning, opening app info) close it again.
+ *
+ * @param getString resolves a string resource; used for the names of Tessera's own tiles.
  */
 class AppListViewModel(
     private val appRepository: AppRepository,
     private val tileRepository: TileRepository,
+    getString: (Int) -> String,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AppListUiState())
@@ -38,7 +43,11 @@ class AppListViewModel(
     /** The single immutable UI state. */
     val state: StateFlow<AppListUiState> = _state.asStateFlow()
 
-    private var apps: List<AppEntry> = emptyList()
+    /** Tessera's own tiles, listed first; fixed for the lifetime of the list. */
+    private val ownTiles: List<ListEntry> = OWN_TILES.map { ListEntry.OwnTile(it, getString(it.label)) }
+
+    /** Own tiles followed by the installed apps, the order search ranks within equal matches. */
+    private var entries: List<ListEntry> = ownTiles
 
     /** Loads the shortcuts of the open card; replaced when another card opens. */
     private var shortcutsJob: Job? = null
@@ -46,23 +55,24 @@ class AppListViewModel(
     init {
         viewModelScope.launch {
             appRepository.apps.collect { list ->
-                apps = list
-                val sections = groupIntoSections(list) { it.label }
+                val apps = list.map(ListEntry::App)
+                entries = ownTiles + apps
+                val sections = sectionsWithTiles(ownTiles, apps) { it.label }
                 _state.update {
                     it.copy(
                         sections = sections,
-                        availableLetters = sections.mapTo(mutableSetOf()) { section -> section.letter },
+                        availableSections = sections.mapTo(mutableSetOf()) { section -> section.id },
                         results = search(it.query),
                         // An uninstalled app's card has nothing left to show.
-                        expanded = it.expanded?.takeIf { open -> list.any { app -> app.key == open.key } },
+                        expanded = it.expanded?.takeIf { open -> entries.any { entry -> entry.key == open.key } },
                     )
                 }
             }
         }
         viewModelScope.launch {
             tileRepository.tiles
-                .map { tiles -> tiles.mapNotNullTo(mutableSetOf()) { (it.kind as? TileKind.App)?.app } }
-                .collect { pinned -> _state.update { it.copy(pinnedApps = pinned) } }
+                .map { tiles -> tiles.mapTo(mutableSetOf()) { it.kind } }
+                .collect { pinned -> _state.update { it.copy(pinnedKinds = pinned) } }
         }
     }
 
@@ -76,17 +86,18 @@ class AppListViewModel(
     fun clearQuery() = onQueryChange("")
 
     /**
-     * Opens [key]'s row as an options card, closing any other, and loads its shortcuts in the
-     * background; the card shows right away and the shortcuts appear once loaded.
+     * Opens [entry]'s row as an options card, closing any other. For an app it loads the shortcuts
+     * in the background; the card shows right away and the shortcuts appear once loaded.
      */
-    fun expand(key: AppKey) {
-        if (_state.value.expanded?.key == key) return
+    fun expand(entry: ListEntry) {
+        if (_state.value.expanded?.key == entry.key) return
         shortcutsJob?.cancel()
-        _state.update { it.copy(expanded = ExpandedApp(key)) }
+        _state.update { it.copy(expanded = ExpandedEntry(entry.key)) }
+        if (entry !is ListEntry.App) return
         shortcutsJob = viewModelScope.launch {
-            val shortcuts = appRepository.shortcuts.load(key)
+            val shortcuts = appRepository.shortcuts.load(entry.app.key)
             _state.update { state ->
-                val open = state.expanded?.takeIf { it.key == key } ?: return@update state
+                val open = state.expanded?.takeIf { it.key == entry.key } ?: return@update state
                 state.copy(expanded = open.copy(shortcuts = shortcuts))
             }
         }
@@ -110,17 +121,28 @@ class AppListViewModel(
         appRepository.shortcuts.launch(key, shortcutId, sourceBounds, options)
     }
 
-    /** Launches the best search match, for the keyboard "Go" action. */
-    fun launchTopResult() {
-        _state.value.results.firstOrNull()?.let { launch(it.key) }
+    /**
+     * Acts on the best search match like a tap, for the keyboard "Go" action: launches an app, or
+     * opens the options card of one of Tessera's own tiles.
+     */
+    fun openTopResult() {
+        when (val top = _state.value.results.firstOrNull()) {
+            is ListEntry.App -> launch(top.app.key)
+            is ListEntry.OwnTile -> expand(top)
+            null -> Unit
+        }
     }
 
-    /** Pins [key] to the start screen, or removes its tile if it is already pinned. Closes the card. */
-    fun togglePin(key: AppKey) {
+    /**
+     * Pins [entry] to the start screen (appending a tile of its default size), or removes its tile
+     * if it is already pinned. Closes the card.
+     */
+    fun togglePin(entry: ListEntry) {
         collapse()
-        val pinned = key in _state.value.pinnedApps
+        val kind = entry.tileKind
+        val pinned = _state.value.isPinned(entry)
         viewModelScope.launch {
-            if (pinned) tileRepository.unpinApp(key) else tileRepository.pin(TileKind.App(key))
+            if (pinned) tileRepository.unpinKind(kind) else tileRepository.pin(kind)
         }
     }
 
@@ -139,6 +161,6 @@ class AppListViewModel(
         return appRepository.uninstallIntent(key)
     }
 
-    /** Ranked matches of [query] among the current apps. */
-    private fun search(query: String): List<AppEntry> = searchRanked(apps, query) { it.label }
+    /** Ranked matches of [query] among Tessera's own tiles and the current apps. */
+    private fun search(query: String): List<ListEntry> = searchRanked(entries, query) { it.label }
 }

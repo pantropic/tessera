@@ -19,7 +19,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import me.ax4w.tessera.apps.AppKey
 
 private val Context.tileLayoutStore: DataStore<TileLayout> by dataStore(
     fileName = "tile_layout.json",
@@ -46,8 +45,8 @@ class TileRepository(context: Context) {
     val tiles: Flow<List<Tile>> = layout.map { it.tiles }
 
     /**
-     * Adds a tile for [kind] at the end of the start screen.
-     * Does nothing if an identical [TileKind] is already pinned.
+     * Adds a tile for [kind] (an app or one of Tessera's own kinds) at the end of the start screen.
+     * Does nothing if an identical [TileKind] is already pinned, so each kind has at most one tile.
      */
     suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
         if (tiles.any { it.kind == kind }) tiles else tiles + Tile(newId(), kind, size)
@@ -56,8 +55,8 @@ class TileRepository(context: Context) {
     /** Removes the tile with [id]. */
     suspend fun unpin(id: String) = edit { tiles -> tiles.filterNot { it.id == id } }
 
-    /** Removes every tile pinned for [app], e.g. after the app was uninstalled. */
-    suspend fun unpinApp(app: AppKey) = edit { tiles -> tiles.filterNot { it.kind == TileKind.App(app) } }
+    /** Removes every tile of [kind], e.g. an app's tile after the app was uninstalled. */
+    suspend fun unpinKind(kind: TileKind) = edit { tiles -> tiles.filterNot { it.kind == kind } }
 
     /**
      * Changes the size of the tile with [id]. Its stored shape is kept even if the new size does
@@ -91,8 +90,8 @@ class TileRepository(context: Context) {
         }
     }
 
-    /** Whether [app] currently has a tile. */
-    fun isPinned(app: AppKey): Flow<Boolean> = tiles.map { tiles -> tiles.any { it.kind == TileKind.App(app) } }
+    /** Whether a tile of [kind] is currently pinned. */
+    fun isPinned(kind: TileKind): Flow<Boolean> = tiles.map { tiles -> tiles.any { it.kind == kind } }
 
     private suspend fun edit(transform: (List<Tile>) -> List<Tile>) {
         store.updateData { it.copy(tiles = transform(it.tiles)) }
