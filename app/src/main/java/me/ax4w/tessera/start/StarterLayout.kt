@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.net.toUri
@@ -15,7 +16,6 @@ import me.ax4w.tessera.tiles.TileSize
 
 /** Tessera's own tiles at the top of a fresh start screen, in order. */
 private val STARTER_SPECIAL_TILES: List<Pair<TileKind, TileSize>> = listOf(
-    TileKind.Clock to TileSize.Wide,
     TileKind.Weather to TileSize.Medium,
 )
 
@@ -38,7 +38,7 @@ internal fun starterTiles(gallery: AppKey?, defaultApps: List<AppKey?>): List<Pa
 /**
  * Builds the starter layout from the device's default apps.
  *
- * Each default (gallery, dialer, messages, camera, browser, settings) is looked up through the same
+ * Each default (gallery, clock, dialer, messages, camera, browser, settings) is looked up through the same
  * intent the system would use, then matched by package to a launchable app in the main profile.
  *
  * @param packageManager used to resolve the default handlers; queried off the main thread.
@@ -61,6 +61,7 @@ class StarterLayout(private val packageManager: PackageManager) {
 
     /** Intents whose default handlers make up the starter app tiles, in display order. */
     private fun defaultAppIntents(): List<Intent> = listOf(
+        Intent(AlarmClock.ACTION_SHOW_ALARMS),
         Intent(Intent.ACTION_DIAL),
         Intent(Intent.ACTION_SENDTO, "smsto:".toUri()),
         Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),

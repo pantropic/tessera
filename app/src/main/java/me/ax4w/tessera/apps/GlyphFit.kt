@@ -25,7 +25,7 @@ internal data class GlyphFit(val scale: Float, val centerX: Float, val centerY: 
     companion object {
         /**
          * Longer side of a fitted glyph, as a fraction of the image. Matches Material Symbols,
-         * which Tessera's own tiles (Clock, Weather, Photos) use: their glyphs span 20 of 24dp.
+         * which Tessera's own tiles (Weather) use: their glyphs span 20 of 24dp.
          */
         const val TARGET_EXTENT = 0.8f
 

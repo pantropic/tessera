@@ -38,8 +38,6 @@ private data class SpecialTileInfo(@param:DrawableRes val icon: Int, @param:Stri
 /** Placeholder icon and name for Tessera's own tile kinds; null for app tiles. */
 private fun TileKind.specialInfo(): SpecialTileInfo? = when (this) {
     is TileKind.App -> null
-    TileKind.Clock -> SpecialTileInfo(R.drawable.ic_tile_clock, R.string.start_tile_clock)
-    TileKind.Photos -> SpecialTileInfo(R.drawable.ic_tile_photos, R.string.start_tile_photos)
     TileKind.Weather -> SpecialTileInfo(R.drawable.ic_tile_weather, R.string.start_tile_weather)
 }
 
@@ -51,7 +49,7 @@ internal fun tileLabel(tile: StartTileUi): String =
 
 /**
  * What a tile shows inside its surface. This is the seam for live tiles: each [TileKind] gets its
- * own branch, and live content (time, photos, now playing, weather, notification previews) will
+ * own branch, and live content (weather, notification previews, now playing, photos on gallery tiles) will
  * replace the static faces here without touching the grid or gesture code.
  *
  * Colors come from `LocalContentColor`, which the tile surface sets to its role's on-color.

@@ -17,7 +17,6 @@ from your wallpaper and everything follows Android's own design language.
   - now-playing media on the playing app's own tile
   - photo slideshow on the gallery app's tile (planned, later)
   - a weather widget tile, with automatic or chosen location
-- A clock tile that opens your clock app
 - Settings: tile labels on or off, matching themed icons for apps that lack one
 
 ## Requirements

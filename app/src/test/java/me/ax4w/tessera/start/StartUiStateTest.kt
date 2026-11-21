@@ -17,8 +17,8 @@ import org.junit.Test
 /** Tests for [visibleTiles] and [buildStartUiState]. */
 class StartUiStateTest {
 
-    private val clock = Tile("clock", TileKind.Clock)
-    private val stored = listOf(clock, tile("a"), tile("gone"), tile("b"))
+    private val weather = Tile("weather", TileKind.Weather)
+    private val stored = listOf(weather, tile("a"), tile("gone"), tile("b"))
     private val labels = mapOf(appKey("a") to "App A", appKey("b") to "App B")
 
     /** The ids of the tiles in this state, in order. */
@@ -31,7 +31,7 @@ class StartUiStateTest {
 
     @Test
     fun uninstalledAppTilesAreHiddenOnceAppsLoaded() {
-        assertEquals(listOf("clock", "a", "b"), visibleTiles(stored, labels).map { it.id })
+        assertEquals(listOf("weather", "a", "b"), visibleTiles(stored, labels).map { it.id })
     }
 
     @Test
@@ -53,7 +53,7 @@ class StartUiStateTest {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
         val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
 
-        assertEquals(listOf("b", "clock", "a"), dragging.ids())
+        assertEquals(listOf("b", "weather", "a"), dragging.ids())
         assertTrue(dragging.isDragging)
         assertFalse(resting.isDragging)
         assertEquals(
@@ -82,15 +82,15 @@ class StartUiStateTest {
     @Test
     fun tilesCarryTheirEffectiveShape() {
         val gem = TileShape.Gem
-        val shaped = listOf(clock, tile("a").copy(shape = gem), tile("b", TileSize.Wide).copy(shape = gem))
+        val shaped = listOf(weather, tile("a").copy(shape = gem), tile("b", TileSize.Wide).copy(shape = gem))
         val state = buildStartUiState(shaped, labels, EditState())
-        assertEquals(listOf(TileShape.Circle, TileShape.Gem, TileShape.Squircle), state.tiles.map { it.shape })
+        assertEquals(listOf(TileShape.Sunny, TileShape.Gem, TileShape.Squircle), state.tiles.map { it.shape })
     }
 
     @Test
     fun committedMoveMatchesThePreview() {
         val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
-        val committedStored = listOf(tile("b"), clock, tile("a"), tile("gone"))
+        val committedStored = listOf(tile("b"), weather, tile("a"), tile("gone"))
         val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
         assertEquals(preview.ids(), committed.ids())
     }

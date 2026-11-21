@@ -11,7 +11,6 @@ import org.junit.Test
 class StarterLayoutTest {
 
     private val specialTiles = listOf(
-        TileKind.Clock to TileSize.Wide,
         TileKind.Weather to TileSize.Medium,
     )
 

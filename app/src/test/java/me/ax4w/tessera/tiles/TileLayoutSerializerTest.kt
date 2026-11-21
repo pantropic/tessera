@@ -25,7 +25,7 @@ class TileLayoutSerializerTest {
         val layout = decode(
             """
             {"tiles":[
-              {"id":"clock","kind":{"type":"clock"},"size":"Wide"},
+              {"id":"weather","kind":{"type":"weather"},"size":"Wide"},
               {"id":"app","kind":{"type":"app","app":{"packageName":"com.example.app",
                 "className":"com.example.app.Main","userSerial":0}},"size":"Medium"}
             ],"seeded":true}
@@ -33,7 +33,7 @@ class TileLayoutSerializerTest {
         )
         val expected = TileLayout(
             tiles = listOf(
-                Tile("clock", TileKind.Clock, TileSize.Wide),
+                Tile("weather", TileKind.Weather, TileSize.Wide),
                 Tile("app", TileKind.App(appKey("app")), TileSize.Medium),
             ),
             seeded = true,
@@ -45,7 +45,7 @@ class TileLayoutSerializerTest {
     @Test
     fun shapesSurviveARoundTrip() = runTest {
         val layout = TileLayout(
-            tiles = listOf(Tile("a", TileKind.Photos, TileSize.Large, TileShape.Clover8Leaf)),
+            tiles = listOf(Tile("a", TileKind.Weather, TileSize.Large, TileShape.Clover8Leaf)),
             seeded = true,
         )
         val output = ByteArrayOutputStream()
@@ -55,27 +55,30 @@ class TileLayoutSerializerTest {
 
     @Test
     fun unknownShapeFromANewerBuildFallsBackToTheDefault() = runTest {
-        val layout = decode("""{"tiles":[{"id":"a","kind":{"type":"photos"},"shape":"hexagon"}],"seeded":true}""")
+        val layout = decode("""{"tiles":[{"id":"a","kind":{"type":"weather"},"shape":"hexagon"}],"seeded":true}""")
         val tile = layout.tiles.single()
         assertNull(tile.shape)
-        assertEquals(TileShape.Clover4Leaf, effectiveShape(tile))
+        assertEquals(TileShape.Sunny, effectiveShape(tile))
     }
 
     @Test
-    fun removedMusicTileIsDroppedAndOthersStayIntact() = runTest {
+    fun removedMusicClockAndPhotosTilesAreDroppedAndOthersStayIntact() = runTest {
         val layout = decode(
             """
             {"tiles":[
               {"id":"clock","kind":{"type":"clock"},"size":"Wide"},
               {"id":"music","kind":{"type":"music"},"size":"Medium","shape":"cookie_9"},
-              {"id":"weather","kind":{"type":"weather"},"size":"Medium"}
+              {"id":"weather","kind":{"type":"weather"},"size":"Medium"},
+              {"id":"photos","kind":{"type":"photos"},"size":"Large"},
+              {"id":"app","kind":{"type":"app","app":{"packageName":"com.example.app",
+                "className":"com.example.app.Main","userSerial":0}},"size":"Medium"}
             ],"seeded":true}
             """.trimIndent(),
         )
         val expected = TileLayout(
             tiles = listOf(
-                Tile("clock", TileKind.Clock, TileSize.Wide),
                 Tile("weather", TileKind.Weather, TileSize.Medium),
+                Tile("app", TileKind.App(appKey("app")), TileSize.Medium),
             ),
             seeded = true,
         )
@@ -85,9 +88,9 @@ class TileLayoutSerializerTest {
     @Test
     fun malformedTilesAreSkipped() = runTest {
         val layout = decode(
-            """{"tiles":[42,{"id":"x"},{"id":"clock","kind":{"type":"clock"}}],"seeded":true}""",
+            """{"tiles":[42,{"id":"x"},{"id":"weather","kind":{"type":"weather"}}],"seeded":true}""",
         )
-        assertEquals(listOf("clock"), layout.tiles.map { it.id })
+        assertEquals(listOf("weather"), layout.tiles.map { it.id })
         assertTrue(layout.seeded)
     }
 

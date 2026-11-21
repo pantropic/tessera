@@ -17,7 +17,7 @@ class TileShapeTest {
 
     private val squareSizes = listOf(Small, Medium, Large)
     private val app = TileKind.App(appKey("app"))
-    private val liveKinds = listOf(TileKind.Clock, TileKind.Weather, TileKind.Photos)
+    private val liveKinds = listOf(TileKind.Weather)
 
     @Test
     fun appTilesDefaultToRoundedSquaresAtEverySize() {
@@ -27,9 +27,7 @@ class TileShapeTest {
     @Test
     fun liveTilesHaveFittingSquareDefaults() {
         val expected = mapOf(
-            TileKind.Clock to TileShape.Circle,
             TileKind.Weather to TileShape.Sunny,
-            TileKind.Photos to TileShape.Clover4Leaf,
         )
         for ((kind, shape) in expected) {
             for (size in squareSizes) assertEquals("$kind at $size", shape, defaultShape(kind, size))
@@ -74,7 +72,7 @@ class TileShapeTest {
 
     @Test
     fun withoutStoredShapeTheDefaultIsUsed() {
-        assertEquals(TileShape.Circle, effectiveShape(Tile("t", TileKind.Clock, Small)))
+        assertEquals(TileShape.Sunny, effectiveShape(Tile("t", TileKind.Weather, Small)))
     }
 
     @Test
@@ -83,14 +81,14 @@ class TileShapeTest {
         val wide = listOf(flower).withTileUpdated("t") { it.copy(size = Wide) }.single()
         assertEquals(TileShape.Flower, wide.shape)
         assertEquals(TileShape.Squircle, effectiveShape(wide))
-        assertEquals(TileShape.Pill, effectiveShape(wide.copy(kind = TileKind.Clock)))
+        assertEquals(TileShape.Pill, effectiveShape(wide.copy(kind = TileKind.Weather)))
         assertEquals(TileShape.Flower, effectiveShape(wide.copy(size = Large)))
     }
 
     @Test
     fun aPillFallsBackOnSquareSizes() {
         assertEquals(TileShape.Squircle, effectiveShape(Tile("t", app, Small, TileShape.Pill)))
-        assertEquals(TileShape.Circle, effectiveShape(Tile("t", TileKind.Clock, Large, TileShape.Pill)))
+        assertEquals(TileShape.Sunny, effectiveShape(Tile("t", TileKind.Weather, Large, TileShape.Pill)))
     }
 
     @Test

@@ -2,7 +2,6 @@
 package me.ax4w.tessera.start
 
 import android.content.Intent
-import android.provider.AlarmClock
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -338,9 +337,8 @@ private class StartScreenActions(
         val source = anchor.launchSource(view)
         when (val kind = tile.tile.kind) {
             is TileKind.App -> viewModel.launch(kind.app, source.bounds, source.options)
-            TileKind.Clock -> view.context.startActivitySafely(Intent(AlarmClock.ACTION_SHOW_ALARMS), source)
-            // Photos and weather get their tap actions with their live content.
-            TileKind.Photos, TileKind.Weather -> Unit
+            // The weather tile is a widget: tapping it opens nothing.
+            TileKind.Weather -> Unit
         }
     }
 }

@@ -29,7 +29,8 @@ enum class TileSize(val columns: Int, val rows: Int) {
  * What a tile shows and what tapping it does.
  *
  * App tiles open their app; the other kinds are Tessera's own live tiles. New kinds must get a
- * stable [SerialName] because the name is written to disk.
+ * stable [SerialName] because the name is written to disk. Removed kinds (`"music"`, `"clock"`,
+ * `"photos"`) are skipped when an old layout is loaded; never reuse their names.
  */
 @Serializable
 sealed interface TileKind {
@@ -38,16 +39,6 @@ sealed interface TileKind {
     @Serializable
     @SerialName("app")
     data class App(val app: AppKey) : TileKind
-
-    /** Opens the clock app. Has no live content. */
-    @Serializable
-    @SerialName("clock")
-    data object Clock : TileKind
-
-    /** Slideshow of photos from the device's gallery. */
-    @Serializable
-    @SerialName("photos")
-    data object Photos : TileKind
 
     /** Current conditions and forecast from Open-Meteo. */
     @Serializable
