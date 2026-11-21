@@ -11,12 +11,14 @@ from your wallpaper and everything follows Android's own design language.
 - Start screen of tiles in four sizes. Pin, unpin, resize and reorder them.
 - Tiles in a mix of primary, secondary and tertiary tones taken from the wallpaper
 - A–Z app list with search and letter jump
-- Live tiles:
+- Tiles in Material You shapes (squircle, circle, flower, clover, cookie and more), chosen per tile
+- Live content:
   - notification previews and counts on app tiles
-  - clock and date
-  - weather, as a widget
-  - now-playing media shown on the playing app's own tile
-  - gallery tile with a photo slideshow (planned, later)
+  - now-playing media on the playing app's own tile
+  - photo slideshow on the gallery app's tile (planned, later)
+  - a weather widget tile, with automatic or chosen location
+- A clock tile that opens your clock app
+- Settings: tile labels on or off, themed or colored tile icons
 
 ## Requirements
 

@@ -60,16 +60,15 @@ fun AppIcon(
     style: AppIconStyle = AppIconStyle.Full,
 ) {
     val icons = rememberAppIcons(key)
-    val monochrome = (style as? AppIconStyle.Monochrome)?.let { mono ->
-        icons?.monochrome ?: icons?.generatedMonochrome?.takeIf { mono.useGenerated }
-    }
+    val mono = style as? AppIconStyle.Monochrome
+    val glyph = mono?.let { icons?.monochrome ?: icons?.generatedMonochrome?.takeIf { mono.useGenerated } }
     when {
         icons == null -> Box(modifier.size(size))
-        monochrome != null -> Image(
-            bitmap = monochrome,
+        mono != null && glyph != null -> Image(
+            bitmap = glyph,
             contentDescription = null,
             modifier = modifier.size(size),
-            colorFilter = ColorFilter.tint((style as AppIconStyle.Monochrome).tint),
+            colorFilter = ColorFilter.tint(mono.tint),
         )
         else -> Image(bitmap = icons.full, contentDescription = null, modifier = modifier.size(size))
     }
