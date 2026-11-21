@@ -42,8 +42,6 @@ import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.ui.tesseraViewModel
 
-private const val SURFACE_ALPHA = 0.9f
-
 /** Edges the search field respects; the list handles the bottom itself so it can scroll under bars. */
 private val TOP_AND_SIDES = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
 
@@ -114,7 +112,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     LaunchedEffect(state.query) { listState.scrollToItem(0) }
     BackHandler(enabled = overlayOpen) { overlayOpen = false }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = SURFACE_ALPHA))) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
             AppSearchField(
                 query = state.query,
@@ -128,7 +126,10 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
                 listState = listState,
                 menuKey = menuKey,
                 actions = actions,
-                onHeaderClick = { overlayOpen = true },
+                onHeaderClick = {
+                    dismissKeyboard(focusManager, keyboard)
+                    overlayOpen = true
+                },
                 contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
             )
         }
