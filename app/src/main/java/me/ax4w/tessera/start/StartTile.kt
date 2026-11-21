@@ -4,12 +4,16 @@ package me.ax4w.tessera.start
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateValueAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -17,13 +21,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -92,21 +96,29 @@ internal interface StartTileActions {
     /** Switch [tile] to its next size. */
     fun onResize(tile: StartTileUi)
 
+    /** Open the shape picker for [tile]. */
+    fun onChangeShape(tile: StartTileUi)
+
     /** Move [tile] [delta] positions earlier (negative) or later (positive) in the order. */
     fun onMove(tile: StartTileUi, delta: Int)
 }
 
 /**
- * One start tile: a tonal surface with the tile's content, gestures, press feedback, edit-mode
- * styling and, when selected, the unpin and resize buttons on its end corners.
+ * One start tile: a tonal surface clipped to the tile's shape, with the tile's content, gestures,
+ * press feedback, edit-mode styling and, when selected, the unpin, resize and shape buttons on its
+ * corners. Shape changes morph with a spring (see [TileShapeMorph]).
  *
  * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
- * so the corner buttons can overhang the tile.
+ * so the corner buttons can overhang the tile. The buttons sit outside the clipped surface, so on
+ * round shapes they float just off the outline and stay fully visible and tappable.
+ *
+ * @param showLabel whether the user wants names on tiles.
  */
 @Composable
 internal fun StartTile(
     tile: StartTileUi,
     emphasis: TileEmphasis,
+    showLabel: Boolean,
     actions: StartTileActions,
     modifier: Modifier = Modifier,
 ) {
@@ -126,7 +138,15 @@ internal fun StartTile(
         animationSpec = motion.defaultEffectsSpec(),
         label = "alpha",
     )
-    val elevation by animateDpAsState(emphasis.elevation, motion.defaultEffectsSpec(), label = "elevation")
+    val elevation = animateDpAsState(emphasis.elevation, motion.defaultEffectsSpec(), label = "elevation")
+    val geometry = TileShapeGeometry.of(tile.shape, tile.tile.size)
+    val outline = rememberTileShapeMorph(geometry)
+    val faceFrame = animateValueAsState(
+        targetValue = geometry.faceFrame,
+        typeConverter = TileFaceFrameConverter,
+        animationSpec = motion.defaultSpatialSpec(),
+        label = "faceFrame",
+    )
     val anchor = rememberLaunchAnchor()
 
     // The gesture detector is installed once; these keep its callbacks pointing at current values.
@@ -135,7 +155,7 @@ internal fun StartTile(
     val currentActions by rememberUpdatedState(actions)
 
     Box(modifier.fillMaxSize()) {
-        Surface(
+        Box(
             modifier = Modifier
                 .padding(StartDimens.ControlsOverflow)
                 .fillMaxSize()
@@ -153,22 +173,16 @@ internal fun StartTile(
                     scaleX = scale.value
                     scaleY = scale.value
                     this.alpha = alpha.value
-                },
-            shape = RoundedCornerShape(
-                if (tile.tile.size == TileSize.Small) StartDimens.SmallCornerRadius else StartDimens.CornerRadius,
-            ),
-            color = containerColor,
-            contentColor = contentColor,
-            shadowElevation = elevation,
+                    shadowElevation = elevation.value.toPx()
+                    shape = outline.shape
+                    clip = true
+                }
+                .background(containerColor)
+                .indication(interactionSource, ripple()),
         ) {
-            // The tile's own semantics describe it; its visible text must not be read twice.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .indication(interactionSource, ripple())
-                    .clearAndSetSemantics {},
-            ) {
-                TileContent(tile)
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                // The tile's own semantics describe it; its visible text must not be read twice.
+                TileContent(tile, showLabel, frame = { faceFrame.value }, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         val showControls = emphasis == TileEmphasis.Selected
@@ -186,8 +200,21 @@ internal fun StartTile(
             onClick = { actions.onResize(tile) },
             modifier = Modifier.align(Alignment.BottomEnd),
         )
+        TileCornerButton(
+            visible = showControls,
+            icon = R.drawable.ic_tile_shape,
+            label = stringResource(R.string.start_action_change_shape),
+            onClick = { actions.onChangeShape(tile) },
+            modifier = Modifier.align(Alignment.BottomStart),
+        )
     }
 }
+
+/** Animates a [TileFaceFrame] as two floats. */
+private val TileFaceFrameConverter = TwoWayConverter<TileFaceFrame, AnimationVector2D>(
+    convertToVector = { AnimationVector2D(it.centered, it.safeScale) },
+    convertFromVector = { TileFaceFrame(centered = it.v1, safeScale = it.v2) },
+)
 
 /** Whether the tile is the selected one (dragging keeps it selected). */
 private val TileEmphasis.isSelected: Boolean
@@ -215,9 +242,10 @@ private val TileEmphasis.elevation: Dp
  * @property label the tile's name.
  * @property clickLabel what a tap does in the current mode.
  * @property customizeLabel the long-press action outside edit mode.
- * @property sizeLabel the tile's current size, announced while editing.
+ * @property state the tile's current size and shape, announced while editing.
  * @property unpin label of the unpin action.
  * @property resize label of the resize action.
+ * @property changeShape label of the change-shape action.
  * @property moveEarlier label of the move-earlier action.
  * @property moveLater label of the move-later action.
  */
@@ -225,9 +253,10 @@ private class TileSemanticsText(
     val label: String,
     val clickLabel: String,
     val customizeLabel: String,
-    val sizeLabel: String,
+    val state: String,
     val unpin: String,
     val resize: String,
+    val changeShape: String,
     val moveEarlier: String,
     val moveLater: String,
 )
@@ -244,16 +273,22 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis) = TileS
         },
     ),
     customizeLabel = stringResource(R.string.start_action_customize),
-    sizeLabel = stringResource(tile.tile.size.labelRes),
+    state = stringResource(
+        R.string.start_tile_state,
+        stringResource(tile.tile.size.labelRes),
+        stringResource(tile.shape.labelRes),
+    ),
     unpin = stringResource(R.string.start_action_unpin),
     resize = stringResource(R.string.start_action_resize),
+    changeShape = stringResource(R.string.start_action_change_shape),
     moveEarlier = stringResource(R.string.start_action_move_earlier),
     moveLater = stringResource(R.string.start_action_move_later),
 )
 
 /**
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
- * long-press action outside edit mode, and unpin/resize/move actions on the selected tile.
+ * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
+ * tile.
  */
 private fun Modifier.tileSemantics(
     text: TileSemanticsText,
@@ -276,10 +311,11 @@ private fun Modifier.tileSemantics(
     }
     if (emphasis == TileEmphasis.Selected) {
         selected = true
-        stateDescription = text.sizeLabel
+        stateDescription = text.state
         customActions = listOf(
             accessibilityAction(text.unpin) { actions.onUnpin(tile) },
             accessibilityAction(text.resize) { actions.onResize(tile) },
+            accessibilityAction(text.changeShape) { actions.onChangeShape(tile) },
             accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
             accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
         )

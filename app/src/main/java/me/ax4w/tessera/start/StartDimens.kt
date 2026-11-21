@@ -18,14 +18,26 @@ internal object StartDimens {
     /** Space below the "All apps" button, above the navigation bar. */
     val BottomSpacing = 24.dp
 
-    /** Corner radius of medium, wide and large tiles. */
-    val CornerRadius = 24.dp
+    /** Space between the "All apps" button and the settings button next to it. */
+    val BottomButtonSpacing = 8.dp
 
-    /** Corner radius of small tiles. */
-    val SmallCornerRadius = 16.dp
+    /**
+     * Corner radius of rounded-square medium and wide tiles, as a fraction of the tile's shorter
+     * side (about 24dp on a typical phone).
+     */
+    const val CORNER_FRACTION = 0.2f
 
-    /** Padding around a tile's label. */
+    /** Corner radius of rounded-square small tiles, as a fraction of their side (about 16dp). */
+    const val SMALL_CORNER_FRACTION = 0.28f
+
+    /** Corner radius of rounded-square large tiles, as a fraction of their side (about 24dp). */
+    const val LARGE_CORNER_FRACTION = 0.1f
+
+    /** Padding around a tile's label in the rounded-square layout. */
     val LabelPadding = 12.dp
+
+    /** Space between icon and label on shaped tiles, where the label sits under the icon. */
+    val LabelGap = 4.dp
 
     /** Visible diameter of the edit buttons on a selected tile's corners. */
     val ControlButtonSize = 32.dp
@@ -74,4 +86,22 @@ internal object StartDimens {
 
     /** Shadow of a dragged tile. */
     val DraggedElevation = 12.dp
+
+    /** Smallest side of a shape preview in the shape picker. */
+    val ShapePreviewMinSize = 64.dp
+
+    /** Smallest width of a (2:1) shape preview for wide tiles. */
+    val WideShapePreviewMinSize = 128.dp
+
+    /** Space between shape previews and around the preview grid. */
+    val ShapePreviewSpacing = 16.dp
+
+    /** Width of the ring around the selected shape preview. */
+    val ShapeSelectionRing = 3.dp
+
+    /** Space between the selection ring and the shape preview inside it. */
+    val ShapeSelectionGap = 4.dp
+
+    /** Size of the check mark on the selected shape preview. */
+    val ShapeCheckSize = 24.dp
 }

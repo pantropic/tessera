@@ -20,21 +20,25 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileRepository
+import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.withTileMoved
+import me.ax4w.tessera.tiles.withTileUpdated
 
 /**
  * State holder for the start screen.
  *
- * Combines the stored layout, the installed apps and the edit-mode state into one
- * [StartUiState]. Layout edits are applied to a local copy first and then persisted, so the grid
- * reacts in the same frame instead of waiting for the DataStore round trip (which would make a
- * dropped tile briefly jump back to its old slot).
+ * Combines the stored layout, the installed apps, the edit-mode state and the launcher settings
+ * into one [StartUiState]. Layout edits are applied to a local copy first and then persisted, so
+ * the grid reacts in the same frame instead of waiting for the DataStore round trip (which would
+ * make a dropped tile briefly jump back to its old slot).
  */
 class StartViewModel(
     private val appRepository: AppRepository,
     private val tileRepository: TileRepository,
+    settingsRepository: SettingsRepository,
     private val starterLayout: StarterLayout,
 ) : ViewModel() {
 
@@ -49,7 +53,8 @@ class StartViewModel(
         storedTiles.filterNotNull(),
         appRepository.apps.map { it.labels() },
         edit,
-    ) { tiles, labels, edit -> buildStartUiState(tiles, labels, edit) }
+        settingsRepository.settings,
+    ) { tiles, labels, edit, settings -> buildStartUiState(tiles, labels, edit, settings.showTileLabels) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {
@@ -86,9 +91,22 @@ class StartViewModel(
     /** Switches the tile [id] to the next size in the [me.ax4w.tessera.tiles.TileSize.next] cycle. */
     fun cycleSize(id: String) {
         val size = storedTiles.value?.firstOrNull { it.id == id }?.size?.next() ?: return
-        editTiles({ tiles -> tiles.map { if (it.id == id) it.copy(size = size) else it } }) {
-            tileRepository.resize(id, size)
-        }
+        editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
+    }
+
+    /** Opens the shape picker for the tile [id], selecting it (and entering edit mode) if needed. */
+    fun openShapePicker(id: String) {
+        edit.value = EditState(selectedTileId = id, pickingShape = true)
+    }
+
+    /** Closes the shape picker; the tile stays selected. */
+    fun closeShapePicker() {
+        edit.update { it.copy(pickingShape = false) }
+    }
+
+    /** Gives the tile [id] the [shape]; the tile morphs into it. */
+    fun setShape(id: String, shape: TileShape) {
+        editTile(id, { it.copy(shape = shape) }) { tileRepository.setShape(id, shape) }
     }
 
     /** Moves the tile [id] by [delta] positions among the visible tiles (for accessibility). */
@@ -136,6 +154,11 @@ class StartViewModel(
     private fun editTiles(local: (List<Tile>) -> List<Tile>, persist: suspend () -> Unit) {
         storedTiles.update { tiles -> tiles?.let(local) }
         viewModelScope.launch { persist() }
+    }
+
+    /** Like [editTiles], for a change to the single tile [id]. */
+    private fun editTile(id: String, local: (Tile) -> Tile, persist: suspend () -> Unit) {
+        editTiles({ tiles -> tiles.withTileUpdated(id, local) }, persist)
     }
 
     /** Creates the starter layout on first run, once the app list is available to resolve it. */

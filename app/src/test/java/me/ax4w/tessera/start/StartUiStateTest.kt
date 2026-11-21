@@ -3,6 +3,8 @@ package me.ax4w.tessera.start
 
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.appKey
 import me.ax4w.tessera.tiles.tile
 import org.junit.Assert.assertEquals
@@ -57,6 +59,31 @@ class StartUiStateTest {
             resting.tiles.associate { it.tile.id to it.colorRole },
             dragging.tiles.associate { it.tile.id to it.colorRole },
         )
+    }
+
+    @Test
+    fun shapePickerIsOpenOnlyForAVisibleSelectedTile() {
+        val picking = buildStartUiState(stored, labels, EditState(selectedTileId = "a", pickingShape = true))
+        assertTrue(picking.isPickingShape)
+        assertEquals("a", picking.selectedTile?.tile?.id)
+
+        val gone = buildStartUiState(stored, labels, EditState(selectedTileId = "gone", pickingShape = true))
+        assertFalse(gone.isPickingShape)
+        assertNull(gone.selectedTile)
+    }
+
+    @Test
+    fun labelSettingIsPassedThrough() {
+        assertTrue(buildStartUiState(stored, labels, EditState()).showTileLabels)
+        assertFalse(buildStartUiState(stored, labels, EditState(), showTileLabels = false).showTileLabels)
+    }
+
+    @Test
+    fun tilesCarryTheirEffectiveShape() {
+        val gem = TileShape.Gem
+        val shaped = listOf(clock, tile("a").copy(shape = gem), tile("b", TileSize.Wide).copy(shape = gem))
+        val state = buildStartUiState(shaped, labels, EditState())
+        assertEquals(listOf(TileShape.Circle, TileShape.Gem, TileShape.Squircle), state.tiles.map { it.shape })
     }
 
     @Test

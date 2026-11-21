@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Material Symbols "category" (outlined, weight 400) by Google, Apache-2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="@android:color/white"
+            android:pathData="m260,-520 220,-360 220,360L260,-520ZM700,-80q-75,0 -127.5,-52.5T520,-260q0,-75 52.5,-127.5T700,-440q75,0 127.5,52.5T880,-260q0,75 -52.5,127.5T700,-80ZM120,-100v-320h320v320L120,-100Zm580,-60q42,0 71,-29t29,-71q0,-42 -29,-71t-71,-29q-42,0 -71,29t-29,71q0,42 29,71t71,29ZM200,-180h160v-160L200,-340v160ZM402,-600h156l-78,-126 -78,126ZM480,-600ZM360,-340ZM700,-260Z" />
+    </group>
+</vector>

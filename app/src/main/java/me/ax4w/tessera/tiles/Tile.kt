@@ -69,12 +69,15 @@ sealed interface TileKind {
  * @property id unique, stable identifier; also seeds the tile's color role.
  * @property kind what the tile shows.
  * @property size footprint on the grid.
+ * @property shape the shape the user picked, or null for the default of its kind and size. Read it
+ *   through [effectiveShape], which also handles shapes that do not fit the current size.
  */
 @Serializable
 data class Tile(
     val id: String,
     val kind: TileKind,
     val size: TileSize = TileSize.Medium,
+    val shape: TileShape? = null,
 )
 
 /**

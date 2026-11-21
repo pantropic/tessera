@@ -8,7 +8,9 @@ import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileColorRole
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePlacement
+import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.assignColorRoles
+import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
@@ -29,6 +31,9 @@ data class StartTileUi(
 ) {
     /** The underlying tile. */
     val tile: Tile get() = placement.tile
+
+    /** The shape the tile is drawn with (see [effectiveShape]). */
+    val shape: TileShape get() = effectiveShape(placement.tile)
 }
 
 /**
@@ -38,6 +43,8 @@ data class StartTileUi(
  * @property rowCount rows used by the packed grid.
  * @property selectedTileId the tile being edited; non-null exactly while in edit mode.
  * @property isDragging whether the selected tile is currently being dragged.
+ * @property isPickingShape whether the shape picker is open for the selected tile.
+ * @property showTileLabels whether tiles show their names (a user setting).
  */
 @Immutable
 data class StartUiState(
@@ -45,9 +52,14 @@ data class StartUiState(
     val rowCount: Int = 0,
     val selectedTileId: String? = null,
     val isDragging: Boolean = false,
+    val isPickingShape: Boolean = false,
+    val showTileLabels: Boolean = true,
 ) {
     /** Whether the grid is in edit mode. */
     val inEditMode: Boolean get() = selectedTileId != null
+
+    /** The tile being edited, or null outside edit mode. */
+    val selectedTile: StartTileUi? get() = selectedTileId?.let { id -> tiles.firstOrNull { it.tile.id == id } }
 }
 
 /**
@@ -56,10 +68,12 @@ data class StartUiState(
  * @property selectedTileId the selected tile, or null outside edit mode.
  * @property dragTargetIndex while dragging, the index among the visible tiles where the selected
  *   tile would land; null when not dragging.
+ * @property pickingShape whether the shape picker is open for the selected tile.
  */
 internal data class EditState(
     val selectedTileId: String? = null,
     val dragTargetIndex: Int? = null,
+    val pickingShape: Boolean = false,
 )
 
 /**
@@ -72,7 +86,8 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
     else stored.filter { tile -> (tile.kind as? TileKind.App)?.let { it.app in appLabels } ?: true }
 
 /**
- * Derives the [StartUiState] from the stored tiles, the installed apps and the edit state.
+ * Derives the [StartUiState] from the stored tiles, the installed apps, the edit state and the
+ * label setting.
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag.
@@ -81,6 +96,7 @@ internal fun buildStartUiState(
     stored: List<Tile>,
     appLabels: Map<AppKey, String>,
     edit: EditState,
+    showTileLabels: Boolean = true,
     columns: Int = START_GRID_COLUMNS,
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels)
@@ -102,5 +118,7 @@ internal fun buildStartUiState(
         rowCount = placements.rowCount(),
         selectedTileId = selectedId,
         isDragging = dragIndex != null,
+        isPickingShape = edit.pickingShape && selectedId != null,
+        showTileLabels = showTileLabels,
     )
 }

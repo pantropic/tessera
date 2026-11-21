@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tests for [placeTileFace] and [tileLabelMaxWidth]. */
+class TileFaceLayoutTest {
+
+    private val tile = Size(200f, 200f)
+    private val metrics = TileFaceMetrics(iconFraction = 0.4f, padding = 12f, gap = 4f)
+    private val label = Size(60f, 20f)
+    private val roundedSquare = TileFaceFrame(centered = 0f, safeScale = 0.9f)
+    private val circle = TileFaceFrame(centered = 1f, safeScale = 0.7f)
+
+    /** The centered safe area of [frame] on [tile]. */
+    private fun safeArea(frame: TileFaceFrame) =
+        Rect(Offset(tile.width / 2, tile.height / 2), tile.width * frame.safeScale / 2)
+
+    /** Whether [inner] lies within this rectangle, allowing for float rounding. */
+    private fun Rect.encloses(inner: Rect) =
+        inner.left >= left - 1e-3f && inner.top >= top - 1e-3f &&
+            inner.right <= right + 1e-3f && inner.bottom <= bottom + 1e-3f
+
+    @Test
+    fun roundedSquaresKeepTheClassicCornerLayout() {
+        val placement = placeTileFace(tile, roundedSquare, metrics, label)
+        assertEquals(Rect(60f, 60f, 140f, 140f), placement.icon)
+        assertEquals(Offset(12f, 200f - 12f - 20f), placement.label)
+        assertEquals(176f, tileLabelMaxWidth(tile, roundedSquare, metrics), 1e-3f)
+    }
+
+    @Test
+    fun shapedTilesCenterIconAndLabelInsideTheSafeArea() {
+        val placement = placeTileFace(tile, circle, metrics, label)
+        val safe = safeArea(circle)
+        val labelRect = Rect(placement.label, label)
+        assertTrue(safe.encloses(placement.icon))
+        assertTrue(safe.encloses(labelRect))
+        assertEquals(tile.width / 2, placement.icon.center.x, 1e-3f)
+        assertEquals(tile.width / 2, labelRect.center.x, 1e-3f)
+        assertEquals(placement.icon.bottom + metrics.gap, labelRect.top, 1e-3f)
+        assertEquals(tile.height / 2, (placement.icon.top + labelRect.bottom) / 2, 1e-3f)
+    }
+
+    @Test
+    fun tightShapesShrinkTheIcon() {
+        val tight = TileFaceFrame(centered = 1f, safeScale = 0.4f)
+        val placement = placeTileFace(tile, tight, metrics, label)
+        assertEquals(80f - 20f - 4f, placement.icon.width, 1e-3f)
+        assertTrue(safeArea(tight).encloses(Rect(placement.label, label)))
+    }
+
+    @Test
+    fun withoutLabelTheIconIsCenteredInEveryLayout() {
+        for (frame in listOf(roundedSquare, circle)) {
+            val placement = placeTileFace(tile, frame, metrics, label = null)
+            assertEquals(Offset(100f, 100f), placement.icon.center)
+            assertEquals(80f, placement.icon.width, 1e-3f)
+        }
+    }
+
+    @Test
+    fun labelsOnShapedTilesAreNoWiderThanTheSafeArea() {
+        assertEquals(140f, tileLabelMaxWidth(tile, circle, metrics), 1e-3f)
+    }
+
+    @Test
+    fun halfwayThroughAMorphTheFaceIsHalfwayBetweenLayouts() {
+        val from = placeTileFace(tile, roundedSquare, metrics, label)
+        val to = placeTileFace(tile, circle.copy(safeScale = roundedSquare.safeScale), metrics, label)
+        val halfway = placeTileFace(tile, TileFaceFrame(0.5f, roundedSquare.safeScale), metrics, label)
+        assertEquals((from.label.x + to.label.x) / 2, halfway.label.x, 1e-3f)
+        assertEquals((from.icon.top + to.icon.top) / 2, halfway.icon.top, 1e-3f)
+    }
+
+    @Test
+    fun wideTilesUseTheirShorterSideForTheIcon() {
+        val wide = Size(400f, 200f)
+        val placement = placeTileFace(wide, roundedSquare, metrics, label = null)
+        assertEquals(80f, placement.icon.width, 1e-3f)
+        assertEquals(Offset(200f, 100f), placement.icon.center)
+    }
+}

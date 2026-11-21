@@ -3,23 +3,23 @@ package me.ax4w.tessera.start
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import kotlin.math.min
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 import me.ax4w.tessera.tiles.TileKind
@@ -56,12 +56,22 @@ internal fun tileLabel(tile: StartTileUi): String =
  * replace the static faces here without touching the grid or gesture code.
  *
  * Colors come from `LocalContentColor`, which the tile surface sets to its role's on-color.
+ *
+ * @param showLabel whether the user wants names on tiles; small tiles never show one.
+ * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
+ *   moves the face without recomposing it.
  */
 @Composable
-internal fun TileContent(tile: StartTileUi, modifier: Modifier = Modifier) {
-    val label = tileLabel(tile)
+internal fun TileContent(
+    tile: StartTileUi,
+    showLabel: Boolean,
+    frame: () -> TileFaceFrame,
+    modifier: Modifier = Modifier,
+) {
+    val size = tile.tile.size
+    val label = tileLabel(tile).takeIf { showLabel && size != TileSize.Small }
     when (val kind = tile.tile.kind) {
-        is TileKind.App -> TileFace(tile.tile.size, label, modifier) { iconModifier ->
+        is TileKind.App -> TileFace(size, label, frame, modifier) { iconModifier ->
             AppIcon(
                 key = kind.app,
                 modifier = iconModifier,
@@ -70,54 +80,74 @@ internal fun TileContent(tile: StartTileUi, modifier: Modifier = Modifier) {
         }
         // Placeholder faces until the live tiles exist; specialInfo() covers every other kind.
         else -> kind.specialInfo()?.let { info ->
-            TileFace(tile.tile.size, label, modifier) { iconModifier ->
+            TileFace(size, label, frame, modifier) { iconModifier ->
                 Icon(painterResource(info.icon), contentDescription = null, modifier = iconModifier)
             }
         }
     }
 }
 
+/** The parts of a [TileFace], as layout ids. */
+private enum class TileFacePart { Icon, Label }
+
 /**
- * The static tile face: a centered glyph and, except on small tiles, the name at the bottom
- * start.
+ * The static tile face: a glyph and an optional name, arranged by [placeTileFace] for the tile's
+ * shape. Positions are computed at layout time so the face follows size and shape animations
+ * smoothly.
  *
- * @param size the tile's size class; picks the icon proportion and whether the label shows.
- * @param icon draws the glyph using the given modifier, which sizes it relative to the tile.
+ * @param size the tile's size class; picks the icon proportion.
+ * @param label the name to show, or null to show only the glyph (centered).
+ * @param icon draws the glyph using the given modifier, which sizes and places it.
  */
 @Composable
 private fun TileFace(
     size: TileSize,
-    label: String,
+    label: String?,
+    frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
     icon: @Composable (Modifier) -> Unit,
 ) {
-    val small = size == TileSize.Small
-    Box(modifier.fillMaxSize()) {
-        icon(
-            Modifier
-                .align(Alignment.Center)
-                .squareFractionOfShorterSide(if (small) StartDimens.SMALL_ICON_FRACTION else StartDimens.ICON_FRACTION),
-        )
-        if (!small) {
-            Text(
-                text = label,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(StartDimens.LabelPadding),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    val density = LocalDensity.current
+    val metrics = remember(size, density) {
+        with(density) {
+            TileFaceMetrics(
+                iconFraction = when (size) {
+                    TileSize.Small -> StartDimens.SMALL_ICON_FRACTION
+                    else -> StartDimens.ICON_FRACTION
+                },
+                padding = StartDimens.LabelPadding.toPx(),
+                gap = StartDimens.LabelGap.toPx(),
             )
         }
     }
-}
-
-/**
- * Sizes the element to a square whose side is [fraction] of the shorter side of the space it is
- * given. Done at layout time so icons scale smoothly while a tile's size animates.
- */
-private fun Modifier.squareFractionOfShorterSide(fraction: Float): Modifier = layout { measurable, constraints ->
-    val side = (min(constraints.maxWidth, constraints.maxHeight) * fraction).roundToInt()
-    val placeable = measurable.measure(Constraints.fixed(side, side))
-    layout(side, side) { placeable.place(0, 0) }
+    Layout(
+        modifier = modifier.fillMaxSize(),
+        content = {
+            icon(Modifier.layoutId(TileFacePart.Icon))
+            if (label != null) {
+                Text(
+                    text = label,
+                    modifier = Modifier.layoutId(TileFacePart.Label),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val tileSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        val currentFrame = frame()
+        val labelPlaceable = measurables.firstOrNull { it.layoutId == TileFacePart.Label }?.measure(
+            Constraints(maxWidth = tileLabelMaxWidth(tileSize, currentFrame, metrics).roundToInt()),
+        )
+        val labelSize = labelPlaceable?.let { Size(it.width.toFloat(), it.height.toFloat()) }
+        val placement = placeTileFace(tileSize, currentFrame, metrics, labelSize)
+        val side = placement.icon.width.roundToInt()
+        val iconPlaceable = measurables.first { it.layoutId == TileFacePart.Icon }
+            .measure(Constraints.fixed(side, side))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            iconPlaceable.placeRelative(placement.icon.left.roundToInt(), placement.icon.top.roundToInt())
+            labelPlaceable?.placeRelative(placement.label.x.roundToInt(), placement.label.y.roundToInt())
+        }
+    }
 }
