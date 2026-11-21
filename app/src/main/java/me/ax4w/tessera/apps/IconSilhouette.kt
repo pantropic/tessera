@@ -2,16 +2,6 @@
 package me.ax4w.tessera.apps
 
 import kotlin.math.abs
-import kotlin.math.max
-
-/**
- * Pixel bounds of a glyph within a square mask, in pixels; [right] and [bottom] are exclusive.
- */
-internal data class GlyphBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
-
-    /** The longer of the two sides, in pixels. */
-    val extent: Int get() = max(right - left, bottom - top)
-}
 
 /**
  * Pure decision logic for turning an adaptive icon's foreground layer into a monochrome
@@ -54,19 +44,6 @@ internal object IconSilhouette {
      * central 50–60 % of the width, i.e. at most ~36 % of the area even when solid.
      */
     const val MAX_COVERAGE = 0.6f
-
-    /**
-     * Longer side of the glyph's bounding box, as a fraction of the visible size, that
-     * [normalizingScale] aims for. Matches the central ~50–60 % themed glyphs typically occupy;
-     * foreground art is usually drawn larger (up to the 66dp safe zone, ~92 %).
-     */
-    const val TARGET_EXTENT = 0.55f
-
-    /** Strongest shrink [normalizingScale] applies, so normalization stays a modest correction. */
-    const val MIN_SCALE = 0.6f
-
-    /** Strongest enlargement [normalizingScale] applies, so small art is not blown up. */
-    const val MAX_SCALE = 1.25f
 
     /**
      * Returns the common color of [pixels] when every pixel is opaque and within
@@ -112,7 +89,7 @@ internal object IconSilhouette {
 
     /**
      * Bounds of the pixels in the square [mask] of side [size] that are at least half opaque, or
-     * null if there are none. The threshold keeps faint anti-aliasing fringes out of the box.
+     * null if there are none. Only alpha is read, so any ARGB pixels work, not just masks. The threshold keeps faint anti-aliasing fringes out of the box.
      */
     fun bounds(mask: IntArray, size: Int): GlyphBounds? {
         var left = size
@@ -132,33 +109,13 @@ internal object IconSilhouette {
     }
 
     /**
-     * Scale about the image center that brings a glyph with [bounds] in a square of side [size]
-     * to [TARGET_EXTENT], clamped to [MIN_SCALE]..[MAX_SCALE] and never so large that the glyph
-     * would be pushed out of the image.
-     */
-    fun normalizingScale(bounds: GlyphBounds, size: Int): Float {
-        val wanted = (TARGET_EXTENT * size / bounds.extent).coerceIn(MIN_SCALE, MAX_SCALE)
-        val center = size / 2f
-        val reach = maxOf(
-            center - bounds.left,
-            bounds.right - center,
-            center - bounds.top,
-            bounds.bottom - center,
-        )
-        return minOf(wanted, center / reach)
-    }
-
-    /**
      * Decides whether the square [mask] of side [size] is a usable silhouette.
      *
-     * @return the [normalizingScale] to draw it with, or null if the mask is (near-)empty or a
-     *   blob (see [MIN_COVERAGE] and [MAX_COVERAGE]).
+     * @return the glyph's [bounds] (to fit it with [GlyphFit]), or null if the mask is
+     *   (near-)empty or a blob (see [MIN_COVERAGE] and [MAX_COVERAGE]).
      */
-    fun silhouetteScale(mask: IntArray, size: Int): Float? {
-        if (coverage(mask) !in MIN_COVERAGE..MAX_COVERAGE) return null
-        val bounds = bounds(mask, size) ?: return null
-        return normalizingScale(bounds, size)
-    }
+    fun silhouetteBounds(mask: IntArray, size: Int): GlyphBounds? =
+        if (coverage(mask) in MIN_COVERAGE..MAX_COVERAGE) bounds(mask, size) else null
 
     /** Alpha channel of an ARGB pixel. */
     private fun alpha(pixel: Int): Int = pixel ushr 24

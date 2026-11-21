@@ -78,54 +78,29 @@ class IconSilhouetteTest {
     /** A mask above the blob threshold is rejected. */
     @Test
     fun `blob is rejected`() {
-        assertNull(IconSilhouette.silhouetteScale(IntArray(SIZE * SIZE) { OPAQUE }, SIZE))
-        assertNull(IconSilhouette.silhouetteScale(filled(SIZE, 6001), SIZE))
+        assertNull(IconSilhouette.silhouetteBounds(IntArray(SIZE * SIZE) { OPAQUE }, SIZE))
+        assertNull(IconSilhouette.silhouetteBounds(filled(SIZE, 6001), SIZE))
     }
 
     /** Exactly at the blob threshold the mask is still accepted. */
     @Test
     fun `coverage at the blob threshold is accepted`() {
-        assertNotNull(IconSilhouette.silhouetteScale(filled(SIZE, 6000), SIZE))
+        assertNotNull(IconSilhouette.silhouetteBounds(filled(SIZE, 6000), SIZE))
     }
 
     /** Empty and near-empty masks are rejected; the lower threshold itself is accepted. */
     @Test
     fun `empty and near empty masks are rejected`() {
-        assertNull(IconSilhouette.silhouetteScale(IntArray(SIZE * SIZE), SIZE))
-        assertNull(IconSilhouette.silhouetteScale(filled(SIZE, 299), SIZE))
-        assertNotNull(IconSilhouette.silhouetteScale(filled(SIZE, 300), SIZE))
+        assertNull(IconSilhouette.silhouetteBounds(IntArray(SIZE * SIZE), SIZE))
+        assertNull(IconSilhouette.silhouetteBounds(filled(SIZE, 299), SIZE))
+        assertNotNull(IconSilhouette.silhouetteBounds(filled(SIZE, 300), SIZE))
     }
 
-    /** A centered glyph of typical themed proportions is accepted unchanged. */
+    /** A typical glyph is accepted, reporting its bounds for fitting. */
     @Test
-    fun `typical glyph is accepted at its own scale`() {
+    fun `typical glyph is accepted with its bounds`() {
         val mask = square(SIZE, left = 23, top = 30, right = 78, bottom = 70) // 55 × 40, ~22 %
-        assertEquals(1f, IconSilhouette.silhouetteScale(mask, SIZE)!!, DELTA)
-    }
-
-    /** Large foreground art shrinks towards the target extent. */
-    @Test
-    fun `large glyph is shrunk to the target extent`() {
-        val bounds = GlyphBounds(17, 17, 83, 83) // 66 % of the width
-        assertEquals(0.55f / 0.66f, IconSilhouette.normalizingScale(bounds, SIZE), DELTA)
-    }
-
-    /** Scaling is clamped so normalization stays modest. */
-    @Test
-    fun `scale is clamped`() {
-        val huge = GlyphBounds(2, 2, 98, 98)
-        assertEquals(IconSilhouette.MIN_SCALE, IconSilhouette.normalizingScale(huge, SIZE), DELTA)
-        val tiny = GlyphBounds(45, 45, 55, 55)
-        assertEquals(IconSilhouette.MAX_SCALE, IconSilhouette.normalizingScale(tiny, SIZE), DELTA)
-    }
-
-    /** Enlarging an off-center glyph never pushes it past the image edge. */
-    @Test
-    fun `enlargement keeps off center glyph inside the image`() {
-        val right = GlyphBounds(55, 45, 92, 55) // right edge 42 px from the center
-        assertEquals(50f / 42f, IconSilhouette.normalizingScale(right, SIZE), DELTA)
-        val corner = GlyphBounds(70, 70, 95, 95) // bottom-right edge 45 px from the center
-        assertEquals(50f / 45f, IconSilhouette.normalizingScale(corner, SIZE), DELTA)
+        assertEquals(GlyphBounds(23, 30, 78, 70), IconSilhouette.silhouetteBounds(mask, SIZE))
     }
 
     private companion object {

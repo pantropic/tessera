@@ -7,7 +7,6 @@ import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -26,7 +25,7 @@ import kotlinx.coroutines.withContext
  * @property full the regular, colored icon (with the work-profile badge where relevant).
  * @property monochrome the app's own themed-icon glyph as an alpha mask, or null if the app does
  *   not ship one (or the device runs Android 12, which has no themed icons). Draw it with a tint
- *   color filter.
+ *   color filter. Centered and sized like Tessera's own tile icons (see [GlyphFit]).
  * @property generatedMonochrome a silhouette Tessera derived from the adaptive icon's foreground
  *   layer, for apps without [monochrome]; null when the app has its own glyph, has a legacy
  *   (non-adaptive) icon, or no usable silhouette could be made. Drawn the same way as [monochrome].
@@ -79,7 +78,7 @@ class AppIconLoader internal constructor(
         val full = info.getBadgedIcon(density).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val adaptive = info.getIcon(density) as? AdaptiveIconDrawable
         val monochrome = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            adaptive?.monochrome?.let { renderLayer(it) }
+            adaptive?.monochrome?.let(::renderGlyph)
         } else {
             null // Themed icon layers were introduced in Android 13.
         }
@@ -93,18 +92,45 @@ class AppIconLoader internal constructor(
      * Draws an adaptive icon [layer] into [bitmap] (a new one by default). Adaptive layers are
      * 108dp with the visible icon in the middle 72dp, so the layer is drawn 1.5× larger and
      * centered to crop the invisible margin, matching how the system renders themed icons.
+     *
+     * With a [fit], the layer is additionally scaled and moved through the canvas, so vector
+     * glyphs are redrawn sharply at the new size rather than stretched.
      */
-    private fun renderLayer(layer: Drawable, bitmap: Bitmap = createBitmap(sizePx, sizePx)): Bitmap {
+    private fun renderLayer(
+        layer: Drawable,
+        bitmap: Bitmap = createBitmap(sizePx, sizePx),
+        fit: GlyphFit? = null,
+    ): Bitmap {
         val inset = sizePx / 4
         layer.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
-        layer.draw(Canvas(bitmap))
+        Canvas(bitmap).apply {
+            if (fit != null) {
+                translate(sizePx / 2f, sizePx / 2f)
+                scale(fit.scale, fit.scale)
+                translate(-fit.centerX, -fit.centerY)
+            }
+            layer.draw(this)
+        }
         return bitmap
     }
 
     /**
+     * Renders an app's own themed-icon [layer], centered and sized like Tessera's own tile icons
+     * (see [GlyphFit]). An empty layer is returned as drawn.
+     */
+    private fun renderGlyph(layer: Drawable): Bitmap {
+        val bitmap = renderLayer(layer)
+        val pixels = IntArray(sizePx * sizePx).also { bitmap.readPixels(it) }
+        val bounds = IconSilhouette.bounds(pixels, sizePx) ?: return bitmap
+        bitmap.eraseColor(Color.TRANSPARENT)
+        return renderLayer(layer, bitmap, GlyphFit.of(bounds, sizePx))
+    }
+
+    /**
      * Generates a monochrome silhouette (an alpha mask) from [icon]'s foreground layer, cropped
-     * like a themed glyph and scaled to typical glyph proportions; see [IconSilhouette]. Returns
-     * null when the foreground is empty or a blob, so the tile keeps the colored icon.
+     * like a themed glyph, then redrawn centered and sized like the other glyphs (see
+     * [IconSilhouette], [GlyphFit]). Returns null when the foreground is empty or a blob, so the
+     * tile keeps the colored icon.
      */
     private fun renderSilhouette(icon: AdaptiveIconDrawable): Bitmap? {
         val foreground = icon.foreground ?: return null
@@ -117,15 +143,13 @@ class AppIconLoader internal constructor(
         }
         renderLayer(foreground, bitmap).readPixels(pixels)
         IconSilhouette.toMask(pixels, knockout = backgroundColor)
-        val glyphScale = IconSilhouette.silhouetteScale(pixels, sizePx) ?: return null
+        val bounds = IconSilhouette.silhouetteBounds(pixels, sizePx) ?: return null
+        // Redraw the foreground fitted and mask it again, so the glyph stays sharp.
+        bitmap.eraseColor(Color.TRANSPARENT)
+        renderLayer(foreground, bitmap, GlyphFit.of(bounds, sizePx)).readPixels(pixels)
+        IconSilhouette.toMask(pixels, knockout = backgroundColor)
         bitmap.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
-        if (glyphScale == 1f) return bitmap
-        val scaled = createBitmap(sizePx, sizePx)
-        Canvas(scaled).apply {
-            scale(glyphScale, glyphScale, sizePx / 2f, sizePx / 2f)
-            drawBitmap(bitmap, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
-        }
-        return scaled
+        return bitmap
     }
 
     /** Copies this square icon bitmap's ARGB pixels into [into]. */
