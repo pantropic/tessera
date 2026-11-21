@@ -11,7 +11,7 @@
     <!-- Button below the tiles that opens the alphabetical app list. -->
     <string name="start_all_apps">All apps</string>
     <!-- Accessibility label of the round button next to "All apps" that opens the launcher settings. -->
-    <string name="start_settings">Settings</string>
+    <string name="start_settings">Launcher settings</string>
 
     <!-- Tile actions; also used as accessibility action labels. -->
     <string name="start_action_open">Open</string>
