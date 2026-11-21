@@ -5,10 +5,8 @@ image: eclipse-temurin:25-jdk
 
 variables:
   ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
-  ANDROID_CMDLINE_TOOLS: "commandlinetools-linux-16111833_latest.zip"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-  DEBIAN_FRONTEND: "noninteractive"
 
 cache:
   key: "$CI_COMMIT_REF_SLUG"
@@ -27,18 +25,15 @@ stages:
   - check
   - build
 
-# Installs the Android command-line tools once; Gradle downloads the platforms it needs.
+# Gradle downloads the Android platform and build tools it needs into ANDROID_HOME, but only
+# once the SDK license is accepted. The hash below is what Android Studio writes to
+# <sdk>/licenses/android-sdk-license when you accept it there; CI reuses that acceptance as
+# described in https://developer.android.com/studio/intro/update#download-with-gradle.
+# (The command-line tools no longer write license files: "sdkmanager --licenses" is a no-op.)
 .android:
   before_script:
-    - apt-get update -qq && apt-get install -qq -y --no-install-recommends curl unzip > /dev/null
-    - |
-      if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-        mkdir -p "$ANDROID_HOME/cmdline-tools"
-        curl -sSfL "https://dl.google.com/android/repository/$ANDROID_CMDLINE_TOOLS" -o /tmp/tools.zip
-        unzip -q /tmp/tools.zip -d "$ANDROID_HOME/cmdline-tools"
-        mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-      fi
-    - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+    - mkdir -p "$ANDROID_HOME/licenses"
+    - printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
     - chmod +x ./gradlew
 
 lint-and-test:
