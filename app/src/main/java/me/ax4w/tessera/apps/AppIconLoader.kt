@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -25,9 +27,9 @@ import kotlinx.coroutines.withContext
  * @property monochrome the app's own themed-icon glyph as an alpha mask, or null if the app does
  *   not ship one (or the device runs Android 12, which has no themed icons). Draw it with a tint
  *   color filter.
- * @property generatedMonochrome a silhouette Tessera derived from the colored icon, for apps
- *   without [monochrome]; null when the app has its own glyph or no usable silhouette could be
- *   made. Drawn the same way as [monochrome].
+ * @property generatedMonochrome a silhouette Tessera derived from the adaptive icon's foreground
+ *   layer, for apps without [monochrome]; null when the app has its own glyph, has a legacy
+ *   (non-adaptive) icon, or no usable silhouette could be made. Drawn the same way as [monochrome].
  */
 data class AppIcons(
     val full: ImageBitmap,
@@ -51,7 +53,9 @@ class AppIconLoader internal constructor(
 
     private val cache = object : LruCache<AppKey, AppIcons>(CACHE_BYTES) {
         override fun sizeOf(key: AppKey, value: AppIcons): Int =
-            value.full.byteCount() + (value.monochrome?.byteCount() ?: 0)
+            value.full.byteCount() +
+                (value.monochrome?.byteCount() ?: 0) +
+                (value.generatedMonochrome?.byteCount() ?: 0)
     }
 
     /** Returns the cached icons for [key] without loading, or null on a cache miss. */
@@ -73,26 +77,59 @@ class AppIconLoader internal constructor(
         val info = runCatching { launcherApps.resolveActivity(intent, user) }.getOrNull() ?: return null
 
         val full = info.getBadgedIcon(density).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val adaptive = info.getIcon(density) as? AdaptiveIconDrawable
         val monochrome = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            (info.getIcon(density) as? AdaptiveIconDrawable)?.monochrome?.let(::renderMonochrome)
+            adaptive?.monochrome?.let { renderLayer(it) }
         } else {
             null // Themed icon layers were introduced in Android 13.
         }
-        return AppIcons(full.asImageBitmap(), monochrome?.asImageBitmap())
+        // Legacy icons get no silhouette: their alpha is usually the whole artwork's outline
+        // (a plate, a disc), and there is no foreground layer to separate a glyph from.
+        val generated = if (monochrome == null) adaptive?.let(::renderSilhouette) else null
+        return AppIcons(full.asImageBitmap(), monochrome?.asImageBitmap(), generated?.asImageBitmap())
     }
 
     /**
-     * Draws an adaptive icon's monochrome layer. Adaptive layers are 108dp with the visible
-     * icon in the middle 72dp, so the layer is drawn 1.5× larger and centered to crop the
-     * invisible margin, matching how the system renders themed icons.
+     * Draws an adaptive icon [layer] into [bitmap] (a new one by default). Adaptive layers are
+     * 108dp with the visible icon in the middle 72dp, so the layer is drawn 1.5× larger and
+     * centered to crop the invisible margin, matching how the system renders themed icons.
      */
-    private fun renderMonochrome(layer: Drawable): Bitmap {
-        val bitmap = createBitmap(sizePx, sizePx)
+    private fun renderLayer(layer: Drawable, bitmap: Bitmap = createBitmap(sizePx, sizePx)): Bitmap {
         val inset = sizePx / 4
         layer.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
         layer.draw(Canvas(bitmap))
         return bitmap
     }
+
+    /**
+     * Generates a monochrome silhouette (an alpha mask) from [icon]'s foreground layer, cropped
+     * like a themed glyph and scaled to typical glyph proportions; see [IconSilhouette]. Returns
+     * null when the foreground is empty or a blob, so the tile keeps the colored icon.
+     */
+    private fun renderSilhouette(icon: AdaptiveIconDrawable): Bitmap? {
+        val foreground = icon.foreground ?: return null
+        val bitmap = createBitmap(sizePx, sizePx)
+        val pixels = IntArray(sizePx * sizePx)
+        val backgroundColor = icon.background?.let { background ->
+            renderLayer(background, bitmap).readPixels(pixels)
+            bitmap.eraseColor(Color.TRANSPARENT)
+            IconSilhouette.uniformColor(pixels)
+        }
+        renderLayer(foreground, bitmap).readPixels(pixels)
+        IconSilhouette.toMask(pixels, knockout = backgroundColor)
+        val glyphScale = IconSilhouette.silhouetteScale(pixels, sizePx) ?: return null
+        bitmap.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
+        if (glyphScale == 1f) return bitmap
+        val scaled = createBitmap(sizePx, sizePx)
+        Canvas(scaled).apply {
+            scale(glyphScale, glyphScale, sizePx / 2f, sizePx / 2f)
+            drawBitmap(bitmap, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        return scaled
+    }
+
+    /** Copies this square icon bitmap's ARGB pixels into [into]. */
+    private fun Bitmap.readPixels(into: IntArray) = getPixels(into, 0, sizePx, 0, 0, sizePx, sizePx)
 
     private fun ImageBitmap.byteCount(): Int = width * height * 4
 
