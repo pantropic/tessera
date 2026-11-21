@@ -18,7 +18,7 @@ from your wallpaper and everything follows Android's own design language.
   - photo slideshow on the gallery app's tile (planned, later)
   - a weather widget tile, with automatic or chosen location
 - A clock tile that opens your clock app
-- Settings: tile labels on or off, themed or colored tile icons
+- Settings: tile labels on or off, matching themed icons for apps that lack one
 
 ## Requirements
 

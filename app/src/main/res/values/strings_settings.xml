@@ -6,11 +6,6 @@
     <string name="settings_back">Back</string>
 
     <string name="settings_section_tiles">Tiles</string>
-    <string name="settings_tile_icons">Tile icons</string>
-    <string name="settings_tile_icons_themed">Themed</string>
-    <string name="settings_tile_icons_colored">Colored</string>
-    <string name="settings_tile_icons_themed_summary">Icons in the tile\'s color</string>
-    <string name="settings_tile_icons_colored_summary">Each app\'s own icon</string>
     <string name="settings_theme_all_icons">Theme all app icons</string>
     <string name="settings_theme_all_icons_summary">Create matching icons for apps that don\'t have a themed one</string>
     <string name="settings_show_tile_labels">Show labels on tiles</string>

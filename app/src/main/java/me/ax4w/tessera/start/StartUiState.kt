@@ -4,7 +4,6 @@ package me.ax4w.tessera.start
 import androidx.compose.runtime.Immutable
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.settings.LauncherSettings
-import me.ax4w.tessera.settings.TileIconStyle
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileColorRole
@@ -47,7 +46,6 @@ data class StartTileUi(
  * @property isDragging whether the selected tile is currently being dragged.
  * @property isPickingShape whether the shape picker is open for the selected tile.
  * @property showTileLabels whether tiles show their names (a user setting).
- * @property tileIconStyle how app tiles draw their icons (a user setting).
  * @property themeAllAppIcons whether apps without a themed icon get a generated one (a user setting).
  */
 @Immutable
@@ -58,7 +56,6 @@ data class StartUiState(
     val isDragging: Boolean = false,
     val isPickingShape: Boolean = false,
     val showTileLabels: Boolean = true,
-    val tileIconStyle: TileIconStyle = TileIconStyle.Themed,
     val themeAllAppIcons: Boolean = true,
 ) {
     /** Whether the grid is in edit mode. */
@@ -126,7 +123,6 @@ internal fun buildStartUiState(
         isDragging = dragIndex != null,
         isPickingShape = edit.pickingShape && selectedId != null,
         showTileLabels = settings.showTileLabels,
-        tileIconStyle = settings.tileIconStyle,
         themeAllAppIcons = settings.themeAllAppIcons,
     )
 }

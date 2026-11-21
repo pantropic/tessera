@@ -23,11 +23,6 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         viewModelScope.launch { repository.setShowTileLabels(show) }
     }
 
-    /** Sets how app tiles draw their icons. */
-    fun setTileIconStyle(style: TileIconStyle) {
-        viewModelScope.launch { repository.setTileIconStyle(style) }
-    }
-
     /** Turns generated matching icons for apps without a themed one on or off. */
     fun setThemeAllAppIcons(enabled: Boolean) {
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }

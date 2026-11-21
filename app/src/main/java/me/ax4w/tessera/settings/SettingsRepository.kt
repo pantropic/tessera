@@ -6,7 +6,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,7 +27,6 @@ class SettingsRepository(context: Context) {
         val defaults = LauncherSettings()
         LauncherSettings(
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
-            tileIconStyle = TileIconStyle.fromName(prefs[Keys.TILE_ICON_STYLE], defaults.tileIconStyle),
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
         )
     }
@@ -36,11 +34,6 @@ class SettingsRepository(context: Context) {
     /** Shows or hides the name on every tile. */
     suspend fun setShowTileLabels(show: Boolean) {
         store.edit { it[Keys.SHOW_TILE_LABELS] = show }
-    }
-
-    /** Sets how app tiles draw their icons. */
-    suspend fun setTileIconStyle(style: TileIconStyle) {
-        store.edit { it[Keys.TILE_ICON_STYLE] = style.name }
     }
 
     /** Turns generated matching icons for apps without a themed one on or off. */
@@ -51,7 +44,6 @@ class SettingsRepository(context: Context) {
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
-        val TILE_ICON_STYLE = stringPreferencesKey("tile_icon_style")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
     }
 }
