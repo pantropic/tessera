@@ -40,8 +40,7 @@ import me.ax4w.tessera.ui.LaunchSource
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 
-private val SHORTCUT_ROW_HEIGHT = 48.dp
-private val SHORTCUT_ICON_SIZE = 24.dp
+private val SHORTCUT_ROW_HEIGHT = 56.dp
 private val BUTTON_HEIGHT = 40.dp
 private val BUTTON_ICON_SIZE = 18.dp
 private val BUTTON_GAP = 8.dp
@@ -64,8 +63,8 @@ fun ShortcutList(
 }
 
 /**
- * One shortcut: its icon centred in the app icon's column and its label aligned with the app
- * name above it, like a list item.
+ * One shortcut: its icon at app-icon size in the app icon's column and its label aligned with
+ * the app name above it, like an app row.
  */
 @Composable
 private fun ShortcutRow(shortcut: AppShortcut, onShortcut: (AppShortcut, LaunchSource) -> Unit) {
@@ -82,7 +81,7 @@ private fun ShortcutRow(shortcut: AppShortcut, onShortcut: (AppShortcut, LaunchS
     ) {
         Box(Modifier.width(APP_ICON_SIZE), contentAlignment = Alignment.Center) {
             shortcut.icon?.let { icon ->
-                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(SHORTCUT_ICON_SIZE))
+                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(APP_ICON_SIZE))
             }
         }
         Spacer(Modifier.width(ICON_LABEL_GAP))

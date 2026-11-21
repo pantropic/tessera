@@ -102,8 +102,8 @@ class AppShortcuts internal constructor(
     private companion object {
         const val TAG = "AppShortcuts"
 
-        /** Render size of shortcut icons; they are shown at 24dp. */
-        const val ICON_SIZE_DP = 24
+        /** Render size of shortcut icons; they are shown at app-icon size (40dp). */
+        const val ICON_SIZE_DP = 40
     }
 }
 
