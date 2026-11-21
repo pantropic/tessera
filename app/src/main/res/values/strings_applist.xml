@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="applist_search_hint">Search apps</string>
+    <string name="applist_clear_search">Clear search</string>
+    <string name="applist_no_results">No apps found</string>
+    <string name="applist_section_other">Numbers and symbols</string>
+    <string name="applist_jump_to">Jump to %1$s</string>
+    <string name="applist_show_options">Show options</string>
+    <string name="applist_pin_to_start">Pin to start</string>
+    <string name="applist_unpin_from_start">Unpin from start</string>
+    <string name="applist_app_info">App info</string>
+    <string name="applist_uninstall">Uninstall</string>
+</resources>
