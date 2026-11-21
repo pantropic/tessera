@@ -11,4 +11,7 @@
     <string name="applist_unpin_from_start">Unpin from start</string>
     <string name="applist_app_info">App info</string>
     <string name="applist_uninstall">Uninstall</string>
+    <string name="applist_pin">Pin</string>
+    <string name="applist_unpin">Unpin</string>
+    <string name="applist_close_options">Close</string>
 </resources>
