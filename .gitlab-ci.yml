@@ -8,6 +8,7 @@ variables:
   ANDROID_CMDLINE_TOOLS: "commandlinetools-linux-16111833_latest.zip"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  DEBIAN_FRONTEND: "noninteractive"
 
 cache:
   key: "$CI_COMMIT_REF_SLUG"
@@ -29,7 +30,7 @@ stages:
 # Installs the Android command-line tools once; Gradle downloads the platforms it needs.
 .android:
   before_script:
-    - apt-get update -qq && apt-get install -qq -y unzip > /dev/null
+    - apt-get update -qq && apt-get install -qq -y --no-install-recommends curl unzip > /dev/null
     - |
       if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
         mkdir -p "$ANDROID_HOME/cmdline-tools"
