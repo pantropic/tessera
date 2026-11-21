@@ -47,7 +47,7 @@ sealed interface WeatherFace : TileFace {
 }
 
 /** Hours shown on a medium tile, which is too narrow for [WIDE_HOURS]. */
-private const val MEDIUM_HOURS = 3
+private const val MEDIUM_HOURS = 2
 
 /** Hours shown on wide and large tiles. */
 private const val WIDE_HOURS = 4

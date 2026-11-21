@@ -41,7 +41,7 @@ class TileFaceTest {
     @Test
     fun hourlyFaceFitsTheTile() {
         fun hours(size: TileSize) = (weatherFaces(forecast, size).last() as WeatherFace.Hourly).hours.size
-        assertEquals(3, hours(TileSize.Medium))
+        assertEquals(2, hours(TileSize.Medium))
         assertEquals(4, hours(TileSize.Wide))
         assertEquals(4, hours(TileSize.Large))
     }
@@ -49,7 +49,7 @@ class TileFaceTest {
     @Test
     fun hourlyFaceListsTheSoonestHoursFirst() {
         val hourly = weatherFaces(forecast, TileSize.Medium).last() as WeatherFace.Hourly
-        assertEquals(forecast.nextHours.take(3), hourly.hours)
+        assertEquals(forecast.nextHours.take(2), hourly.hours)
     }
 
     @Test
@@ -97,12 +97,6 @@ class TileFaceTest {
         val slots = generateSequence(0) { nextFaceSlot(it, 3) }.drop(1).take(5).toList()
         assertEquals(listOf(1, 2, 3, 0, 1), slots)
         assertEquals(0, nextFaceSlot(1, 1))
-    }
-
-    @Test
-    fun withoutAnimationsTheFirstLiveFaceStaysUp() {
-        assertEquals(1, staticFaceSlot(3))
-        assertEquals(0, staticFaceSlot(0))
     }
 
     @Test

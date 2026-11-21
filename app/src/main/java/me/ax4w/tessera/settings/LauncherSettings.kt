@@ -16,6 +16,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   instead of their colored icon.
  * @property livePhotos whether gallery app tiles cycle through the device's photos; off keeps
  *   them static. Read by the photo slideshow (milestone 7); until then it only persists.
+ * @property liveWeather whether the weather tile cycles to the day's high/low and the next hours;
+ *   off keeps it on the current temperature.
  * @property liveMedia whether a media app's tile shows what it's playing; off keeps it static.
  *   Read by the media sessions source (milestone 6); until then it only persists.
  * @property weatherLocation where the weather tile shows the weather for; null until the user
@@ -28,6 +30,7 @@ data class LauncherSettings(
     val themeAllAppIcons: Boolean = true,
     val livePhotos: Boolean = true,
     val liveMedia: Boolean = true,
+    val liveWeather: Boolean = true,
     val weatherLocation: WeatherLocation? = null,
     val temperatureUnit: TemperatureScale = TemperatureScale.Celsius,
 )

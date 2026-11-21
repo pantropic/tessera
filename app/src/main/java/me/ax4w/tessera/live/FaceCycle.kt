@@ -33,9 +33,3 @@ fun faceStartDelayMillis(tileId: String): Long =
 
 /** The slot after [current] on a tile with [faceCount] live faces: the front slot 0, then 1..[faceCount], around. */
 fun nextFaceSlot(current: Int, faceCount: Int): Int = (current + 1) % (faceCount + 1)
-
-/**
- * The one slot to show when nothing cycles (reduced motion): the first live face, which for every
- * source is the most informative one, or the front face if there is none.
- */
-fun staticFaceSlot(faceCount: Int): Int = if (faceCount > 0) 1 else 0

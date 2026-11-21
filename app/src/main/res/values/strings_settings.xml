@@ -22,6 +22,8 @@
     <string name="settings_live_photos_summary">Gallery app tiles show your photos</string>
     <string name="settings_live_media">Now playing</string>
     <string name="settings_live_media_summary">Music app tiles show the song that\'s playing</string>
+    <string name="settings_live_weather">Weather forecast</string>
+    <string name="settings_live_weather_summary">The weather tile also shows today\'s high and low and the next hours</string>
 
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version</string>

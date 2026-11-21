@@ -85,15 +85,31 @@ internal fun TileContent(
     val size = tile.tile.size
     val prompt = tile.prompt?.let { stringResource(it.label) }
     val label = (prompt ?: tileLabel(tile).takeIf { showLabel }).takeIf { size != TileSize.Small }
+    // A widget tile rests on its first live face (the weather's current temperature) instead of
+    // its icon and name; the other faces cycle after it.
+    val restingFace = faces.firstOrNull().takeIf { tile.tile.kind.restsOnLiveFace }
     CyclingFaces(
         tileId = tile.tile.id,
-        faces = faces,
+        faces = if (restingFace != null) faces.drop(1) else faces,
         paused = paused,
         modifier = modifier,
-        front = { FrontFace(tile, label, themeAllAppIcons, frame) },
+        front = {
+            if (restingFace != null) {
+                LiveFaceContent(restingFace, size, frame)
+            } else {
+                FrontFace(tile, label, themeAllAppIcons, frame)
+            }
+        },
         face = { LiveFaceContent(it, size, frame) },
     )
 }
+
+/**
+ * Whether tiles of this kind show their first live face as their front face once they have one.
+ * True for widgets, whose live content is the point of the tile; app tiles keep their icon in front.
+ */
+private val TileKind.restsOnLiveFace: Boolean
+    get() = this == TileKind.Weather
 
 /** The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one. */
 @Composable

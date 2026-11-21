@@ -160,6 +160,12 @@ private fun SettingsScreen(
                 checked = settings.liveMedia,
                 onCheckedChange = viewModel::setLiveMedia,
             )
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_live_weather),
+                supportingText = stringResource(R.string.settings_live_weather_summary),
+                checked = settings.liveWeather,
+                onCheckedChange = viewModel::setLiveWeather,
+            )
         }
         WeatherSettingsSection(
             location = settings.weatherLocation,

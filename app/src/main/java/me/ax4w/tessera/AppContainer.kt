@@ -40,5 +40,5 @@ class AppContainer(private val context: Context) {
     val weatherRepository: WeatherRepository by lazy { WeatherRepository(context, settingsRepository) }
 
     /** Live faces for tiles; add each new source to the list. */
-    val liveSource: LiveSource by lazy { CompositeLiveSource(listOf(WeatherLiveSource(weatherRepository))) }
+    val liveSource: LiveSource by lazy { CompositeLiveSource(listOf(WeatherLiveSource(weatherRepository, settingsRepository.settings))) }
 }

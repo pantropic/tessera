@@ -31,7 +31,6 @@ import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
 import me.ax4w.tessera.live.faceStartDelayMillis
 import me.ax4w.tessera.live.nextFaceSlot
-import me.ax4w.tessera.live.staticFaceSlot
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.ui.rememberReducedMotion
 
@@ -45,7 +44,7 @@ private const val SLIDE_FRACTION = 6
  * The cycle runs only while the launcher is visible (lifecycle at least started) and while the
  * tile is not [paused] by edit mode; paused shows the front face. Each tile keeps its own rhythm
  * derived from [tileId], so tiles don't flip in sync. With animations turned off nothing cycles and
- * the first live face stays up. Without live faces only [front] shows.
+ * the front face stays up. Without live faces only [front] shows.
  *
  * @param tileId the tile's stable id, which seeds the timing.
  * @param faces the live faces in the order they follow the front face.
@@ -70,8 +69,7 @@ internal fun CyclingFaces(
 
     LaunchedEffect(tileId, faceCount, paused, reducedMotion) {
         when {
-            paused || faceCount == 0 -> slot = 0
-            reducedMotion -> slot = staticFaceSlot(faceCount)
+            paused || reducedMotion || faceCount == 0 -> slot = 0
             else -> lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 delay(faceStartDelayMillis(tileId))
                 while (true) {

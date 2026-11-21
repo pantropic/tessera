@@ -55,6 +55,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setLiveMedia(enabled) }
     }
 
+    /** Turns the weather tile's forecast faces on or off. */
+    fun setLiveWeather(enabled: Boolean) {
+        viewModelScope.launch { repository.setLiveWeather(enabled) }
+    }
+
     /** Sets where the weather tile shows the weather for. */
     fun setWeatherLocation(location: WeatherLocation) {
         viewModelScope.launch { repository.setWeatherLocation(location) }

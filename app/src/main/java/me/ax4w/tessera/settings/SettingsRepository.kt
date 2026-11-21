@@ -37,6 +37,7 @@ class SettingsRepository(context: Context) {
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
+            liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
             weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
             temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
         )
@@ -81,6 +82,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.LIVE_MEDIA] = enabled }
     }
 
+    /** Turns the weather tile's forecast faces on or off. */
+    suspend fun setLiveWeather(enabled: Boolean) {
+        store.edit { it[Keys.LIVE_WEATHER] = enabled }
+    }
+
     /** Sets where the weather tile shows the weather for; null clears the choice. */
     suspend fun setWeatherLocation(location: WeatherLocation?) {
         store.edit { prefs ->
@@ -101,6 +107,7 @@ class SettingsRepository(context: Context) {
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val LIVE_MEDIA = booleanPreferencesKey("live_media")
+        val LIVE_WEATHER = booleanPreferencesKey("live_weather")
         val WEATHER_LOCATION = stringPreferencesKey("weather_location")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
     }

@@ -16,6 +16,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.themeAllAppIcons)
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)
+        assertTrue(defaults.liveWeather)
         assertEquals(ThemeMode.System, defaults.themeMode)
     }
 

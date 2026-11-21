@@ -62,15 +62,12 @@ internal fun WeatherFaceContent(face: WeatherFace, size: TileSize, modifier: Mod
             is WeatherFace.Current -> CurrentFace(face.weather, size, Proportions(minOf(maxWidth, maxHeight), density))
             is WeatherFace.HighLow -> HighLowFace(face.weather, wide, Proportions(minOf(maxWidth, maxHeight), density))
             is WeatherFace.Hourly -> {
-                val columnUnit = minOf(maxWidth / face.hours.size, maxHeight / HOURLY_ROWS)
+                val columnUnit = minOf(maxWidth / face.hours.size, maxHeight / HOURLY_STACK_HEIGHT)
                 HourlyFace(face.hours, Proportions(columnUnit, density))
             }
         }
     }
 }
-
-/** Rows stacked in an hourly column: hour, icon, temperature. */
-private const val HOURLY_ROWS = 3
 
 /**
  * The current temperature and condition: a stack of icon, temperature and condition name; on small
@@ -178,10 +175,16 @@ private const val WIDE_GAP = 0.1f
 private const val CONDITION_TEXT = 0.1f
 private const val STACK_HIGH_LOW = 0.26f
 private const val WIDE_HIGH_LOW = 0.34f
-private const val HOUR_TEXT = 0.22f
-private const val HOUR_ICON = 0.6f
-private const val HOUR_TEMPERATURE = 0.26f
+private const val HOUR_TEXT = 0.26f
+private const val HOUR_ICON = 0.72f
+private const val HOUR_TEMPERATURE = 0.32f
+
+/**
+ * Height of an hourly column (hour, icon, temperature) in column widths, so the column can grow
+ * until either its width or the tile's height runs out.
+ */
+private const val HOURLY_STACK_HEIGHT = (HOUR_TEXT + HOUR_TEMPERATURE) * LINE_HEIGHT_FACTOR + HOUR_ICON
 
 // Smallest font sizes, so text stays legible on small tiles.
 private val MIN_CONDITION_TEXT = 11.dp
-private val MIN_HOUR_TEXT = 10.dp
+private val MIN_HOUR_TEXT = 12.dp
