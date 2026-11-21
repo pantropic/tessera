@@ -15,3 +15,6 @@ local.properties
 /.idea/*
 !/.idea/codeStyles/
 !/.idea/inspectionProfiles/
+
+# Claude Code (agent worktrees, local settings)
+/.claude/
