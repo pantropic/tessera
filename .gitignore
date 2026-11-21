@@ -1,0 +1,17 @@
+# Gradle / Kotlin
+.gradle
+.kotlin
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# Machine-specific
+local.properties
+.DS_Store
+*.iml
+
+# Android Studio: only shared code style and inspections are versioned
+/.idea/*
+!/.idea/codeStyles/
+!/.idea/inspectionProfiles/

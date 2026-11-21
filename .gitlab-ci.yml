@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+# Builds, lints and tests every merge request and every push to the default branch.
+
+image: eclipse-temurin:25-jdk
+
+variables:
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+  ANDROID_CMDLINE_TOOLS: "commandlinetools-linux-16111833_latest.zip"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .android-sdk/
+    - .gradle-home/caches/
+    - .gradle-home/wrapper/
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - check
+  - build
+
+# Installs the Android command-line tools once; Gradle downloads the platforms it needs.
+.android:
+  before_script:
+    - apt-get update -qq && apt-get install -qq -y unzip > /dev/null
+    - |
+      if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+        mkdir -p "$ANDROID_HOME/cmdline-tools"
+        curl -sSfL "https://dl.google.com/android/repository/$ANDROID_CMDLINE_TOOLS" -o /tmp/tools.zip
+        unzip -q /tmp/tools.zip -d "$ANDROID_HOME/cmdline-tools"
+        mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+      fi
+    - yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+    - chmod +x ./gradlew
+
+lint-and-test:
+  extends: .android
+  stage: check
+  script:
+    - ./gradlew lintDebug testDebugUnitTest
+  artifacts:
+    when: always
+    paths:
+      - app/build/reports/
+    reports:
+      junit: app/build/test-results/testDebugUnitTest/*.xml
+
+assemble-debug:
+  extends: .android
+  stage: build
+  script:
+    - ./gradlew assembleDebug
+  artifacts:
+    paths:
+      - app/build/outputs/apk/debug/*.apk
+    expire_in: 2 weeks

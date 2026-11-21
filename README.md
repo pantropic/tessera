@@ -1,0 +1,71 @@
+# Tessera
+
+An open-source Android home screen with a tile layout: resizable tiles that show live content,
+and an alphabetical app list one swipe away. It's styled entirely in Material You, so colors come
+from your wallpaper and everything follows Android's own design language.
+
+> **Status:** early development. Nothing is released yet.
+
+## Features (planned for 0.1)
+
+- Start screen of tiles in four sizes. Pin, unpin, resize and reorder them.
+- Tiles in a mix of primary, secondary and tertiary tones taken from the wallpaper
+- A–Z app list with search and letter jump
+- Live tiles:
+  - notification previews and counts on app tiles
+  - clock, date and next calendar event
+  - photo slideshow
+  - now playing
+  - weather
+
+## Requirements
+
+- Android 12 (API 31) or newer
+- No Google Play services needed
+
+## Building
+
+1. Install [Android Studio](https://developer.android.com/studio). It provides the Android SDK
+   and a suitable JDK.
+2. Clone the repository and open it in Android Studio, or build from a terminal:
+
+   ```sh
+   export JAVA_HOME="/path/to/Android Studio/jbr"   # macOS: /Applications/Android Studio.app/Contents/jbr/Contents/Home
+   ./gradlew assembleDebug
+   ./gradlew installDebug   # with an emulator running or a device connected
+   ```
+
+3. Press the home button and choose **Tessera** as your home app.
+
+Run the unit tests with `./gradlew test`.
+
+## Permissions
+
+Every permission is optional. A tile that's missing its permission says so and lets you grant it.
+
+| Permission | Used for |
+| --- | --- |
+| Notification access | Notification previews and counts on tiles, and now-playing info |
+| Calendar | Next event on the calendar tile |
+| Photos | Photo slideshow tile |
+| Approximate location | Local weather. You can pick a city by hand instead. |
+| Internet | Fetching weather. Nothing else is sent anywhere. |
+
+## Project layout
+
+```
+app/src/main/java/me/ax4w/tessera/
+  apps/           Installed apps (LauncherApps)
+  start/          Start screen and tile grid
+  tiles/          Tile model, storage and colors
+  live/           Live tile content sources
+  applist/        A–Z app list
+  settings/       Settings
+  ui/             Theme and shared UI components
+```
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
