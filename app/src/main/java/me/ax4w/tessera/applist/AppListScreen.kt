@@ -4,6 +4,7 @@ package me.ax4w.tessera.applist
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppEntry
-import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.tesseraViewModel
 
@@ -49,6 +49,9 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
 
 /**
  * The A–Z app list: search field on top, sectioned list below, jump grid as an overlay.
+ *
+ * A long-pressed row opens in place as an options card. It closes on back, home, scrolling,
+ * searching, leaving the page, a touch elsewhere in the list, its chevron, or any of its actions.
  *
  * @param homeSignal changes when home is pressed; clears search and scrolls to top. The value
  *   present when this screen first composes is ignored.
@@ -65,31 +68,42 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var overlayOpen by rememberSaveable { mutableStateOf(false) }
-    var menuKey by remember { mutableStateOf<AppKey?>(null) }
 
     val actions = remember(viewModel, context) {
         AppRowActions(
             onLaunch = { entry, source -> viewModel.launch(entry.key, source.bounds, source.options) },
-            onShowMenu = { menuKey = it },
-            onDismissMenu = { menuKey = null },
+            onExpand = viewModel::expand,
+            onCollapse = viewModel::collapse,
             onTogglePin = { viewModel.togglePin(it.key) },
             onInfo = { entry, source -> viewModel.openAppInfo(entry.key, source.bounds) },
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
+            onLaunchShortcut = { entry, shortcut, source ->
+                viewModel.launchShortcut(entry.key, shortcut.id, source.bounds, source.options)
+            },
         )
     }
 
     HomeSignalEffect(homeSignal) {
         viewModel.clearQuery()
+        viewModel.collapse()
         overlayOpen = false
-        menuKey = null
         dismissKeyboard(focusManager, keyboard)
         listState.scrollToItem(0)
     }
     LaunchedEffect(isVisible) {
-        if (!isVisible) dismissKeyboard(focusManager, keyboard)
+        if (!isVisible) {
+            dismissKeyboard(focusManager, keyboard)
+            viewModel.collapse()
+        }
     }
     LaunchedEffect(state.query) { listState.scrollToItem(0) }
+    // Only the user's drags count, so the card's own scroll into view doesn't close it.
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) viewModel.collapse() }
+    }
     BackHandler(enabled = overlayOpen) { overlayOpen = false }
+    // Registered after the pager's handler, so back closes the card before leaving the page.
+    BackHandler(enabled = state.expanded != null) { viewModel.collapse() }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
@@ -103,7 +117,6 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
             AppListContent(
                 state = state,
                 listState = listState,
-                menuKey = menuKey,
                 actions = actions,
                 onHeaderClick = {
                     dismissKeyboard(focusManager, keyboard)
@@ -126,5 +139,5 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
 
 /** Starts the system uninstall dialog for [entry] from this (Activity) context, if possible. */
 private fun Context.startUninstall(viewModel: AppListViewModel, entry: AppEntry) {
-    viewModel.uninstallIntent(entry.key)?.let(::startActivity)
+    viewModel.prepareUninstall(entry.key)?.let(::startActivity)
 }

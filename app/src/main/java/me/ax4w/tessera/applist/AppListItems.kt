@@ -1,58 +1,118 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.applist
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.filter
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.AppShortcut
+import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.LaunchSource
 import me.ax4w.tessera.ui.components.AppIcon
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 
-private val ICON_SIZE = 40.dp
+/** Size of the app icon in a row; shortcut icons are centred in a column this wide. */
+internal val APP_ICON_SIZE = 40.dp
+
+/** Gap between a row's icon column and its label; shortcut labels line up with app names. */
+internal val ICON_LABEL_GAP = 16.dp
+
+private val ROW_HEIGHT = 56.dp
+private val ROW_PADDING = 16.dp
+
+/** How far the card reaches past the row's padding on each side; also its inner padding. */
+private val CARD_INSET = 8.dp
+private val CARD_CORNER = 28.dp
+private val CARD_MARGIN_TOP = 4.dp
+private val CARD_MARGIN_BOTTOM = 8.dp
+private val CARD_PADDING_BOTTOM = 16.dp
+
+/** Vertical gap between the parts of a card: header, shortcuts, action buttons. */
+private val CARD_PART_GAP = 4.dp
+
+/** The header's ripple corner inside the card, concentric with [CARD_CORNER]. */
+private val HEADER_CORNER = CARD_CORNER - CARD_INSET
 
 /**
  * Everything an app row can trigger, bundled so lists pass one object down.
  *
+ * Every action except [onExpand] also closes the open card.
+ *
  * @property onLaunch starts the app, animating out of the row.
- * @property onShowMenu opens the context menu of the given app.
- * @property onDismissMenu closes the open context menu.
+ * @property onExpand opens the given app's row as an options card, closing any other.
+ * @property onCollapse closes the open card.
  * @property onTogglePin pins or unpins the app.
- * @property onInfo opens the app info page, animating out of the row.
+ * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
+ * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
  */
 @Stable
 class AppRowActions(
     val onLaunch: (AppEntry, LaunchSource) -> Unit,
-    val onShowMenu: (AppKey) -> Unit,
-    val onDismissMenu: () -> Unit,
+    val onExpand: (AppKey) -> Unit,
+    val onCollapse: () -> Unit,
     val onTogglePin: (AppEntry) -> Unit,
     val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
+    val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
 )
 
 /**
@@ -75,59 +135,239 @@ fun SectionHeader(letter: Char, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * One app: icon and label. Tap launches, long press shows the context menu.
+ * One app: icon and label. Tap launches; long press opens the row in place as a card with the
+ * app's shortcuts and action buttons, pushing the rows below down.
+ *
+ * Opening is one continuous motion: the row's background fades into the card colour while the
+ * card's margins and padding grow (keeping the icon in place) and its content expands below, all
+ * on Material motion scheme springs. Once open, and again when the shortcuts arrive, the card
+ * scrolls itself fully into view.
  *
  * @param entry the app to show.
- * @param menuOpen whether this row's context menu is showing.
+ * @param expanded whether this row is open as a card.
+ * @param shortcuts the app's shortcuts while [expanded], else null.
  * @param pinned whether the app already has a start tile.
  * @param actions callbacks for everything the row can do.
+ * @param revealPadding space below the card that must stay visible when it scrolls into view,
+ *   such as the list's bottom inset.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppRow(
     entry: AppEntry,
-    menuOpen: Boolean,
+    expanded: Boolean,
+    shortcuts: List<AppShortcut>?,
     pinned: Boolean,
     actions: AppRowActions,
     modifier: Modifier = Modifier,
+    revealPadding: Dp = 0.dp,
 ) {
-    val haptics = LocalHapticFeedback.current
-    val view = LocalView.current
-    val anchor = rememberLaunchAnchor()
-    Box(modifier.launchAnchor(anchor)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .combinedClickable(
-                    onClickLabel = null,
-                    onLongClickLabel = stringResource(R.string.applist_show_options),
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        actions.onShowMenu(entry.key)
-                    },
-                    onClick = { actions.onLaunch(entry, anchor.launchSource(view)) },
-                )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(entry.key, size = ICON_SIZE)
-            Spacer(Modifier.width(16.dp))
-            Text(
-                text = entry.label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    val motion = MaterialTheme.motionScheme
+    val expansion by animateFloatAsState(if (expanded) 1f else 0f, motion.defaultSpatialSpec(), label = "expansion")
+    // Clamped, so a slightly bouncy spring never makes the content wobble.
+    val open = expansion.coerceIn(0f, 1f)
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val background by animateColorAsState(
+        targetValue = if (expanded) cardColor else cardColor.copy(alpha = 0f),
+        animationSpec = motion.defaultEffectsSpec(),
+        label = "cardColor",
+    )
+    val content = remember { MutableTransitionState(expanded) }.apply { targetState = expanded }
+    val requester = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val revealPx = with(LocalDensity.current) { revealPadding.toPx() }
+
+    Column(
+        modifier
+            .bringIntoViewRequester(requester)
+            .onSizeChanged { size = it }
+            .padding(
+                start = CARD_INSET * open,
+                end = CARD_INSET * open,
+                top = CARD_MARGIN_TOP * open,
+                bottom = CARD_MARGIN_BOTTOM * open,
+            )
+            .clip(RoundedCornerShape(CARD_CORNER * open))
+            .background(background)
+            .padding(start = CARD_INSET * open, end = CARD_INSET * open, top = CARD_INSET * open),
+    ) {
+        AppRowHeader(entry, expanded, open, pinned, actions)
+        AnimatedVisibility(content, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {
+            CardBody(
+                entry = entry,
+                shortcuts = shortcuts,
+                pinned = pinned,
+                actions = actions,
+                isOpen = { content.isIdle && content.currentState },
+                onSettled = { requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + revealPx)) },
             )
         }
-        AppContextMenu(
-            expanded = menuOpen,
+    }
+}
+
+/**
+ * The part of an open card below its header: shortcuts (appearing once loaded) and action
+ * buttons. It is composed afresh each time the card opens.
+ *
+ * @param shortcuts the app's shortcuts; null while the card closes, which keeps the last ones.
+ * @param isOpen whether the card has finished opening.
+ * @param onSettled called whenever the card is open and its shortcuts have finished appearing.
+ */
+@Composable
+private fun CardBody(
+    entry: AppEntry,
+    shortcuts: List<AppShortcut>?,
+    pinned: Boolean,
+    actions: AppRowActions,
+    isOpen: () -> Boolean,
+    onSettled: suspend () -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    val shown = rememberLastNonNull(shortcuts, emptyList())
+    val shortcutsShown = remember { MutableTransitionState(shown.isNotEmpty()) }
+        .apply { targetState = shown.isNotEmpty() }
+    val currentOnSettled by rememberUpdatedState(onSettled)
+    LaunchedEffect(Unit) {
+        snapshotFlow { isOpen() && shortcutsShown.isIdle }
+            .filter { it }
+            .collect { currentOnSettled() }
+    }
+    Column(Modifier.padding(top = CARD_PART_GAP, bottom = CARD_PADDING_BOTTOM)) {
+        AnimatedVisibility(shortcutsShown, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {
+            ShortcutList(
+                shortcuts = shown,
+                onShortcut = { shortcut, source -> actions.onLaunchShortcut(entry, shortcut, source) },
+                modifier = Modifier.padding(bottom = CARD_PART_GAP),
+            )
+        }
+        CardActions(
             pinned = pinned,
-            onDismiss = actions.onDismissMenu,
             onTogglePin = { actions.onTogglePin(entry) },
-            onInfo = { actions.onInfo(entry, anchor.launchSource(view)) },
+            onInfo = { source -> actions.onInfo(entry, source) },
             onUninstall = { actions.onUninstall(entry) },
         )
     }
+}
+
+/**
+ * The always-visible part of [AppRow]: icon and label, plus a close chevron while open.
+ *
+ * Closed, it is the plain list row, with "show options" as its long-press label and the card's
+ * actions offered as accessibility actions, so TalkBack users never need the long press.
+ *
+ * @param open how far the card has opened, 0 to 1; insets the header so the icon stays put.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AppRowHeader(
+    entry: AppEntry,
+    expanded: Boolean,
+    open: Float,
+    pinned: Boolean,
+    actions: AppRowActions,
+) {
+    val haptics = LocalHapticFeedback.current
+    val view = LocalView.current
+    val motion = MaterialTheme.motionScheme
+    val anchor = rememberLaunchAnchor()
+    val accessibilityActions = rowAccessibilityActions(entry, pinned, anchor, actions)
+    val onLongClick = if (expanded) {
+        null
+    } else {
+        {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            actions.onExpand(entry.key)
+        }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW_HEIGHT)
+            .launchAnchor(anchor)
+            .clip(RoundedCornerShape(HEADER_CORNER * open))
+            .combinedClickable(
+                onClickLabel = null,
+                onLongClickLabel = if (expanded) null else stringResource(R.string.applist_show_options),
+                onLongClick = onLongClick,
+                onClick = { actions.onLaunch(entry, anchor.launchSource(view)) },
+            )
+            .semantics { if (!expanded) customActions = accessibilityActions }
+            .padding(horizontal = ROW_PADDING * (1f - open)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(entry.key, size = APP_ICON_SIZE)
+        Spacer(Modifier.width(ICON_LABEL_GAP))
+        Text(
+            text = entry.label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (expanded) FontWeight.Medium else null,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(motion.defaultEffectsSpec()),
+            exit = fadeOut(motion.fastEffectsSpec()),
+        ) {
+            IconButton(onClick = actions.onCollapse) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_applist_expand_less),
+                    contentDescription = stringResource(R.string.applist_close_options),
+                )
+            }
+        }
+    }
+}
+
+/** The card's actions as accessibility actions of the closed row: pin/unpin, app info, uninstall. */
+@Composable
+private fun rowAccessibilityActions(
+    entry: AppEntry,
+    pinned: Boolean,
+    anchor: LaunchAnchor,
+    actions: AppRowActions,
+): List<CustomAccessibilityAction> {
+    val view = LocalView.current
+    val pinLabel = stringResource(if (pinned) R.string.applist_unpin_from_start else R.string.applist_pin_to_start)
+    val infoLabel = stringResource(R.string.applist_app_info)
+    val uninstallLabel = stringResource(R.string.applist_uninstall)
+    return remember(entry, actions, anchor, view, pinLabel, infoLabel, uninstallLabel) {
+        listOf(
+            CustomAccessibilityAction(pinLabel) {
+                actions.onTogglePin(entry)
+                true
+            },
+            CustomAccessibilityAction(infoLabel) {
+                actions.onInfo(entry, anchor.launchSource(view))
+                true
+            },
+            CustomAccessibilityAction(uninstallLabel) {
+                actions.onUninstall(entry)
+                true
+            },
+        )
+    }
+}
+
+/** Card content entering: grows downwards on the spatial spring while fading in. */
+private fun MotionScheme.cardContentEnter(): EnterTransition =
+    expandVertically(defaultSpatialSpec(), expandFrom = Alignment.Top) + fadeIn(defaultEffectsSpec())
+
+/** Card content leaving: shrinks upwards on the spatial spring while fading out quickly. */
+private fun MotionScheme.cardContentExit(): ExitTransition =
+    shrinkVertically(defaultSpatialSpec(), shrinkTowards = Alignment.Top) + fadeOut(fastEffectsSpec())
+
+/** Holder for [rememberLastNonNull]; deliberately not snapshot state, it only caches. */
+private class Retained<T>(var value: T)
+
+/**
+ * Returns [value], or while it is null the last non-null value seen ([initial] before any), so
+ * content keeps showing its data while it animates away.
+ */
+@Composable
+private fun <T : Any> rememberLastNonNull(value: T?, initial: T): T {
+    val retained = remember { Retained(initial) }
+    if (value != null) retained.value = value
+    return retained.value
 }

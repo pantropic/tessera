@@ -47,6 +47,9 @@ class AppRepository(
     /** Loads and caches app icons; evicted automatically when a package changes. */
     val icons = AppIconLoader(context, launcherApps, userManager)
 
+    /** Reads and launches the shortcuts apps publish (the long-press actions). */
+    val shortcuts = AppShortcuts(context, launcherApps, userManager)
+
     /** All launchable apps across profiles, sorted by label. Tessera itself is excluded. */
     val apps: StateFlow<List<AppEntry>> = packageChanges()
         .map { loadApps() }

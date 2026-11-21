@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.applist
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import me.ax4w.tessera.R
+import me.ax4w.tessera.apps.AppShortcut
+import me.ax4w.tessera.ui.LaunchSource
+import me.ax4w.tessera.ui.launchAnchor
+import me.ax4w.tessera.ui.rememberLaunchAnchor
+
+private val SHORTCUT_ROW_HEIGHT = 48.dp
+private val SHORTCUT_ICON_SIZE = 24.dp
+private val BUTTON_HEIGHT = 40.dp
+private val BUTTON_ICON_SIZE = 18.dp
+private val BUTTON_GAP = 8.dp
+
+/**
+ * The shortcuts of an open app card, one row each.
+ *
+ * @param shortcuts the shortcuts to list.
+ * @param onShortcut launches the chosen shortcut, animating out of its row.
+ */
+@Composable
+fun ShortcutList(
+    shortcuts: List<AppShortcut>,
+    onShortcut: (AppShortcut, LaunchSource) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
+        shortcuts.forEach { shortcut -> ShortcutRow(shortcut, onShortcut) }
+    }
+}
+
+/**
+ * One shortcut: its icon centred in the app icon's column and its label aligned with the app
+ * name above it, like a list item.
+ */
+@Composable
+private fun ShortcutRow(shortcut: AppShortcut, onShortcut: (AppShortcut, LaunchSource) -> Unit) {
+    val view = LocalView.current
+    val anchor = rememberLaunchAnchor()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = SHORTCUT_ROW_HEIGHT)
+            .launchAnchor(anchor)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onShortcut(shortcut, anchor.launchSource(view)) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(APP_ICON_SIZE), contentAlignment = Alignment.Center) {
+            shortcut.icon?.let { icon ->
+                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(SHORTCUT_ICON_SIZE))
+            }
+        }
+        Spacer(Modifier.width(ICON_LABEL_GAP))
+        Text(
+            text = shortcut.label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The action buttons of an open app card: pin/unpin (emphasised), app info and uninstall.
+ * Uninstall stays neutral because Android asks for confirmation itself.
+ *
+ * @param pinned whether the app already has a start tile, which flips the first button.
+ * @param onTogglePin pins or unpins the app.
+ * @param onInfo opens the app info page, animating out of the button.
+ * @param onUninstall starts the uninstall flow.
+ */
+@Composable
+fun CardActions(
+    pinned: Boolean,
+    onTogglePin: () -> Unit,
+    onInfo: (LaunchSource) -> Unit,
+    onUninstall: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    val infoAnchor = rememberLaunchAnchor()
+    val colors = MaterialTheme.colorScheme
+    val emphasised = ButtonDefaults.filledTonalButtonColors(
+        containerColor = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
+    )
+    val neutral = ButtonDefaults.filledTonalButtonColors(
+        containerColor = colors.surfaceContainerHighest,
+        contentColor = colors.onSurface,
+    )
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = BUTTON_GAP),
+        horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
+    ) {
+        CardButton(
+            label = if (pinned) R.string.applist_unpin else R.string.applist_pin,
+            icon = if (pinned) R.drawable.ic_applist_pin_off else R.drawable.ic_applist_pin,
+            colors = emphasised,
+            onClick = onTogglePin,
+        )
+        CardButton(
+            label = R.string.applist_app_info,
+            icon = R.drawable.ic_applist_info,
+            colors = neutral,
+            onClick = { onInfo(infoAnchor.launchSource(view)) },
+            modifier = Modifier.launchAnchor(infoAnchor),
+        )
+        CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, onUninstall)
+    }
+}
+
+/** One equally wide, icon-led tonal button of [CardActions]. */
+@Composable
+private fun RowScope.CardButton(
+    @StringRes label: Int,
+    @DrawableRes icon: Int,
+    colors: ButtonColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.weight(1f).height(BUTTON_HEIGHT),
+        colors = colors,
+        contentPadding = PaddingValues(horizontal = BUTTON_GAP),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(BUTTON_ICON_SIZE))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
