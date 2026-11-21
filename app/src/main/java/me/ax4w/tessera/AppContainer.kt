@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.TileRepository
 
 /**
@@ -27,4 +28,7 @@ class AppContainer(private val context: Context) {
 
     /** The start screen layout. */
     val tileRepository: TileRepository by lazy { TileRepository(context) }
+
+    /** User preferences. */
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
 }
