@@ -43,7 +43,7 @@ class TileFaceTest {
         fun hours(size: TileSize) = (weatherFaces(forecast, size).last() as WeatherFace.Hourly).hours.size
         assertEquals(2, hours(TileSize.Medium))
         assertEquals(4, hours(TileSize.Wide))
-        assertEquals(4, hours(TileSize.Large))
+        assertEquals(6, hours(TileSize.Large))
     }
 
     @Test

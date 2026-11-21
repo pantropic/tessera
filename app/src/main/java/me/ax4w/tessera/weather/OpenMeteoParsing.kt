@@ -15,7 +15,7 @@ private const val FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 private const val GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search"
 
 /** How many hours after now a [Weather] lists. */
-const val NEXT_HOURS_COUNT = 4
+const val NEXT_HOURS_COUNT = 6
 
 /** How many cities a search returns at most. */
 private const val CITY_RESULT_COUNT = 8

@@ -89,20 +89,28 @@ sealed interface WeatherFace : TileFace {
 /** Hours shown on a medium tile, which is too narrow for [WIDE_HOURS]. */
 private const val MEDIUM_HOURS = 2
 
-/** Hours shown on wide and large tiles. */
+/** Hours shown on wide tiles. */
 private const val WIDE_HOURS = 4
+
+/** Hours shown on large tiles, in two rows. */
+private const val LARGE_HOURS = 6
 
 /**
  * The live faces of a weather tile of [size], in the order they are shown after the front face.
  *
  * - Small: only the current temperature and condition.
- * - Medium: current, today's high and low, and the next three hours.
- * - Wide and Large: the same with the next four hours.
+ * - Medium: current, today's high and low, and the next two hours.
+ * - Wide: the same with the next four hours; Large with the next six, in two rows.
  */
 fun weatherFaces(weather: Weather, size: TileSize): List<TileFace> {
     val current = WeatherFace.Current(weather)
     if (size == TileSize.Small) return listOf(current)
-    val hours = weather.nextHours.take(if (size == TileSize.Medium) MEDIUM_HOURS else WIDE_HOURS)
+    val count = when (size) {
+        TileSize.Medium -> MEDIUM_HOURS
+        TileSize.Large -> LARGE_HOURS
+        else -> WIDE_HOURS
+    }
+    val hours = weather.nextHours.take(count)
     return listOfNotNull(
         current,
         WeatherFace.HighLow(weather),

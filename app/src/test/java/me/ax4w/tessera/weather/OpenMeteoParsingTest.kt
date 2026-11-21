@@ -48,7 +48,7 @@ class OpenMeteoParsingTest {
     }
 
     @Test
-    fun nextHoursAreTheFourAfterNowAndTheirConditionsFollow() {
+    fun nextHoursAreThoseAfterNowWithDataAndTheirConditionsFollow() {
         val hours = parseForecast(forecastJson, berlin, TemperatureScale.Celsius, 0L).nextHours
         assertEquals(listOf(15, 16, 17, 18), hours.map { it.hour })
         assertEquals(listOf(5.1, 4.4, 3.8, 3.5), hours.map { it.temperature })

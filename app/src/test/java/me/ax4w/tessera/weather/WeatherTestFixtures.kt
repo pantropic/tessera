@@ -6,7 +6,7 @@ fun weather(
     coordinates: Coordinates = Coordinates(52.52, 13.42),
     scale: TemperatureScale = TemperatureScale.Celsius,
     fetchedAt: Long = 0L,
-    hours: Int = 4,
+    hours: Int = NEXT_HOURS_COUNT,
 ): Weather = Weather(
     coordinates = coordinates,
     scale = scale,

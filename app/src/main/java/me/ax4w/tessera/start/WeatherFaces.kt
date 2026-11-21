@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -62,8 +64,11 @@ internal fun WeatherFaceContent(face: WeatherFace, size: TileSize, modifier: Mod
             is WeatherFace.Current -> CurrentFace(face.weather, size, Proportions(minOf(maxWidth, maxHeight), density))
             is WeatherFace.HighLow -> HighLowFace(face.weather, wide, Proportions(minOf(maxWidth, maxHeight), density))
             is WeatherFace.Hourly -> {
-                val columnUnit = minOf(maxWidth / face.hours.size, maxHeight / HOURLY_STACK_HEIGHT)
-                HourlyFace(face.hours, Proportions(columnUnit, density))
+                // Large tiles are tall enough for two rows, which makes every column bigger.
+                val rows = if (size == TileSize.Large) LARGE_HOURLY_ROWS else 1
+                val columns = (face.hours.size + rows - 1) / rows
+                val columnUnit = minOf(maxWidth / columns, maxHeight / (HOURLY_STACK_HEIGHT * rows + HOURLY_ROW_GAP * (rows - 1)))
+                HourlyFace(face.hours.chunked(columns), Proportions(columnUnit, density))
             }
         }
     }
@@ -127,16 +132,26 @@ private fun ArrowTemperature(@DrawableRes icon: Int, text: String, textSize: Tex
     }
 }
 
-/** The next hours side by side: hour, condition icon and temperature in each column. */
+/** The next hours in [rows], side by side: hour, condition icon and temperature in each column. */
 @Composable
-private fun HourlyFace(hours: List<HourForecast>, p: Proportions) {
+private fun HourlyFace(rows: List<List<HourForecast>>, p: Proportions) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        hours.forEach { hour ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                FaceText(formatHour(hour.hour, is24Hour), p.text(HOUR_TEXT, min = MIN_HOUR_TEXT))
-                FaceIcon(hour.condition.icon(hour.isDay), p.length(HOUR_ICON))
-                FaceText(formatTemperature(hour.temperature), p.text(HOUR_TEMPERATURE, min = MIN_HOUR_TEXT), FontWeight.Medium)
+    val columns = rows.maxOf { it.size }
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(p.length(HOURLY_ROW_GAP), Alignment.CenterVertically),
+    ) {
+        rows.forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { hour ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        FaceText(formatHour(hour.hour, is24Hour), p.text(HOUR_TEXT, min = MIN_HOUR_TEXT))
+                        FaceIcon(hour.condition.icon(hour.isDay), p.length(HOUR_ICON))
+                        FaceText(formatTemperature(hour.temperature), p.text(HOUR_TEMPERATURE, min = MIN_HOUR_TEXT), FontWeight.Medium)
+                    }
+                }
+                // A short last row keeps its columns the same width as the rows above it.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -178,6 +193,12 @@ private const val WIDE_HIGH_LOW = 0.34f
 private const val HOUR_TEXT = 0.26f
 private const val HOUR_ICON = 0.72f
 private const val HOUR_TEMPERATURE = 0.32f
+
+/** Rows of hours on a large tile. */
+private const val LARGE_HOURLY_ROWS = 2
+
+/** Space between rows of hours, in column widths. */
+private const val HOURLY_ROW_GAP = 0.25f
 
 /**
  * Height of an hourly column (hour, icon, temperature) in column widths, so the column can grow

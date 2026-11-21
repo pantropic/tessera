@@ -26,4 +26,6 @@ val openSourceLibraries: List<OpenSourceLibrary> = listOf(
     OpenSourceLibrary("kotlinx.coroutines", APACHE_2),
     OpenSourceLibrary("kotlinx.serialization", APACHE_2),
     OpenSourceLibrary("Coil", APACHE_2),
+    OpenSourceLibrary("OkHttp", APACHE_2),
+    OpenSourceLibrary("Okio", APACHE_2),
 )
