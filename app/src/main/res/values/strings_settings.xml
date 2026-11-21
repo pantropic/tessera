@@ -11,6 +11,12 @@
     <string name="settings_show_tile_labels">Show labels on tiles</string>
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
 
+    <string name="settings_section_live_tiles">Live tiles</string>
+    <string name="settings_live_photos">Photo slideshow</string>
+    <string name="settings_live_photos_summary">Gallery app tiles show your photos</string>
+    <string name="settings_live_media">Now playing</string>
+    <string name="settings_live_media_summary">Music app tiles show the song that\'s playing</string>
+
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_license">License</string>

@@ -28,6 +28,16 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }
     }
 
+    /** Turns the photo slideshow on gallery app tiles on or off. */
+    fun setLivePhotos(enabled: Boolean) {
+        viewModelScope.launch { repository.setLivePhotos(enabled) }
+    }
+
+    /** Turns now-playing info on media app tiles on or off. */
+    fun setLiveMedia(enabled: Boolean) {
+        viewModelScope.launch { repository.setLiveMedia(enabled) }
+    }
+
     private companion object {
         /** Keeps the upstream flow alive across configuration changes. */
         const val STOP_TIMEOUT_MS = 5_000L

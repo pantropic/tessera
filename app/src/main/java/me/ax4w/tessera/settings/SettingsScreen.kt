@@ -96,6 +96,20 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
                 onCheckedChange = viewModel::setShowTileLabels,
             )
         }
+        SettingsSection(stringResource(R.string.settings_section_live_tiles)) {
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_live_photos),
+                supportingText = stringResource(R.string.settings_live_photos_summary),
+                checked = settings.livePhotos,
+                onCheckedChange = viewModel::setLivePhotos,
+            )
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_live_media),
+                supportingText = stringResource(R.string.settings_live_media_summary),
+                checked = settings.liveMedia,
+                onCheckedChange = viewModel::setLiveMedia,
+            )
+        }
         SettingsSection(stringResource(R.string.settings_section_about)) {
             SettingsItem(title = stringResource(R.string.settings_version), supportingText = versionName)
             SettingsItem(

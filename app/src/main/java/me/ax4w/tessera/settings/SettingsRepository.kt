@@ -28,6 +28,8 @@ class SettingsRepository(context: Context) {
         LauncherSettings(
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
+            livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
+            liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
         )
     }
 
@@ -41,9 +43,21 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.THEME_ALL_APP_ICONS] = enabled }
     }
 
+    /** Turns the photo slideshow on gallery app tiles on or off. */
+    suspend fun setLivePhotos(enabled: Boolean) {
+        store.edit { it[Keys.LIVE_PHOTOS] = enabled }
+    }
+
+    /** Turns now-playing info on media app tiles on or off. */
+    suspend fun setLiveMedia(enabled: Boolean) {
+        store.edit { it[Keys.LIVE_MEDIA] = enabled }
+    }
+
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
+        val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
+        val LIVE_MEDIA = booleanPreferencesKey("live_media")
     }
 }
