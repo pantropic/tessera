@@ -3,6 +3,7 @@ package me.ax4w.tessera.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.start.StartScreen
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.StatusBarScrim
 import me.ax4w.tessera.ui.SystemBarIconsEffect
 import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
 
@@ -51,22 +53,29 @@ fun HomeScreen(homeSignal: Int) {
         if (onAppList) scope.launch { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
     }
 
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 1,
-        userScrollEnabled = !startEditing,
-    ) { page ->
-        when (HomePage.entries[page]) {
-            HomePage.Start -> StartScreen(
-                homeSignal = homeSignal,
-                onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
-                onEditModeChange = { startEditing = it },
-            )
-            HomePage.AppList -> AppListScreen(
-                homeSignal = homeSignal,
-                isVisible = onAppList,
-            )
+    Box(Modifier.fillMaxSize()) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1,
+            userScrollEnabled = !startEditing,
+        ) { page ->
+            when (HomePage.entries[page]) {
+                HomePage.Start -> StartScreen(
+                    homeSignal = homeSignal,
+                    onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
+                    onEditModeChange = { startEditing = it },
+                )
+                HomePage.AppList -> AppListScreen(
+                    homeSignal = homeSignal,
+                    isVisible = onAppList,
+                )
+            }
+        }
+        // White icons over the wallpaper get a soft shadow behind them; it fades out as the
+        // opaque app list slides in.
+        if (!wallpaperSupportsDarkText) {
+            StatusBarScrim(alpha = { 1f - (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) })
         }
     }
 }
