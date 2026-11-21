@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import android.graphics.Matrix
+import androidx.annotation.StringRes
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.Cubic
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.pill
+import androidx.graphics.shapes.rectangle
+import androidx.graphics.shapes.transformed
+import java.util.concurrent.ConcurrentHashMap
+import me.ax4w.tessera.R
+import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.TileSize
+
+/**
+ * Everything needed to draw one [TileShape] on a tile of one [TileSize]. Instances are cached and
+ * shared (see [of]), so they can be compared by identity and are never rebuilt per frame.
+ *
+ * Polygons live in the unit square and are stretched to the tile's bounds when drawn. Shapes for
+ * wide tiles are built at the tile's aspect ratio and then squeezed into the unit square, so their
+ * corners come out round again once stretched.
+ *
+ * Its [shape] is used for clipping, shadows and previews.
+ *
+ * @property polygon the outline, for morphing.
+ * @property faceFrame where the tile face may draw on this shape.
+ */
+internal class TileShapeGeometry private constructor(val polygon: RoundedPolygon, val faceFrame: TileFaceFrame) {
+
+    /** [polygon] as a Compose [Shape]. */
+    val shape: Shape = PolygonShape(polygon)
+
+    companion object {
+
+        private val cache = ConcurrentHashMap<Pair<TileShape, TileSize>, TileShapeGeometry>()
+
+        /** The geometry of [shape] on a tile of [size]; built once, then cached. */
+        fun of(shape: TileShape, size: TileSize): TileShapeGeometry = cache.getOrPut(shape to size) {
+            val polygon = shape.polygon(size)
+            val centered = if (shape == TileShape.Squircle) 0f else 1f
+            TileShapeGeometry(polygon, TileFaceFrame(centered, centeredSafeScale(polygon.cubics)))
+        }
+    }
+}
+
+/** Width divided by height of a tile of this size. */
+internal val TileSize.aspectRatio: Float get() = columns.toFloat() / rows
+
+/**
+ * The unit-square polygon of this shape on a tile of [size]. Shapes other than [TileShape.Squircle]
+ * and [TileShape.Pill] are only allowed on square tiles, so they are not adapted to other ratios.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
+    TileShape.Squircle -> roundedRectangle(size.aspectRatio, size.squircleCornerFraction)
+    TileShape.Pill -> squeezedToUnitSquare(size.aspectRatio) { width ->
+        RoundedPolygon.pill(width = width, height = 1f, centerX = width / 2, centerY = 0.5f)
+    }
+    TileShape.Circle -> MaterialShapes.Circle
+    TileShape.Flower -> MaterialShapes.Flower
+    TileShape.Clover4Leaf -> MaterialShapes.Clover4Leaf
+    TileShape.Clover8Leaf -> MaterialShapes.Clover8Leaf
+    TileShape.Cookie4 -> MaterialShapes.Cookie4Sided
+    TileShape.Cookie6 -> MaterialShapes.Cookie6Sided
+    TileShape.Cookie9 -> MaterialShapes.Cookie9Sided
+    TileShape.Cookie12 -> MaterialShapes.Cookie12Sided
+    TileShape.Sunny -> MaterialShapes.Sunny
+    TileShape.VerySunny -> MaterialShapes.VerySunny
+    TileShape.Puffy -> MaterialShapes.Puffy
+    TileShape.PuffyDiamond -> MaterialShapes.PuffyDiamond
+    TileShape.SoftBurst -> MaterialShapes.SoftBurst
+    TileShape.Gem -> MaterialShapes.Gem
+    TileShape.Pentagon -> MaterialShapes.Pentagon
+    TileShape.Arch -> MaterialShapes.Arch
+}
+
+/** Corner radius of a rounded-square tile of this size, as a fraction of its shorter side. */
+private val TileSize.squircleCornerFraction: Float
+    get() = when (this) {
+        TileSize.Small -> StartDimens.SMALL_CORNER_FRACTION
+        TileSize.Medium, TileSize.Wide -> StartDimens.CORNER_FRACTION
+        TileSize.Large -> StartDimens.LARGE_CORNER_FRACTION
+    }
+
+/** A rectangle of [aspectRatio] with circular corners of [cornerFraction] of its height. */
+private fun roundedRectangle(aspectRatio: Float, cornerFraction: Float): RoundedPolygon =
+    squeezedToUnitSquare(aspectRatio) { width ->
+        RoundedPolygon.rectangle(
+            width = width,
+            height = 1f,
+            rounding = CornerRounding(cornerFraction),
+            centerX = width / 2,
+            centerY = 0.5f,
+        )
+    }
+
+/**
+ * Builds a polygon in a box [aspectRatio] wide and 1 high (passing the width to [build]) and
+ * scales it horizontally into the unit square.
+ */
+private inline fun squeezedToUnitSquare(aspectRatio: Float, build: (width: Float) -> RoundedPolygon): RoundedPolygon {
+    val polygon = build(aspectRatio)
+    return if (aspectRatio == 1f) polygon else polygon.transformed(Matrix().apply { setScale(1f / aspectRatio, 1f) })
+}
+
+/** Name of this shape for the shape picker and screen readers. */
+@get:StringRes
+internal val TileShape.labelRes: Int
+    get() = when (this) {
+        TileShape.Squircle -> R.string.start_shape_squircle
+        TileShape.Circle -> R.string.start_shape_circle
+        TileShape.Flower -> R.string.start_shape_flower
+        TileShape.Clover4Leaf -> R.string.start_shape_clover_4_leaf
+        TileShape.Clover8Leaf -> R.string.start_shape_clover_8_leaf
+        TileShape.Cookie4 -> R.string.start_shape_cookie_4
+        TileShape.Cookie6 -> R.string.start_shape_cookie_6
+        TileShape.Cookie9 -> R.string.start_shape_cookie_9
+        TileShape.Cookie12 -> R.string.start_shape_cookie_12
+        TileShape.Sunny -> R.string.start_shape_sunny
+        TileShape.VerySunny -> R.string.start_shape_very_sunny
+        TileShape.Puffy -> R.string.start_shape_puffy
+        TileShape.PuffyDiamond -> R.string.start_shape_puffy_diamond
+        TileShape.SoftBurst -> R.string.start_shape_soft_burst
+        TileShape.Gem -> R.string.start_shape_gem
+        TileShape.Pentagon -> R.string.start_shape_pentagon
+        TileShape.Arch -> R.string.start_shape_arch
+        TileShape.Pill -> R.string.start_shape_pill
+    }
+
+/** A unit-square [polygon] stretched to the bounds it outlines. */
+private class PolygonShape(private val polygon: RoundedPolygon) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        cubicOutline(size) { emit -> polygon.cubics.forEach(emit) }
+}
+
+/**
+ * The outline of [morph] at [progress], stretched to the bounds it outlines. Cheap to create; a
+ * new instance is made for every animation frame.
+ */
+internal class MorphShape(private val morph: Morph, private val progress: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        cubicOutline(size) { emit -> morph.forEachCubic(progress) { emit(it) } }
+}
+
+/** A closed outline through the unit-square cubics that [forEachCubic] emits, scaled to [size]. */
+private inline fun cubicOutline(size: Size, forEachCubic: (emit: (Cubic) -> Unit) -> Unit): Outline {
+    val path = Path()
+    var started = false
+    forEachCubic { cubic ->
+        if (!started) {
+            path.moveTo(cubic.anchor0X * size.width, cubic.anchor0Y * size.height)
+            started = true
+        }
+        path.cubicTo(
+            cubic.control0X * size.width, cubic.control0Y * size.height,
+            cubic.control1X * size.width, cubic.control1Y * size.height,
+            cubic.anchor1X * size.width, cubic.anchor1Y * size.height,
+        )
+    }
+    path.close()
+    return Outline.Generic(path)
+}

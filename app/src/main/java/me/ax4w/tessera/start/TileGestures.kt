@@ -24,6 +24,10 @@ import androidx.compose.ui.input.pointer.positionChange
  * - on an unselected tile, a long press starts a drag, whether or not the finger moves afterwards;
  * - on the selected tile ([isSelected]), moving past touch slop starts a drag right away.
  *
+ * The first touch is consumed, so gesture detectors of the surrounding screen (such as
+ * long-press on empty space) ignore touches that start on a tile; scrolling still works because
+ * scroll containers also track consumed touches.
+ *
  * Press interactions are emitted to [interactionSource] for ripples and press scaling. The
  * detector is installed once, so the callbacks must read current state themselves (e.g. via
  * `rememberUpdatedState`). Attach it outside any scaling `graphicsLayer` so drag deltas are in
@@ -43,7 +47,7 @@ internal fun Modifier.tileGestures(
     onDragEnd: () -> Unit,
 ): Modifier = pointerInput(interactionSource) {
     awaitEachGesture {
-        val down = awaitFirstDown()
+        val down = awaitFirstDown().also { it.consume() }
         val press = PressInteraction.Press(down.position)
         interactionSource.tryEmit(press)
         var pressEnded = false

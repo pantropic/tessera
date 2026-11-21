@@ -54,9 +54,17 @@ class TileRepository(context: Context) {
     /** Removes every tile pinned for [app], e.g. after the app was uninstalled. */
     suspend fun unpinApp(app: AppKey) = edit { tiles -> tiles.filterNot { it.kind == TileKind.App(app) } }
 
-    /** Changes the size of the tile with [id]. */
+    /**
+     * Changes the size of the tile with [id]. Its stored shape is kept even if the new size does
+     * not allow it; [effectiveShape] falls back meanwhile, and the shape returns on a size that fits.
+     */
     suspend fun resize(id: String, size: TileSize) = edit { tiles ->
-        tiles.map { if (it.id == id) it.copy(size = size) else it }
+        tiles.withTileUpdated(id) { it.copy(size = size) }
+    }
+
+    /** Stores [shape] for the tile with [id]; null restores the default shape. */
+    suspend fun setShape(id: String, shape: TileShape?) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(shape = shape) }
     }
 
     /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
@@ -88,11 +96,16 @@ class TileRepository(context: Context) {
     private fun newId(): String = UUID.randomUUID().toString()
 }
 
-/** Encodes [TileLayout] as JSON. Unknown fields are ignored so older builds can read newer files. */
+/**
+ * Encodes [TileLayout] as JSON. Unknown fields are ignored and unknown enum values (such as a tile
+ * shape added by a newer build) fall back to the field's default, so older builds can read newer
+ * files. Fields added later get defaults, so newer builds can read older files.
+ */
 internal object TileLayoutSerializer : Serializer<TileLayout> {
 
     private val json = Json {
         ignoreUnknownKeys = true
+        coerceInputValues = true
         encodeDefaults = true
     }
 

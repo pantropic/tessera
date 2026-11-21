@@ -8,9 +8,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -25,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.filterNotNull
 import me.ax4w.tessera.R
+import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -59,12 +63,13 @@ import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
 
 /**
- * The start screen: the scrolling grid of tiles, with an "All apps" button below it.
+ * The start screen: the scrolling grid of tiles, with "Settings" and "All apps" buttons below it.
  *
  * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
  * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
  * another tile selects it instead, and tapping the selected tile, empty space, back or home
- * leaves edit mode.
+ * leaves edit mode. The selected tile's shape button opens the shape picker. Outside edit mode,
+ * long-pressing empty space opens the settings.
  *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
  * @param onOpenAppList switches the pager to the app list.
@@ -77,9 +82,10 @@ fun StartScreen(
     onOpenAppList: () -> Unit,
     onEditModeChange: (Boolean) -> Unit = {},
 ) {
-    val packageManager = LocalContext.current.applicationContext.packageManager
+    val context = LocalContext.current
+    val packageManager = context.applicationContext.packageManager
     val viewModel = tesseraViewModel {
-        StartViewModel(it.appRepository, it.tileRepository, StarterLayout(packageManager))
+        StartViewModel(it.appRepository, it.tileRepository, it.settingsRepository, StarterLayout(packageManager))
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
@@ -112,6 +118,19 @@ fun StartScreen(
             bottom = StartDimens.ControlsOverflow,
         )
         val actions = rememberStartTileActions(viewModel, dragState, metrics)
+        val haptics = LocalHapticFeedback.current
+        val openSettings: () -> Unit = remember(viewModel, context) {
+            {
+                viewModel.exitEditMode()
+                context.startActivitySafely(SettingsActivity.intent(context))
+            }
+        }
+        val openSettingsByLongPress: () -> Unit = remember(openSettings, haptics) {
+            {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                openSettings()
+            }
+        }
 
         ReorderWhileDragging(viewModel, dragState, metrics)
         AutoScrollWhileDragging(
@@ -125,7 +144,7 @@ fun StartScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .exitEditModeOnTap(state.inEditMode, viewModel::exitEditMode)
+                .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, openSettingsByLongPress)
                 .verticalScroll(scrollState),
         ) {
             TileGrid(
@@ -137,19 +156,38 @@ fun StartScreen(
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
             ) { tile ->
-                StartTile(tile = tile, emphasis = state.emphasisOf(tile, dragState), actions = actions)
+                StartTile(
+                    tile = tile,
+                    emphasis = state.emphasisOf(tile, dragState),
+                    showLabel = state.showTileLabels,
+                    actions = actions,
+                )
             }
-            AllAppsButton(
-                onClick = {
-                    viewModel.exitEditMode()
-                    onOpenAppList()
-                },
+            Row(
                 modifier = Modifier
                     .align(Alignment.End)
                     .padding(horizontal = StartDimens.OuterPadding),
-            )
+                horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SettingsButton(onClick = openSettings)
+                AllAppsButton(
+                    onClick = {
+                        viewModel.exitEditMode()
+                        onOpenAppList()
+                    },
+                )
+            }
             Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
         }
+    }
+
+    state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
+        TileShapePicker(
+            tile = tile,
+            onPick = { shape -> viewModel.setShape(tile.tile.id, shape) },
+            onDismiss = viewModel::closeShapePicker,
+        )
     }
 }
 
@@ -161,9 +199,21 @@ private fun StartUiState.emphasisOf(tile: StartTileUi, dragState: TileDragState)
     else -> TileEmphasis.Normal
 }
 
-/** While [enabled], a tap that no tile or button claims calls [onExit]. */
-private fun Modifier.exitEditModeOnTap(enabled: Boolean, onExit: () -> Unit): Modifier =
-    if (enabled) pointerInput(onExit) { detectTapGestures { onExit() } } else this
+/**
+ * Gestures on empty space, i.e. touches no tile or button claims. In edit mode a tap calls
+ * [onExitEditMode]; otherwise a long press calls [onLongPress].
+ */
+private fun Modifier.emptySpaceGestures(
+    inEditMode: Boolean,
+    onExitEditMode: () -> Unit,
+    onLongPress: () -> Unit,
+): Modifier = pointerInput(inEditMode, onExitEditMode, onLongPress) {
+    if (inEditMode) {
+        detectTapGestures { onExitEditMode() }
+    } else {
+        detectTapGestures(onLongPress = { onLongPress() })
+    }
+}
 
 /** Feeds the dragged tile's position into the reorder math and the result to [viewModel]. */
 @Composable
@@ -278,6 +328,8 @@ private class StartScreenActions(
 
     override fun onResize(tile: StartTileUi) = viewModel.cycleSize(tile.tile.id)
 
+    override fun onChangeShape(tile: StartTileUi) = viewModel.openShapePicker(tile.tile.id)
+
     override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
 
     /** Opens what [tile] stands for, animating out of the tile at [anchor]. */
@@ -289,6 +341,17 @@ private class StartScreenActions(
             // Photos, music and weather get their tap actions with their live content.
             TileKind.Photos, TileKind.Music, TileKind.Weather -> Unit
         }
+    }
+}
+
+/** The round settings button next to "All apps". */
+@Composable
+private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalIconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            painter = painterResource(R.drawable.ic_tile_settings),
+            contentDescription = stringResource(R.string.start_settings),
+        )
     }
 }
 

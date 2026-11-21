@@ -15,3 +15,10 @@ fun List<Tile>.withTileMoved(id: String, toIndex: Int): List<Tile> {
         add(toIndex.coerceIn(0, size), tile)
     }
 }
+
+/**
+ * Returns a copy of this list with the tile [id] replaced by [transform] applied to it.
+ * An unknown [id] returns an equal list.
+ */
+fun List<Tile>.withTileUpdated(id: String, transform: (Tile) -> Tile): List<Tile> =
+    map { if (it.id == id) transform(it) else it }

@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
+import kotlin.math.min
+
+/**
+ * How a tile's shape constrains the face drawn on it. Both values animate along with the shape
+ * morph, so icon and label glide to their new places instead of jumping.
+ *
+ * @property centered 0 for the corner layout of rounded squares (icon centered, label at the
+ *   bottom-start corner), 1 for the centered layout of every other shape (icon and label centered
+ *   as a group inside the safe area); in between while morphing.
+ * @property safeScale side of the centered area the shape never cuts, as a fraction of the tile
+ *   (see [centeredSafeScale]).
+ */
+data class TileFaceFrame(val centered: Float, val safeScale: Float)
+
+/**
+ * Fixed proportions of a tile face, in pixels.
+ *
+ * @property iconFraction icon side as a fraction of the tile's shorter side, before the safe area
+ *   shrinks it.
+ * @property padding distance of the label from the tile's bottom and start edges in the corner
+ *   layout.
+ * @property gap space between icon and label in the centered layout.
+ */
+data class TileFaceMetrics(val iconFraction: Float, val padding: Float, val gap: Float)
+
+/**
+ * Where a tile face's parts go, in pixels from the tile's top-start corner.
+ *
+ * @property icon the square the icon fills.
+ * @property label top-start corner of the label (meaningless when there is no label).
+ */
+data class TileFacePlacement(val icon: Rect, val label: Offset)
+
+/** Widest a label may be on a tile of size [tile] with [frame], so it never leaves the shape. */
+fun tileLabelMaxWidth(tile: Size, frame: TileFaceFrame, metrics: TileFaceMetrics): Float {
+    val corner = tile.width - 2 * metrics.padding
+    val centered = tile.width * frame.clampedSafeScale
+    return (corner + (centered - corner) * frame.centered).coerceAtLeast(0f)
+}
+
+/**
+ * Places the icon and the optional label (measured at [label] size, at most [tileLabelMaxWidth]
+ * wide) on a tile of size [tile]. Without a label the icon is centered in the tile.
+ */
+fun placeTileFace(tile: Size, frame: TileFaceFrame, metrics: TileFaceMetrics, label: Size?): TileFacePlacement {
+    val corner = cornerFace(tile, metrics, label)
+    val centered = centeredFace(tile, frame.clampedSafeScale, metrics, label)
+    return TileFacePlacement(
+        icon = lerp(corner.icon, centered.icon, frame.centered),
+        label = lerp(corner.label, centered.label, frame.centered),
+    )
+}
+
+/** [TileFaceFrame.safeScale] limited to the tile; springs may briefly overshoot. */
+private val TileFaceFrame.clampedSafeScale: Float get() = safeScale.coerceIn(0f, 1f)
+
+/** The rounded-square face: icon centered in the tile, label in the bottom-start corner. */
+private fun cornerFace(tile: Size, metrics: TileFaceMetrics, label: Size?): TileFacePlacement {
+    val side = metrics.iconFraction * tile.minDimension
+    val labelHeight = label?.height ?: 0f
+    return TileFacePlacement(
+        icon = centeredSquare(tile, side, centerY = tile.height / 2),
+        label = Offset(metrics.padding, tile.height - metrics.padding - labelHeight),
+    )
+}
+
+/**
+ * The face for shaped tiles: icon and label stacked and centered as a group, both inside the
+ * centered safe area of [safeScale]; the icon shrinks if the area is too small for its usual size.
+ */
+private fun centeredFace(tile: Size, safeScale: Float, metrics: TileFaceMetrics, label: Size?): TileFacePlacement {
+    val safeWidth = tile.width * safeScale
+    val safeHeight = tile.height * safeScale
+    val preferred = metrics.iconFraction * tile.minDimension
+    if (label == null) {
+        val side = min(preferred, min(safeWidth, safeHeight))
+        return TileFacePlacement(centeredSquare(tile, side, centerY = tile.height / 2), Offset.Zero)
+    }
+    val side = min(preferred, min(safeWidth, safeHeight - label.height - metrics.gap)).coerceAtLeast(0f)
+    val top = (tile.height - (side + metrics.gap + label.height)) / 2
+    return TileFacePlacement(
+        icon = centeredSquare(tile, side, centerY = top + side / 2),
+        label = Offset((tile.width - label.width) / 2, top + side + metrics.gap),
+    )
+}
+
+/** A square of [side] centered horizontally in [tile] with its center at [centerY]. */
+private fun centeredSquare(tile: Size, side: Float, centerY: Float): Rect =
+    Rect(Offset(tile.width / 2, centerY), side / 2)

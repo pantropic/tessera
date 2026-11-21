@@ -10,6 +10,8 @@
 
     <!-- Button below the tiles that opens the alphabetical app list. -->
     <string name="start_all_apps">All apps</string>
+    <!-- Accessibility label of the round button next to "All apps" that opens the launcher settings. -->
+    <string name="start_settings">Settings</string>
 
     <!-- Tile actions; also used as accessibility action labels. -->
     <string name="start_action_open">Open</string>
@@ -18,6 +20,7 @@
     <string name="start_action_done">Done</string>
     <string name="start_action_unpin">Unpin</string>
     <string name="start_action_resize">Resize</string>
+    <string name="start_action_change_shape">Change shape</string>
     <string name="start_action_move_earlier">Move earlier</string>
     <string name="start_action_move_later">Move later</string>
 
@@ -26,4 +29,29 @@
     <string name="start_tile_size_medium">Medium</string>
     <string name="start_tile_size_wide">Wide</string>
     <string name="start_tile_size_large">Large</string>
+    <!-- A tile's state while customizing: its size (e.g. "Medium") and its shape (e.g. "Circle"). -->
+    <string name="start_tile_state">%1$s, %2$s</string>
+
+    <!-- Title of the bottom sheet for picking a tile's shape. -->
+    <string name="start_shape_picker_title">Tile shape</string>
+
+    <!-- Tile shapes, shown in the shape picker to screen readers and announced while customizing. -->
+    <string name="start_shape_squircle">Rounded square</string>
+    <string name="start_shape_circle">Circle</string>
+    <string name="start_shape_flower">Flower</string>
+    <string name="start_shape_clover_4_leaf">Four-leaf clover</string>
+    <string name="start_shape_clover_8_leaf">Eight-leaf clover</string>
+    <string name="start_shape_cookie_4">Four-sided cookie</string>
+    <string name="start_shape_cookie_6">Six-sided cookie</string>
+    <string name="start_shape_cookie_9">Nine-sided cookie</string>
+    <string name="start_shape_cookie_12">Twelve-sided cookie</string>
+    <string name="start_shape_sunny">Sunny</string>
+    <string name="start_shape_very_sunny">Very sunny</string>
+    <string name="start_shape_puffy">Puffy</string>
+    <string name="start_shape_puffy_diamond">Puffy diamond</string>
+    <string name="start_shape_soft_burst">Soft burst</string>
+    <string name="start_shape_gem">Gem</string>
+    <string name="start_shape_pentagon">Pentagon</string>
+    <string name="start_shape_arch">Arch</string>
+    <string name="start_shape_pill">Pill</string>
 </resources>
