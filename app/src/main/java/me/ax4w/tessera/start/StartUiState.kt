@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import androidx.compose.runtime.Immutable
+import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
+import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileColorRole
+import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TilePlacement
+import me.ax4w.tessera.tiles.assignColorRoles
+import me.ax4w.tessera.tiles.packTiles
+import me.ax4w.tessera.tiles.rowCount
+import me.ax4w.tessera.tiles.withTileMoved
+
+/**
+ * One tile as the start screen draws it.
+ *
+ * @property placement the tile and its grid position.
+ * @property colorRole which tonal palette the tile uses.
+ * @property appLabel the app's name for app tiles, or null for Tessera's own tiles and while the
+ *   app list is still loading.
+ */
+@Immutable
+data class StartTileUi(
+    val placement: TilePlacement,
+    val colorRole: TileColorRole,
+    val appLabel: String?,
+) {
+    /** The underlying tile. */
+    val tile: Tile get() = placement.tile
+}
+
+/**
+ * Everything the start screen renders.
+ *
+ * @property tiles visible tiles in display order, already packed (in preview order while dragging).
+ * @property rowCount rows used by the packed grid.
+ * @property selectedTileId the tile being edited; non-null exactly while in edit mode.
+ * @property isDragging whether the selected tile is currently being dragged.
+ */
+@Immutable
+data class StartUiState(
+    val tiles: List<StartTileUi> = emptyList(),
+    val rowCount: Int = 0,
+    val selectedTileId: String? = null,
+    val isDragging: Boolean = false,
+) {
+    /** Whether the grid is in edit mode. */
+    val inEditMode: Boolean get() = selectedTileId != null
+}
+
+/**
+ * The view model's private edit-mode state.
+ *
+ * @property selectedTileId the selected tile, or null outside edit mode.
+ * @property dragTargetIndex while dragging, the index among the visible tiles where the selected
+ *   tile would land; null when not dragging.
+ */
+internal data class EditState(
+    val selectedTileId: String? = null,
+    val dragTargetIndex: Int? = null,
+)
+
+/**
+ * Tiles that should be shown: everything except app tiles whose app is not installed. While
+ * [appLabels] is empty (the app list has not loaded yet) every tile counts as visible, so tiles
+ * don't flash away during startup. Hidden tiles stay in storage and return if the app does.
+ */
+internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): List<Tile> =
+    if (appLabels.isEmpty()) stored
+    else stored.filter { tile -> (tile.kind as? TileKind.App)?.let { it.app in appLabels } ?: true }
+
+/**
+ * Derives the [StartUiState] from the stored tiles, the installed apps and the edit state.
+ *
+ * Positions follow the drag preview; color roles follow the committed order so tiles keep their
+ * colors while others reflow around a drag.
+ */
+internal fun buildStartUiState(
+    stored: List<Tile>,
+    appLabels: Map<AppKey, String>,
+    edit: EditState,
+    columns: Int = START_GRID_COLUMNS,
+): StartUiState {
+    val visible = visibleTiles(stored, appLabels)
+    val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } }
+    val dragIndex = edit.dragTargetIndex.takeIf { selectedId != null }
+    val roles = assignColorRoles(packTiles(visible, columns), columns)
+    val placements = packTiles(
+        if (selectedId != null && dragIndex != null) visible.withTileMoved(selectedId, dragIndex) else visible,
+        columns,
+    )
+    return StartUiState(
+        tiles = placements.map { placement ->
+            StartTileUi(
+                placement = placement,
+                colorRole = roles.getValue(placement.tile.id),
+                appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
+            )
+        },
+        rowCount = placements.rowCount(),
+        selectedTileId = selectedId,
+        isDragging = dragIndex != null,
+    )
+}

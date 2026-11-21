@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import me.ax4w.tessera.R
+import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.colors
+import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.launchAnchor
+import me.ax4w.tessera.ui.rememberLaunchAnchor
+
+/** How a tile is presented in the current mode. */
+internal enum class TileEmphasis {
+    /** Not in edit mode. */
+    Normal,
+
+    /** In edit mode, but another tile is selected. */
+    Dimmed,
+
+    /** The tile being edited; shows the edit buttons. */
+    Selected,
+
+    /** The tile under the finger while reordering. */
+    Dragged,
+}
+
+/** Everything a tile can ask of the start screen. Implemented by the screen, shared by all tiles. */
+internal interface StartTileActions {
+
+    /** The tile was tapped; [anchor] locates it for launch animations. */
+    fun onTap(tile: StartTileUi, anchor: LaunchAnchor)
+
+    /** Enter edit mode with [tile] selected (the accessibility long-press action). */
+    fun onCustomize(tile: StartTileUi)
+
+    /** A drag of [tile] began, held [grabY] pixels below the tile's top. */
+    fun onDragStart(tile: StartTileUi, grabY: Float, byLongPress: Boolean)
+
+    /** The finger moved by [delta] pixels (x grows to the right). */
+    fun onDrag(delta: Offset)
+
+    /** The finger lifted or the drag was cancelled. */
+    fun onDragEnd()
+
+    /** Remove [tile] from the start screen. */
+    fun onUnpin(tile: StartTileUi)
+
+    /** Switch [tile] to its next size. */
+    fun onResize(tile: StartTileUi)
+
+    /** Move [tile] [delta] positions earlier (negative) or later (positive) in the order. */
+    fun onMove(tile: StartTileUi, delta: Int)
+}
+
+/**
+ * One start tile: a tonal surface with the tile's content, gestures, press feedback, edit-mode
+ * styling and, when selected, the unpin and resize buttons on its end corners.
+ *
+ * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
+ * so the corner buttons can overhang the tile.
+ */
+@Composable
+internal fun StartTile(
+    tile: StartTileUi,
+    emphasis: TileEmphasis,
+    actions: StartTileActions,
+    modifier: Modifier = Modifier,
+) {
+    val motion = MaterialTheme.motionScheme
+    val colors = tile.colorRole.colors()
+    val containerColor by animateColorAsState(colors.container, motion.defaultEffectsSpec(), label = "container")
+    val contentColor by animateColorAsState(colors.content, motion.defaultEffectsSpec(), label = "content")
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale = animateFloatAsState(
+        targetValue = emphasis.scale * if (pressed) StartDimens.PRESSED_SCALE else 1f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "scale",
+    )
+    val alpha = animateFloatAsState(
+        targetValue = if (emphasis == TileEmphasis.Dimmed) StartDimens.DIMMED_ALPHA else 1f,
+        animationSpec = motion.defaultEffectsSpec(),
+        label = "alpha",
+    )
+    val elevation by animateDpAsState(emphasis.elevation, motion.defaultEffectsSpec(), label = "elevation")
+    val anchor = rememberLaunchAnchor()
+
+    // The gesture detector is installed once; these keep its callbacks pointing at current values.
+    val currentTile by rememberUpdatedState(tile)
+    val currentEmphasis by rememberUpdatedState(emphasis)
+    val currentActions by rememberUpdatedState(actions)
+
+    Box(modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier
+                .padding(StartDimens.ControlsOverflow)
+                .fillMaxSize()
+                .launchAnchor(anchor)
+                .tileGestures(
+                    interactionSource = interactionSource,
+                    isSelected = { currentEmphasis.isSelected },
+                    onTap = { currentActions.onTap(currentTile, anchor) },
+                    onDragStart = { grab, byLongPress -> currentActions.onDragStart(currentTile, grab.y, byLongPress) },
+                    onDrag = { currentActions.onDrag(it) },
+                    onDragEnd = { currentActions.onDragEnd() },
+                )
+                .tileSemantics(tileSemanticsText(tile, emphasis), tile, emphasis, actions, anchor)
+                .graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                    this.alpha = alpha.value
+                },
+            shape = RoundedCornerShape(
+                if (tile.tile.size == TileSize.Small) StartDimens.SmallCornerRadius else StartDimens.CornerRadius,
+            ),
+            color = containerColor,
+            contentColor = contentColor,
+            shadowElevation = elevation,
+        ) {
+            // The tile's own semantics describe it; its visible text must not be read twice.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .indication(interactionSource, ripple())
+                    .clearAndSetSemantics {},
+            ) {
+                TileContent(tile)
+            }
+        }
+        val showControls = emphasis == TileEmphasis.Selected
+        TileCornerButton(
+            visible = showControls,
+            icon = R.drawable.ic_tile_close,
+            label = stringResource(R.string.start_action_unpin),
+            onClick = { actions.onUnpin(tile) },
+            modifier = Modifier.align(Alignment.TopEnd),
+        )
+        TileCornerButton(
+            visible = showControls,
+            icon = R.drawable.ic_tile_resize,
+            label = stringResource(R.string.start_action_resize),
+            onClick = { actions.onResize(tile) },
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
+    }
+}
+
+/** Whether the tile is the selected one (dragging keeps it selected). */
+private val TileEmphasis.isSelected: Boolean
+    get() = this == TileEmphasis.Selected || this == TileEmphasis.Dragged
+
+/** Target scale of a tile with this emphasis. */
+private val TileEmphasis.scale: Float
+    get() = when (this) {
+        TileEmphasis.Normal, TileEmphasis.Selected -> 1f
+        TileEmphasis.Dimmed -> StartDimens.DIMMED_SCALE
+        TileEmphasis.Dragged -> StartDimens.DRAGGED_SCALE
+    }
+
+/** Target shadow elevation of a tile with this emphasis. */
+private val TileEmphasis.elevation: Dp
+    get() = when (this) {
+        TileEmphasis.Normal, TileEmphasis.Dimmed -> 0.dp
+        TileEmphasis.Selected -> StartDimens.SelectedElevation
+        TileEmphasis.Dragged -> StartDimens.DraggedElevation
+    }
+
+/**
+ * Localized strings for a tile's accessibility semantics.
+ *
+ * @property label the tile's name.
+ * @property clickLabel what a tap does in the current mode.
+ * @property customizeLabel the long-press action outside edit mode.
+ * @property sizeLabel the tile's current size, announced while editing.
+ * @property unpin label of the unpin action.
+ * @property resize label of the resize action.
+ * @property moveEarlier label of the move-earlier action.
+ * @property moveLater label of the move-later action.
+ */
+private class TileSemanticsText(
+    val label: String,
+    val clickLabel: String,
+    val customizeLabel: String,
+    val sizeLabel: String,
+    val unpin: String,
+    val resize: String,
+    val moveEarlier: String,
+    val moveLater: String,
+)
+
+/** Resolves the [TileSemanticsText] for [tile] shown with [emphasis]. */
+@Composable
+private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis) = TileSemanticsText(
+    label = tileLabel(tile),
+    clickLabel = stringResource(
+        when (emphasis) {
+            TileEmphasis.Normal -> R.string.start_action_open
+            TileEmphasis.Dimmed -> R.string.start_action_select
+            TileEmphasis.Selected, TileEmphasis.Dragged -> R.string.start_action_done
+        },
+    ),
+    customizeLabel = stringResource(R.string.start_action_customize),
+    sizeLabel = stringResource(tile.tile.size.labelRes),
+    unpin = stringResource(R.string.start_action_unpin),
+    resize = stringResource(R.string.start_action_resize),
+    moveEarlier = stringResource(R.string.start_action_move_earlier),
+    moveLater = stringResource(R.string.start_action_move_later),
+)
+
+/**
+ * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
+ * long-press action outside edit mode, and unpin/resize/move actions on the selected tile.
+ */
+private fun Modifier.tileSemantics(
+    text: TileSemanticsText,
+    tile: StartTileUi,
+    emphasis: TileEmphasis,
+    actions: StartTileActions,
+    anchor: LaunchAnchor,
+): Modifier = semantics(mergeDescendants = true) {
+    contentDescription = text.label
+    role = Role.Button
+    onClick(text.clickLabel) {
+        actions.onTap(tile, anchor)
+        true
+    }
+    if (emphasis == TileEmphasis.Normal) {
+        onLongClick(text.customizeLabel) {
+            actions.onCustomize(tile)
+            true
+        }
+    }
+    if (emphasis == TileEmphasis.Selected) {
+        selected = true
+        stateDescription = text.sizeLabel
+        customActions = listOf(
+            accessibilityAction(text.unpin) { actions.onUnpin(tile) },
+            accessibilityAction(text.resize) { actions.onResize(tile) },
+            accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
+            accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
+        )
+    }
+}
+
+/** A custom accessibility action that runs [action] and reports success. */
+private fun accessibilityAction(label: String, action: () -> Unit) = CustomAccessibilityAction(label) {
+    action()
+    true
+}
+
+/** Name of this size, announced while customizing a tile. */
+private val TileSize.labelRes: Int
+    get() = when (this) {
+        TileSize.Small -> R.string.start_tile_size_small
+        TileSize.Medium -> R.string.start_tile_size_medium
+        TileSize.Wide -> R.string.start_tile_size_wide
+        TileSize.Large -> R.string.start_tile_size_large
+    }
+
+/**
+ * A small circular edit button that pops in on a selected tile's corner. Its 48dp touch target
+ * is centered [StartDimens.ControlInset] inside the tile corner, so place it at a corner of the
+ * tile's slot.
+ */
+@Composable
+private fun TileCornerButton(
+    visible: Boolean,
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+        exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+    ) {
+        Box(Modifier.size(StartDimens.ControlTouchSize), contentAlignment = Alignment.Center) {
+            FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(StartDimens.ControlButtonSize)) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = label,
+                    modifier = Modifier.size(StartDimens.ControlIconSize),
+                )
+            }
+        }
+    }
+}

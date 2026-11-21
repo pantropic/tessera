@@ -7,7 +7,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
@@ -28,6 +32,8 @@ fun HomeScreen(homeSignal: Int) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
+    // While tiles are being edited (and possibly dragged), swiping must not flip the page.
+    var startEditing by remember { mutableStateOf(false) }
 
     LaunchedEffect(homeSignal) {
         if (homeSignal > 0) pagerState.animateScrollToPage(HomePage.Start.ordinal)
@@ -43,11 +49,13 @@ fun HomeScreen(homeSignal: Int) {
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
         beyondViewportPageCount = 1,
+        userScrollEnabled = !startEditing,
     ) { page ->
         when (HomePage.entries[page]) {
             HomePage.Start -> StartScreen(
                 homeSignal = homeSignal,
                 onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
+                onEditModeChange = { startEditing = it },
             )
             HomePage.AppList -> AppListScreen(
                 homeSignal = homeSignal,

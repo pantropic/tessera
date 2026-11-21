@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import me.ax4w.tessera.tiles.TilePlacement
+import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.tile
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Tests for [GridMetrics]. */
+class GridMetricsTest {
+
+    @Test
+    fun cellSizeSplitsTheWidthAfterGaps() {
+        val metrics = GridMetrics.forWidth(width = 640f, gap = 8f)
+        assertEquals(100f, metrics.cellSize, 0.001f)
+        assertEquals(640f, metrics.spanExtent(6), 0.001f)
+    }
+
+    @Test
+    fun spansIncludeTheGapsBetweenCells() {
+        val metrics = GridMetrics(cellSize = 100f, gap = 8f)
+        assertEquals(0f, metrics.spanExtent(0), 0.001f)
+        assertEquals(100f, metrics.spanExtent(1), 0.001f)
+        assertEquals(208f, metrics.spanExtent(2), 0.001f)
+        assertEquals(424f, metrics.spanExtent(4), 0.001f)
+    }
+
+    @Test
+    fun boundsFollowColumnAndRow() {
+        val metrics = GridMetrics(cellSize = 100f, gap = 8f)
+        val bounds = metrics.boundsOf(TilePlacement(tile("w", TileSize.Wide), column = 2, row = 1))
+        assertEquals(Rect(Offset(216f, 108f), Size(424f, 208f)), bounds)
+    }
+}

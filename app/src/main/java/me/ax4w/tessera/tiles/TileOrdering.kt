@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.tiles
+
+/**
+ * Returns a copy of this list with the tile [id] moved to [toIndex], where [toIndex] counts
+ * positions in the list *without* that tile (the same rule as [TileRepository.move]).
+ * The index is clamped; an unknown [id] returns the list unchanged.
+ */
+fun List<Tile>.withTileMoved(id: String, toIndex: Int): List<Tile> {
+    val from = indexOfFirst { it.id == id }
+    if (from < 0) return this
+    val tile = this[from]
+    return toMutableList().apply {
+        removeAt(from)
+        add(toIndex.coerceIn(0, size), tile)
+    }
+}
