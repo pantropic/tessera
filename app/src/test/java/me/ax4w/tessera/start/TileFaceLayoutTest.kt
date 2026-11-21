@@ -85,4 +85,25 @@ class TileFaceLayoutTest {
         assertEquals(80f, placement.icon.width, 1e-3f)
         assertEquals(Offset(200f, 100f), placement.icon.center)
     }
+
+    @Test
+    fun faceBoundsOfRoundedSquaresAreInsetByThePadding() {
+        assertEquals(Rect(6f, 6f, 194f, 194f), faceContentBounds(tile, roundedSquare, padding = 6f))
+        assertEquals(Rect(6f, 6f, 394f, 194f), faceContentBounds(Size(400f, 200f), roundedSquare, padding = 6f))
+    }
+
+    @Test
+    fun faceBoundsOfShapedTilesAreTheCenteredSafeArea() {
+        val bounds = faceContentBounds(tile, circle, padding = 6f)
+        assertEquals(Rect(Offset(100f, 100f), 70f), bounds)
+    }
+
+    @Test
+    fun faceBoundsMorphBetweenTheTwoLayouts() {
+        val halfway = faceContentBounds(tile, TileFaceFrame(centered = 0.5f, safeScale = 0.7f), padding = 6f)
+        val from = faceContentBounds(tile, roundedSquare, padding = 6f)
+        val to = faceContentBounds(tile, circle, padding = 6f)
+        assertEquals((from.left + to.left) / 2, halfway.left, 1e-3f)
+        assertEquals((from.bottom + to.bottom) / 2, halfway.bottom, 1e-3f)
+    }
 }

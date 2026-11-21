@@ -41,7 +41,7 @@ fun geocodingUrl(query: String, language: String): String =
 private fun Double.asQueryNumber(): String = String.format(Locale.ROOT, "%.2f", this)
 
 /** This text escaped for use in a query string. */
-private fun String.urlEncoded(): String = URLEncoder.encode(this, Charsets.UTF_8)
+private fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8")
 
 /**
  * Reads an Open-Meteo forecast response into a [Weather].

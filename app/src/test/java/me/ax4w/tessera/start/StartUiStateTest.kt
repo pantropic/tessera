@@ -8,6 +8,7 @@ import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.appKey
 import me.ax4w.tessera.tiles.tile
+import me.ax4w.tessera.weather.WeatherState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -93,5 +94,16 @@ class StartUiStateTest {
         val committedStored = listOf(tile("b"), weather, tile("a"), tile("gone"))
         val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
         assertEquals(preview.ids(), committed.ids())
+    }
+
+    @Test
+    fun weatherTileAsksForALocationOrPermissionOnly() {
+        fun promptOf(state: WeatherState) =
+            buildStartUiState(stored, labels, EditState(), weather = state).tiles.map { it.prompt }
+
+        assertEquals(listOf(TilePrompt.SetLocation, null, null), promptOf(WeatherState.NoLocation))
+        assertEquals(listOf(TilePrompt.AllowLocation, null, null), promptOf(WeatherState.NeedsPermission))
+        assertEquals(listOf(null, null, null), promptOf(WeatherState.Loading))
+        assertEquals(listOf(null, null, null), promptOf(WeatherState.Error))
     }
 }
