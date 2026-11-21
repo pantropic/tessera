@@ -105,8 +105,7 @@ fun allowedShapes(size: TileSize): List<TileShape> = if (size.isSquare) SQUARE_S
  * The shape a tile gets when none is stored (or the stored one does not fit its size).
  *
  * App tiles are rounded squares. Tessera's live tiles get a shape that hints at their content:
- * a round clock, a sunny weather tile, a clover-shaped photo frame and a cookie-shaped record for
- * music. On wide tiles, app tiles stay rounded rectangles while live tiles become pills, which
+ * a round clock, a sunny weather tile and a clover-shaped photo frame. On wide tiles, app tiles stay rounded rectangles while live tiles become pills, which
  * keeps their friendlier character.
  */
 fun defaultShape(kind: TileKind, size: TileSize): TileShape {
@@ -115,7 +114,6 @@ fun defaultShape(kind: TileKind, size: TileSize): TileShape {
         TileKind.Clock -> TileShape.Circle
         TileKind.Weather -> TileShape.Sunny
         TileKind.Photos -> TileShape.Clover4Leaf
-        TileKind.Music -> TileShape.Cookie9
     }
     return when {
         size.isSquare -> squareDefault

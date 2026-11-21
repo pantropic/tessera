@@ -102,6 +102,15 @@ internal object StartDimens {
     /** Space between the selection ring and the shape preview inside it. */
     val ShapeSelectionGap = 4.dp
 
+    /** Corner radius of the cell behind each shape preview. */
+    val ShapeCellRadius = 20.dp
+
+    /** Space between a preview cell's edge and the selection ring. */
+    val ShapeCellPadding = 6.dp
+
+    /** Width of the outline that separates a shape preview from its cell. */
+    val ShapeOutline = 1.dp
+
     /** Size of the check mark on the selected shape preview. */
     val ShapeCheckSize = 24.dp
 }

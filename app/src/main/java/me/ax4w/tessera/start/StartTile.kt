@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
+import me.ax4w.tessera.settings.TileIconStyle
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -113,12 +114,16 @@ internal interface StartTileActions {
  * round shapes they float just off the outline and stay fully visible and tappable.
  *
  * @param showLabel whether the user wants names on tiles.
+ * @param iconStyle how app tiles draw their icons.
+ * @param themeAllAppIcons whether themed icons are generated for apps without their own.
  */
 @Composable
 internal fun StartTile(
     tile: StartTileUi,
     emphasis: TileEmphasis,
     showLabel: Boolean,
+    iconStyle: TileIconStyle,
+    themeAllAppIcons: Boolean,
     actions: StartTileActions,
     modifier: Modifier = Modifier,
 ) {
@@ -182,7 +187,7 @@ internal fun StartTile(
         ) {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 // The tile's own semantics describe it; its visible text must not be read twice.
-                TileContent(tile, showLabel, frame = { faceFrame.value }, modifier = Modifier.clearAndSetSemantics {})
+                TileContent(tile, showLabel, iconStyle, themeAllAppIcons, frame = { faceFrame.value }, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         val showControls = emphasis == TileEmphasis.Selected

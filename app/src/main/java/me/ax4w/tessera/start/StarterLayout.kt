@@ -16,8 +16,6 @@ import me.ax4w.tessera.tiles.TileSize
 /** Tessera's own tiles at the top of a fresh start screen, in order. */
 private val STARTER_SPECIAL_TILES: List<Pair<TileKind, TileSize>> = listOf(
     TileKind.Clock to TileSize.Wide,
-    TileKind.Photos to TileSize.Medium,
-    TileKind.Music to TileSize.Medium,
     TileKind.Weather to TileSize.Medium,
 )
 
@@ -28,16 +26,19 @@ private val STARTER_SPECIAL_TILES: List<Pair<TileKind, TileSize>> = listOf(
 private val RESOLVER_PACKAGES = setOf("android", "com.android.intentresolver")
 
 /**
- * The first-run tile layout: Tessera's special tiles, then medium tiles for the default apps in
- * [defaultApps] order. Missing (null) and repeated apps are skipped.
+ * The first-run tile layout: Tessera's special tiles, a wide tile for the [gallery] app, then
+ * medium tiles for the default apps in [defaultApps] order. Missing (null) and repeated apps are
+ * skipped; an app that is both the gallery and another default keeps only the wide tile.
  */
-internal fun starterTiles(defaultApps: List<AppKey?>): List<Pair<TileKind, TileSize>> =
-    STARTER_SPECIAL_TILES + defaultApps.filterNotNull().distinct().map { TileKind.App(it) to TileSize.Medium }
+internal fun starterTiles(gallery: AppKey?, defaultApps: List<AppKey?>): List<Pair<TileKind, TileSize>> =
+    STARTER_SPECIAL_TILES +
+        listOfNotNull(gallery).map { TileKind.App(it) to TileSize.Wide } +
+        defaultApps.filterNotNull().distinct().filterNot { it == gallery }.map { TileKind.App(it) to TileSize.Medium }
 
 /**
  * Builds the starter layout from the device's default apps.
  *
- * Each default (dialer, messages, camera, browser, settings) is looked up through the same
+ * Each default (gallery, dialer, messages, camera, browser, settings) is looked up through the same
  * intent the system would use, then matched by package to a launchable app in the main profile.
  *
  * @param packageManager used to resolve the default handlers; queried off the main thread.
@@ -47,12 +48,16 @@ class StarterLayout(private val packageManager: PackageManager) {
     /** Returns the starter tiles for the given installed [apps]. Call on a background thread. */
     fun build(apps: List<AppEntry>): List<Pair<TileKind, TileSize>> {
         val mainProfileApps = apps.filterNot { it.isSecondaryProfile }
-        return starterTiles(
-            defaultAppIntents().map { intent ->
-                defaultPackageFor(intent)?.let { pkg -> mainProfileApps.firstOrNull { it.key.packageName == pkg }?.key }
-            },
-        )
+
+        /** The launchable main-profile app that is the default handler of an intent. */
+        fun defaultApp(intent: Intent): AppKey? = defaultPackageFor(intent)
+            ?.let { pkg -> mainProfileApps.firstOrNull { it.key.packageName == pkg }?.key }
+        return starterTiles(defaultApp(galleryIntent()), defaultAppIntents().map(::defaultApp))
     }
+
+    /** Intent for viewing an image, whose default handler is the gallery app. */
+    private fun galleryIntent(): Intent =
+        Intent(Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
 
     /** Intents whose default handlers make up the starter app tiles, in display order. */
     private fun defaultAppIntents(): List<Intent> = listOf(

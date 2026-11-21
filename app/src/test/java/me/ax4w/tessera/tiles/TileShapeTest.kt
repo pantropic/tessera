@@ -17,7 +17,7 @@ class TileShapeTest {
 
     private val squareSizes = listOf(Small, Medium, Large)
     private val app = TileKind.App(appKey("app"))
-    private val liveKinds = listOf(TileKind.Clock, TileKind.Weather, TileKind.Photos, TileKind.Music)
+    private val liveKinds = listOf(TileKind.Clock, TileKind.Weather, TileKind.Photos)
 
     @Test
     fun appTilesDefaultToRoundedSquaresAtEverySize() {
@@ -30,7 +30,6 @@ class TileShapeTest {
             TileKind.Clock to TileShape.Circle,
             TileKind.Weather to TileShape.Sunny,
             TileKind.Photos to TileShape.Clover4Leaf,
-            TileKind.Music to TileShape.Cookie9,
         )
         for ((kind, shape) in expected) {
             for (size in squareSizes) assertEquals("$kind at $size", shape, defaultShape(kind, size))

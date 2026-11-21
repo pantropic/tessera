@@ -13,6 +13,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.settings.TileIconStyle
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.ui.components.AppIcon
@@ -40,7 +42,6 @@ private fun TileKind.specialInfo(): SpecialTileInfo? = when (this) {
     is TileKind.App -> null
     TileKind.Clock -> SpecialTileInfo(R.drawable.ic_tile_clock, R.string.start_tile_clock)
     TileKind.Photos -> SpecialTileInfo(R.drawable.ic_tile_photos, R.string.start_tile_photos)
-    TileKind.Music -> SpecialTileInfo(R.drawable.ic_tile_music, R.string.start_tile_music)
     TileKind.Weather -> SpecialTileInfo(R.drawable.ic_tile_weather, R.string.start_tile_weather)
 }
 
@@ -58,6 +59,10 @@ internal fun tileLabel(tile: StartTileUi): String =
  * Colors come from `LocalContentColor`, which the tile surface sets to its role's on-color.
  *
  * @param showLabel whether the user wants names on tiles; small tiles never show one.
+ * @param iconStyle how app tiles draw their icons; Tessera's own tiles always use their glyph in
+ *   the content color.
+ * @param themeAllAppIcons under [TileIconStyle.Themed], whether apps without a themed icon get a
+ *   generated one.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
  *   moves the face without recomposing it.
  */
@@ -65,6 +70,8 @@ internal fun tileLabel(tile: StartTileUi): String =
 internal fun TileContent(
     tile: StartTileUi,
     showLabel: Boolean,
+    iconStyle: TileIconStyle,
+    themeAllAppIcons: Boolean,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
 ) {
@@ -75,7 +82,7 @@ internal fun TileContent(
             AppIcon(
                 key = kind.app,
                 modifier = iconModifier,
-                style = AppIconStyle.Monochrome(LocalContentColor.current),
+                style = appIconStyle(iconStyle, LocalContentColor.current, themeAllAppIcons),
             )
         }
         // Placeholder faces until the live tiles exist; specialInfo() covers every other kind.
@@ -85,6 +92,15 @@ internal fun TileContent(
             }
         }
     }
+}
+
+/**
+ * The [AppIconStyle] for an app tile: [TileIconStyle.Themed] tints the app's themed icon with
+ * [tint], [TileIconStyle.Colored] shows its regular icon.
+ */
+internal fun appIconStyle(style: TileIconStyle, tint: Color, themeAllAppIcons: Boolean): AppIconStyle = when (style) {
+    TileIconStyle.Themed -> AppIconStyle.Monochrome(tint, useGenerated = themeAllAppIcons)
+    TileIconStyle.Colored -> AppIconStyle.Full
 }
 
 /** The parts of a [TileFace], as layout ids. */

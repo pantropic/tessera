@@ -49,11 +49,6 @@ sealed interface TileKind {
     @SerialName("photos")
     data object Photos : TileKind
 
-    /** The currently playing media session. */
-    @Serializable
-    @SerialName("music")
-    data object Music : TileKind
-
     /** Current conditions and forecast from Open-Meteo. */
     @Serializable
     @SerialName("weather")

@@ -54,7 +54,7 @@ class StartViewModel(
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-    ) { tiles, labels, edit, settings -> buildStartUiState(tiles, labels, edit, settings.showTileLabels) }
+    ) { tiles, labels, edit, settings -> buildStartUiState(tiles, labels, edit, settings) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {

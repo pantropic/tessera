@@ -8,12 +8,16 @@
 
     <!--
         Package visibility: LauncherApps must see every app with a launcher entry, and the
-        starter layout resolves the default dialer, SMS, camera, browser and settings apps.
+        starter layout resolves the default gallery, dialer, SMS, camera, browser and settings apps.
     -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="image/*" />
         </intent>
         <intent>
             <action android:name="android.intent.action.DIAL" />

@@ -14,6 +14,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import me.ax4w.tessera.apps.AppKey
 
 private val Context.tileLayoutStore: DataStore<TileLayout> by dataStore(
@@ -100,6 +105,10 @@ class TileRepository(context: Context) {
  * Encodes [TileLayout] as JSON. Unknown fields are ignored and unknown enum values (such as a tile
  * shape added by a newer build) fall back to the field's default, so older builds can read newer
  * files. Fields added later get defaults, so newer builds can read older files.
+ *
+ * Tiles are decoded one by one and undecodable ones (a kind this build does not know, e.g. the
+ * removed music tile, or a malformed entry) are dropped, so one bad tile never costs the whole
+ * layout. Only a file that is not a JSON object is reported as corrupt.
  */
 internal object TileLayoutSerializer : Serializer<TileLayout> {
 
@@ -111,10 +120,26 @@ internal object TileLayoutSerializer : Serializer<TileLayout> {
 
     override val defaultValue: TileLayout = TileLayout()
 
-    override suspend fun readFrom(input: InputStream): TileLayout = try {
-        json.decodeFromString(TileLayout.serializer(), input.readBytes().decodeToString())
-    } catch (e: SerializationException) {
-        throw CorruptionException("Unreadable tile layout", e)
+    override suspend fun readFrom(input: InputStream): TileLayout {
+        val root = try {
+            json.parseToJsonElement(input.readBytes().decodeToString()) as? JsonObject
+                ?: throw CorruptionException("Tile layout is not a JSON object")
+        } catch (e: SerializationException) {
+            throw CorruptionException("Unreadable tile layout", e)
+        }
+        return TileLayout(
+            tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull),
+            seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+        )
+    }
+
+    /** Decodes one stored tile, or returns null if it is unknown or malformed. */
+    private fun decodeTileOrNull(element: JsonElement): Tile? = try {
+        json.decodeFromJsonElement(Tile.serializer(), element)
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     override suspend fun writeTo(t: TileLayout, output: OutputStream) {
