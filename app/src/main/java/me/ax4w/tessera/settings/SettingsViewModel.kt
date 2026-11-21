@@ -7,18 +7,28 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.TemperatureScale
+import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherLocation
 
 /**
  * State holder of the settings screen: exposes the current [LauncherSettings] and forwards
  * changes to the [SettingsRepository].
+ *
+ * @param weatherRepository source of where "current location" was last found.
  */
-class SettingsViewModel(private val repository: SettingsRepository) : ViewModel() {
+class SettingsViewModel(
+    private val repository: SettingsRepository,
+    weatherRepository: WeatherRepository,
+) : ViewModel() {
 
     /** The current settings; starts with the defaults until DataStore has loaded. */
     val settings: StateFlow<LauncherSettings> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LauncherSettings())
+
+    /** Name of the place "current location" was last found at, or null until it is known. */
+    val detectedPlace: StateFlow<String?> = weatherRepository.detectedPlace
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /** Sets light, dark or follow-device. */
     fun setThemeMode(mode: ThemeMode) {
@@ -51,7 +61,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     }
 
     /** Sets the unit of the weather tile's temperatures. */
-    fun setTemperatureUnit(unit: TemperatureUnit) {
+    fun setTemperatureUnit(unit: TemperatureScale) {
         viewModelScope.launch { repository.setTemperatureUnit(unit) }
     }
 

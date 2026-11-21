@@ -38,6 +38,8 @@ sealed interface WeatherState {
  * @property deviceLocation where the device was when "current location" was last resolved, rounded;
  *   kept so the background worker, which may not read the location, can refresh.
  * @property deviceLocationAt when [deviceLocation] was resolved, in epoch milliseconds.
+ * @property deviceLocationName the town at [deviceLocation], shown in settings as feedback; null if
+ *   the device can't name it.
  * @property refreshFailed whether the latest refresh failed; cleared by the next success.
  */
 @Serializable
@@ -45,6 +47,7 @@ data class WeatherCache(
     val weather: Weather? = null,
     val deviceLocation: Coordinates? = null,
     val deviceLocationAt: Long = 0,
+    val deviceLocationName: String? = null,
     val refreshFailed: Boolean = false,
 )
 

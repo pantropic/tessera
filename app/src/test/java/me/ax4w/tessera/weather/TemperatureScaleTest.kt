@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.weather
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Tests for [TemperatureScale]. */
+class TemperatureScaleTest {
+
+    @Test
+    fun storedNamesDecodeAndUnknownOnesFallBackToCelsius() {
+        assertEquals(TemperatureScale.Fahrenheit, TemperatureScale.fromName("Fahrenheit"))
+        assertEquals(TemperatureScale.Celsius, TemperatureScale.fromName("Celsius"))
+        assertEquals(TemperatureScale.Celsius, TemperatureScale.fromName(null))
+        assertEquals(TemperatureScale.Celsius, TemperatureScale.fromName("System"))
+        assertEquals(TemperatureScale.Celsius, TemperatureScale.fromName("Kelvin"))
+    }
+
+    @Test
+    fun everyScaleRoundTripsThroughItsName() {
+        for (scale in TemperatureScale.entries) assertEquals(scale, TemperatureScale.fromName(scale.name))
+    }
+
+    @Test
+    fun convertsBetweenScales() {
+        assertEquals(32.0, TemperatureScale.Celsius.convert(0.0, TemperatureScale.Fahrenheit), 1e-9)
+        assertEquals(212.0, TemperatureScale.Celsius.convert(100.0, TemperatureScale.Fahrenheit), 1e-9)
+        assertEquals(-40.0, TemperatureScale.Fahrenheit.convert(-40.0, TemperatureScale.Celsius), 1e-9)
+        assertEquals(37.0, TemperatureScale.Fahrenheit.convert(98.6, TemperatureScale.Celsius), 1e-9)
+        assertEquals(12.5, TemperatureScale.Celsius.convert(12.5, TemperatureScale.Celsius), 0.0)
+    }
+}

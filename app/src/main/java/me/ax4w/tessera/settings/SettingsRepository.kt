@@ -12,7 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -38,7 +38,7 @@ class SettingsRepository(context: Context) {
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
             weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
-            temperatureUnit = TemperatureUnit.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
+            temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
         )
     }
 
@@ -90,7 +90,7 @@ class SettingsRepository(context: Context) {
     }
 
     /** Sets the unit of the weather tile's temperatures. */
-    suspend fun setTemperatureUnit(unit: TemperatureUnit) {
+    suspend fun setTemperatureUnit(unit: TemperatureScale) {
         store.edit { it[Keys.TEMPERATURE_UNIT] = unit.name }
     }
 

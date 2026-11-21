@@ -126,7 +126,7 @@ class CitySearchViewModel(search: suspend (String) -> List<GeocodedCity>) : View
 @Composable
 fun CitySearchScreen(onBack: () -> Unit, onPicked: () -> Unit) {
     val search = tesseraViewModel { CitySearchViewModel(it.weatherRepository::searchCities) }
-    val settings = tesseraViewModel { SettingsViewModel(it.settingsRepository) }
+    val settings = tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository) }
     val query by search.query.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }

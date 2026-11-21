@@ -108,8 +108,9 @@ private fun SettingsScreen(
     onChooseCity: () -> Unit,
     scrollTarget: SettingsTarget?,
 ) {
-    val viewModel = tesseraViewModel { SettingsViewModel(it.settingsRepository) }
+    val viewModel = tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val detectedPlace by viewModel.detectedPlace.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val versionName = remember(context) { context.versionName() }
     val scrollState = rememberScrollState()
@@ -162,11 +163,11 @@ private fun SettingsScreen(
         }
         WeatherSettingsSection(
             location = settings.weatherLocation,
+            detectedPlace = detectedPlace,
             unit = settings.temperatureUnit,
             onSetLocation = viewModel::setWeatherLocation,
             onSetUnit = viewModel::setTemperatureUnit,
             onChooseCity = onChooseCity,
-            onOpenCredit = { context.openUrl(SettingsLinks.OPEN_METEO) },
             modifier = Modifier.onGloballyPositioned { weatherTop = it.positionInParent().y.roundToInt() },
         )
         SettingsSection(stringResource(R.string.settings_section_about)) {

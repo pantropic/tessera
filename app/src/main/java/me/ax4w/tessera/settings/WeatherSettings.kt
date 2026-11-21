@@ -32,7 +32,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.net.toUri
 import me.ax4w.tessera.R
 import me.ax4w.tessera.ui.startActivitySafely
-import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
 
 /**
@@ -43,20 +43,20 @@ import me.ax4w.tessera.weather.WeatherLocation
  * settings instead.
  *
  * @param location the saved choice; null if none yet.
+ * @param detectedPlace where "current location" was last found, for feedback; null until known.
  * @param unit the saved unit choice.
  * @param onSetLocation saves a location.
  * @param onSetUnit saves a unit.
  * @param onChooseCity opens the city search page.
- * @param onOpenCredit opens the Open-Meteo website.
  */
 @Composable
 fun WeatherSettingsSection(
     location: WeatherLocation?,
-    unit: TemperatureUnit,
+    detectedPlace: String?,
+    unit: TemperatureScale,
     onSetLocation: (WeatherLocation) -> Unit,
-    onSetUnit: (TemperatureUnit) -> Unit,
+    onSetUnit: (TemperatureScale) -> Unit,
     onChooseCity: () -> Unit,
-    onOpenCredit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -75,17 +75,16 @@ fun WeatherSettingsSection(
     SettingsSection(stringResource(R.string.weather_settings_section), modifier) {
         SettingsItem(
             title = stringResource(R.string.weather_location),
-            supportingText = location.summary(),
+            supportingText = location.summary(detectedPlace),
             onClick = { choosing = true },
         )
         SingleChoiceSettingItem(
             title = stringResource(R.string.weather_units),
-            options = TemperatureUnit.entries,
+            options = TemperatureScale.entries,
             selected = unit,
             onSelect = onSetUnit,
             label = { stringResource(it.labelRes()) },
         )
-        OpenMeteoCreditItem(onClick = onOpenCredit)
     }
 
     if (choosing) {
@@ -119,8 +118,7 @@ fun WeatherSettingsSection(
 }
 
 /**
- * The "Weather data by Open-Meteo.com" link row. Open-Meteo's data is CC BY 4.0, so the credit
- * appears both in the weather section and under About.
+ * The "Weather data by Open-Meteo.com" link row under About; Open-Meteo's data is CC BY 4.0.
  *
  * @param onClick opens the Open-Meteo website.
  */
@@ -144,18 +142,17 @@ private fun Context.hasCoarseLocationPermission(): Boolean =
 
 /** The text of the location row for this choice. */
 @Composable
-private fun WeatherLocation?.summary(): String = when (this) {
+private fun WeatherLocation?.summary(detectedPlace: String?): String = when (this) {
     null -> stringResource(R.string.weather_location_not_set)
-    WeatherLocation.Automatic -> stringResource(R.string.weather_location_current)
+    WeatherLocation.Automatic -> stringResource(R.string.weather_location_current_place, detectedPlace ?: stringResource(R.string.weather_location_current_pending))
     is WeatherLocation.City -> name
 }
 
 /** Short name of this unit in the "Temperature units" choice. */
 @StringRes
-private fun TemperatureUnit.labelRes(): Int = when (this) {
-    TemperatureUnit.System -> R.string.weather_units_system
-    TemperatureUnit.Celsius -> R.string.weather_units_celsius
-    TemperatureUnit.Fahrenheit -> R.string.weather_units_fahrenheit
+private fun TemperatureScale.labelRes(): Int = when (this) {
+    TemperatureScale.Celsius -> R.string.weather_units_celsius
+    TemperatureScale.Fahrenheit -> R.string.weather_units_fahrenheit
 }
 
 /**

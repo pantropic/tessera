@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import me.ax4w.tessera.weather.TemperatureUnit
+import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
 
 /**
@@ -29,5 +29,5 @@ data class LauncherSettings(
     val livePhotos: Boolean = true,
     val liveMedia: Boolean = true,
     val weatherLocation: WeatherLocation? = null,
-    val temperatureUnit: TemperatureUnit = TemperatureUnit.System,
+    val temperatureUnit: TemperatureScale = TemperatureScale.Celsius,
 )

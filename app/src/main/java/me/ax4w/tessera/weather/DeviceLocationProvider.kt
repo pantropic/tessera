@@ -4,17 +4,25 @@ package me.ax4w.tessera.weather
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import java.util.function.Consumer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /** How long to wait for a fresh position before settling for the last known one. */
 private const val FIX_TIMEOUT_MS = 10_000L
+
+/** How long to wait for the name of a place before giving up on it. */
+private const val GEOCODE_TIMEOUT_MS = 10_000L
 
 /**
  * Reads the device's approximate position with `ACCESS_COARSE_LOCATION`, the only location
@@ -44,6 +52,42 @@ class DeviceLocationProvider(private val context: Context) {
         return location?.let { Coordinates(it.latitude, it.longitude).rounded() }
     }
 
+    /**
+     * A short name for the place at [coordinates]: the town, else the district or region. Null if
+     * the device has no geocoder (common without Google services), the lookup fails or times out.
+     */
+    suspend fun placeName(coordinates: Coordinates): String? {
+        if (!Geocoder.isPresent()) return null
+        val geocoder = Geocoder(context)
+        val address = withTimeoutOrNull(GEOCODE_TIMEOUT_MS) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                suspendCancellableCoroutine { continuation ->
+                    geocoder.getFromLocation(
+                        coordinates.latitude,
+                        coordinates.longitude,
+                        1,
+                        object : Geocoder.GeocodeListener {
+                            override fun onGeocode(addresses: MutableList<Address>) {
+                                if (continuation.isActive) continuation.resume(addresses.firstOrNull())
+                            }
+
+                            override fun onError(errorMessage: String?) {
+                                if (continuation.isActive) continuation.resume(null)
+                            }
+                        },
+                    )
+                }
+            } else {
+                withContext(Dispatchers.IO) {
+                    @Suppress("DEPRECATION") // The listener variant only exists from API 33.
+                    runCatching { geocoder.getFromLocation(coordinates.latitude, coordinates.longitude, 1)?.firstOrNull() }
+                        .getOrNull()
+                }
+            }
+        }
+        return address?.run { locality ?: subAdminArea ?: adminArea }
+    }
+
     /** Whether the system has [provider] switched on. */
     private fun isEnabled(provider: String): Boolean =
         runCatching { manager?.isProviderEnabled(provider) }.getOrNull() == true
@@ -69,8 +113,12 @@ class DeviceLocationProvider(private val context: Context) {
     }
 
     private companion object {
-        /** Providers asked for a fresh fix, most useful first; both work with the coarse permission. */
-        val FIX_PROVIDERS = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        /**
+         * Providers asked for a fresh fix, cheapest first. Since Android 12 all of them work with the
+         * coarse permission (the system blurs the result); GPS is the fallback for devices without
+         * network location, such as phones without Google services.
+         */
+        val FIX_PROVIDERS = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
 
         /** Providers whose cached position is used as a fallback; the passive one only has cached fixes. */
         val LAST_KNOWN_PROVIDERS = FIX_PROVIDERS + LocationManager.PASSIVE_PROVIDER

@@ -48,8 +48,16 @@ class WeatherRepository(
         cache.data,
         permissionGranted,
     ) { settings, cached, permission ->
-        deriveWeatherState(settings.weatherLocation, settings.temperatureUnit.resolve(), permission, cached)
+        deriveWeatherState(settings.weatherLocation, settings.temperatureUnit, permission, cached)
     }.distinctUntilChanged()
+
+    /**
+     * Where "current location" was last found: the town's name, or the rounded coordinates if the
+     * device can't name places; null before the first position.
+     */
+    val detectedPlace: Flow<String?> = cache.data
+        .map { it.deviceLocationName ?: it.deviceLocation?.let { c -> "%.2f, %.2f".format(Locale.ROOT, c.latitude, c.longitude) } }
+        .distinctUntilChanged()
 
     /**
      * Reacts to the user changing the weather location or unit: starts or stops the hourly refresh
@@ -67,6 +75,11 @@ class WeatherRepository(
                         scheduler.cancel()
                     } else {
                         scheduler.schedule()
+                        // The choice is made in settings, so the launcher is in the foreground and
+                        // may read the position; this gives the user feedback right away.
+                        if (location == WeatherLocation.Automatic && permissionGranted.value) {
+                            resolveDeviceLocation(force = true)
+                        }
                         refresh()
                     }
                 }
@@ -100,7 +113,7 @@ class WeatherRepository(
         if (location == WeatherLocation.Automatic && !deviceLocation.hasPermission()) return true
         val target = targetCoordinates(location, cache.data.first()) ?: return true
         val result = try {
-            client.forecast(target, settings.temperatureUnit.resolve())
+            client.forecast(target, settings.temperatureUnit)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) { // Network, server or parse errors all mean "keep the old data".
@@ -116,15 +129,29 @@ class WeatherRepository(
     suspend fun searchCities(query: String): List<GeocodedCity> =
         client.searchCities(query, Locale.getDefault().language)
 
-    /** Reads the device position and saves it for the worker, unless it was resolved recently. */
-    private suspend fun resolveDeviceLocation() {
+    /**
+     * Reads the device position and the town's name and saves them for the worker and settings,
+     * unless they were resolved recently and [force] is false.
+     */
+    private suspend fun resolveDeviceLocation(force: Boolean = false) {
         val saved = cache.data.first()
         val recent = saved.deviceLocation != null && clock() - saved.deviceLocationAt < WEATHER_STALE_AFTER_MS
-        if (recent) return
+        if (recent && !force) return
         val position = deviceLocation.currentCoordinates()
+        // Only look the name up again when the position moved.
+        val name = when {
+            position == null -> null
+            position == saved.deviceLocation && saved.deviceLocationName != null -> saved.deviceLocationName
+            else -> deviceLocation.placeName(position)
+        }
         cache.updateData { old ->
             when {
-                position != null -> old.copy(deviceLocation = position, deviceLocationAt = clock(), refreshFailed = false)
+                position != null -> old.copy(
+                    deviceLocation = position,
+                    deviceLocationAt = clock(),
+                    deviceLocationName = name,
+                    refreshFailed = false,
+                )
                 old.deviceLocation == null -> old.copy(refreshFailed = true) // Nothing to show weather for.
                 else -> old // Keep using the last position.
             }
