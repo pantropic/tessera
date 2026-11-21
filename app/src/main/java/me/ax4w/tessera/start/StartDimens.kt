@@ -39,6 +39,9 @@ internal object StartDimens {
     /** Space between icon and label on shaped tiles, where the label sits under the icon. */
     val LabelGap = 4.dp
 
+    /** Inset of live faces from the tile's edge on rounded squares; small, as small tiles have little room. */
+    val FacePadding = 6.dp
+
     /** Visible diameter of the edit buttons on a selected tile's corners. */
     val ControlButtonSize = 32.dp
 

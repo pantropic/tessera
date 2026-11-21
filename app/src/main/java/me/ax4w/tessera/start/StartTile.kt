@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
+import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -115,6 +116,7 @@ internal interface StartTileActions {
  *
  * @param showLabel whether the user wants names on tiles.
  * @param themeAllAppIcons whether themed icons are generated for apps without their own.
+ * @param faces the tile's live faces; they cycle outside edit mode.
  */
 @Composable
 internal fun StartTile(
@@ -122,6 +124,7 @@ internal fun StartTile(
     emphasis: TileEmphasis,
     showLabel: Boolean,
     themeAllAppIcons: Boolean,
+    faces: List<TileFace>,
     actions: StartTileActions,
     modifier: Modifier = Modifier,
 ) {
@@ -171,7 +174,7 @@ internal fun StartTile(
                     onDrag = { currentActions.onDrag(it) },
                     onDragEnd = { currentActions.onDragEnd() },
                 )
-                .tileSemantics(tileSemanticsText(tile, emphasis), tile, emphasis, actions, anchor)
+                .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor)
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
@@ -195,7 +198,15 @@ internal fun StartTile(
         ) {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 // The tile's own semantics describe it; its visible text must not be read twice.
-                TileContent(tile, showLabel, themeAllAppIcons, frame = { faceFrame.value }, modifier = Modifier.clearAndSetSemantics {})
+                TileContent(
+                    tile = tile,
+                    showLabel = showLabel,
+                    themeAllAppIcons = themeAllAppIcons,
+                    faces = faces,
+                    paused = emphasis != TileEmphasis.Normal,
+                    frame = { faceFrame.value },
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
             }
         }
         val showControls = emphasis == TileEmphasis.Selected
@@ -283,10 +294,10 @@ private class TileSemanticsText(
     val moveLater: String,
 )
 
-/** Resolves the [TileSemanticsText] for [tile] shown with [emphasis]. */
+/** Resolves the [TileSemanticsText] for [tile] shown with [emphasis] and showing [faces]. */
 @Composable
-private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis) = TileSemanticsText(
-    label = tileLabel(tile),
+private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: List<TileFace>) = TileSemanticsText(
+    label = tileDescription(tile, faces),
     clickLabel = stringResource(
         when (emphasis) {
             TileEmphasis.Normal -> R.string.start_action_open

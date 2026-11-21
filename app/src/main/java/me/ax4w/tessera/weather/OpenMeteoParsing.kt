@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.weather
+
+import java.net.URLEncoder
+import java.time.LocalDateTime
+import java.util.Locale
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Base of the Open-Meteo forecast endpoint. */
+private const val FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast"
+
+/** Base of the Open-Meteo geocoding (city search) endpoint. */
+private const val GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search"
+
+/** How many hours after now a [Weather] lists. */
+const val NEXT_HOURS_COUNT = 4
+
+/** How many cities a search returns at most. */
+private const val CITY_RESULT_COUNT = 8
+
+private val json = Json { ignoreUnknownKeys = true }
+
+/** The forecast request for [coordinates] (rounded to two decimals first) in [scale]. */
+fun forecastUrl(coordinates: Coordinates, scale: TemperatureScale): String {
+    val point = coordinates.rounded()
+    return "$FORECAST_ENDPOINT?latitude=${point.latitude.asQueryNumber()}&longitude=${point.longitude.asQueryNumber()}" +
+        "&current=temperature_2m,weather_code,is_day" +
+        "&hourly=temperature_2m,weather_code,is_day" +
+        "&daily=temperature_2m_max,temperature_2m_min" +
+        "&forecast_days=2&timezone=auto&temperature_unit=${scale.apiName}"
+}
+
+/** The city search request for [query], with result names in [language] (an ISO 639-1 code). */
+fun geocodingUrl(query: String, language: String): String =
+    "$GEOCODING_ENDPOINT?name=${query.trim().urlEncoded()}&count=$CITY_RESULT_COUNT" +
+        "&language=${language.urlEncoded()}&format=json"
+
+/** This number with a dot as the decimal separator whatever the device's locale is. */
+private fun Double.asQueryNumber(): String = String.format(Locale.ROOT, "%.2f", this)
+
+/** This text escaped for use in a query string. */
+private fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8")
+
+/**
+ * Reads an Open-Meteo forecast response into a [Weather].
+ *
+ * @param body the response's JSON text.
+ * @param coordinates the position the request was made for (already rounded).
+ * @param scale the unit the request asked for.
+ * @param fetchedAt when the response arrived, in epoch milliseconds.
+ * @throws kotlinx.serialization.SerializationException if the response is malformed.
+ * @throws NoSuchElementException if the response has no daily values.
+ */
+fun parseForecast(body: String, coordinates: Coordinates, scale: TemperatureScale, fetchedAt: Long): Weather {
+    val response = json.decodeFromString<ForecastResponse>(body)
+    val now = LocalDateTime.parse(response.current.time)
+    val hourly = response.hourly.entries()
+    return Weather(
+        coordinates = coordinates,
+        scale = scale,
+        temperature = response.current.temperature,
+        condition = WeatherCondition.fromWmoCode(response.current.weatherCode),
+        isDay = response.current.isDay == 1,
+        high = response.daily.highs.first(),
+        low = response.daily.lows.first(),
+        nextHours = selectNextHours(hourly, now, NEXT_HOURS_COUNT),
+        fetchedAt = fetchedAt,
+    )
+}
+
+/**
+ * The first [count] entries of [hourly] that lie after [now], soonest first, as [HourForecast]s.
+ * Times are local to the forecast's place, as is [now].
+ */
+fun selectNextHours(hourly: List<TimedHour>, now: LocalDateTime, count: Int): List<HourForecast> =
+    hourly.filter { it.time.isAfter(now) }
+        .sortedBy { it.time }
+        .take(count)
+        .map { HourForecast(it.time.hour, it.temperature, it.condition, it.isDay) }
+
+/**
+ * One hourly entry with its full local time, before [selectNextHours] trims it.
+ *
+ * @property time local date and time at the forecast's place.
+ */
+data class TimedHour(
+    val time: LocalDateTime,
+    val temperature: Double,
+    val condition: WeatherCondition,
+    val isDay: Boolean,
+)
+
+/** Reads an Open-Meteo geocoding response into cities; no matches give an empty list. */
+fun parseCities(body: String): List<GeocodedCity> =
+    json.decodeFromString<GeocodingResponse>(body).results.map {
+        GeocodedCity(it.name, it.admin1, it.country, it.latitude, it.longitude)
+    }
+
+/**
+ * A city found by the search.
+ *
+ * @property name the city's name in the search language.
+ * @property region state or province, if known.
+ * @property country country name, if known.
+ */
+data class GeocodedCity(
+    val name: String,
+    val region: String?,
+    val country: String?,
+    val latitude: Double,
+    val longitude: Double,
+) {
+    /** Region and country, to tell apart cities of the same name, e.g. "Ohio, United States". */
+    val description: String
+        get() = listOfNotNull(region?.takeIf { it != name }, country).joinToString(", ")
+
+    /** This city as the user's weather location. */
+    fun toLocation(): WeatherLocation.City = WeatherLocation.City(name, latitude, longitude)
+}
+
+/** The parts of a forecast response that Tessera reads. */
+@Serializable
+private data class ForecastResponse(val current: Current, val hourly: Hourly, val daily: Daily) {
+
+    @Serializable
+    data class Current(
+        val time: String,
+        @SerialName("temperature_2m") val temperature: Double,
+        @SerialName("weather_code") val weatherCode: Int,
+        @SerialName("is_day") val isDay: Int,
+    )
+
+    @Serializable
+    data class Hourly(
+        val time: List<String>,
+        @SerialName("temperature_2m") val temperatures: List<Double?>,
+        @SerialName("weather_code") val weatherCodes: List<Int?>,
+        @SerialName("is_day") val isDay: List<Int?> = emptyList(),
+    ) {
+        /** The hours that have all their values; entries with a gap are skipped. */
+        fun entries(): List<TimedHour> = time.indices.mapNotNull { i ->
+            val temperature = temperatures.getOrNull(i) ?: return@mapNotNull null
+            val code = weatherCodes.getOrNull(i) ?: return@mapNotNull null
+            TimedHour(
+                time = LocalDateTime.parse(time[i]),
+                temperature = temperature,
+                condition = WeatherCondition.fromWmoCode(code),
+                isDay = isDay.getOrNull(i) != 0,
+            )
+        }
+    }
+
+    @Serializable
+    data class Daily(
+        @SerialName("temperature_2m_max") val highs: List<Double>,
+        @SerialName("temperature_2m_min") val lows: List<Double>,
+    )
+}
+
+/** The parts of a geocoding response that Tessera reads; "results" is absent when nothing matched. */
+@Serializable
+private data class GeocodingResponse(val results: List<Result> = emptyList()) {
+
+    @Serializable
+    data class Result(
+        val name: String,
+        val latitude: Double,
+        val longitude: Double,
+        val admin1: String? = null,
+        val country: String? = null,
+    )
+}

@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppEntry
+import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
 
 /** Edges the search field respects; the list handles the bottom itself so it can scroll under bars. */
@@ -83,6 +85,10 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
             onLaunchShortcut = { entry, shortcut, source ->
                 viewModel.launchShortcut(entry.key, shortcut.id, source.bounds, source.options)
+            },
+            onOpenSettings = { target ->
+                viewModel.collapse()
+                context.startActivitySafely(SettingsActivity.intent(context, target))
             },
         )
     }

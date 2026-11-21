@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,18 +21,21 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.live.LiveSource
+import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
+import me.ax4w.tessera.weather.WeatherRepository
 
 /**
  * State holder for the start screen.
  *
- * Combines the stored layout, the installed apps, the edit-mode state and the launcher settings
- * into one [StartUiState]. Layout edits are applied to a local copy first and then persisted, so
+ * Combines the stored layout, the installed apps, the edit-mode state, the launcher settings and the
+ * weather state into one [StartUiState]. Layout edits are applied to a local copy first and then persisted, so
  * the grid reacts in the same frame instead of waiting for the DataStore round trip (which would
  * make a dropped tile briefly jump back to its old slot).
  */
@@ -39,6 +43,8 @@ class StartViewModel(
     private val appRepository: AppRepository,
     private val tileRepository: TileRepository,
     settingsRepository: SettingsRepository,
+    private val weatherRepository: WeatherRepository,
+    private val liveSource: LiveSource,
     private val starterLayout: StarterLayout,
 ) : ViewModel() {
 
@@ -54,12 +60,21 @@ class StartViewModel(
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-    ) { tiles, labels, edit, settings -> buildStartUiState(tiles, labels, edit, settings) }
+        weatherRepository.state,
+    ) { tiles, labels, edit, settings, weather -> buildStartUiState(tiles, labels, edit, settings, weather) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {
         viewModelScope.launch { tileRepository.tiles.collect { storedTiles.value = it } }
         viewModelScope.launch { seedStarterLayout() }
+    }
+
+    /** The live faces of [tile], in the order they follow its front face; see [LiveSource]. */
+    fun faces(tile: Tile): Flow<List<TileFace>> = liveSource.faces(tile)
+
+    /** Called whenever the launcher becomes visible: brings the weather up to date. */
+    fun onForeground() {
+        viewModelScope.launch { weatherRepository.onForeground() }
     }
 
     /** Launches [app], animating from [sourceBounds] with [options]. */

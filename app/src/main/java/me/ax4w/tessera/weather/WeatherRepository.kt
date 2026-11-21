@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.weather
+
+import android.content.Context
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.settings.SettingsRepository
+
+/**
+ * The weather: what the tile should show ([state]), and the work of keeping it fresh.
+ *
+ * The user's choices (location and unit) live in [SettingsRepository]; the last result lives in
+ * its own DataStore. Refreshing happens in three places: the hourly [WeatherWorker] (no location
+ * access), [onForeground] when the launcher becomes visible (the only place that reads the device's
+ * location), and straight away when the location or unit changes (see [start]).
+ *
+ * @param context the application context.
+ * @param settingsRepository where the location and unit come from.
+ * @param client the network access, replaceable in tests.
+ */
+class WeatherRepository(
+    context: Context,
+    private val settingsRepository: SettingsRepository,
+    private val client: OpenMeteoClient = OpenMeteoClient(),
+    private val deviceLocation: DeviceLocationProvider = DeviceLocationProvider(context),
+    private val scheduler: WeatherScheduler = WeatherScheduler(context),
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+
+    private val cache = context.weatherCacheStore
+
+    /** Whether the location permission is granted, re-read whenever the launcher comes to the foreground. */
+    private val permissionGranted = MutableStateFlow(deviceLocation.hasPermission())
+
+    /** What the weather tile should show; emits again after every change. */
+    val state: Flow<WeatherState> = combine(
+        settingsRepository.settings,
+        cache.data,
+        permissionGranted,
+    ) { settings, cached, permission ->
+        deriveWeatherState(settings.weatherLocation, settings.temperatureUnit.resolve(), permission, cached)
+    }.distinctUntilChanged()
+
+    /**
+     * Reacts to the user changing the weather location or unit: starts or stops the hourly refresh
+     * and refreshes at once. Collects in [scope] for as long as it lives.
+     */
+    fun start(scope: CoroutineScope) {
+        scope.launch {
+            settingsRepository.settings
+                .map { it.weatherLocation to it.temperatureUnit }
+                .distinctUntilChanged()
+                .drop(1) // The value at startup is not a change; the foreground handles it.
+                .collect { (location, _) ->
+                    permissionGranted.value = deviceLocation.hasPermission()
+                    if (location == null) {
+                        scheduler.cancel()
+                    } else {
+                        scheduler.schedule()
+                        refresh()
+                    }
+                }
+        }
+    }
+
+    /**
+     * Called whenever the launcher becomes visible. Re-checks the location permission, resolves
+     * "current location" (at most every [WEATHER_STALE_AFTER_MS]), makes sure the hourly refresh is
+     * scheduled and refreshes if the data is missing or old.
+     */
+    suspend fun onForeground() {
+        permissionGranted.value = deviceLocation.hasPermission()
+        val settings = settingsRepository.settings.first()
+        val location = settings.weatherLocation ?: return
+        scheduler.schedule()
+        if (location == WeatherLocation.Automatic && permissionGranted.value) resolveDeviceLocation()
+        if (needsRefresh(location, cache.data.first(), clock())) refresh(settings)
+    }
+
+    /**
+     * Fetches the weather for the saved place and stores it, keeping the previous data if that
+     * fails. Returns false if the fetch failed, so the caller may retry; true on success and when
+     * there is nothing to fetch.
+     */
+    suspend fun refresh(): Boolean = refresh(settingsRepository.settings.first())
+
+    /** [refresh] for the given [settings]. */
+    private suspend fun refresh(settings: LauncherSettings): Boolean {
+        val location = settings.weatherLocation ?: return true
+        if (location == WeatherLocation.Automatic && !deviceLocation.hasPermission()) return true
+        val target = targetCoordinates(location, cache.data.first()) ?: return true
+        val result = try {
+            client.forecast(target, settings.temperatureUnit.resolve())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) { // Network, server or parse errors all mean "keep the old data".
+            null
+        }
+        cache.updateData { old ->
+            if (result == null) old.copy(refreshFailed = true) else old.copy(weather = result, refreshFailed = false)
+        }
+        return result != null
+    }
+
+    /** Cities named like [query], with names in the device's language. Throws on network failure. */
+    suspend fun searchCities(query: String): List<GeocodedCity> =
+        client.searchCities(query, Locale.getDefault().language)
+
+    /** Reads the device position and saves it for the worker, unless it was resolved recently. */
+    private suspend fun resolveDeviceLocation() {
+        val saved = cache.data.first()
+        val recent = saved.deviceLocation != null && clock() - saved.deviceLocationAt < WEATHER_STALE_AFTER_MS
+        if (recent) return
+        val position = deviceLocation.currentCoordinates()
+        cache.updateData { old ->
+            when {
+                position != null -> old.copy(deviceLocation = position, deviceLocationAt = clock(), refreshFailed = false)
+                old.deviceLocation == null -> old.copy(refreshFailed = true) // Nothing to show weather for.
+                else -> old // Keep using the last position.
+            }
+        }
+    }
+}

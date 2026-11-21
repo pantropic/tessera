@@ -15,6 +15,7 @@ import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
+import me.ax4w.tessera.weather.WeatherState
 
 /**
  * One tile as the start screen draws it.
@@ -23,12 +24,14 @@ import me.ax4w.tessera.tiles.withTileMoved
  * @property colorRole which tonal palette the tile uses.
  * @property appLabel the app's name for app tiles, or null for Tessera's own tiles and while the
  *   app list is still loading.
+ * @property prompt what the tile asks the user to do instead of showing its name, or null.
  */
 @Immutable
 data class StartTileUi(
     val placement: TilePlacement,
     val colorRole: TileColorRole,
     val appLabel: String?,
+    val prompt: TilePrompt? = null,
 ) {
     /** The underlying tile. */
     val tile: Tile get() = placement.tile
@@ -90,7 +93,7 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
 
 /**
  * Derives the [StartUiState] from the stored tiles, the installed apps, the edit state and the
- * launcher [settings].
+ * launcher [settings]; the weather tile prompts according to [weather].
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag.
@@ -100,6 +103,7 @@ internal fun buildStartUiState(
     appLabels: Map<AppKey, String>,
     edit: EditState,
     settings: LauncherSettings = LauncherSettings(),
+    weather: WeatherState = WeatherState.Loading,
     columns: Int = START_GRID_COLUMNS,
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels)
@@ -116,6 +120,7 @@ internal fun buildStartUiState(
                 placement = placement,
                 colorRole = roles.getValue(placement.tile.id),
                 appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
+                prompt = weather.prompt().takeIf { placement.tile.kind == TileKind.Weather },
             )
         },
         rowCount = placements.rowCount(),

@@ -22,13 +22,22 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val target = SettingsTarget.fromName(intent.getStringExtra(EXTRA_TARGET))
         setContent {
-            TesseraTheme { SettingsApp(onExit = ::finish) }
+            TesseraTheme { SettingsApp(onExit = ::finish, initialTarget = target) }
         }
     }
 
     companion object {
-        /** Intent that opens the settings screen from any context. */
-        fun intent(context: Context): Intent = Intent(context, SettingsActivity::class.java)
+        /** Extra holding the [SettingsTarget] to scroll to, by name. */
+        private const val EXTRA_TARGET = "me.ax4w.tessera.extra.SETTINGS_TARGET"
+
+        /**
+         * Intent that opens the settings screen from any context, scrolled to [target] if given.
+         */
+        fun intent(context: Context, target: SettingsTarget? = null): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                target?.let { putExtra(EXTRA_TARGET, it.name) }
+            }
     }
 }

@@ -6,8 +6,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.live.CompositeLiveSource
+import me.ax4w.tessera.live.LiveSource
+import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.TileRepository
+import me.ax4w.tessera.weather.WeatherRepository
 
 /**
  * Manual dependency container.
@@ -31,4 +35,10 @@ class AppContainer(private val context: Context) {
 
     /** User preferences. */
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
+
+    /** Current weather, its refresh schedule and city search. */
+    val weatherRepository: WeatherRepository by lazy { WeatherRepository(context, settingsRepository) }
+
+    /** Live faces for tiles; add each new source to the list. */
+    val liveSource: LiveSource by lazy { CompositeLiveSource(listOf(WeatherLiveSource(weatherRepository))) }
 }

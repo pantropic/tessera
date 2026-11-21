@@ -51,10 +51,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.filterNotNull
 import me.ax4w.tessera.R
 import me.ax4w.tessera.settings.SettingsActivity
+import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -84,7 +87,14 @@ fun StartScreen(
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
     val viewModel = tesseraViewModel {
-        StartViewModel(it.appRepository, it.tileRepository, it.settingsRepository, StarterLayout(packageManager))
+        StartViewModel(
+            appRepository = it.appRepository,
+            tileRepository = it.tileRepository,
+            settingsRepository = it.settingsRepository,
+            weatherRepository = it.weatherRepository,
+            liveSource = it.liveSource,
+            starterLayout = StarterLayout(packageManager),
+        )
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
@@ -93,6 +103,7 @@ fun StartScreen(
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
     LaunchedEffect(state.inEditMode) { currentOnEditModeChange(state.inEditMode) }
     BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
     HomeSignalEffect(homeSignal) {
         viewModel.exitEditMode()
         scrollState.animateScrollTo(0)
@@ -155,11 +166,15 @@ fun StartScreen(
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
             ) { tile ->
+                val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size) {
+                    viewModel.faces(tile.tile)
+                }.collectAsStateWithLifecycle(emptyList())
                 StartTile(
                     tile = tile,
                     emphasis = state.emphasisOf(tile, dragState),
                     showLabel = state.showTileLabels,
                     themeAllAppIcons = state.themeAllAppIcons,
+                    faces = faces,
                     actions = actions,
                 )
             }
@@ -332,13 +347,20 @@ private class StartScreenActions(
 
     override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
 
+    /** Opens the part of the launcher settings named by [target]. */
+    private fun openSettings(target: SettingsTarget) {
+        viewModel.exitEditMode()
+        view.context.startActivitySafely(SettingsActivity.intent(view.context, target))
+    }
+
     /** Opens what [tile] stands for, animating out of the tile at [anchor]. */
     private fun open(tile: StartTileUi, anchor: LaunchAnchor) {
         val source = anchor.launchSource(view)
         when (val kind = tile.tile.kind) {
             is TileKind.App -> viewModel.launch(kind.app, source.bounds, source.options)
-            // The weather tile is a widget: tapping it opens nothing.
-            TileKind.Weather -> Unit
+            // The weather tile is a widget: tapping it opens nothing, unless it is waiting for a
+            // location, which the weather settings provide.
+            TileKind.Weather -> if (tile.prompt != null) openSettings(SettingsTarget.Weather)
         }
     }
 }
