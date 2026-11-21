@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.apps
+
+import android.content.ComponentName
+import android.os.UserHandle
+import kotlinx.serialization.Serializable
+
+/**
+ * Stable identity of a launchable app activity, safe to persist.
+ *
+ * An app can have several launcher activities and can be installed in several user profiles
+ * (e.g. personal and work), so the key combines the component with the profile's serial number.
+ *
+ * @property packageName the app's package, e.g. `com.android.chrome`.
+ * @property className the fully qualified launcher activity class.
+ * @property userSerial serial number of the user profile, from `UserManager.getSerialNumberForUser`.
+ */
+@Serializable
+data class AppKey(
+    val packageName: String,
+    val className: String,
+    val userSerial: Long,
+) {
+    /** The activity this key points to. */
+    val component: ComponentName get() = ComponentName(packageName, className)
+}
+
+/**
+ * A launchable app as shown in the app list.
+ *
+ * @property key persistent identity of the app.
+ * @property label user-visible name, already resolved for the current locale.
+ * @property user the profile the app belongs to; needed to launch it.
+ * @property isSecondaryProfile true when the app lives in another profile than the main one,
+ *   such as a work profile or private space.
+ */
+data class AppEntry(
+    val key: AppKey,
+    val label: String,
+    val user: UserHandle,
+    val isSecondaryProfile: Boolean,
+)

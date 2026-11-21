@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.tiles
+
+import android.content.Context
+import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.Serializer
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.dataStore
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import me.ax4w.tessera.apps.AppKey
+
+private val Context.tileLayoutStore: DataStore<TileLayout> by dataStore(
+    fileName = "tile_layout.json",
+    serializer = TileLayoutSerializer,
+    // A corrupt file falls back to an unseeded layout, which recreates the starter tiles.
+    corruptionHandler = ReplaceFileCorruptionHandler { TileLayout() },
+)
+
+/**
+ * Reads and edits the start screen layout.
+ *
+ * The layout is one small JSON document in DataStore. Every edit is an atomic
+ * read-modify-write, so concurrent edits (e.g. pinning from the app list while the start
+ * screen reorders) never lose updates.
+ */
+class TileRepository(context: Context) {
+
+    private val store = context.tileLayoutStore
+
+    /** The current layout; emits again after every edit. */
+    val layout: Flow<TileLayout> = store.data
+
+    /** Just the tiles, in display order. */
+    val tiles: Flow<List<Tile>> = layout.map { it.tiles }
+
+    /**
+     * Adds a tile for [kind] at the end of the start screen.
+     * Does nothing if an identical [TileKind] is already pinned.
+     */
+    suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
+        if (tiles.any { it.kind == kind }) tiles else tiles + Tile(newId(), kind, size)
+    }
+
+    /** Removes the tile with [id]. */
+    suspend fun unpin(id: String) = edit { tiles -> tiles.filterNot { it.id == id } }
+
+    /** Removes every tile pinned for [app], e.g. after the app was uninstalled. */
+    suspend fun unpinApp(app: AppKey) = edit { tiles -> tiles.filterNot { it.kind == TileKind.App(app) } }
+
+    /** Changes the size of the tile with [id]. */
+    suspend fun resize(id: String, size: TileSize) = edit { tiles ->
+        tiles.map { if (it.id == id) it.copy(size = size) else it }
+    }
+
+    /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
+    suspend fun move(id: String, toIndex: Int) = edit { tiles ->
+        val tile = tiles.firstOrNull { it.id == id } ?: return@edit tiles
+        val rest = tiles - tile
+        rest.toMutableList().apply { add(toIndex.coerceIn(0, rest.size), tile) }
+    }
+
+    /**
+     * Creates the starter layout on first run. Returns without changes if the layout was
+     * already seeded once, even if it is empty now.
+     */
+    suspend fun seedIfNeeded(starter: () -> List<Pair<TileKind, TileSize>>) {
+        store.updateData { layout ->
+            if (layout.seeded) layout
+            else TileLayout(tiles = starter().map { (kind, size) -> Tile(newId(), kind, size) }, seeded = true)
+        }
+    }
+
+    /** Whether [app] currently has a tile. */
+    fun isPinned(app: AppKey): Flow<Boolean> = tiles.map { tiles -> tiles.any { it.kind == TileKind.App(app) } }
+
+    private suspend fun edit(transform: (List<Tile>) -> List<Tile>) {
+        store.updateData { it.copy(tiles = transform(it.tiles)) }
+    }
+
+    private fun newId(): String = UUID.randomUUID().toString()
+}
+
+/** Encodes [TileLayout] as JSON. Unknown fields are ignored so older builds can read newer files. */
+internal object TileLayoutSerializer : Serializer<TileLayout> {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    override val defaultValue: TileLayout = TileLayout()
+
+    override suspend fun readFrom(input: InputStream): TileLayout = try {
+        json.decodeFromString(TileLayout.serializer(), input.readBytes().decodeToString())
+    } catch (e: SerializationException) {
+        throw CorruptionException("Unreadable tile layout", e)
+    }
+
+    override suspend fun writeTo(t: TileLayout, output: OutputStream) {
+        output.write(json.encodeToString(TileLayout.serializer(), t).encodeToByteArray())
+    }
+}

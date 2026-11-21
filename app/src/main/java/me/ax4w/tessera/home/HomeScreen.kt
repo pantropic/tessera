@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import me.ax4w.tessera.applist.AppListScreen
+import me.ax4w.tessera.start.StartScreen
+
+/** Pages of the home pager, left to right. */
+private enum class HomePage { Start, AppList }
+
+/**
+ * Root of the launcher UI: the start screen with the app list one swipe to the right.
+ *
+ * @param homeSignal increases every time the user presses the home button while Tessera is
+ *   already showing. Each change returns to the top of the start screen; the child screens
+ *   receive it too so they can reset their own state (scroll position, search text, edit mode).
+ */
+@Composable
+fun HomeScreen(homeSignal: Int) {
+    val pagerState = rememberPagerState { HomePage.entries.size }
+    val scope = rememberCoroutineScope()
+    val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
+
+    LaunchedEffect(homeSignal) {
+        if (homeSignal > 0) pagerState.animateScrollToPage(HomePage.Start.ordinal)
+    }
+
+    // Back from the app list returns to the start screen. On the start screen, back is
+    // consumed so the home activity never finishes.
+    BackHandler {
+        if (onAppList) scope.launch { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.fillMaxSize(),
+        beyondViewportPageCount = 1,
+    ) { page ->
+        when (HomePage.entries[page]) {
+            HomePage.Start -> StartScreen(
+                homeSignal = homeSignal,
+                onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
+            )
+            HomePage.AppList -> AppListScreen(
+                homeSignal = homeSignal,
+                isVisible = onAppList,
+            )
+        }
+    }
+}
