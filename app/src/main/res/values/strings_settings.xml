@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of the settings screen. -->
+<resources>
+    <string name="settings_screen_title">Settings</string>
+    <string name="settings_back">Back</string>
+
+    <string name="settings_section_tiles">Tiles</string>
+    <string name="settings_show_tile_labels">Show labels on tiles</string>
+    <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_license">License</string>
+    <string name="settings_license_summary">Apache License 2.0</string>
+    <string name="settings_source_code">Source code</string>
+    <string name="settings_source_code_summary">View the project on GitLab</string>
+    <string name="settings_open_meteo">Weather data by Open-Meteo.com</string>
+    <string name="settings_open_meteo_summary">CC BY 4.0 license</string>
+    <string name="settings_libraries">Open-source libraries</string>
+    <string name="settings_libraries_summary">Libraries used by Tessera and their licenses</string>
+</resources>
