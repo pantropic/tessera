@@ -42,6 +42,15 @@ internal object StartDimens {
     /** Inset of live faces from the tile's edge on rounded squares; small, as small tiles have little room. */
     val FacePadding = 6.dp
 
+    /** Height (and minimum width) of the notification count badge on medium and larger tiles. */
+    val BadgeHeight = 24.dp
+
+    /** Height (and minimum width) of the notification count badge on small tiles. */
+    val SmallBadgeHeight = 18.dp
+
+    /** Horizontal padding inside the count badge, for counts of two or more digits. */
+    val BadgePadding = 6.dp
+
     /** Visible diameter of the edit buttons on a selected tile's corners. */
     val ControlButtonSize = 36.dp
 

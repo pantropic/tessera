@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Badge
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +110,7 @@ internal fun TileContent(
         front = {
             Box(Modifier.fillMaxSize()) {
                 FrontFace(tile, label, themeAllAppIcons, frame)
-                if (stack.badgeCount > 0) CountBadge(stack.badgeCount, frame)
+                if (stack.badgeCount > 0) CountBadge(stack.badgeCount, size, frame)
             }
         },
         face = { LiveFaceContent(it, size, frame) },
@@ -114,18 +118,31 @@ internal fun TileContent(
 }
 
 /**
- * The notification count of an app tile, as a Material badge in the top-end corner of the area the
- * tile's shape leaves free, so it stays inside cookies and flowers.
+ * The notification count of an app tile: a pill in the error colors in the top-end corner of the
+ * area the tile's shape leaves free, so it stays inside cookies and flowers. Larger than Material's
+ * 16dp badge, which is lost on a tile, and inset like the tile's name except on small tiles.
  */
 @Composable
-private fun CountBadge(count: Int, frame: () -> TileFaceFrame) {
-    Box(Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding)) {
-        Badge(
-            modifier = Modifier.align(Alignment.TopEnd),
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
+private fun CountBadge(count: Int, size: TileSize, frame: () -> TileFaceFrame) {
+    val small = size == TileSize.Small
+    val inset = if (small) StartDimens.FacePadding else StartDimens.LabelPadding
+    val height = if (small) StartDimens.SmallBadgeHeight else StartDimens.BadgeHeight
+    Box(Modifier.fillMaxSize().faceBounds(frame, inset)) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .heightIn(min = height)
+                .widthIn(min = height)
+                .background(MaterialTheme.colorScheme.error, CircleShape)
+                .padding(horizontal = StartDimens.BadgePadding),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(formatBadgeCount(count))
+            Text(
+                text = formatBadgeCount(count),
+                color = MaterialTheme.colorScheme.onError,
+                style = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            )
         }
     }
 }
