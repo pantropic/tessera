@@ -5,10 +5,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Tests for [sectionLetter], [groupIntoSections] and [headerIndexOf]. */
+/** Tests for [sectionLetter], [groupIntoSections], [sectionsWithTiles] and [headerIndexOf]. */
 class AppSectioningTest {
 
     private fun group(vararg labels: String) = groupIntoSections(labels.toList()) { it }
+
+    private fun letter(char: Char) = SectionId.Letter(char)
 
     /** Plain letters map to their uppercase form. */
     @Test
@@ -36,7 +38,7 @@ class AppSectioningTest {
     @Test
     fun otherSectionFirstAndInputOrderKept() {
         val sections = group("Zed", "Beta", "9gag", "Alpha", "Äpfel", "Apple")
-        assertEquals(listOf('#', 'A', 'B', 'Z'), sections.map { it.letter })
+        assertEquals(listOf(letter('#'), letter('A'), letter('B'), letter('Z')), sections.map { it.id })
         assertEquals(listOf("Alpha", "Äpfel", "Apple"), sections[1].items)
     }
 
@@ -46,12 +48,37 @@ class AppSectioningTest {
         assertEquals(emptyList<Section<String>>(), group())
     }
 
-    /** Header indices account for the items of all earlier sections. */
+    /** The tiles section comes before every letter section and keeps the tiles' own order. */
+    @Test
+    fun tilesSectionFirst() {
+        val sections = sectionsWithTiles(listOf("Weather", "Clock"), listOf("Beta", "9gag")) { it }
+        assertEquals(listOf(SectionId.Tiles, letter('#'), letter('B')), sections.map { it.id })
+        assertEquals(listOf("Weather", "Clock"), sections[0].items)
+    }
+
+    /** Without own tiles there is no tiles section. */
+    @Test
+    fun noTilesNoTilesSection() {
+        val sections = sectionsWithTiles(emptyList(), listOf("Alpha")) { it }
+        assertEquals(listOf(letter('A')), sections.map { it.id })
+    }
+
+    /** The jump grid offers the tiles section first, then #, then A–Z. */
+    @Test
+    fun jumpTargetsStartWithTiles() {
+        assertEquals(SectionId.Tiles, SECTION_IDS.first())
+        assertEquals(letter(OTHER_SECTION), SECTION_IDS[1])
+        assertEquals(letter('Z'), SECTION_IDS.last())
+        assertEquals(28, SECTION_IDS.size)
+    }
+
+    /** Header indices account for the items of all earlier sections, tiles included. */
     @Test
     fun headerIndexCountsPrecedingItems() {
-        val sections = group("Alpha", "Apple", "Beta")
-        assertEquals(0, headerIndexOf(sections, 'A'))
-        assertEquals(3, headerIndexOf(sections, 'B'))
-        assertNull(headerIndexOf(sections, 'C'))
+        val sections = sectionsWithTiles(listOf("Weather"), listOf("Alpha", "Apple", "Beta")) { it }
+        assertEquals(0, headerIndexOf(sections, SectionId.Tiles))
+        assertEquals(2, headerIndexOf(sections, letter('A')))
+        assertEquals(5, headerIndexOf(sections, letter('B')))
+        assertNull(headerIndexOf(sections, letter('C')))
     }
 }

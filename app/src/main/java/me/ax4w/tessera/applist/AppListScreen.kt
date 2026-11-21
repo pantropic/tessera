@@ -48,7 +48,8 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
 }
 
 /**
- * The A–Z app list: search field on top, sectioned list below, jump grid as an overlay.
+ * The A–Z app list: search field on top, sectioned list below (Tessera's own tiles first), jump
+ * grid as an overlay.
  *
  * A long-pressed row opens in place as an options card. It closes on back, home, scrolling,
  * searching, leaving the page, a touch elsewhere in the list, its chevron, or any of its actions.
@@ -60,9 +61,12 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  */
 @Composable
 fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
-    val viewModel = tesseraViewModel { AppListViewModel(it.appRepository, it.tileRepository) }
-    val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val viewModel = tesseraViewModel {
+        // The application context, so the long-lived view model never holds on to the activity.
+        AppListViewModel(it.appRepository, it.tileRepository, context.applicationContext::getString)
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -70,11 +74,11 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     var overlayOpen by rememberSaveable { mutableStateOf(false) }
 
     val actions = remember(viewModel, context) {
-        AppRowActions(
+        EntryRowActions(
             onLaunch = { entry, source -> viewModel.launch(entry.key, source.bounds, source.options) },
             onExpand = viewModel::expand,
             onCollapse = viewModel::collapse,
-            onTogglePin = { viewModel.togglePin(it.key) },
+            onTogglePin = viewModel::togglePin,
             onInfo = { entry, source -> viewModel.openAppInfo(entry.key, source.bounds) },
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
             onLaunchShortcut = { entry, shortcut, source ->
@@ -111,7 +115,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
                 query = state.query,
                 onQueryChange = viewModel::onQueryChange,
                 onClear = viewModel::clearQuery,
-                onGo = viewModel::launchTopResult,
+                onGo = viewModel::openTopResult,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             AppListContent(
@@ -127,10 +131,10 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
         }
         JumpGrid(
             visible = overlayOpen,
-            availableLetters = state.availableLetters,
-            onLetter = { letter ->
+            availableSections = state.availableSections,
+            onSection = { id ->
                 overlayOpen = false
-                headerIndexOf(state.sections, letter)?.let { scope.launch { listState.scrollToItem(it) } }
+                headerIndexOf(state.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
             },
             onDismiss = { overlayOpen = false },
         )

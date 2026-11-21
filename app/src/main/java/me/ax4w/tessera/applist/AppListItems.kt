@@ -14,15 +14,18 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.filter
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
-import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.LaunchSource
@@ -71,6 +73,9 @@ import me.ax4w.tessera.ui.rememberLaunchAnchor
 
 /** Size of the app icon in a row; shortcut icons are centred in a column this wide. */
 internal val APP_ICON_SIZE = 40.dp
+
+/** Size of an own tile's glyph inside its [APP_ICON_SIZE] circle. */
+private val TILE_GLYPH_SIZE = 24.dp
 
 /** Gap between a row's icon column and its label; shortcut labels line up with app names. */
 internal val ICON_LABEL_GAP = 16.dp
@@ -92,37 +97,38 @@ private val CARD_PART_GAP = 4.dp
 private val HEADER_CORNER = CARD_CORNER - CARD_INSET
 
 /**
- * Everything an app row can trigger, bundled so lists pass one object down.
+ * Everything a list row can trigger, bundled so lists pass one object down. The app-only actions
+ * take the [AppEntry]; the others work for every [ListEntry].
  *
  * Every action except [onExpand] also closes the open card.
  *
  * @property onLaunch starts the app, animating out of the row.
- * @property onExpand opens the given app's row as an options card, closing any other.
+ * @property onExpand opens the given entry's row as an options card, closing any other.
  * @property onCollapse closes the open card.
- * @property onTogglePin pins or unpins the app.
+ * @property onTogglePin pins or unpins the entry's start tile.
  * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
  * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
  */
 @Stable
-class AppRowActions(
+class EntryRowActions(
     val onLaunch: (AppEntry, LaunchSource) -> Unit,
-    val onExpand: (AppKey) -> Unit,
+    val onExpand: (ListEntry) -> Unit,
     val onCollapse: () -> Unit,
-    val onTogglePin: (AppEntry) -> Unit,
+    val onTogglePin: (ListEntry) -> Unit,
     val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
     val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
 )
 
 /**
- * Sticky section header: a letter chip over an opaque band so rows never show through it.
+ * Sticky section header: a section chip over an opaque band so rows never show through it.
  *
- * @param letter the section letter.
+ * @param id the section.
  * @param onClick opens the jump grid.
  */
 @Composable
-fun SectionHeader(letter: Char, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SectionHeader(id: SectionId, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
@@ -130,34 +136,35 @@ fun SectionHeader(letter: Char, onClick: () -> Unit, modifier: Modifier = Modifi
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .semantics { heading() },
     ) {
-        LetterChip(letter = letter, onClick = onClick)
+        SectionChip(id = id, onClick = onClick)
     }
 }
 
 /**
- * One app: icon and label. Tap launches; long press opens the row in place as a card with the
- * app's shortcuts and action buttons, pushing the rows below down.
+ * One list entry: icon and label. For an app, tap launches and long press opens the row in place
+ * as a card with the app's shortcuts and action buttons, pushing the rows below down. For one of
+ * Tessera's own tiles, tap and long press both open the card, which holds only the pin button.
  *
  * Opening is one continuous motion: the row's background fades into the card colour while the
  * card's margins and padding grow (keeping the icon in place) and its content expands below, all
  * on Material motion scheme springs. Once open, and again when the shortcuts arrive, the card
  * scrolls itself fully into view.
  *
- * @param entry the app to show.
+ * @param entry the app or own tile to show.
  * @param expanded whether this row is open as a card.
- * @param shortcuts the app's shortcuts while [expanded], else null.
- * @param pinned whether the app already has a start tile.
+ * @param shortcuts an app's shortcuts while [expanded], else null.
+ * @param pinned whether the entry already has a start tile.
  * @param actions callbacks for everything the row can do.
  * @param revealPadding space below the card that must stay visible when it scrolls into view,
  *   such as the list's bottom inset.
  */
 @Composable
-fun AppRow(
-    entry: AppEntry,
+fun EntryRow(
+    entry: ListEntry,
     expanded: Boolean,
     shortcuts: List<AppShortcut>?,
     pinned: Boolean,
-    actions: AppRowActions,
+    actions: EntryRowActions,
     modifier: Modifier = Modifier,
     revealPadding: Dp = 0.dp,
 ) {
@@ -190,7 +197,7 @@ fun AppRow(
             .background(background)
             .padding(start = CARD_INSET * open, end = CARD_INSET * open, top = CARD_INSET * open),
     ) {
-        AppRowHeader(entry, expanded, open, pinned, actions)
+        EntryRowHeader(entry, expanded, open, pinned, actions)
         AnimatedVisibility(content, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {
             CardBody(
                 entry = entry,
@@ -206,21 +213,23 @@ fun AppRow(
 
 /**
  * The part of an open card below its header: shortcuts (appearing once loaded) and action
- * buttons. It is composed afresh each time the card opens.
+ * buttons. Own tiles have no shortcuts and only the pin button. It is composed afresh each time
+ * the card opens.
  *
- * @param shortcuts the app's shortcuts; null while the card closes, which keeps the last ones.
+ * @param shortcuts an app's shortcuts; null while the card closes, which keeps the last ones.
  * @param isOpen whether the card has finished opening.
  * @param onSettled called whenever the card is open and its shortcuts have finished appearing.
  */
 @Composable
 private fun CardBody(
-    entry: AppEntry,
+    entry: ListEntry,
     shortcuts: List<AppShortcut>?,
     pinned: Boolean,
-    actions: AppRowActions,
+    actions: EntryRowActions,
     isOpen: () -> Boolean,
     onSettled: suspend () -> Unit,
 ) {
+    val app = (entry as? ListEntry.App)?.app
     val motion = MaterialTheme.motionScheme
     val shown = rememberLastNonNull(shortcuts, emptyList())
     val shortcutsShown = remember { MutableTransitionState(shown.isNotEmpty()) }
@@ -235,48 +244,64 @@ private fun CardBody(
         AnimatedVisibility(shortcutsShown, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {
             ShortcutList(
                 shortcuts = shown,
-                onShortcut = { shortcut, source -> actions.onLaunchShortcut(entry, shortcut, source) },
+                onShortcut = { shortcut, source -> app?.let { actions.onLaunchShortcut(it, shortcut, source) } },
                 modifier = Modifier.padding(bottom = CARD_PART_GAP),
             )
         }
         CardActions(
             pinned = pinned,
             onTogglePin = { actions.onTogglePin(entry) },
-            onInfo = { source -> actions.onInfo(entry, source) },
-            onUninstall = { actions.onUninstall(entry) },
+            appActions = app?.let { appEntry ->
+                AppCardActions(
+                    onInfo = { source -> actions.onInfo(appEntry, source) },
+                    onUninstall = { actions.onUninstall(appEntry) },
+                )
+            },
         )
     }
 }
 
 /**
- * The always-visible part of [AppRow]: icon and label, plus a close chevron while open.
+ * The always-visible part of [EntryRow]: icon and label, plus a close chevron while open.
  *
  * Closed, it is the plain list row, with "show options" as its long-press label and the card's
- * actions offered as accessibility actions, so TalkBack users never need the long press.
+ * actions offered as accessibility actions, so TalkBack users never need the long press. An app's
+ * header launches the app on tap; an own tile's header opens the card on tap and closes it again
+ * while open.
  *
  * @param open how far the card has opened, 0 to 1; insets the header so the icon stays put.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppRowHeader(
-    entry: AppEntry,
+private fun EntryRowHeader(
+    entry: ListEntry,
     expanded: Boolean,
     open: Float,
     pinned: Boolean,
-    actions: AppRowActions,
+    actions: EntryRowActions,
 ) {
     val haptics = LocalHapticFeedback.current
     val view = LocalView.current
     val motion = MaterialTheme.motionScheme
     val anchor = rememberLaunchAnchor()
     val accessibilityActions = rowAccessibilityActions(entry, pinned, anchor, actions)
+    val showOptionsLabel = stringResource(R.string.applist_show_options)
     val onLongClick = if (expanded) {
         null
     } else {
         {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            actions.onExpand(entry.key)
+            actions.onExpand(entry)
         }
+    }
+    val onClick: () -> Unit = when (entry) {
+        is ListEntry.App -> ({ actions.onLaunch(entry.app, anchor.launchSource(view)) })
+        is ListEntry.OwnTile -> if (expanded) actions.onCollapse else ({ actions.onExpand(entry) })
+    }
+    val onClickLabel = when {
+        entry is ListEntry.App -> null
+        expanded -> stringResource(R.string.applist_close_options)
+        else -> showOptionsLabel
     }
     Row(
         Modifier
@@ -285,16 +310,16 @@ private fun AppRowHeader(
             .launchAnchor(anchor)
             .clip(RoundedCornerShape(HEADER_CORNER * open))
             .combinedClickable(
-                onClickLabel = null,
-                onLongClickLabel = if (expanded) null else stringResource(R.string.applist_show_options),
+                onClickLabel = onClickLabel,
+                onLongClickLabel = if (expanded) null else showOptionsLabel,
                 onLongClick = onLongClick,
-                onClick = { actions.onLaunch(entry, anchor.launchSource(view)) },
+                onClick = onClick,
             )
             .semantics { if (!expanded) customActions = accessibilityActions }
             .padding(horizontal = ROW_PADDING * (1f - open)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(entry.key, size = APP_ICON_SIZE)
+        EntryIcon(entry)
         Spacer(Modifier.width(ICON_LABEL_GAP))
         Text(
             text = entry.label,
@@ -320,33 +345,65 @@ private fun AppRowHeader(
     }
 }
 
-/** The card's actions as accessibility actions of the closed row: pin/unpin, app info, uninstall. */
+/**
+ * The leading icon of a row: an app's icon, or an own tile's glyph on an [APP_ICON_SIZE] circle in
+ * the primary container color.
+ */
+@Composable
+private fun EntryIcon(entry: ListEntry) {
+    when (entry) {
+        is ListEntry.App -> AppIcon(entry.app.key, size = APP_ICON_SIZE)
+        is ListEntry.OwnTile -> Box(
+            Modifier
+                .size(APP_ICON_SIZE)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(entry.tile.icon),
+                contentDescription = null,
+                modifier = Modifier.size(TILE_GLYPH_SIZE),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/**
+ * The card's actions as accessibility actions of the closed row: pin/unpin, plus app info and
+ * uninstall for apps.
+ */
 @Composable
 private fun rowAccessibilityActions(
-    entry: AppEntry,
+    entry: ListEntry,
     pinned: Boolean,
     anchor: LaunchAnchor,
-    actions: AppRowActions,
+    actions: EntryRowActions,
 ): List<CustomAccessibilityAction> {
     val view = LocalView.current
     val pinLabel = stringResource(if (pinned) R.string.applist_unpin_from_start else R.string.applist_pin_to_start)
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
     return remember(entry, actions, anchor, view, pinLabel, infoLabel, uninstallLabel) {
-        listOf(
-            CustomAccessibilityAction(pinLabel) {
-                actions.onTogglePin(entry)
-                true
-            },
-            CustomAccessibilityAction(infoLabel) {
-                actions.onInfo(entry, anchor.launchSource(view))
-                true
-            },
-            CustomAccessibilityAction(uninstallLabel) {
-                actions.onUninstall(entry)
-                true
-            },
-        )
+        val pin = CustomAccessibilityAction(pinLabel) {
+            actions.onTogglePin(entry)
+            true
+        }
+        when (entry) {
+            is ListEntry.OwnTile -> listOf(pin)
+            is ListEntry.App -> listOf(
+                pin,
+                CustomAccessibilityAction(infoLabel) {
+                    actions.onInfo(entry.app, anchor.launchSource(view))
+                    true
+                },
+                CustomAccessibilityAction(uninstallLabel) {
+                    actions.onUninstall(entry.app)
+                    true
+                },
+            )
+        }
     }
 }
 

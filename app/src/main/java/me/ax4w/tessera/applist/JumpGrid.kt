@@ -31,21 +31,22 @@ private const val ENTER_SCALE = 0.9f
 private const val SCRIM_ALPHA = 0.32f
 
 /**
- * Full-screen overlay with a grid of letter chips, for jumping to a section.
+ * Full-screen overlay with a grid of section chips (Tessera's tiles, #, A–Z), for jumping to a
+ * section.
  *
  * The scrim fades while the grid card fades and scales, following Material's standard
- * container motion. Letters without apps are dimmed and not tappable.
+ * container motion. Sections without entries are dimmed and not tappable.
  *
  * @param visible whether the overlay is showing.
- * @param availableLetters letters that have apps.
- * @param onLetter called with the chosen letter; the caller scrolls and closes the overlay.
+ * @param availableSections sections that have entries.
+ * @param onSection called with the chosen section; the caller scrolls and closes the overlay.
  * @param onDismiss called when the scrim is tapped.
  */
 @Composable
 fun JumpGrid(
     visible: Boolean,
-    availableLetters: Set<Char>,
-    onLetter: (Char) -> Unit,
+    availableSections: Set<SectionId>,
+    onSection: (SectionId) -> Unit,
     onDismiss: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -69,10 +70,10 @@ fun JumpGrid(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SECTION_LETTERS.chunked(GRID_COLUMNS).forEach { rowLetters ->
+                    SECTION_IDS.chunked(GRID_COLUMNS).forEach { rowSections ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            rowLetters.forEach { letter ->
-                                JumpChip(letter, letter in availableLetters, onLetter)
+                            rowSections.forEach { id ->
+                                JumpChip(id, id in availableSections, onSection)
                             }
                         }
                     }
@@ -84,12 +85,12 @@ fun JumpGrid(
 
 /** A single jump target with a "Jump to X" accessibility label. */
 @Composable
-private fun JumpChip(letter: Char, enabled: Boolean, onLetter: (Char) -> Unit) {
-    LetterChip(
-        letter = letter,
-        onClick = { onLetter(letter) },
+private fun JumpChip(id: SectionId, enabled: Boolean, onSection: (SectionId) -> Unit) {
+    SectionChip(
+        id = id,
+        onClick = { onSection(id) },
         enabled = enabled,
         size = 56.dp,
-        description = stringResource(R.string.applist_jump_to, sectionName(letter)),
+        description = stringResource(R.string.applist_jump_to, sectionName(id)),
     )
 }

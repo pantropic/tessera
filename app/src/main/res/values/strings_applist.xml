@@ -5,6 +5,8 @@
     <string name="applist_clear_search">Clear search</string>
     <string name="applist_no_results">No apps found</string>
     <string name="applist_section_other">Numbers and symbols</string>
+    <!-- Section above the apps listing Tessera's own tiles (e.g. Weather), which can be pinned to start. -->
+    <string name="applist_section_tiles">Tessera tiles</string>
     <string name="applist_jump_to">Jump to %1$s</string>
     <string name="applist_show_options">Show options</string>
     <string name="applist_pin_to_start">Pin to start</string>

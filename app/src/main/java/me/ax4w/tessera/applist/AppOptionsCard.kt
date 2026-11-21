@@ -96,20 +96,29 @@ private fun ShortcutRow(shortcut: AppShortcut, onShortcut: (AppShortcut, LaunchS
 }
 
 /**
- * The action buttons of an open app card: pin/unpin (emphasised), app info and uninstall.
- * Uninstall stays neutral because Android asks for confirmation itself.
+ * The buttons only an app's card has.
  *
- * @param pinned whether the app already has a start tile, which flips the first button.
- * @param onTogglePin pins or unpins the app.
- * @param onInfo opens the app info page, animating out of the button.
- * @param onUninstall starts the uninstall flow.
+ * @property onInfo opens the app info page, animating out of the given source.
+ * @property onUninstall starts the uninstall flow.
+ */
+class AppCardActions(
+    val onInfo: (LaunchSource) -> Unit,
+    val onUninstall: () -> Unit,
+)
+
+/**
+ * The action buttons of an open card: pin/unpin (emphasised), then for apps app info and
+ * uninstall. Uninstall stays neutral because Android asks for confirmation itself.
+ *
+ * @param pinned whether the entry already has a start tile, which flips the first button.
+ * @param onTogglePin pins or unpins the entry.
+ * @param appActions the app-only buttons; null for Tessera's own tiles, which leaves pin/unpin alone.
  */
 @Composable
 fun CardActions(
     pinned: Boolean,
     onTogglePin: () -> Unit,
-    onInfo: (LaunchSource) -> Unit,
-    onUninstall: () -> Unit,
+    appActions: AppCardActions?,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -133,14 +142,16 @@ fun CardActions(
             colors = emphasised,
             onClick = onTogglePin,
         )
-        CardButton(
-            label = R.string.applist_app_info,
-            icon = R.drawable.ic_applist_info,
-            colors = neutral,
-            onClick = { onInfo(infoAnchor.launchSource(view)) },
-            modifier = Modifier.launchAnchor(infoAnchor),
-        )
-        CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, onUninstall)
+        if (appActions != null) {
+            CardButton(
+                label = R.string.applist_app_info,
+                icon = R.drawable.ic_applist_info,
+                colors = neutral,
+                onClick = { appActions.onInfo(infoAnchor.launchSource(view)) },
+                modifier = Modifier.launchAnchor(infoAnchor),
+            )
+            CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall)
+        }
     }
 }
 

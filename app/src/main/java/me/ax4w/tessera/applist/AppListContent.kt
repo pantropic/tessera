@@ -21,15 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
-import me.ax4w.tessera.apps.AppEntry
-import me.ax4w.tessera.apps.AppKey
-
-/** Stable lazy-list key for an app; [AppKey] itself is not Bundle-saveable. */
-private fun AppKey.listKey(): String = "$packageName/$className/$userSerial"
 
 /**
- * The scrolling list: sectioned with sticky headers normally, or a flat ranked list while
- * searching. At most one row is open as an options card ([AppListUiState.expanded]); a touch
+ * The scrolling list: sectioned with sticky headers normally (Tessera's own tiles first, then
+ * apps by letter), or a flat ranked list while searching. At most one row is open as an options card ([AppListUiState.expanded]); a touch
  * anywhere else in the list closes it.
  *
  * @param state current UI state.
@@ -43,7 +38,7 @@ private fun AppKey.listKey(): String = "$packageName/$className/$userSerial"
 fun AppListContent(
     state: AppListUiState,
     listState: LazyListState,
-    actions: AppRowActions,
+    actions: EntryRowActions,
     onHeaderClick: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -53,13 +48,13 @@ fun AppListContent(
     val onCollapse by rememberUpdatedState(actions.onCollapse)
     val revealPadding = contentPadding.calculateBottomPadding()
 
-    fun LazyListScope.appRows(apps: List<AppEntry>) = items(apps, key = { it.key.listKey() }) { entry ->
+    fun LazyListScope.entryRows(entries: List<ListEntry>) = items(entries, key = { it.key }) { entry ->
         val expanded = state.expanded?.takeIf { it.key == entry.key }
-        AppRow(
+        EntryRow(
             entry = entry,
             expanded = expanded != null,
             shortcuts = expanded?.shortcuts,
-            pinned = entry.key in state.pinnedApps,
+            pinned = state.isPinned(entry),
             actions = actions,
             modifier = if (expanded != null) Modifier.trackOpenCard(cardTracker) else Modifier,
             revealPadding = revealPadding,
@@ -85,11 +80,11 @@ fun AppListContent(
         contentPadding = contentPadding,
     ) {
         if (state.isSearching) {
-            appRows(state.results)
+            entryRows(state.results)
         } else {
             state.sections.forEach { section ->
-                stickyHeader(key = "header-${section.letter}") { SectionHeader(section.letter, onHeaderClick) }
-                appRows(section.items)
+                stickyHeader(key = "header-${section.id}") { SectionHeader(section.id, onHeaderClick) }
+                entryRows(section.items)
             }
         }
     }
