@@ -4,6 +4,7 @@ package me.ax4w.tessera.settings
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,6 +83,15 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
     val versionName = remember(context) { context.versionName() }
 
     SettingsScaffold(title = stringResource(R.string.settings_screen_title), onBack = onBack) {
+        SettingsSection(stringResource(R.string.settings_section_appearance)) {
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_theme),
+                options = ThemeMode.entries,
+                selected = settings.themeMode,
+                onSelect = viewModel::setThemeMode,
+                label = { stringResource(it.labelRes()) },
+            )
+        }
         SettingsSection(stringResource(R.string.settings_section_tiles)) {
             SwitchSettingItem(
                 title = stringResource(R.string.settings_theme_all_icons),
@@ -137,6 +147,14 @@ private fun SettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
             }
         }
     }
+}
+
+/** Short name of this mode in the "Theme" choice. */
+@StringRes
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.System -> R.string.settings_theme_system
+    ThemeMode.Light -> R.string.settings_theme_light
+    ThemeMode.Dark -> R.string.settings_theme_dark
 }
 
 /** Opens [url] in the user's browser. */

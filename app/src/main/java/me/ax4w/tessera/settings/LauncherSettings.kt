@@ -7,6 +7,7 @@ package me.ax4w.tessera.settings
  * Add new settings here with a default value; [SettingsRepository] maps each field to a
  * DataStore key.
  *
+ * @property themeMode light, dark, or following the device.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
  * @property themeAllAppIcons whether apps without a themed icon get a generated matching one
  *   instead of their colored icon.
@@ -16,6 +17,7 @@ package me.ax4w.tessera.settings
  *   Read by the media sessions source (milestone 6); until then it only persists.
  */
 data class LauncherSettings(
+    val themeMode: ThemeMode = ThemeMode.System,
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val livePhotos: Boolean = true,

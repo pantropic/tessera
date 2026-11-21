@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,5 +16,14 @@ class LauncherSettingsTest {
         assertTrue(defaults.themeAllAppIcons)
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)
+        assertEquals(ThemeMode.System, defaults.themeMode)
+    }
+
+    /** Theme modes round-trip through their stored names; unknown names follow the device. */
+    @Test
+    fun `theme mode is stored by name`() {
+        for (mode in ThemeMode.entries) assertEquals(mode, ThemeMode.fromName(mode.name))
+        assertEquals(ThemeMode.System, ThemeMode.fromName(null))
+        assertEquals(ThemeMode.System, ThemeMode.fromName("Sepia"))
     }
 }

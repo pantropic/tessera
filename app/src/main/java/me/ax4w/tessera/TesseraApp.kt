@@ -2,6 +2,7 @@
 package me.ax4w.tessera
 
 import android.app.Application
+import kotlinx.coroutines.launch
 
 /**
  * Application entry point.
@@ -19,5 +20,6 @@ class TesseraApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.applicationScope.launch { container.settingsRepository.applyStoredThemeMode() }
     }
 }

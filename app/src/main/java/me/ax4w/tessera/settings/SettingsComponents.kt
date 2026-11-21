@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -13,6 +14,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +69,8 @@ fun SettingsSection(
  * @param supportingText optional second line.
  * @param onClick makes the whole row clickable; null for a purely informational row.
  * @param trailing optional content at the end of the row.
+ * @param belowContent optional content under the supporting text, e.g. a control that needs the
+ *   full row width.
  */
 @Composable
 fun SettingsItem(
@@ -73,10 +79,20 @@ fun SettingsItem(
     supportingText: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    belowContent: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
-        supportingContent = supportingText?.let { { Text(it) } },
+        supportingContent = if (supportingText == null && belowContent == null) {
+            null
+        } else {
+            {
+                Column {
+                    supportingText?.let { Text(it) }
+                    belowContent?.invoke()
+                }
+            }
+        },
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -105,6 +121,50 @@ fun SwitchSettingItem(
         supportingText = supportingText,
         modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         trailing = { Switch(checked = checked, onCheckedChange = null) },
+    )
+}
+
+/**
+ * A row for choosing one of a few short [options]: title and explanation on top and a Material 3
+ * single-choice segmented button row below.
+ *
+ * Segmented buttons suit two to five short labels and show every option at once. The row itself
+ * is not clickable; each segment is announced as a radio button by the segmented button.
+ *
+ * @param title main text of the row.
+ * @param options the choices, in display order.
+ * @param selected the currently selected option.
+ * @param onSelect called with the option the user picked.
+ * @param label short text of an option.
+ * @param supportingText optional explanation, e.g. of the selected option.
+ */
+@Composable
+fun <T> SingleChoiceSettingItem(
+    title: String,
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+) {
+    SettingsItem(
+        title = title,
+        supportingText = supportingText,
+        modifier = modifier,
+        belowContent = {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                options.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = option == selected,
+                        onClick = { onSelect(option) },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    ) {
+                        Text(label(option), maxLines = 1)
+                    }
+                }
+            }
+        },
     )
 }
 

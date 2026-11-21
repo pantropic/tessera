@@ -2,6 +2,7 @@
 package me.ax4w.tessera.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -16,6 +17,8 @@ import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.start.StartScreen
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.SystemBarIconsEffect
+import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
 
 /** Pages of the home pager, left to right. */
 private enum class HomePage { Start, AppList }
@@ -34,6 +37,11 @@ fun HomeScreen(homeSignal: Int) {
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
+
+    // Over the wallpaper the bar icons follow the wallpaper's brightness; over the app list's
+    // opaque surface they follow the light/dark theme.
+    val wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText()
+    SystemBarIconsEffect(darkIcons = if (onAppList) !isSystemInDarkTheme() else wallpaperSupportsDarkText)
 
     HomeSignalEffect(homeSignal) { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
 

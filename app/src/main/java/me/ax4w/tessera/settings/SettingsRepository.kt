@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import android.app.UiModeManager
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -21,16 +24,37 @@ private val Context.settingsStore: DataStore<Preferences> by preferencesDataStor
 class SettingsRepository(context: Context) {
 
     private val store = context.settingsStore
+    private val uiModeManager = context.getSystemService(UiModeManager::class.java)
 
     /** The current settings; emits again after every change. */
     val settings: Flow<LauncherSettings> = store.data.map { prefs ->
         val defaults = LauncherSettings()
         LauncherSettings(
+            themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
         )
+    }
+
+    /**
+     * Sets light, dark or follow-device and applies it to the whole app at once. The system
+     * remembers the app's night mode itself, so it is already in effect on the next start, before
+     * any setting has been read.
+     */
+    suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[Keys.THEME_MODE] = mode.name }
+        uiModeManager.setApplicationNightMode(mode.nightMode)
+    }
+
+    /**
+     * Re-applies the stored theme mode. The system can drop the app's night mode (it does when
+     * the app is reinstalled), so this runs at every app start; it changes nothing when the mode
+     * is already in effect.
+     */
+    suspend fun applyStoredThemeMode() {
+        uiModeManager.setApplicationNightMode(settings.first().themeMode.nightMode)
     }
 
     /** Shows or hides the name on every tile. */
@@ -55,6 +79,7 @@ class SettingsRepository(context: Context) {
 
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")

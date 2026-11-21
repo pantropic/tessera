@@ -18,6 +18,11 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     val settings: StateFlow<LauncherSettings> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LauncherSettings())
 
+    /** Sets light, dark or follow-device. */
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { repository.setThemeMode(mode) }
+    }
+
     /** Shows or hides the name on every tile. */
     fun setShowTileLabels(show: Boolean) {
         viewModelScope.launch { repository.setShowTileLabels(show) }
