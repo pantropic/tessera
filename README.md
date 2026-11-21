@@ -46,7 +46,7 @@ Every permission is optional. A tile that's missing its permission says so and l
 
 | Permission | Used for |
 | --- | --- |
-| Notification access | Notification previews and counts on tiles, and now-playing info on the playing app's tile |
+| Notification access | Notification counts and previews on app tiles, and the cover of what's playing on the playing app's tile |
 | Photos | Slideshow on the gallery tile (planned, later) |
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Internet | Fetching weather. Nothing else is sent anywhere. |

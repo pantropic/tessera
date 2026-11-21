@@ -26,6 +26,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.ax4w.tessera.live.FaceStack
+import me.ax4w.tessera.live.MediaFace
+import me.ax4w.tessera.live.NotificationBadge
+import me.ax4w.tessera.live.NotificationFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
@@ -38,8 +42,16 @@ import me.ax4w.tessera.ui.rememberReducedMotion
 private const val SLIDE_FRACTION = 6
 
 /**
- * A tile's face stack: the [front] face (icon and label) and, after it, the tile's live [faces],
- * taking turns with a cross-fade and a gentle vertical slide on the Material motion scheme.
+ * Which face a cycling tile shows: the front one (the icon, or the stack's resting face, identified
+ * by its key) or one of the cycling faces by [index] (0 is the front). Changing the front face
+ * (a cover appears on the icon) counts as a new target and so animates.
+ */
+private data class FaceSlot(val frontKey: String?, val index: Int)
+
+/**
+ * A tile's face stack: the [front] face (icon and label) or the [stack]'s resting face, and after
+ * it the stack's cycling faces, taking turns with a cross-fade and a gentle vertical slide on the
+ * Material motion scheme. When the resting face comes or goes, front and resting face cross-fade.
  *
  * The cycle runs only while the launcher is visible (lifecycle at least started) and while the
  * tile is not [paused] by edit mode; paused shows the front face. Each tile keeps its own rhythm
@@ -47,15 +59,15 @@ private const val SLIDE_FRACTION = 6
  * the front face stays up. Without live faces only [front] shows.
  *
  * @param tileId the tile's stable id, which seeds the timing.
- * @param faces the live faces in the order they follow the front face.
+ * @param stack the tile's live faces, arranged by [FaceStack.of].
  * @param paused whether cycling is suspended and the front face shown.
- * @param front draws the front face.
- * @param face draws one live face.
+ * @param front draws the icon face, shown when the stack has no resting face.
+ * @param face draws one live face, resting or cycling.
  */
 @Composable
 internal fun CyclingFaces(
     tileId: String,
-    faces: List<TileFace>,
+    stack: FaceStack,
     paused: Boolean,
     modifier: Modifier = Modifier,
     front: @Composable () -> Unit,
@@ -64,7 +76,7 @@ internal fun CyclingFaces(
     val motion = MaterialTheme.motionScheme
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reducedMotion = rememberReducedMotion()
-    val faceCount = faces.size
+    val faceCount = stack.cycling.size
     var slot by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(tileId, faceCount, paused, reducedMotion) {
@@ -83,7 +95,7 @@ internal fun CyclingFaces(
     // The list may shrink between a recomposition and the effect above resetting the slot.
     val shown = if (slot > faceCount) 0 else slot
     AnimatedContent(
-        targetState = shown,
+        targetState = FaceSlot(stack.resting?.key, shown),
         modifier = modifier.fillMaxSize(),
         transitionSpec = {
             (fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / SLIDE_FRACTION }) togetherWith
@@ -92,7 +104,11 @@ internal fun CyclingFaces(
         },
         label = "tile-face",
     ) { target ->
-        if (target == 0) front() else faces.getOrNull(target - 1)?.let { face(it) }
+        when {
+            target.index > 0 -> stack.cycling.getOrNull(target.index - 1)?.let { face(it) }
+            target.frontKey == null -> front()
+            else -> stack.resting?.takeIf { it.key == target.frontKey }?.let { face(it) }
+        }
     }
 }
 
@@ -115,7 +131,8 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modif
 }
 
 /**
- * Draws one live face inside the tile's safe area.
+ * Draws one live face: inside the tile's safe area, except for a media cover, which fills the
+ * whole tile because the tile's shape already clips it.
  *
  * @param size the tile's size class, which picks the face's arrangement.
  * @param frame the shape's current [TileFaceFrame].
@@ -124,5 +141,8 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modif
 internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame) {
     when (face) {
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
+        is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
+        is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
+        is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }
 }

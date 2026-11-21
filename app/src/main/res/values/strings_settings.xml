@@ -18,10 +18,16 @@
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
 
     <string name="settings_section_live_tiles">Live tiles</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_previews">Previews</string>
+    <string name="settings_notifications_count_only">Count only</string>
+    <string name="settings_notifications_off">Off</string>
+    <string name="settings_notification_access">Allow notification access</string>
+    <string name="settings_notification_access_summary">Needed for notification counts, previews and now playing</string>
     <string name="settings_live_photos">Photo slideshow</string>
     <string name="settings_live_photos_summary">Gallery app tiles show your photos</string>
     <string name="settings_live_media">Now playing</string>
-    <string name="settings_live_media_summary">Music app tiles show the song that\'s playing</string>
+    <string name="settings_live_media_summary">Music and video app tiles show the cover of what\'s playing</string>
     <string name="settings_live_weather">Weather forecast</string>
     <string name="settings_live_weather_summary">The weather tile also shows today\'s high and low and the next hours</string>
 

@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.media
+
+import android.media.session.PlaybackState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tests for the pure parts of media session handling in `NowPlaying.kt`. */
+class NowPlayingTest {
+
+    private fun pick(
+        art: String? = null,
+        albumArt: String? = null,
+        displayIcon: String? = null,
+        artUri: String? = null,
+        albumArtUri: String? = null,
+        displayIconUri: String? = null,
+    ) = pickArtwork(art, albumArt, displayIcon, artUri, albumArtUri, displayIconUri)
+
+    @Test
+    fun bitmapsAreTriedInOrderArtAlbumArtDisplayIcon() {
+        assertEquals(Artwork.Image("art"), pick(art = "art", albumArt = "album", displayIcon = "icon"))
+        assertEquals(Artwork.Image("album"), pick(albumArt = "album", displayIcon = "icon"))
+        assertEquals(Artwork.Image("icon"), pick(displayIcon = "icon"))
+    }
+
+    @Test
+    fun aBitmapBeatsEveryUri() {
+        assertEquals(Artwork.Image("icon"), pick(displayIcon = "icon", artUri = "content://art"))
+    }
+
+    @Test
+    fun urisAreTriedInOrderArtAlbumArtDisplayIconAndBlankOnesSkipped() {
+        assertEquals(Artwork.Link("a"), pick(artUri = "a", albumArtUri = "b", displayIconUri = "c"))
+        assertEquals(Artwork.Link("b"), pick(artUri = " ", albumArtUri = "b", displayIconUri = "c"))
+        assertEquals(Artwork.Link("c"), pick(artUri = "", displayIconUri = "c"))
+    }
+
+    @Test
+    fun withoutArtworkThereIsNone() {
+        assertNull(pick())
+        assertNull(pick(artUri = "", albumArtUri = " "))
+    }
+
+    @Test
+    fun onlyPlayingAndBufferingCount() {
+        assertTrue(isNowPlayingState(PlaybackState.STATE_PLAYING))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_BUFFERING))
+        assertFalse(isNowPlayingState(PlaybackState.STATE_PAUSED))
+        assertFalse(isNowPlayingState(PlaybackState.STATE_STOPPED))
+        assertFalse(isNowPlayingState(PlaybackState.STATE_NONE))
+        assertFalse(isNowPlayingState(null))
+    }
+}

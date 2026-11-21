@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of notification counts on app tiles. -->
+<resources>
+    <!-- Read by screen readers after an app tile's name, e.g. "WhatsApp, 3 notifications". -->
+    <plurals name="notification_count">
+        <item quantity="one">%d notification</item>
+        <item quantity="other">%d notifications</item>
+    </plurals>
+</resources>

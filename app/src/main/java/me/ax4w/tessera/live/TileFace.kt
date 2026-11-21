@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.live
 
+import android.graphics.Bitmap
+import me.ax4w.tessera.media.Artwork
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.weather.HourForecast
 import me.ax4w.tessera.weather.Weather
@@ -9,7 +11,7 @@ import me.ax4w.tessera.weather.Weather
  * One live face of a tile: content that takes turns with the tile's normal icon and label.
  *
  * Faces are plain data so sources and tests need no UI; the start screen decides how to draw each
- * kind. Notification, media and photo faces will join [WeatherFace] as further subtypes.
+ * kind. Photo faces will join [WeatherFace], [NotificationFace] and [MediaFace] as further subtypes.
  */
 sealed interface TileFace {
 
@@ -18,6 +20,43 @@ sealed interface TileFace {
      * key (new temperatures after a refresh) as an update in place, not as a new face to animate to.
      */
     val key: String
+
+    /**
+     * Whether a tile that has this face shows it in place of its icon and name, rather than taking
+     * turns with them. Only a tile's first live face can rest (see [FaceStack]).
+     */
+    val restsOnTile: Boolean get() = false
+}
+
+/**
+ * One notification shown on an app tile, as a face.
+ *
+ * @property title the sender or conversation; null if the notification has none.
+ * @property text the message; null if it has none or is sensitive.
+ */
+data class NotificationFace(val title: String?, val text: String?) : TileFace {
+    override val key: String get() = "notification"
+}
+
+/**
+ * How many notifications an app tile has, drawn as a badge on its front face. Not a face of its
+ * own: [FaceStack] takes it out of the faces that cycle.
+ *
+ * @property count the number of notifications; positive.
+ */
+data class NotificationBadge(val count: Int) : TileFace {
+    override val key: String get() = "notification.badge"
+}
+
+/**
+ * The cover of what an app tile's app is playing. It fills the whole tile and rests there: while it
+ * is shown the tile neither cycles nor shows a badge (see [FaceStack]).
+ *
+ * @property artwork the cover.
+ */
+data class MediaFace(val artwork: Artwork<Bitmap>) : TileFace {
+    override val key: String get() = "media.cover"
+    override val restsOnTile: Boolean get() = true
 }
 
 /** A face showing part of a [Weather] forecast. */
@@ -29,6 +68,7 @@ sealed interface WeatherFace : TileFace {
     /** Current temperature and condition. */
     data class Current(override val weather: Weather) : WeatherFace {
         override val key: String get() = "weather.current"
+        override val restsOnTile: Boolean get() = true
     }
 
     /** Today's highest and lowest temperature. */

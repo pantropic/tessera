@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherLocation
@@ -16,10 +18,12 @@ import me.ax4w.tessera.weather.WeatherLocation
  * changes to the [SettingsRepository].
  *
  * @param weatherRepository source of where "current location" was last found.
+ * @param access whether notification access is granted, and the way to grant it.
  */
 class SettingsViewModel(
     private val repository: SettingsRepository,
     weatherRepository: WeatherRepository,
+    private val access: NotificationAccess,
 ) : ViewModel() {
 
     /** The current settings; starts with the defaults until DataStore has loaded. */
@@ -29,6 +33,9 @@ class SettingsViewModel(
     /** Name of the place "current location" was last found at, or null until it is known. */
     val detectedPlace: StateFlow<String?> = weatherRepository.detectedPlace
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    /** Whether notification access is granted. */
+    val notificationAccessGranted: StateFlow<Boolean> = access.granted
 
     /** Sets light, dark or follow-device. */
     fun setThemeMode(mode: ThemeMode) {
@@ -44,6 +51,17 @@ class SettingsViewModel(
     fun setThemeAllAppIcons(enabled: Boolean) {
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }
     }
+
+    /** Sets what app tiles show of their notifications. */
+    fun setNotificationDisplay(display: NotificationDisplay) {
+        viewModelScope.launch { repository.setNotificationDisplay(display) }
+    }
+
+    /** Opens the system screen where the user grants notification access. */
+    fun notificationAccessIntent(): Intent = access.settingsIntent()
+
+    /** Asks the system again whether notification access is granted, e.g. after returning from its screen. */
+    fun refreshNotificationAccess() = access.refresh()
 
     /** Turns the photo slideshow on gallery app tiles on or off. */
     fun setLivePhotos(enabled: Boolean) {
