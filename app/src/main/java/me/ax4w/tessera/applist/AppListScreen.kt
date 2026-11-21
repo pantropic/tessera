@@ -3,7 +3,6 @@ package me.ax4w.tessera.applist
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,35 +109,39 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     // Registered after the pager's handler, so back closes the card before leaving the page.
     BackHandler(enabled = state.expanded != null) { viewModel.collapse() }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
-            AppSearchField(
-                query = state.query,
-                onQueryChange = viewModel::onQueryChange,
-                onClear = viewModel::clearQuery,
-                onGo = viewModel::openTopResult,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            AppListContent(
-                state = state,
-                listState = listState,
-                actions = actions,
-                onHeaderClick = {
-                    dismissKeyboard(focusManager, keyboard)
-                    overlayOpen = true
+    // A Surface rather than a plain background, so icons and text inside default to the theme's
+    // on-surface color instead of black.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
+                AppSearchField(
+                    query = state.query,
+                    onQueryChange = viewModel::onQueryChange,
+                    onClear = viewModel::clearQuery,
+                    onGo = viewModel::openTopResult,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                AppListContent(
+                    state = state,
+                    listState = listState,
+                    actions = actions,
+                    onHeaderClick = {
+                        dismissKeyboard(focusManager, keyboard)
+                        overlayOpen = true
+                    },
+                    contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
+                )
+            }
+            JumpGrid(
+                visible = overlayOpen,
+                availableSections = state.availableSections,
+                onSection = { id ->
+                    overlayOpen = false
+                    headerIndexOf(state.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
                 },
-                contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
+                onDismiss = { overlayOpen = false },
             )
         }
-        JumpGrid(
-            visible = overlayOpen,
-            availableSections = state.availableSections,
-            onSection = { id ->
-                overlayOpen = false
-                headerIndexOf(state.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
-            },
-            onDismiss = { overlayOpen = false },
-        )
     }
 }
 

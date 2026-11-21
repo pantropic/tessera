@@ -17,7 +17,7 @@ fun appContainer(): AppContainer = (LocalContext.current.applicationContext as T
 /**
  * Creates or retrieves a [ViewModel] whose dependencies come from the [AppContainer].
  *
- * Usage: `val vm = tesseraViewModel { AppListViewModel(it.appRepository, it.tileRepository) }`
+ * Usage: `val vm = tesseraViewModel { AppListViewModel(it.appRepository, it.tileRepository, ...) }`
  *
  * @param create builds the ViewModel from the container; called only once per ViewModel scope.
  */
