@@ -43,13 +43,13 @@ internal object StartDimens {
     val FacePadding = 6.dp
 
     /** Visible diameter of the edit buttons on a selected tile's corners. */
-    val ControlButtonSize = 32.dp
+    val ControlButtonSize = 36.dp
 
     /** Touch target of the edit buttons (Material minimum). */
     val ControlTouchSize = 48.dp
 
     /** Size of the icons inside the edit buttons. */
-    val ControlIconSize = 18.dp
+    val ControlIconSize = 20.dp
 
     /** How far a control's center sits inside the tile's corner. */
     val ControlInset = 8.dp
