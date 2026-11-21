@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -9,19 +11,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.live.FaceStack
+import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
+import me.ax4w.tessera.notifications.formatBadgeCount
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
@@ -37,7 +44,8 @@ internal fun tileLabel(tile: StartTileUi): String =
 
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
- * current conditions, e.g. "Weather, 12°, partly cloudy".
+ * current conditions, e.g. "Weather, 12°, partly cloudy", and, if it has notifications, their
+ * number, e.g. "WhatsApp, 3 notifications".
  *
  * @param faces the tile's live faces.
  */
@@ -53,7 +61,9 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
                 stringResource(it.condition.label).lowercase(),
             )
         }
-    return listOfNotNull(tileLabel(tile), detail).joinToString(", ")
+    val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count
+        ?.let { pluralStringResource(R.plurals.notification_count, it, it) }
+    return listOfNotNull(tileLabel(tile), detail, notifications).joinToString(", ")
 }
 
 /**
@@ -85,19 +95,18 @@ internal fun TileContent(
     val size = tile.tile.size
     val prompt = tile.prompt?.let { stringResource(it.label) }
     val label = (prompt ?: tileLabel(tile).takeIf { showLabel }).takeIf { size != TileSize.Small }
-    // A widget tile rests on its first live face (the weather's current temperature) instead of
-    // its icon and name; the other faces cycle after it.
-    val restingFace = faces.firstOrNull().takeIf { tile.tile.kind.restsOnLiveFace }
+    // A tile may rest on a live face instead of its icon and name (the weather's current
+    // temperature, the cover of what plays); see FaceStack.of for which faces do.
+    val stack = remember(faces) { FaceStack.of(faces) }
     CyclingFaces(
         tileId = tile.tile.id,
-        faces = if (restingFace != null) faces.drop(1) else faces,
+        stack = stack,
         paused = paused,
         modifier = modifier,
         front = {
-            if (restingFace != null) {
-                LiveFaceContent(restingFace, size, frame)
-            } else {
+            Box(Modifier.fillMaxSize()) {
                 FrontFace(tile, label, themeAllAppIcons, frame)
+                if (stack.badgeCount > 0) CountBadge(stack.badgeCount, frame)
             }
         },
         face = { LiveFaceContent(it, size, frame) },
@@ -105,11 +114,21 @@ internal fun TileContent(
 }
 
 /**
- * Whether tiles of this kind show their first live face as their front face once they have one.
- * True for widgets, whose live content is the point of the tile; app tiles keep their icon in front.
+ * The notification count of an app tile, as a Material badge in the top-end corner of the area the
+ * tile's shape leaves free, so it stays inside cookies and flowers.
  */
-private val TileKind.restsOnLiveFace: Boolean
-    get() = this == TileKind.Weather
+@Composable
+private fun CountBadge(count: Int, frame: () -> TileFaceFrame) {
+    Box(Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding)) {
+        Badge(
+            modifier = Modifier.align(Alignment.TopEnd),
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+        ) {
+            Text(formatBadgeCount(count))
+        }
+    }
+}
 
 /** The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one. */
 @Composable

@@ -20,6 +20,15 @@ class LauncherSettingsTest {
         assertEquals(ThemeMode.System, defaults.themeMode)
     }
 
+    /** Notification displays round-trip through their stored names; unknown names show previews. */
+    @Test
+    fun `notification display is stored by name`() {
+        for (display in NotificationDisplay.entries) assertEquals(display, NotificationDisplay.fromName(display.name))
+        assertEquals(NotificationDisplay.Previews, NotificationDisplay.fromName(null))
+        assertEquals(NotificationDisplay.Previews, NotificationDisplay.fromName("Loud"))
+        assertEquals(NotificationDisplay.Previews, LauncherSettings().notificationDisplay)
+    }
+
     /** Theme modes round-trip through their stored names; unknown names follow the device. */
     @Test
     fun `theme mode is stored by name`() {

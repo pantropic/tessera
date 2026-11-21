@@ -8,7 +8,12 @@ import kotlinx.coroutines.SupervisorJob
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.live.CompositeLiveSource
 import me.ax4w.tessera.live.LiveSource
+import me.ax4w.tessera.live.MediaLiveSource
+import me.ax4w.tessera.live.NotificationLiveSource
 import me.ax4w.tessera.live.WeatherLiveSource
+import me.ax4w.tessera.media.MediaSessionRepository
+import me.ax4w.tessera.notifications.NotificationAccess
+import me.ax4w.tessera.notifications.NotificationRepository
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.weather.WeatherRepository
@@ -39,6 +44,30 @@ class AppContainer(private val context: Context) {
     /** Current weather, its refresh schedule and city search. */
     val weatherRepository: WeatherRepository by lazy { WeatherRepository(context, settingsRepository) }
 
-    /** Live faces for tiles; add each new source to the list. */
-    val liveSource: LiveSource by lazy { CompositeLiveSource(listOf(WeatherLiveSource(weatherRepository, settingsRepository.settings))) }
+    /** Whether the user has granted notification access. */
+    val notificationAccess: NotificationAccess by lazy { NotificationAccess(context) }
+
+    /** The notifications tiles can show; filled by the notification listener service. */
+    val notificationRepository: NotificationRepository by lazy { NotificationRepository() }
+
+    /** Which apps are playing something with a cover. Starts following the sessions when first used. */
+    val mediaSessionRepository: MediaSessionRepository by lazy {
+        MediaSessionRepository(context, notificationAccess).also { it.start(applicationScope) }
+    }
+
+    /**
+     * Live faces for tiles; add each new source to the list. Media comes after notifications, but
+     * the order does not matter for the override: a media face wins over notification faces
+     * wherever the faces are arranged (see [me.ax4w.tessera.live.FaceStack.of]).
+     */
+    val liveSource: LiveSource by lazy {
+        val settings = settingsRepository.settings
+        CompositeLiveSource(
+            listOf(
+                WeatherLiveSource(weatherRepository, settings),
+                NotificationLiveSource(notificationRepository.notifications, settings),
+                MediaLiveSource(mediaSessionRepository.nowPlaying, settings),
+            ),
+        )
+    }
 }

@@ -35,6 +35,7 @@ class SettingsRepository(context: Context) {
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
+            notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
             liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
@@ -72,6 +73,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.THEME_ALL_APP_ICONS] = enabled }
     }
 
+    /** Sets what app tiles show of their notifications. */
+    suspend fun setNotificationDisplay(display: NotificationDisplay) {
+        store.edit { it[Keys.NOTIFICATION_DISPLAY] = display.name }
+    }
+
     /** Turns the photo slideshow on gallery app tiles on or off. */
     suspend fun setLivePhotos(enabled: Boolean) {
         store.edit { it[Keys.LIVE_PHOTOS] = enabled }
@@ -105,6 +111,7 @@ class SettingsRepository(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
+        val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val LIVE_MEDIA = booleanPreferencesKey("live_media")
         val LIVE_WEATHER = booleanPreferencesKey("live_weather")

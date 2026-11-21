@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
 import me.ax4w.tessera.ui.startActivitySafely
@@ -108,10 +109,16 @@ private fun SettingsScreen(
     onChooseCity: () -> Unit,
     scrollTarget: SettingsTarget?,
 ) {
-    val viewModel = tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository) }
+    val viewModel = tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val detectedPlace by viewModel.detectedPlace.collectAsStateWithLifecycle()
+    val accessGranted by viewModel.notificationAccessGranted.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // The user grants access on a system screen; check again when they come back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshNotificationAccess()
+        onPauseOrDispose {}
+    }
     val versionName = remember(context) { context.versionName() }
     val scrollState = rememberScrollState()
     var weatherTop by remember { mutableIntStateOf(-1) }
@@ -148,6 +155,21 @@ private fun SettingsScreen(
             )
         }
         SettingsSection(stringResource(R.string.settings_section_live_tiles)) {
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_notifications),
+                options = NotificationDisplay.entries,
+                selected = settings.notificationDisplay,
+                onSelect = viewModel::setNotificationDisplay,
+                label = { stringResource(it.labelRes()) },
+            )
+            if (!accessGranted && (settings.notificationDisplay != NotificationDisplay.Off || settings.liveMedia)) {
+                NavigationSettingItem(
+                    title = stringResource(R.string.settings_notification_access),
+                    supportingText = stringResource(R.string.settings_notification_access_summary),
+                    trailingIcon = R.drawable.ic_settings_open_in_new,
+                    onClick = { context.startActivitySafely(viewModel.notificationAccessIntent()) },
+                )
+            }
             SwitchSettingItem(
                 title = stringResource(R.string.settings_live_photos),
                 supportingText = stringResource(R.string.settings_live_photos_summary),
@@ -206,6 +228,14 @@ private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.System -> R.string.settings_theme_system
     ThemeMode.Light -> R.string.settings_theme_light
     ThemeMode.Dark -> R.string.settings_theme_dark
+}
+
+/** Short name of this display in the "Notifications" choice. */
+@StringRes
+private fun NotificationDisplay.labelRes(): Int = when (this) {
+    NotificationDisplay.Previews -> R.string.settings_notifications_previews
+    NotificationDisplay.CountOnly -> R.string.settings_notifications_count_only
+    NotificationDisplay.Off -> R.string.settings_notifications_off
 }
 
 /** Opens [url] in the user's browser. */

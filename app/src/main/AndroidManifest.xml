@@ -103,6 +103,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!--
+            Reads notifications for the counts and previews on app tiles, and lets the media
+            session manager show the cover of what's playing. Bound by the system only after the
+            user grants notification access; nothing is stored.
+        -->
+        <service
+            android:name=".notifications.TesseraNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>
