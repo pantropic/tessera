@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of the start screen (tile grid). -->
+<resources>
+    <!-- Names of Tessera's own tiles, shown on the tile and read by screen readers. -->
+    <string name="start_tile_clock">Clock</string>
+    <string name="start_tile_photos">Photos</string>
+    <string name="start_tile_music">Music</string>
+    <string name="start_tile_weather">Weather</string>
+
+    <!-- Button below the tiles that opens the alphabetical app list. -->
+    <string name="start_all_apps">All apps</string>
+
+    <!-- Tile actions; also used as accessibility action labels. -->
+    <string name="start_action_open">Open</string>
+    <string name="start_action_customize">Customize</string>
+    <string name="start_action_select">Select</string>
+    <string name="start_action_done">Done</string>
+    <string name="start_action_unpin">Unpin</string>
+    <string name="start_action_resize">Resize</string>
+    <string name="start_action_move_earlier">Move earlier</string>
+    <string name="start_action_move_later">Move later</string>
+
+    <!-- Tile sizes, announced as the tile's state while customizing. -->
+    <string name="start_tile_size_small">Small</string>
+    <string name="start_tile_size_medium">Medium</string>
+    <string name="start_tile_size_wide">Wide</string>
+    <string name="start_tile_size_large">Large</string>
+</resources>

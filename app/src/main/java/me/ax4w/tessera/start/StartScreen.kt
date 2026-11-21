@@ -1,25 +1,307 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import androidx.compose.foundation.layout.Box
+import android.content.Intent
+import android.provider.AlarmClock
+import android.view.View
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.filterNotNull
+import me.ax4w.tessera.R
+import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.startActivitySafely
+import me.ax4w.tessera.ui.tesseraViewModel
 
 /**
- * The start screen: the tile grid.
+ * The start screen: the scrolling grid of tiles, with an "All apps" button below it.
  *
- * Placeholder until milestone 2.
+ * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
+ * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
+ * another tile selects it instead, and tapping the selected tile, empty space, back or home
+ * leaves edit mode.
  *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
- * @param onOpenAppList switches the pager to the app list (e.g. from an "all apps" button).
+ * @param onOpenAppList switches the pager to the app list.
+ * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
+ *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
  */
 @Composable
-fun StartScreen(homeSignal: Int, onOpenAppList: () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Start", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+fun StartScreen(
+    homeSignal: Int,
+    onOpenAppList: () -> Unit,
+    onEditModeChange: (Boolean) -> Unit = {},
+) {
+    val packageManager = LocalContext.current.applicationContext.packageManager
+    val viewModel = tesseraViewModel {
+        StartViewModel(it.appRepository, it.tileRepository, StarterLayout(packageManager))
+    }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val scrollState = rememberScrollState()
+    val dragState = rememberTileDragState()
+
+    val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
+    LaunchedEffect(state.inEditMode) { currentOnEditModeChange(state.inEditMode) }
+    BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
+    HomeSignalEffect(homeSignal) {
+        viewModel.exitEditMode()
+        scrollState.animateScrollTo(0)
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val metrics = remember(maxWidth, density) {
+            with(density) {
+                GridMetrics.forWidth(
+                    width = (maxWidth - StartDimens.OuterPadding * 2).toPx(),
+                    gap = StartDimens.Gap.toPx(),
+                )
+            }
+        }
+        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val gridPadding = PaddingValues(
+            start = StartDimens.OuterPadding,
+            end = StartDimens.OuterPadding,
+            top = statusBarTop + StartDimens.TopSpacing,
+            bottom = StartDimens.ControlsOverflow,
+        )
+        val actions = rememberStartTileActions(viewModel, dragState, metrics)
+
+        ReorderWhileDragging(viewModel, dragState, metrics)
+        AutoScrollWhileDragging(
+            dragState = dragState,
+            scrollState = scrollState,
+            gridTop = with(density) { gridPadding.calculateTopPadding().toPx() },
+            safeTop = with(density) { statusBarTop.toPx() },
+            safeBottom = with(density) { navigationBarBottom.toPx() },
+        )
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .exitEditModeOnTap(state.inEditMode, viewModel::exitEditMode)
+                .verticalScroll(scrollState),
+        ) {
+            TileGrid(
+                tiles = state.tiles,
+                rowCount = state.rowCount,
+                metrics = metrics,
+                selectedTileId = state.selectedTileId,
+                dragState = dragState,
+                contentPadding = gridPadding,
+                slotOverflow = StartDimens.ControlsOverflow,
+            ) { tile ->
+                StartTile(tile = tile, emphasis = state.emphasisOf(tile, dragState), actions = actions)
+            }
+            AllAppsButton(
+                onClick = {
+                    viewModel.exitEditMode()
+                    onOpenAppList()
+                },
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(horizontal = StartDimens.OuterPadding),
+            )
+            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
+        }
+    }
+}
+
+/** How [tile] should be presented given the edit state and the drag in progress. */
+private fun StartUiState.emphasisOf(tile: StartTileUi, dragState: TileDragState): TileEmphasis = when {
+    dragState.tileId == tile.tile.id -> TileEmphasis.Dragged
+    selectedTileId == tile.tile.id -> TileEmphasis.Selected
+    inEditMode -> TileEmphasis.Dimmed
+    else -> TileEmphasis.Normal
+}
+
+/** While [enabled], a tap that no tile or button claims calls [onExit]. */
+private fun Modifier.exitEditModeOnTap(enabled: Boolean, onExit: () -> Unit): Modifier =
+    if (enabled) pointerInput(onExit) { detectTapGestures { onExit() } } else this
+
+/** Feeds the dragged tile's position into the reorder math and the result to [viewModel]. */
+@Composable
+private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragState, metrics: GridMetrics) {
+    LaunchedEffect(viewModel, dragState, metrics) {
+        snapshotFlow { dragState.tileId?.let { id -> id to dragState.position } }
+            .filterNotNull()
+            .collect { (id, position) ->
+                val tiles = viewModel.uiState.value.tiles
+                val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
+                val center = position + metrics.boundsOf(dragged.placement).size.center
+                val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)
+                if (target >= 0) viewModel.updateDragTarget(target)
+            }
+    }
+}
+
+/**
+ * Scrolls the grid while a tile is held near the top or bottom of the visible area, moving the
+ * tile along so it stays under the finger.
+ *
+ * @param gridTop distance from the top of the scrolling content to the first row, in pixels.
+ * @param safeTop height covered by the status bar, in pixels; the edge zone starts below it.
+ * @param safeBottom height covered by the navigation bar, in pixels.
+ */
+@Composable
+private fun AutoScrollWhileDragging(
+    dragState: TileDragState,
+    scrollState: ScrollState,
+    gridTop: Float,
+    safeTop: Float,
+    safeBottom: Float,
+) {
+    val density = LocalDensity.current
+    val dragging = dragState.tileId != null
+    LaunchedEffect(dragging, gridTop, safeTop, safeBottom, density) {
+        if (!dragging) return@LaunchedEffect
+        val edge = with(density) { StartDimens.AutoScrollEdge.toPx() }
+        val maxSpeed = with(density) { StartDimens.AutoScrollMaxSpeed.toPx() }
+        var lastFrame = withFrameNanos { it }
+        while (true) {
+            val frame = withFrameNanos { it }
+            val seconds = (frame - lastFrame) / 1_000_000_000f
+            lastFrame = frame
+            val fingerY = gridTop + dragState.position.y + dragState.grabY - scrollState.value
+            val speed = autoScrollSpeed(
+                pointerY = fingerY - safeTop,
+                viewportHeight = scrollState.viewportSize - safeTop - safeBottom,
+                edgeZone = edge,
+                maxSpeed = maxSpeed,
+            )
+            if (speed != 0f) {
+                val scrolled = scrollState.scrollBy(speed * seconds)
+                dragState.moveBy(Offset(0f, scrolled))
+            }
+        }
+    }
+}
+
+/** Remembers the [StartTileActions] that connect the tiles to [viewModel] and [dragState]. */
+@Composable
+private fun rememberStartTileActions(
+    viewModel: StartViewModel,
+    dragState: TileDragState,
+    metrics: GridMetrics,
+): StartTileActions {
+    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
+    val layoutDirection = LocalLayoutDirection.current
+    return remember(viewModel, dragState, metrics, view, haptics, layoutDirection) {
+        StartScreenActions(viewModel, dragState, metrics, view, haptics, layoutDirection)
+    }
+}
+
+/**
+ * The start screen's [StartTileActions]: opens tiles, drives edit mode through the view model and
+ * keeps the pixel drag state in sync.
+ *
+ * @param view the hosting view, used for launch animations and starting activities.
+ * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
+ */
+private class StartScreenActions(
+    private val viewModel: StartViewModel,
+    private val dragState: TileDragState,
+    private val metrics: GridMetrics,
+    private val view: View,
+    private val haptics: HapticFeedback,
+    private val layoutDirection: LayoutDirection,
+) : StartTileActions {
+
+    override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
+        if (viewModel.uiState.value.inEditMode) viewModel.toggleSelection(tile.tile.id) else open(tile, anchor)
+    }
+
+    override fun onCustomize(tile: StartTileUi) = viewModel.select(tile.tile.id)
+
+    override fun onDragStart(tile: StartTileUi, grabY: Float, byLongPress: Boolean) {
+        if (byLongPress) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        dragState.start(tile.tile.id, metrics.boundsOf(tile.placement).topLeft, grabY)
+        viewModel.startDrag(tile.tile.id)
+    }
+
+    override fun onDrag(delta: Offset) =
+        dragState.moveBy(if (layoutDirection == LayoutDirection.Rtl) delta.copy(x = -delta.x) else delta)
+
+    override fun onDragEnd() {
+        dragState.stop()
+        viewModel.endDrag()
+    }
+
+    override fun onUnpin(tile: StartTileUi) = viewModel.unpin(tile.tile.id)
+
+    override fun onResize(tile: StartTileUi) = viewModel.cycleSize(tile.tile.id)
+
+    override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
+
+    /** Opens what [tile] stands for, animating out of the tile at [anchor]. */
+    private fun open(tile: StartTileUi, anchor: LaunchAnchor) {
+        val source = anchor.launchSource(view)
+        when (val kind = tile.tile.kind) {
+            is TileKind.App -> viewModel.launch(kind.app, source.bounds, source.options)
+            TileKind.Clock -> view.context.startActivitySafely(Intent(AlarmClock.ACTION_SHOW_ALARMS), source)
+            // Photos, music and weather get their tap actions with their live content.
+            TileKind.Photos, TileKind.Music, TileKind.Weather -> Unit
+        }
+    }
+}
+
+/** The "All apps" button below the grid, with a trailing arrow towards the app list. */
+@Composable
+private fun AllAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(onClick = onClick, modifier = modifier) {
+        Text(stringResource(R.string.start_all_apps))
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Icon(
+            painter = painterResource(R.drawable.ic_tile_arrow_forward),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
     }
 }
