@@ -39,7 +39,7 @@ sealed interface TileKind {
     @SerialName("app")
     data class App(val app: AppKey) : TileKind
 
-    /** Time and date, plus the next calendar event when calendar access is granted. */
+    /** Opens the clock app. Has no live content. */
     @Serializable
     @SerialName("clock")
     data object Clock : TileKind
