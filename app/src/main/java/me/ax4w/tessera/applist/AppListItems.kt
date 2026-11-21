@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.applist
 
-import android.graphics.Rect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -16,50 +15,43 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.ui.LaunchSource
 import me.ax4w.tessera.ui.components.AppIcon
+import me.ax4w.tessera.ui.launchAnchor
+import me.ax4w.tessera.ui.rememberLaunchAnchor
 
 private val ICON_SIZE = 40.dp
-
-/** Rounds these float bounds to the integer [Rect] the launcher APIs expect. */
-private fun ComposeRect.toWindowRect(): Rect = Rect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
 
 /**
  * Everything an app row can trigger, bundled so lists pass one object down.
  *
- * @property onLaunch starts the app; receives the row bounds in window coordinates.
+ * @property onLaunch starts the app, animating out of the row.
  * @property onShowMenu opens the context menu of the given app.
  * @property onDismissMenu closes the open context menu.
  * @property onTogglePin pins or unpins the app.
- * @property onInfo opens the app info page; receives the row bounds.
+ * @property onInfo opens the app info page, animating out of the row.
  * @property onUninstall starts the uninstall flow.
  */
 @Stable
 class AppRowActions(
-    val onLaunch: (AppEntry, Rect) -> Unit,
+    val onLaunch: (AppEntry, LaunchSource) -> Unit,
     val onShowMenu: (AppKey) -> Unit,
     val onDismissMenu: () -> Unit,
     val onTogglePin: (AppEntry) -> Unit,
-    val onInfo: (AppEntry, Rect) -> Unit,
+    val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
 )
 
@@ -100,8 +92,9 @@ fun AppRow(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    var bounds by remember { mutableStateOf(ComposeRect.Zero) }
-    Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }) {
+    val view = LocalView.current
+    val anchor = rememberLaunchAnchor()
+    Box(modifier.launchAnchor(anchor)) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -113,7 +106,7 @@ fun AppRow(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         actions.onShowMenu(entry.key)
                     },
-                    onClick = { actions.onLaunch(entry, bounds.toWindowRect()) },
+                    onClick = { actions.onLaunch(entry, anchor.launchSource(view)) },
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +126,7 @@ fun AppRow(
             pinned = pinned,
             onDismiss = actions.onDismissMenu,
             onTogglePin = { actions.onTogglePin(entry) },
-            onInfo = { actions.onInfo(entry, bounds.toWindowRect()) },
+            onInfo = { actions.onInfo(entry, anchor.launchSource(view)) },
             onUninstall = { actions.onUninstall(entry) },
         )
     }

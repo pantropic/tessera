@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.applist
 
-import android.app.ActivityOptions
 import android.content.Context
-import android.graphics.Rect
-import android.os.Bundle
-import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,31 +29,17 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.tesseraViewModel
 
 /** Edges the search field respects; the list handles the bottom itself so it can scroll under bars. */
 private val TOP_AND_SIDES = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-
-/**
- * Builds a clip-reveal launch animation growing out of [bounds], given in window coordinates.
- */
-private fun clipRevealOptions(view: View, bounds: Rect): Bundle {
-    val windowOrigin = IntArray(2).also(view::getLocationInWindow)
-    return ActivityOptions.makeClipRevealAnimation(
-        view,
-        bounds.left - windowOrigin[0],
-        bounds.top - windowOrigin[1],
-        bounds.width(),
-        bounds.height(),
-    ).toBundle()
-}
 
 /** Drops text focus and hides the keyboard. */
 private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboardController?) {
@@ -77,7 +59,6 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
 fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     val viewModel = tesseraViewModel { AppListViewModel(it.appRepository, it.tileRepository) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val view = LocalView.current
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -86,20 +67,18 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     var overlayOpen by rememberSaveable { mutableStateOf(false) }
     var menuKey by remember { mutableStateOf<AppKey?>(null) }
 
-    val actions = remember(viewModel, view, context) {
+    val actions = remember(viewModel, context) {
         AppRowActions(
-            onLaunch = { entry, bounds -> viewModel.launch(entry.key, bounds, clipRevealOptions(view, bounds)) },
+            onLaunch = { entry, source -> viewModel.launch(entry.key, source.bounds, source.options) },
             onShowMenu = { menuKey = it },
             onDismissMenu = { menuKey = null },
             onTogglePin = { viewModel.togglePin(it.key) },
-            onInfo = { entry, bounds -> viewModel.openAppInfo(entry.key, bounds) },
+            onInfo = { entry, source -> viewModel.openAppInfo(entry.key, source.bounds) },
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
         )
     }
 
-    val initialSignal = remember { homeSignal }
-    LaunchedEffect(homeSignal) {
-        if (homeSignal == initialSignal) return@LaunchedEffect
+    HomeSignalEffect(homeSignal) {
         viewModel.clearQuery()
         overlayOpen = false
         menuKey = null

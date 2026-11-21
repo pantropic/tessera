@@ -60,20 +60,21 @@ class TileRepository(context: Context) {
     }
 
     /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
-    suspend fun move(id: String, toIndex: Int) = edit { tiles ->
-        val tile = tiles.firstOrNull { it.id == id } ?: return@edit tiles
-        val rest = tiles - tile
-        rest.toMutableList().apply { add(toIndex.coerceIn(0, rest.size), tile) }
-    }
+    suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex) }
 
     /**
      * Creates the starter layout on first run. Returns without changes if the layout was
-     * already seeded once, even if it is empty now.
+     * already seeded once, even if it is empty now. Tiles pinned before seeding (e.g. from the
+     * app list) are kept after the starter tiles; starter tiles they duplicate are skipped.
      */
     suspend fun seedIfNeeded(starter: () -> List<Pair<TileKind, TileSize>>) {
         store.updateData { layout ->
-            if (layout.seeded) layout
-            else TileLayout(tiles = starter().map { (kind, size) -> Tile(newId(), kind, size) }, seeded = true)
+            if (layout.seeded) return@updateData layout
+            val pinnedKinds = layout.tiles.map { it.kind }.toSet()
+            val starterTiles = starter()
+                .filterNot { (kind, _) -> kind in pinnedKinds }
+                .map { (kind, size) -> Tile(newId(), kind, size) }
+            TileLayout(tiles = starterTiles + layout.tiles, seeded = true)
         }
     }
 

@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.UserManager
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
@@ -22,7 +23,8 @@ import kotlinx.coroutines.withContext
  *
  * @property full the regular, colored icon (with the work-profile badge where relevant).
  * @property monochrome the app's themed-icon glyph as an alpha mask, or null if the app does
- *   not ship one. Draw it with a tint color filter.
+ *   not ship one (or the device runs Android 12, which has no themed icons). Draw it with a tint
+ *   color filter.
  */
 data class AppIcons(
     val full: ImageBitmap,
@@ -67,7 +69,11 @@ class AppIconLoader internal constructor(
         val info = runCatching { launcherApps.resolveActivity(intent, user) }.getOrNull() ?: return null
 
         val full = info.getBadgedIcon(density).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val monochrome = (info.getIcon(density) as? AdaptiveIconDrawable)?.monochrome?.let(::renderMonochrome)
+        val monochrome = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            (info.getIcon(density) as? AdaptiveIconDrawable)?.monochrome?.let(::renderMonochrome)
+        } else {
+            null // Themed icon layers were introduced in Android 13.
+        }
         return AppIcons(full.asImageBitmap(), monochrome?.asImageBitmap())
     }
 

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.start.StartScreen
+import me.ax4w.tessera.ui.HomeSignalEffect
 
 /** Pages of the home pager, left to right. */
 private enum class HomePage { Start, AppList }
@@ -35,9 +35,7 @@ fun HomeScreen(homeSignal: Int) {
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(homeSignal) {
-        if (homeSignal > 0) pagerState.animateScrollToPage(HomePage.Start.ordinal)
-    }
+    HomeSignalEffect(homeSignal) { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
 
     // Back from the app list returns to the start screen. On the start screen, back is
     // consumed so the home activity never finishes.
