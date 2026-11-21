@@ -52,19 +52,6 @@ Every permission is optional. A tile that's missing its permission says so and l
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Internet | Fetching weather. Nothing else is sent anywhere. |
 
-## Project layout
-
-```
-app/src/main/java/me/ax4w/tessera/
-  apps/           Installed apps (LauncherApps)
-  start/          Start screen and tile grid
-  tiles/          Tile model, storage and colors
-  live/           Live tile content sources
-  applist/        A–Z app list
-  settings/       Settings
-  ui/             Theme and shared UI components
-```
-
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
