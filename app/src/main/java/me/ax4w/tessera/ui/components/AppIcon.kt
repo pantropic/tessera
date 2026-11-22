@@ -3,6 +3,8 @@ package me.ax4w.tessera.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,6 +12,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.apps.AppIcons
@@ -34,13 +37,15 @@ sealed interface AppIconStyle {
 /**
  * Loads an app's icons asynchronously, returning cached icons immediately when available.
  *
+ * @param size the size the icons will be drawn at; they are rendered at least that large, so the
+ *   result stays sharp on dense screens.
  * @return the icons, or null while loading or if the app can't be resolved.
  */
 @Composable
-fun rememberAppIcons(key: AppKey): AppIcons? {
+fun rememberAppIcons(key: AppKey, size: Dp): AppIcons? {
     val loader = appContainer().appRepository.icons
-    val icons by produceState(initialValue = loader.cached(key), key) {
-        value = loader.load(key)
+    val icons by produceState(initialValue = loader.cached(key, size.value), key, size) {
+        value = loader.load(key, size.value)
     }
     return icons
 }
@@ -59,17 +64,44 @@ fun AppIcon(
     size: Dp = 48.dp,
     style: AppIconStyle = AppIconStyle.Full,
 ) {
-    val icons = rememberAppIcons(key)
+    AppIconImage(key, size, modifier.size(size), style)
+}
+
+/**
+ * An app icon that fills the fixed size its parent gives it (a tile icon, whose size depends on
+ * the tile), rendered at that size.
+ */
+@Composable
+fun FittedAppIcon(
+    key: AppKey,
+    modifier: Modifier = Modifier,
+    style: AppIconStyle = AppIconStyle.Full,
+) {
+    BoxWithConstraints(modifier) {
+        AppIconImage(key, maxWidth, Modifier.fillMaxSize(), style)
+    }
+}
+
+/** Draws [key]'s icon in [style] at [size] into [modifier]'s bounds, with filtering. */
+@Composable
+private fun AppIconImage(key: AppKey, size: Dp, modifier: Modifier, style: AppIconStyle) {
+    val icons = rememberAppIcons(key, size)
     val mono = style as? AppIconStyle.Monochrome
     val glyph = mono?.let { icons?.monochrome ?: icons?.generatedMonochrome?.takeIf { mono.useGenerated } }
     when {
-        icons == null -> Box(modifier.size(size))
+        icons == null -> Box(modifier)
         mono != null && glyph != null -> Image(
             bitmap = glyph,
             contentDescription = null,
-            modifier = modifier.size(size),
+            modifier = modifier,
             colorFilter = ColorFilter.tint(mono.tint),
+            filterQuality = FilterQuality.Medium,
         )
-        else -> Image(bitmap = icons.full, contentDescription = null, modifier = modifier.size(size))
+        else -> Image(
+            bitmap = icons.full,
+            contentDescription = null,
+            modifier = modifier,
+            filterQuality = FilterQuality.Medium,
+        )
     }
 }
