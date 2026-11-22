@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.view.View
 import android.os.Build
@@ -8,6 +11,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -57,7 +63,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.photos.photoPermissions
@@ -67,7 +75,11 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
+import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.tesseraViewModel
+import me.ax4w.tessera.widgets.GridDp
+import me.ax4w.tessera.widgets.WidgetHost
+import me.ax4w.tessera.widgets.WidgetRequest
 
 /**
  * The start screen: the scrolling grid of tiles, with "Settings" and "All apps" buttons below it.
@@ -101,11 +113,13 @@ fun StartScreen(
             galleryApps = it.galleryApps,
             photoRepository = it.photoRepository,
             starterLayout = StarterLayout(DefaultHandlers(packageManager)),
+            widgetHost = it.widgetHost,
         )
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val dragState = rememberTileDragState()
+    WidgetRequestsEffect(viewModel)
 
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
     LaunchedEffect(state.inEditMode) { currentOnEditModeChange(state.inEditMode) }
@@ -126,6 +140,10 @@ fun StartScreen(
                 )
             }
         }
+        val gridDp = remember(metrics, density) {
+            GridDp(cell = metrics.cellSize / density.density, gap = metrics.gap / density.density)
+        }
+        LaunchedEffect(gridDp) { viewModel.onGridMeasured(gridDp) }
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val gridPadding = PaddingValues(
@@ -140,7 +158,7 @@ fun StartScreen(
         val requestPhotoAccess: () -> Unit = remember(photoPermissionLauncher) {
             { photoPermissionLauncher.launch(photoPermissions(Build.VERSION.SDK_INT)) }
         }
-        val actions = rememberStartTileActions(viewModel, dragState, metrics, requestPhotoAccess)
+        val actions = rememberStartTileActions(viewModel, dragState, metrics, scrollState, requestPhotoAccess)
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
             {
@@ -191,6 +209,7 @@ fun StartScreen(
                     themeAllAppIcons = state.themeAllAppIcons,
                     faces = faces,
                     actions = actions,
+                    grid = gridDp,
                 )
             }
             Row(
@@ -219,6 +238,52 @@ fun StartScreen(
             onDismiss = viewModel::closeShapePicker,
         )
     }
+    if (state.isPickingWidget) {
+        val providers by viewModel.widgetProviders.collectAsStateWithLifecycle()
+        WidgetPicker(
+            groups = providers,
+            grid = state.grid,
+            onPick = viewModel::pickWidget,
+            onDismiss = viewModel::closeWidgetPicker,
+        )
+    }
+}
+
+/**
+ * Carries out the steps of the widget binding flow that need an activity: the system dialog that
+ * asks whether Tessera may create a widget, and the widget's own configuration screen. Their
+ * outcomes go back to [viewModel] (the configuration result arrives through the activity, see
+ * [WidgetHost.onConfigureResult]).
+ */
+@Composable
+private fun WidgetRequestsEffect(viewModel: StartViewModel) {
+    val context = LocalContext.current
+    val widgetHost = appContainer().widgetHost
+    val bindLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        viewModel.onWidgetBindResult(allowed = result.resultCode == Activity.RESULT_OK)
+    }
+    LaunchedEffect(viewModel, bindLauncher, widgetHost) {
+        viewModel.widgetRequests.collect { request ->
+            when (request) {
+                is WidgetRequest.AskBind -> bindLauncher.launch(request.intent)
+                is WidgetRequest.Configure -> {
+                    val activity = context.findActivity()
+                    if (activity != null) {
+                        widgetHost.startConfiguration(activity, request.appWidgetId)
+                    } else {
+                        widgetHost.onConfigureResult(Activity.RESULT_CANCELED)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The [Activity] this context belongs to, unwrapping themed wrappers; null if there is none. */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** How [tile] should be presented given the edit state and the drag in progress. */
@@ -312,13 +377,18 @@ private fun rememberStartTileActions(
     viewModel: StartViewModel,
     dragState: TileDragState,
     metrics: GridMetrics,
+    scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
-    return remember(viewModel, dragState, metrics, view, haptics, layoutDirection, requestPhotoAccess) {
-        StartScreenActions(viewModel, dragState, metrics, view, haptics, layoutDirection, requestPhotoAccess)
+    val scope = rememberCoroutineScope()
+    val flingBehavior = ScrollableDefaults.flingBehavior()
+    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess) {
+        StartScreenActions(
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess,
+        )
     }
 }
 
@@ -326,6 +396,8 @@ private fun rememberStartTileActions(
  * The start screen's [StartTileActions]: opens tiles, drives edit mode through the view model and
  * keeps the pixel drag state in sync.
  *
+ * @param scrollState the grid's scroll state, driven by vertical drags that start on widgets.
+ * @param flingBehavior how a drag on a widget keeps scrolling after the finger lifts.
  * @param view the hosting view, used for launch animations and starting activities.
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
@@ -334,6 +406,9 @@ private class StartScreenActions(
     private val viewModel: StartViewModel,
     private val dragState: TileDragState,
     private val metrics: GridMetrics,
+    private val scrollState: ScrollState,
+    private val scope: CoroutineScope,
+    private val flingBehavior: FlingBehavior,
     private val view: View,
     private val haptics: HapticFeedback,
     private val layoutDirection: LayoutDirection,
@@ -366,6 +441,17 @@ private class StartScreenActions(
 
     override fun onChangeShape(tile: StartTileUi) = viewModel.openShapePicker(tile.tile.id)
 
+    override fun onChooseWidget(tile: StartTileUi) = viewModel.openWidgetPicker(tile.tile.id)
+
+    // A finger moving up (negative dy) scrolls the content down, hence the sign.
+    override fun onScrollBy(dy: Float) {
+        scrollState.dispatchRawDelta(-dy)
+    }
+
+    override fun onFling(velocityY: Float) {
+        scope.launch { scrollState.scroll { with(flingBehavior) { performFling(-velocityY) } } }
+    }
+
     override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
 
     override fun onTogglePhotos(tile: StartTileUi) =
@@ -387,6 +473,8 @@ private class StartScreenActions(
             // The weather tile is a widget: tapping it opens nothing, unless it is waiting for a
             // location, which the weather settings provide.
             TileKind.Weather -> if (tile.prompt != null) openSettings(SettingsTarget.Weather)
+            // A widget slot only reacts to being held (edit mode); an empty one gives press feedback.
+            is TileKind.Widget -> Unit
         }
     }
 }

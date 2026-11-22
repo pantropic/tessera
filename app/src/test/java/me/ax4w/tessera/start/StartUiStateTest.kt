@@ -9,9 +9,14 @@ import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.WidgetProvider
 import me.ax4w.tessera.tiles.appKey
 import me.ax4w.tessera.tiles.tile
 import me.ax4w.tessera.weather.WeatherState
+import me.ax4w.tessera.widgets.GridDp
+import me.ax4w.tessera.widgets.WIDGET_SIZES
+import me.ax4w.tessera.widgets.WidgetFacts
+import me.ax4w.tessera.widgets.WidgetLimits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -108,6 +113,65 @@ class StartUiStateTest {
         assertEquals(listOf(TilePrompt.AllowLocation, null, null), promptOf(WeatherState.NeedsPermission))
         assertEquals(listOf(null, null, null), promptOf(WeatherState.Loading))
         assertEquals(listOf(null, null, null), promptOf(WeatherState.Error))
+    }
+
+    private val clock = WidgetProvider("com.example.clock", "com.example.clock.Widget", 0)
+    private val emptySlot = Tile("slot", TileKind.Widget("slot"))
+    private val clockSlot = Tile("clock", TileKind.Widget("clock", 7, clock), TileSize.Wide)
+
+    /** Facts for widget id 7: a search-bar-like widget that can only be widened. */
+    private val searchBar = WidgetFacts(
+        label = "Search",
+        limits = WidgetLimits(minWidth = 250f, minHeight = 40f, resizeHorizontal = true),
+    )
+
+    @Test
+    fun emptyWidgetSlotsPromptAndAllowEverySize() {
+        val state = buildStartUiState(listOf(emptySlot), emptyMap(), EditState())
+        val ui = state.tiles.single()
+        assertEquals(TilePrompt.ChooseWidget, ui.prompt)
+        assertEquals(WIDGET_SIZES, ui.allowedSizes)
+        assertTrue(ui.canResize)
+        assertNull(ui.widgetLabel)
+    }
+
+    @Test
+    fun filledWidgetSlotsOfferOnlyWhatTheirWidgetAllows() {
+        val state = buildStartUiState(
+            listOf(clockSlot), emptyMap(), EditState(), grid = GridDp.Typical,
+            widgets = { widget -> searchBar.takeIf { widget.appWidgetId == 7 } },
+        )
+        val ui = state.tiles.single()
+        assertNull(ui.prompt)
+        assertEquals(listOf(TileSize.Wide, TileSize.FullWidth), ui.allowedSizes)
+        assertEquals("Search", ui.widgetLabel)
+    }
+
+    @Test
+    fun aWidgetWithoutAProviderKeepsItsSizeAndCannotBeResized() {
+        val ui = buildStartUiState(listOf(clockSlot), emptyMap(), EditState()).tiles.single()
+        assertEquals(listOf(TileSize.Wide), ui.allowedSizes)
+        assertFalse(ui.canResize)
+    }
+
+    @Test
+    fun ordinaryTilesUseTheNormalSizeCycle() {
+        val ui = buildStartUiState(stored, labels, EditState()).tiles
+        assertTrue(ui.all { it.allowedSizes == null && it.widgetSlot == null && it.canResize })
+    }
+
+    @Test
+    fun widgetsAreNeverShapedAndSlotsKeepTheirTileColorWhileEmpty() {
+        val ui = buildStartUiState(listOf(emptySlot, clockSlot), emptyMap(), EditState()).tiles
+        assertTrue(ui.all { it.shape == TileShape.Squircle })
+    }
+
+    @Test
+    fun theWidgetPickerOpensOnlyForTheSelectedTile() {
+        val open = buildStartUiState(listOf(emptySlot), emptyMap(), EditState(selectedTileId = "slot", pickingWidget = true))
+        assertTrue(open.isPickingWidget)
+        val stray = buildStartUiState(listOf(emptySlot), emptyMap(), EditState(selectedTileId = "gone", pickingWidget = true))
+        assertFalse(stray.isPickingWidget)
     }
 
     private val photoState = PhotoTileState(

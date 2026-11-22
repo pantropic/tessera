@@ -13,22 +13,52 @@ const val START_GRID_COLUMNS = 6
  *
  * @property columns horizontal span.
  * @property rows vertical span.
+ * @property widgetOnly whether only widget slots may use the size. App tiles and Tessera's own
+ *   tiles never get it, and it is not part of their resize cycle.
  */
 @Serializable
-enum class TileSize(val columns: Int, val rows: Int) {
+enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = false) {
     Small(1, 1),
     Medium(2, 2),
     Wide(4, 2),
-    Large(4, 4);
+    Large(4, 4),
 
-    /** The next size in the resize cycle (small → medium → wide → large → small). */
-    fun next(): TileSize = entries[(ordinal + 1) % entries.size]
+    /** A whole row, two units tall: search bars, agendas and other widgets that want the full width. */
+    FullWidth(START_GRID_COLUMNS, 2, widgetOnly = true),
+
+    /** A whole row, three units tall. */
+    FullWidthTall(START_GRID_COLUMNS, 3, widgetOnly = true);
+
+    /**
+     * The next size in the resize cycle of app tiles and own tiles (small → medium → wide → large →
+     * small). Widget-only sizes are skipped; a tile that somehow has one restarts at medium.
+     */
+    fun next(): TileSize {
+        val cycle = entries.filterNot { it.widgetOnly }
+        val index = cycle.indexOf(this)
+        return if (index < 0) Medium else cycle[(index + 1) % cycle.size]
+    }
 }
+
+/**
+ * Identity of an installed widget provider, safe to persist: the receiver component plus the
+ * profile it is installed in (the same two parts an app key has).
+ *
+ * @property packageName the provider's package.
+ * @property className the provider's `AppWidgetProvider` receiver class.
+ * @property userSerial serial number of the user profile, from `UserManager.getSerialNumberForUser`.
+ */
+@Serializable
+data class WidgetProvider(
+    val packageName: String,
+    val className: String,
+    val userSerial: Long,
+)
 
 /**
  * What a tile shows and what tapping it does.
  *
- * App tiles open their app; the other kinds are Tessera's own live tiles. New kinds must get a
+ * App tiles open their app; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
  * stable [SerialName] because the name is written to disk. Removed kinds (`"music"`, `"clock"`,
  * `"photos"`) are skipped when an old layout is loaded; never reuse their names.
  */
@@ -44,6 +74,28 @@ sealed interface TileKind {
     @Serializable
     @SerialName("weather")
     data object Weather : TileKind
+
+    /**
+     * A widget slot: an Android app widget on the start grid, or an empty slot waiting for one.
+     * Slots can be pinned any number of times, so each has its own [slotId].
+     *
+     * @property slotId stable identity of the slot, unique among slots; it is the owning tile's id
+     *   at creation. The template kind in the app list uses an empty one.
+     * @property appWidgetId the id the widget host allocated for the widget, or null while the slot
+     *   is empty.
+     * @property provider which widget fills the slot; null exactly when the slot is empty.
+     */
+    @Serializable
+    @SerialName("widget")
+    data class Widget(
+        val slotId: String,
+        val appWidgetId: Int? = null,
+        val provider: WidgetProvider? = null,
+    ) : TileKind {
+
+        /** Whether no widget has been chosen for the slot yet. */
+        val isEmpty: Boolean get() = appWidgetId == null
+    }
 }
 
 /**

@@ -8,7 +8,7 @@ import me.ax4w.tessera.weather.WeatherState
 /**
  * A call to action a tile shows in place of its name because it cannot show anything useful yet.
  * Tapping a tile with a prompt opens the settings where the missing piece can be set, or, for
- * [ShowPhotos], asks for the permission right there.
+ * [ShowPhotos], asks for the permission right there; [ChooseWidget] only hints at the picker.
  *
  * @property label the text shown on the tile.
  */
@@ -21,6 +21,9 @@ enum class TilePrompt(@param:StringRes val label: Int) {
 
     /** A gallery tile would show photos but lacks the photo permission; tapping asks for it. */
     ShowPhotos(R.string.photos_prompt_show),
+
+    /** A widget slot has no widget yet; holding it (edit mode) offers the picker, tapping does nothing. */
+    ChooseWidget(R.string.widget_slot_hint),
 }
 
 /** The prompt a weather tile in this state shows, or null if it needs none. */

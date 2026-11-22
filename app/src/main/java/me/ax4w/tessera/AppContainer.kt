@@ -22,6 +22,7 @@ import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.weather.WeatherRepository
+import me.ax4w.tessera.widgets.WidgetHost
 
 /**
  * Manual dependency container.
@@ -42,6 +43,9 @@ class AppContainer(private val context: Context) {
 
     /** The start screen layout. */
     val tileRepository: TileRepository by lazy { TileRepository(context) }
+
+    /** The widget host: widget ids, bindings and the views that show app widgets on the start screen. */
+    val widgetHost: WidgetHost by lazy { WidgetHost(context) }
 
     /** User preferences. */
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }

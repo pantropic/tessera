@@ -29,8 +29,8 @@ data class AppListUiState(
     /** True while a non-blank query replaces the sectioned list with ranked results. */
     val isSearching: Boolean get() = query.isNotBlank()
 
-    /** Whether [entry] already has a start tile. */
-    fun isPinned(entry: ListEntry): Boolean = entry.tileKind in pinnedKinds
+    /** Whether [entry] already has a start tile; never true for entries that can be added repeatedly. */
+    fun isPinned(entry: ListEntry): Boolean = !entry.repeatable && entry.tileKind in pinnedKinds
 }
 
 /**

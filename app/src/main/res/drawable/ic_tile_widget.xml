@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Material Symbols "widgets" (outlined, weight 400) by Google, Apache-2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="@android:color/white"
+            android:fillType="evenOdd"
+            android:pathData="M666,-520L466,-720L666,-920L866,-720L666,-520ZM120,-520L120,-840L440,-840L440,-520L120,-520ZM520,-120L520,-440L840,-440L840,-120L520,-120ZM120,-120L120,-440L440,-440L440,-120L120,-120ZM200,-600L360,-600L360,-760L200,-760L200,-600ZM668,-632L752,-716L668,-800L584,-716L668,-632ZM600,-200L760,-200L760,-360L600,-360L600,-200ZM200,-200L360,-200L360,-360L200,-360L200,-200Z" />
+    </group>
+</vector>

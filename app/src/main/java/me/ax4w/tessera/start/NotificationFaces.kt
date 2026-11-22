@@ -23,7 +23,7 @@ private const val CENTERED_FROM = 0.5f
 /** How many lines of text a notification face of a tile of [size] shows before it ends in an ellipsis. */
 internal fun notificationTextLines(size: TileSize): Int = when (size) {
     TileSize.Small, TileSize.Medium, TileSize.Wide -> 2
-    TileSize.Large -> 4
+    TileSize.Large, TileSize.FullWidth, TileSize.FullWidthTall -> 4
 }
 
 /**

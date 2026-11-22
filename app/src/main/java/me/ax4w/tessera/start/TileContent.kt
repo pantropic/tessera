@@ -50,13 +50,22 @@ internal fun tileLabel(tile: StartTileUi): String =
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
  * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", and, if it
- * has notifications, their number, e.g. "WhatsApp, 3 notifications".
+ * has notifications, their number, e.g. "WhatsApp, 3 notifications". A widget slot is "Widget slot,
+ * empty" or "Widget, <its name>".
  *
  * @param faces the tile's live faces.
  */
 @Composable
 @ReadOnlyComposable
 internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
+    tile.widgetSlot?.let { slot ->
+        return if (slot.isEmpty) {
+            stringResource(R.string.widget_slot_empty_description)
+        } else {
+            tile.widgetLabel?.let { stringResource(R.string.widget_slot_description, it) }
+                ?: stringResource(R.string.start_tile_widget)
+        }
+    }
     val hasPhotos = faces.any { it is PhotoFace }
     val current = faces.filterIsInstance<WeatherFace.Current>().firstOrNull()?.weather
     val detail = tile.prompt?.let { stringResource(it.label) }
