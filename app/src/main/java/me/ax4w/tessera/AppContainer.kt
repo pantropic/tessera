@@ -18,6 +18,7 @@ import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.notifications.NotificationRepository
 import me.ax4w.tessera.photos.GalleryApps
 import me.ax4w.tessera.photos.PhotoRepository
+import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.weather.WeatherRepository
@@ -64,7 +65,9 @@ class AppContainer(private val context: Context) {
 
     /** The device's photos for the slideshow, and the permission to read them. */
     val photoRepository: PhotoRepository by lazy {
-        PhotoRepository(context, settingsRepository.settings, applicationScope)
+        PhotoRepository(context, settingsRepository.settings, applicationScope) {
+            settingsRepository.setPhotoSource(PhotoSource.Recent)
+        }
     }
 
     /**

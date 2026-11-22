@@ -64,6 +64,13 @@ fun selectPhotos(index: PhotoIndex, source: PhotoSource, random: Random = Random
 }
 
 /**
+ * Whether [source] is a folder that is gone or has no photos left, so the setting should go back
+ * to the recent photos, which [selectPhotos] already shows in its place.
+ */
+fun chosenFolderIsGone(index: PhotoIndex, source: PhotoSource): Boolean =
+    source is PhotoSource.Folder && index.inFolder(source.bucketId, 1).isEmpty()
+
+/**
  * One photo folder as the picker lists it.
  *
  * @property bucketId the MediaStore bucket id.

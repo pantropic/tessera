@@ -40,12 +40,15 @@ private val CHANGE_DEBOUNCE = 2.seconds
  * @param context application context.
  * @param settings the launcher settings, for [LauncherSettings.photoSource].
  * @param scope scope in which the shared [photos] flow runs.
+ * @param useRecentPhotos switches the saved source back to [PhotoSource.Recent]; called when the
+ *   chosen folder is gone or empty.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class PhotoRepository(
     private val context: Context,
     settings: Flow<LauncherSettings>,
     scope: CoroutineScope,
+    private val useRecentPhotos: suspend () -> Unit,
 ) {
 
     private val mediaStore = MediaStorePhotos(context)
@@ -77,7 +80,11 @@ class PhotoRepository(
                 mediaStore.changes()
                     .debounce(CHANGE_DEBOUNCE)
                     .onStart { emit(Unit) }
-                    .map { withContext(Dispatchers.IO) { selectPhotos(mediaStore, source) } }
+                    .map {
+                        // The photos already fall back to the recent ones; the setting follows on the next emission.
+                        forgetMissingFolder(source)
+                        withContext(Dispatchers.IO) { selectPhotos(mediaStore, source) }
+                    }
             }
         }
         .shareIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), replay = 1)
@@ -93,6 +100,15 @@ class PhotoRepository(
     fun onPermissionResult() {
         refreshAccess()
         if (_access.value == PhotoAccess.None) _promptSuppressed.value = true
+    }
+
+    /**
+     * Switches the setting back to the recent photos if [source] is a folder that is gone or empty.
+     * Does nothing without access, as the folder can't be seen then.
+     */
+    suspend fun forgetMissingFolder(source: PhotoSource) {
+        if (source !is PhotoSource.Folder || access.value == PhotoAccess.None) return
+        if (withContext(Dispatchers.IO) { chosenFolderIsGone(mediaStore, source) }) useRecentPhotos()
     }
 
     /** The device's photo folders with cover and count, newest first; empty without access. */

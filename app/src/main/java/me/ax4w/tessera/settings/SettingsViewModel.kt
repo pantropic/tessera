@@ -7,9 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.notifications.NotificationAccess
+import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
@@ -19,7 +21,9 @@ import me.ax4w.tessera.weather.WeatherLocation
 /** The [SettingsViewModel] shared by the settings screens of the current activity. */
 @Composable
 fun settingsViewModel(): SettingsViewModel =
-    tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess) }
+    tesseraViewModel {
+        SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess, it.photoRepository)
+    }
 
 /**
  * State holder of the settings screen: exposes the current [LauncherSettings] and forwards
@@ -27,12 +31,18 @@ fun settingsViewModel(): SettingsViewModel =
  *
  * @param weatherRepository source of where "current location" was last found.
  * @param access whether notification access is granted, and the way to grant it.
+ * @param photos checked on opening, so a chosen photo folder that was deleted shows as recent photos.
  */
 class SettingsViewModel(
     private val repository: SettingsRepository,
     weatherRepository: WeatherRepository,
     private val access: NotificationAccess,
+    photos: PhotoRepository,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch { photos.forgetMissingFolder(repository.settings.first().photoSource) }
+    }
 
     /** The current settings; starts with the defaults until DataStore has loaded. */
     val settings: StateFlow<LauncherSettings> = repository.settings

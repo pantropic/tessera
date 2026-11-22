@@ -97,6 +97,15 @@ class PhotoSlideshowTest {
     }
 
     @Test
+    fun onlyAMissingOrEmptyFolderCountsAsGone() {
+        val index = FakeIndex(recent = uris(4), folders = mapOf(7L to uris(2, "f"), 8L to emptyList()))
+        assertFalse(chosenFolderIsGone(index, PhotoSource.Recent))
+        assertFalse(chosenFolderIsGone(index, PhotoSource.Folder(7, "Trips")))
+        assertTrue(chosenFolderIsGone(index, PhotoSource.Folder(8, "Empty")))
+        assertTrue(chosenFolderIsGone(index, PhotoSource.Folder(9, "Gone")))
+    }
+
+    @Test
     fun atMostOneHundredPhotosAreKept() {
         val index = FakeIndex(recent = uris(250))
         assertEquals(PHOTO_LIMIT, selectPhotos(index, PhotoSource.Recent).size)
