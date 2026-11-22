@@ -6,6 +6,9 @@ package me.ax4w.tessera.settings
  * Passed to [SettingsActivity] by name, so never rename the entries.
  */
 enum class SettingsTarget {
+    /** The live tiles section: slideshow, now playing and forecast switches. */
+    LiveTiles,
+
     /** The weather section: location, units and the data credit. */
     Weather,
     ;

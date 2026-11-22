@@ -15,7 +15,7 @@ from your wallpaper and everything follows Android's own design language.
 - Live content:
   - notification previews and counts on app tiles
   - now-playing media on the playing app's own tile
-  - photo slideshow on the gallery app's tile (planned, later)
+  - photo slideshow on the gallery app's tile, from your recent photos or a folder you choose
   - a weather widget tile, with automatic or chosen location
 - Settings: tile labels on or off, matching themed icons for apps that lack one
 
@@ -47,7 +47,7 @@ Every permission is optional. A tile that's missing its permission says so and l
 | Permission | Used for |
 | --- | --- |
 | Notification access | Notification counts and previews on app tiles, and the cover of what's playing on the playing app's tile |
-| Photos | Slideshow on the gallery tile (planned, later) |
+| Photos | Slideshow on gallery app tiles. You can allow just selected photos. |
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Internet | Fetching weather. Nothing else is sent anywhere. |
 

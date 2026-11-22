@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -126,7 +122,7 @@ class CitySearchViewModel(search: suspend (String) -> List<GeocodedCity>) : View
 @Composable
 fun CitySearchScreen(onBack: () -> Unit, onPicked: () -> Unit) {
     val search = tesseraViewModel { CitySearchViewModel(it.weatherRepository::searchCities) }
-    val settings = tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess) }
+    val settings = settingsViewModel()
     val query by search.query.collectAsStateWithLifecycle()
     val state by search.state.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
@@ -163,20 +159,4 @@ fun CitySearchScreen(onBack: () -> Unit, onPicked: () -> Unit) {
             }
         }
     }
-}
-
-/** Centers [content] in a band below the search field. */
-@Composable
-private fun CenteredMessage(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { content() }
-}
-
-/** A line of secondary text for the search page's empty and error states. */
-@Composable
-private fun MessageText(@androidx.annotation.StringRes text: Int) {
-    Text(
-        text = stringResource(text),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }

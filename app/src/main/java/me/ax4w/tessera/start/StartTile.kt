@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -101,6 +102,9 @@ internal interface StartTileActions {
     /** Open the shape picker for [tile]. */
     fun onChangeShape(tile: StartTileUi)
 
+    /** Switch the photo slideshow of [tile] on or off. */
+    fun onTogglePhotos(tile: StartTileUi)
+
     /** Move [tile] [delta] positions earlier (negative) or later (positive) in the order. */
     fun onMove(tile: StartTileUi, delta: Int)
 }
@@ -108,7 +112,7 @@ internal interface StartTileActions {
 /**
  * One start tile: a tonal surface clipped to the tile's shape, with the tile's content, gestures,
  * press feedback, edit-mode styling and, when selected, the unpin, resize and shape buttons on its
- * corners. Shape changes morph with a spring (see [TileShapeMorph]).
+ * corners (and, on an app that can show photos, the photo slideshow switch). Shape changes morph with a spring (see [TileShapeMorph]).
  *
  * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
  * so the corner buttons can overhang the tile. The buttons sit outside the clipped surface, so on
@@ -218,6 +222,14 @@ internal fun StartTile(
             modifier = Modifier.align(Alignment.TopEnd),
         )
         TileCornerButton(
+            visible = showControls && tile.slideshowChoice != null,
+            icon = R.drawable.ic_tile_photos,
+            label = stringResource(R.string.photos_action_slideshow),
+            onClick = { actions.onTogglePhotos(tile) },
+            modifier = Modifier.align(Alignment.TopStart),
+            checked = tile.slideshowChoice,
+        )
+        TileCornerButton(
             visible = showControls,
             icon = R.drawable.ic_tile_resize,
             label = stringResource(R.string.start_action_resize),
@@ -279,6 +291,7 @@ private val TileEmphasis.elevation: Dp
  * @property unpin label of the unpin action.
  * @property resize label of the resize action.
  * @property changeShape label of the change-shape action.
+ * @property photoSlideshow label of the photo slideshow switch action; includes its new state.
  * @property moveEarlier label of the move-earlier action.
  * @property moveLater label of the move-later action.
  */
@@ -290,6 +303,7 @@ private class TileSemanticsText(
     val unpin: String,
     val resize: String,
     val changeShape: String,
+    val photoSlideshow: String,
     val moveEarlier: String,
     val moveLater: String,
 )
@@ -314,6 +328,9 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     unpin = stringResource(R.string.start_action_unpin),
     resize = stringResource(R.string.start_action_resize),
     changeShape = stringResource(R.string.start_action_change_shape),
+    photoSlideshow = stringResource(
+        if (tile.slideshowChoice == true) R.string.photos_action_turn_off else R.string.photos_action_turn_on,
+    ),
     moveEarlier = stringResource(R.string.start_action_move_earlier),
     moveLater = stringResource(R.string.start_action_move_later),
 )
@@ -351,6 +368,8 @@ private fun Modifier.tileSemantics(
             accessibilityAction(text.changeShape) { actions.onChangeShape(tile) },
             accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
             accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
+        ) + listOfNotNull(
+            accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
         )
     }
 }
@@ -374,6 +393,9 @@ private val TileSize.labelRes: Int
  * A small circular edit button that pops in on a selected tile's corner. Its 48dp touch target
  * is centered [StartDimens.ControlInset] inside the tile corner, so place it at a corner of the
  * tile's slot.
+ *
+ * @param checked null for a plain button; otherwise the button is a switch in this state, drawn
+ *   filled while on and outlined-looking while off.
  */
 @Composable
 private fun TileCornerButton(
@@ -382,6 +404,7 @@ private fun TileCornerButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    checked: Boolean? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
@@ -391,11 +414,22 @@ private fun TileCornerButton(
         exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
     ) {
         Box(Modifier.size(StartDimens.ControlTouchSize), contentAlignment = Alignment.Center) {
-            FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(StartDimens.ControlButtonSize)) {
+            val buttonModifier = Modifier.size(StartDimens.ControlButtonSize)
+            val glyph: @Composable () -> Unit = {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = label,
                     modifier = Modifier.size(StartDimens.ControlIconSize),
+                )
+            }
+            if (checked == null) {
+                FilledTonalIconButton(onClick = onClick, modifier = buttonModifier, content = glyph)
+            } else {
+                FilledTonalIconToggleButton(
+                    checked = checked,
+                    onCheckedChange = { onClick() },
+                    modifier = buttonModifier,
+                    content = glyph,
                 )
             }
         }

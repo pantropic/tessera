@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Tile -->
+    <string name="photos_prompt_show">Tap to show photos</string>
+    <string name="photos_slideshow_description">photo slideshow</string>
+
+    <!-- Edit mode: the switch on a gallery tile -->
+    <string name="photos_action_slideshow">Photo slideshow</string>
+    <string name="photos_action_turn_on">Turn on photo slideshow</string>
+    <string name="photos_action_turn_off">Turn off photo slideshow</string>
+
+    <!-- Settings: Live tiles -->
+    <string name="photos_source_title">Photo source</string>
+    <string name="photos_source_recent">Recent photos</string>
+    <string name="photos_source_folder">Choose a folder</string>
+    <string name="photos_source_summary_recent">Your newest camera photos, shuffled</string>
+    <string name="photos_source_summary_folder">Photos from %1$s, shuffled</string>
+
+    <!-- Settings: folder picker -->
+    <string name="photos_folders_title">Choose a folder</string>
+    <plurals name="photos_folder_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <string name="photos_folders_empty">No photos found</string>
+    <string name="photos_folders_needs_access">Tessera needs access to your photos to list your folders.</string>
+    <string name="photos_folders_allow">Allow access</string>
+</resources>

@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.NotificationBadge
+import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.notifications.formatBadgeCount
@@ -48,16 +49,18 @@ internal fun tileLabel(tile: StartTileUi): String =
 
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
- * current conditions, e.g. "Weather, 12°, partly cloudy", and, if it has notifications, their
- * number, e.g. "WhatsApp, 3 notifications".
+ * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", and, if it
+ * has notifications, their number, e.g. "WhatsApp, 3 notifications".
  *
  * @param faces the tile's live faces.
  */
 @Composable
 @ReadOnlyComposable
 internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
+    val hasPhotos = faces.any { it is PhotoFace }
     val current = faces.filterIsInstance<WeatherFace.Current>().firstOrNull()?.weather
     val detail = tile.prompt?.let { stringResource(it.label) }
+        ?: stringResource(R.string.photos_slideshow_description).takeIf { hasPhotos }
         ?: current?.let {
             stringResource(
                 R.string.weather_summary,
@@ -102,6 +105,7 @@ internal fun TileContent(
     // A tile may rest on a live face instead of its icon and name (the weather's current
     // temperature, the cover of what plays); see FaceStack.of for which faces do.
     val stack = remember(faces) { FaceStack.of(faces) }
+    val photoCursor = remember(tile.tile.id) { PhotoCursor() }
     CyclingFaces(
         tileId = tile.tile.id,
         stack = stack,
@@ -113,7 +117,7 @@ internal fun TileContent(
                 if (stack.badgeCount > 0) CountBadge(stack.badgeCount, size, frame)
             }
         },
-        face = { LiveFaceContent(it, size, frame) },
+        face = { LiveFaceContent(it, size, frame, photoCursor) },
     )
 }
 

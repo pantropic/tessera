@@ -23,6 +23,9 @@ import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.TileFace
+import me.ax4w.tessera.photos.GalleryApps
+import me.ax4w.tessera.photos.PhotoRepository
+import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileRepository
@@ -45,6 +48,8 @@ class StartViewModel(
     settingsRepository: SettingsRepository,
     private val weatherRepository: WeatherRepository,
     private val liveSource: LiveSource,
+    private val galleryApps: GalleryApps,
+    private val photoRepository: PhotoRepository,
     private val starterLayout: StarterLayout,
 ) : ViewModel() {
 
@@ -54,14 +59,20 @@ class StartViewModel(
     /** Selection and drag state; see [EditState]. */
     private val edit = MutableStateFlow(EditState())
 
+    /** What the photo slideshow needs to present gallery tiles. */
+    private val photoState: Flow<PhotoTileState> =
+        combine(galleryApps.info, photoRepository.access, photoRepository.promptSuppressed, ::PhotoTileState)
+
     /** The screen's state. */
     val uiState: StateFlow<StartUiState> = combine(
         storedTiles.filterNotNull(),
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-        weatherRepository.state,
-    ) { tiles, labels, edit, settings, weather -> buildStartUiState(tiles, labels, edit, settings, weather) }
+        combine(weatherRepository.state, photoState) { weather, photos -> weather to photos },
+    ) { tiles, labels, edit, settings, (weather, photos) ->
+        buildStartUiState(tiles, labels, edit, settings, weather, photos)
+    }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {
@@ -75,7 +86,12 @@ class StartViewModel(
     /** Called whenever the launcher becomes visible: brings the weather up to date. */
     fun onForeground() {
         viewModelScope.launch { weatherRepository.onForeground() }
+        viewModelScope.launch { galleryApps.refresh() }
+        photoRepository.refreshAccess()
     }
+
+    /** Called with the outcome of the photo permission request: access may be granted, or refused. */
+    fun onPhotoPermissionResult() = photoRepository.onPermissionResult()
 
     /** Launches [app], animating from [sourceBounds] with [options]. */
     fun launch(app: AppKey, sourceBounds: Rect?, options: Bundle?) {
@@ -122,6 +138,11 @@ class StartViewModel(
     /** Gives the tile [id] the [shape]; the tile morphs into it. */
     fun setShape(id: String, shape: TileShape) {
         editTile(id, { it.copy(shape = shape) }) { tileRepository.setShape(id, shape) }
+    }
+
+    /** Switches the photo slideshow of the tile [id] on or off. */
+    fun setPhotoSlideshow(id: String, enabled: Boolean) {
+        editTile(id, { it.copy(photoSlideshow = enabled) }) { tileRepository.setPhotoSlideshow(id, enabled) }
     }
 
     /** Moves the tile [id] by [delta] positions among the visible tiles (for accessibility). */

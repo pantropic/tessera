@@ -30,6 +30,7 @@ import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.MediaFace
 import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.NotificationFace
+import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
@@ -136,10 +137,12 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modif
  *
  * @param size the tile's size class, which picks the face's arrangement.
  * @param frame the shape's current [TileFaceFrame].
+ * @param photoCursor the tile's slideshow position, for a [PhotoFace].
  */
 @Composable
-internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame) {
+internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame, photoCursor: PhotoCursor) {
     when (face) {
+        is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
         // Previews never show on small tiles, so they get the same inset as the tile's name.
         is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding))

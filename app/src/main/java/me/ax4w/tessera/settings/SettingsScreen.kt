@@ -29,9 +29,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
+import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.ui.startActivitySafely
 import kotlin.math.roundToInt
-import me.ax4w.tessera.ui.tesseraViewModel
 
 /** External addresses linked from the About section. */
 private object SettingsLinks {
@@ -49,16 +49,17 @@ private object SettingsLinks {
 private const val SLIDE_DIVISOR = 8
 
 /** The pages of the settings UI: the main list and the screens it leads to. */
-private enum class SettingsPage { Main, Libraries, CitySearch }
+private enum class SettingsPage { Main, Libraries, CitySearch, PhotoFolders }
 
 /**
- * Root of the settings UI: the main list, and the libraries list and city search as second screens
- * that slide in. Back from a second screen returns to the main list; back from the main list
+ * Root of the settings UI: the main list, and the libraries list, city search and photo folder
+ * picker as second screens that slide in. Back from a second screen returns to the main list; back from the main list
  * calls [onExit].
  *
  * @param onExit called when the user leaves settings.
  * @param initialTarget the section the main list scrolls to when it first appears, if any. It
- *   scrolls there again when coming back from the city search, which belongs to the weather section.
+ *   scrolls there again when coming back from the city search and the photo folder picker, which
+ *   belong to the weather and live tiles sections.
  */
 @Composable
 fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
@@ -81,12 +82,20 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
                 onBack = { page = SettingsPage.Main },
                 onPicked = { page = SettingsPage.Main },
             )
+            SettingsPage.PhotoFolders -> PhotoFolderScreen(
+                onBack = { page = SettingsPage.Main },
+                onPicked = { page = SettingsPage.Main },
+            )
             SettingsPage.Main -> SettingsScreen(
                 onBack = onExit,
                 onOpenLibraries = { page = SettingsPage.Libraries },
                 onChooseCity = {
                     scrollTarget = SettingsTarget.Weather
                     page = SettingsPage.CitySearch
+                },
+                onChoosePhotoFolder = {
+                    scrollTarget = SettingsTarget.LiveTiles
+                    page = SettingsPage.PhotoFolders
                 },
                 scrollTarget = scrollTarget,
             )
@@ -100,6 +109,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
  * @param onBack called when the back arrow is tapped.
  * @param onOpenLibraries opens the open-source libraries list.
  * @param onChooseCity opens the city search for the weather location.
+ * @param onChoosePhotoFolder opens the folder picker for the photo slideshow.
  * @param scrollTarget the section to scroll to once it has been laid out, or null to stay at the top.
  */
 @Composable
@@ -107,9 +117,10 @@ private fun SettingsScreen(
     onBack: () -> Unit,
     onOpenLibraries: () -> Unit,
     onChooseCity: () -> Unit,
+    onChoosePhotoFolder: () -> Unit,
     scrollTarget: SettingsTarget?,
 ) {
-    val viewModel = tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess) }
+    val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val detectedPlace by viewModel.detectedPlace.collectAsStateWithLifecycle()
     val accessGranted by viewModel.notificationAccessGranted.collectAsStateWithLifecycle()
@@ -122,8 +133,14 @@ private fun SettingsScreen(
     val versionName = remember(context) { context.versionName() }
     val scrollState = rememberScrollState()
     var weatherTop by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(scrollTarget, weatherTop) {
-        if (scrollTarget == SettingsTarget.Weather && weatherTop >= 0) scrollState.animateScrollTo(weatherTop)
+    var liveTilesTop by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(scrollTarget, weatherTop, liveTilesTop) {
+        val top = when (scrollTarget) {
+            SettingsTarget.Weather -> weatherTop
+            SettingsTarget.LiveTiles -> liveTilesTop
+            null -> -1
+        }
+        if (top >= 0) scrollState.animateScrollTo(top)
     }
 
     SettingsScaffold(
@@ -154,7 +171,10 @@ private fun SettingsScreen(
                 onCheckedChange = viewModel::setShowTileLabels,
             )
         }
-        SettingsSection(stringResource(R.string.settings_section_live_tiles)) {
+        SettingsSection(
+            stringResource(R.string.settings_section_live_tiles),
+            Modifier.onGloballyPositioned { liveTilesTop = it.positionInParent().y.roundToInt() },
+        ) {
             SingleChoiceSettingItem(
                 title = stringResource(R.string.settings_notifications),
                 options = NotificationDisplay.entries,
@@ -176,6 +196,13 @@ private fun SettingsScreen(
                 checked = settings.livePhotos,
                 onCheckedChange = viewModel::setLivePhotos,
             )
+            if (settings.livePhotos) {
+                PhotoSourceSettingItem(
+                    source = settings.photoSource,
+                    onUseRecent = { viewModel.setPhotoSource(PhotoSource.Recent) },
+                    onChooseFolder = onChoosePhotoFolder,
+                )
+            }
             SwitchSettingItem(
                 title = stringResource(R.string.settings_live_media),
                 supportingText = stringResource(R.string.settings_live_media_summary),

@@ -2,6 +2,7 @@
 package me.ax4w.tessera.settings
 
 import android.content.Intent
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -9,9 +10,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.notifications.NotificationAccess
+import me.ax4w.tessera.photos.PhotoSource
+import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherLocation
+
+/** The [SettingsViewModel] shared by the settings screens of the current activity. */
+@Composable
+fun settingsViewModel(): SettingsViewModel =
+    tesseraViewModel { SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess) }
 
 /**
  * State holder of the settings screen: exposes the current [LauncherSettings] and forwards
@@ -66,6 +74,11 @@ class SettingsViewModel(
     /** Turns the photo slideshow on gallery app tiles on or off. */
     fun setLivePhotos(enabled: Boolean) {
         viewModelScope.launch { repository.setLivePhotos(enabled) }
+    }
+
+    /** Sets where the photo slideshow takes its photos from. */
+    fun setPhotoSource(source: PhotoSource) {
+        viewModelScope.launch { repository.setPhotoSource(source) }
     }
 
     /** Turns now-playing info on media app tiles on or off. */

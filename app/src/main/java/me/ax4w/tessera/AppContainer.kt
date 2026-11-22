@@ -7,13 +7,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.live.CompositeLiveSource
+import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.MediaLiveSource
 import me.ax4w.tessera.live.NotificationLiveSource
+import me.ax4w.tessera.live.PhotoLiveSource
 import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.media.MediaSessionRepository
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.notifications.NotificationRepository
+import me.ax4w.tessera.photos.GalleryApps
+import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.weather.WeatherRepository
@@ -55,6 +59,14 @@ class AppContainer(private val context: Context) {
         MediaSessionRepository(context, notificationAccess).also { it.start(applicationScope) }
     }
 
+    /** Default and installed image-viewing apps, which decide the gallery tiles. */
+    val galleryApps: GalleryApps by lazy { GalleryApps(DefaultHandlers(context.packageManager)) }
+
+    /** The device's photos for the slideshow, and the permission to read them. */
+    val photoRepository: PhotoRepository by lazy {
+        PhotoRepository(context, settingsRepository.settings, applicationScope)
+    }
+
     /**
      * Live faces for tiles; add each new source to the list. Media comes after notifications, but
      * the order does not matter for the override: a media face wins over notification faces
@@ -67,6 +79,7 @@ class AppContainer(private val context: Context) {
                 WeatherLiveSource(weatherRepository, settings),
                 NotificationLiveSource(notificationRepository.notifications, settings),
                 MediaLiveSource(mediaSessionRepository.nowPlaying, settings),
+                PhotoLiveSource(photoRepository, galleryApps, settings),
             ),
         )
     }

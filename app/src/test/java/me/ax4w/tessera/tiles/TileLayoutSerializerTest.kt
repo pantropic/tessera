@@ -43,6 +43,29 @@ class TileLayoutSerializerTest {
     }
 
     @Test
+    fun layoutWrittenBeforePhotoSlideshowStillLoadsAsAutomatic() = runTest {
+        val layout = decode(
+            """{"tiles":[{"id":"a","kind":{"type":"weather"},"size":"Wide","shape":"sunny"}],"seeded":true}""",
+        )
+        assertNull(layout.tiles.single().photoSlideshow)
+    }
+
+    @Test
+    fun photoSlideshowChoiceSurvivesARoundTrip() = runTest {
+        val layout = TileLayout(
+            tiles = listOf(
+                tile("on").copy(photoSlideshow = true),
+                tile("off").copy(photoSlideshow = false),
+                tile("auto"),
+            ),
+            seeded = true,
+        )
+        val output = ByteArrayOutputStream()
+        TileLayoutSerializer.writeTo(layout, output)
+        assertEquals(layout, decode(output.toByteArray().decodeToString()))
+    }
+
+    @Test
     fun shapesSurviveARoundTrip() = runTest {
         val layout = TileLayout(
             tiles = listOf(Tile("a", TileKind.Weather, TileSize.Large, TileShape.Clover8Leaf)),
