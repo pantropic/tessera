@@ -6,14 +6,17 @@ import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,11 +31,22 @@ import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
 import me.ax4w.tessera.weather.WeatherRepository
+import me.ax4w.tessera.widgets.BindStep
+import me.ax4w.tessera.widgets.GridDp
+import me.ax4w.tessera.widgets.WidgetAppGroup
+import me.ax4w.tessera.widgets.WidgetBinder
+import me.ax4w.tessera.widgets.WidgetHost
+import me.ax4w.tessera.widgets.WidgetProviderEntry
+import me.ax4w.tessera.widgets.WidgetRequest
+import me.ax4w.tessera.widgets.allowedWidgetSizes
+import me.ax4w.tessera.widgets.closestAllowedSize
+import me.ax4w.tessera.widgets.nextWidgetSize
 
 /**
  * State holder for the start screen.
@@ -41,6 +55,10 @@ import me.ax4w.tessera.weather.WeatherRepository
  * weather state into one [StartUiState]. Layout edits are applied to a local copy first and then persisted, so
  * the grid reacts in the same frame instead of waiting for the DataStore round trip (which would
  * make a dropped tile briefly jump back to its old slot).
+ *
+ * It also drives widget slots: the picker's providers, the binding flow ([WidgetBinder]) whose
+ * activity-bound steps go out through [widgetRequests], and the cleanup of widget ids and of slots
+ * whose app is gone.
  */
 class StartViewModel(
     private val appRepository: AppRepository,
@@ -51,6 +69,7 @@ class StartViewModel(
     private val galleryApps: GalleryApps,
     private val photoRepository: PhotoRepository,
     private val starterLayout: StarterLayout,
+    private val widgetHost: WidgetHost,
 ) : ViewModel() {
 
     /** Latest stored tiles, including optimistic local edits; null until first loaded. */
@@ -58,6 +77,25 @@ class StartViewModel(
 
     /** Selection and drag state; see [EditState]. */
     private val edit = MutableStateFlow(EditState())
+
+    /** The grid's cell metrics in dp, reported by the screen once it has measured itself. */
+    private val grid = MutableStateFlow(GridDp.Typical)
+
+    /** Walks a picked widget through binding and configuration. */
+    private val binder = WidgetBinder(widgetHost)
+
+    /** Ids of widgets that are bound but whose slot is not saved yet, which cleanup must not free. */
+    private val unsavedWidgetIds = mutableSetOf<Int>()
+
+    private val _widgetRequests = Channel<WidgetRequest>(Channel.BUFFERED)
+
+    /** Steps of the widget binding flow that the screen must perform with an activity. */
+    val widgetRequests: Flow<WidgetRequest> = _widgetRequests.receiveAsFlow()
+
+    private val _widgetProviders = MutableStateFlow<List<WidgetAppGroup>?>(null)
+
+    /** The widgets the picker lists, grouped by app; null until first loaded. */
+    val widgetProviders: StateFlow<List<WidgetAppGroup>?> = _widgetProviders
 
     /** What the photo slideshow needs to present gallery tiles. */
     private val photoState: Flow<PhotoTileState> =
@@ -69,15 +107,27 @@ class StartViewModel(
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-        combine(weatherRepository.state, photoState) { weather, photos -> weather to photos },
-    ) { tiles, labels, edit, settings, (weather, photos) ->
-        buildStartUiState(tiles, labels, edit, settings, weather, photos)
+        combine(weatherRepository.state, photoState, grid, ::Triple),
+    ) { tiles, labels, edit, settings, (weather, photos, grid) ->
+        buildStartUiState(
+            tiles, labels, edit, settings, weather, photos, grid,
+            widgets = { widget -> widget.appWidgetId?.let(widgetHost::factsOf) },
+        )
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {
         viewModelScope.launch { tileRepository.tiles.collect { storedTiles.value = it } }
         viewModelScope.launch { seedStarterLayout() }
+        viewModelScope.launch { widgetHost.configureResults.collect { handle(binder.onConfigureResult(it)) } }
+        // Whenever the app list changes (startup, installs, uninstalls) widgets may have lost their app.
+        viewModelScope.launch {
+            appRepository.apps.filter { it.isNotEmpty() }.collect { cleanUpWidgets() }
+        }
+    }
+
+    override fun onCleared() {
+        binder.cancel()
     }
 
     /** The live faces of [tile], in the order they follow its front face; see [LiveSource]. */
@@ -113,15 +163,26 @@ class StartViewModel(
         edit.value = EditState()
     }
 
-    /** Removes the tile [id] from the start screen; leaves edit mode if it was selected. */
+    /**
+     * Removes the tile [id] from the start screen; leaves edit mode if it was selected. A widget
+     * in the slot is deleted from the widget host.
+     */
     fun unpin(id: String) {
         if (edit.value.selectedTileId == id) exitEditMode()
-        editTiles({ tiles -> tiles.filterNot { it.id == id } }) { tileRepository.unpin(id) }
+        val widgetId = (storedTiles.value?.firstOrNull { it.id == id }?.kind as? TileKind.Widget)?.appWidgetId
+        editTiles({ tiles -> tiles.filterNot { it.id == id } }) {
+            tileRepository.unpin(id)
+            widgetId?.let(widgetHost::deleteId)
+        }
     }
 
-    /** Switches the tile [id] to the next size in the [me.ax4w.tessera.tiles.TileSize.next] cycle. */
+    /**
+     * Switches the tile [id] to its next size: the next one its widget allows for a widget slot,
+     * else the next in the [me.ax4w.tessera.tiles.TileSize.next] cycle.
+     */
     fun cycleSize(id: String) {
-        val size = storedTiles.value?.firstOrNull { it.id == id }?.size?.next() ?: return
+        val tile = uiState.value.tiles.firstOrNull { it.tile.id == id } ?: return
+        val size = tile.allowedSizes?.let { nextWidgetSize(tile.tile.size, it) } ?: tile.tile.size.next()
         editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
     }
 
@@ -133,6 +194,78 @@ class StartViewModel(
     /** Closes the shape picker; the tile stays selected. */
     fun closeShapePicker() {
         edit.update { it.copy(pickingShape = false) }
+    }
+
+    /** Records the grid's cell size in dp, which decides the sizes widgets may take. */
+    fun onGridMeasured(gridDp: GridDp) {
+        grid.value = gridDp
+    }
+
+    /**
+     * Opens the widget picker for the slot [id], selecting it (and entering edit mode) if needed,
+     * and (re)loads the providers in the background.
+     */
+    fun openWidgetPicker(id: String) {
+        edit.value = EditState(selectedTileId = id, pickingWidget = true)
+        viewModelScope.launch { _widgetProviders.value = widgetHost.providers() }
+    }
+
+    /** Closes the widget picker; the slot stays selected. */
+    fun closeWidgetPicker() {
+        edit.update { it.copy(pickingWidget = false) }
+    }
+
+    /** The user picked [entry] in the widget picker: binds it and puts it into the selected slot. */
+    fun pickWidget(entry: WidgetProviderEntry) {
+        val slot = edit.value.selectedTileId ?: return
+        closeWidgetPicker()
+        handle(binder.begin(slot, entry))
+    }
+
+    /** The bind permission dialog ended; [allowed] is whether the user agreed. */
+    fun onWidgetBindResult(allowed: Boolean) = handle(binder.onBindResult(allowed))
+
+    /** Carries out what the binding flow asked for next. */
+    private fun handle(step: BindStep) {
+        when (step) {
+            is BindStep.Needs -> _widgetRequests.trySend(step.request)
+            is BindStep.Done -> fillSlot(step)
+            BindStep.Cancelled -> Unit
+        }
+    }
+
+    /**
+     * Puts the bound widget into its slot, resizing the slot to the nearest size the widget allows.
+     * A widget that was in the slot before is deleted once the new one is saved.
+     */
+    private fun fillSlot(done: BindStep.Done) {
+        val tile = storedTiles.value?.firstOrNull { it.id == done.tileId }
+        val slot = tile?.kind as? TileKind.Widget
+        val facts = widgetHost.factsOf(done.appWidgetId)
+        if (tile == null || slot == null || facts == null) {
+            widgetHost.deleteId(done.appWidgetId)
+            return
+        }
+        val kind = TileKind.Widget(slot.slotId, done.appWidgetId, done.provider)
+        val size = closestAllowedSize(tile.size, allowedWidgetSizes(facts.limits, grid.value))
+        unsavedWidgetIds += done.appWidgetId
+        editTile(tile.id, { it.copy(kind = kind, size = size) }) {
+            tileRepository.fillWidgetSlot(tile.id, kind, size)
+            unsavedWidgetIds -= done.appWidgetId
+            slot.appWidgetId?.let(widgetHost::deleteId)
+        }
+    }
+
+    /**
+     * Frees widget ids that no slot uses and turns slots whose app was uninstalled back into empty
+     * slots, so nothing leaks. An id that is being bound right now, or that a slot is about to
+     * save, is left alone.
+     */
+    private suspend fun cleanUpWidgets() {
+        val installed = widgetHost.installedProviders()
+        val keep = unsavedWidgetIds + listOfNotNull(binder.pendingId)
+        val ids = tileRepository.cleanUpWidgets(widgetHost.hostIds(), { it in installed }, keep)
+        ids.forEach(widgetHost::deleteId)
     }
 
     /** Gives the tile [id] the [shape]; the tile morphs into it. */

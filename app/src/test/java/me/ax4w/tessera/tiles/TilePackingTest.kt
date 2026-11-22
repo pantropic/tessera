@@ -32,6 +32,34 @@ class TilePackingTest {
     }
 
     @Test
+    fun aFullWidthTileTakesAWholeRow() {
+        val placements = packTiles(tiles(Medium, TileSize.FullWidth, Small))
+        assertEquals(0, placements.of("t0").column)
+        // The wide tile cannot start beside the medium one, so it moves to the first free full row.
+        assertEquals(0, placements.of("t1").column)
+        assertEquals(2, placements.of("t1").row)
+        assertEquals(2, placements.of("t1").rowSpan)
+        assertEquals(6, placements.of("t1").columnSpan)
+        // The small tile back-fills the free space next to the medium tile.
+        assertEquals(2, placements.of("t2").column)
+        assertEquals(0, placements.of("t2").row)
+    }
+
+    @Test
+    fun fullWidthTilesStackAndCountTheirRows() {
+        val placements = packTiles(tiles(TileSize.FullWidth, TileSize.FullWidthTall, TileSize.FullWidth))
+        assertEquals(listOf(0, 2, 5), placements.map { it.row })
+        assertEquals(7, placements.rowCount())
+    }
+
+    @Test
+    fun fullWidthTilesStayInsideNarrowerGrids() {
+        val placement = packTiles(tiles(TileSize.FullWidth), columns = 4).single()
+        assertEquals(0, placement.column)
+        assertEquals(0, placement.row)
+    }
+
+    @Test
     fun keepsInputOrder() {
         assertEquals(mixed, packTiles(mixed).map { it.tile })
     }

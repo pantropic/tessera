@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of widget slots and the widget picker. -->
+<resources>
+    <!-- Name of the app list entry (and of an empty slot) that adds an Android widget to the start screen. -->
+    <string name="start_tile_widget">Widget</string>
+    <!-- Card button and accessibility action of the Widget entry in the app list; it can be added any number of times. -->
+    <string name="applist_add_to_start">Add to start</string>
+    <!-- Hint on an empty widget slot. -->
+    <string name="widget_slot_hint">Hold to choose a widget</string>
+    <!-- Screen reader description of an empty widget slot. -->
+    <string name="widget_slot_empty_description">Widget slot, empty</string>
+    <!-- Screen reader description of a widget whose provider is unknown; %1$s is the widget name when known. -->
+    <string name="widget_slot_description">Widget, %1$s</string>
+    <!-- Edit button and accessibility action on a widget slot that opens the widget picker. -->
+    <string name="widget_action_choose">Choose widget</string>
+
+    <!-- Title of the bottom sheet listing the installed widgets. -->
+    <string name="widget_picker_title">Choose a widget</string>
+    <!-- Shown in the picker while the providers load. -->
+    <string name="widget_picker_loading">Loading widgets</string>
+    <!-- Shown in the picker when no app offers a widget. -->
+    <string name="widget_picker_empty">No widgets available</string>
+    <!-- Default size of a widget in the picker, as columns by rows of the start grid (e.g. "2 × 2"). -->
+    <string name="widget_default_size">%1$d × %2$d</string>
+
+    <!-- Names of the sizes only widget slots can use, announced while customizing. -->
+    <string name="start_tile_size_full_width">Full width</string>
+    <string name="start_tile_size_full_width_tall">Full width, tall</string>
+</resources>

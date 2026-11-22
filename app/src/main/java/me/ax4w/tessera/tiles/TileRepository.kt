@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import me.ax4w.tessera.widgets.cleanUpWidgets as cleanUpWidgetSlots
 
 private val Context.tileLayoutStore: DataStore<TileLayout> by dataStore(
     fileName = "tile_layout.json",
@@ -50,6 +51,40 @@ class TileRepository(context: Context) {
      */
     suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
         if (tiles.any { it.kind == kind }) tiles else tiles + Tile(newId(), kind, size)
+    }
+
+    /**
+     * Adds an empty widget slot at the end of the start screen. Unlike [pin] this can be done any
+     * number of times: every slot gets its own id.
+     */
+    suspend fun pinWidgetSlot(size: TileSize = TileSize.Medium) = edit { tiles ->
+        val id = newId()
+        tiles + Tile(id, TileKind.Widget(slotId = id), size)
+    }
+
+    /** Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. */
+    suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(kind = widget, size = size) }
+    }
+
+    /**
+     * Repairs the layout after apps came or went (see [cleanUpWidgets]): slots whose provider is
+     * no longer installed become empty slots.
+     *
+     * @return the widget ids the caller must free in the widget host.
+     */
+    suspend fun cleanUpWidgets(
+        hostIds: Collection<Int>,
+        isProviderAvailable: (WidgetProvider) -> Boolean,
+        keepIds: Set<Int>,
+    ): List<Int> {
+        var idsToDelete = emptyList<Int>()
+        store.updateData { layout ->
+            val cleanup = cleanUpWidgetSlots(layout.tiles, hostIds, keepIds, isProviderAvailable)
+            idsToDelete = cleanup.idsToDelete
+            layout.copy(tiles = cleanup.tiles)
+        }
+        return idsToDelete
     }
 
     /** Removes the tile with [id]. */

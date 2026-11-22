@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.tiles.OWN_TILES
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 
 /**
@@ -135,14 +136,19 @@ class AppListViewModel(
 
     /**
      * Pins [entry] to the start screen (appending a tile of its default size), or removes its tile
-     * if it is already pinned. Closes the card.
+     * if it is already pinned. A widget entry is never pinned: every call adds a new empty widget
+     * slot. Closes the card.
      */
     fun togglePin(entry: ListEntry) {
         collapse()
         val kind = entry.tileKind
         val pinned = _state.value.isPinned(entry)
         viewModelScope.launch {
-            if (pinned) tileRepository.unpinKind(kind) else tileRepository.pin(kind)
+            when {
+                kind is TileKind.Widget -> tileRepository.pinWidgetSlot()
+                pinned -> tileRepository.unpinKind(kind)
+                else -> tileRepository.pin(kind)
+            }
         }
     }
 

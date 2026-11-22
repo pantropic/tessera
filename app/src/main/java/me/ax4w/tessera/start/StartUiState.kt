@@ -12,12 +12,17 @@ import me.ax4w.tessera.tiles.TileColorRole
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.assignColorRoles
 import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.weather.WeatherState
+import me.ax4w.tessera.widgets.GridDp
+import me.ax4w.tessera.widgets.WIDGET_SIZES
+import me.ax4w.tessera.widgets.WidgetFacts
+import me.ax4w.tessera.widgets.allowedWidgetSizes
 
 /**
  * One tile as the start screen draws it.
@@ -29,6 +34,9 @@ import me.ax4w.tessera.weather.WeatherState
  * @property prompt what the tile asks the user to do instead of showing its name, or null.
  * @property slideshowChoice for an app tile that can show photos, whether its photo slideshow is
  *   switched on (the edit-mode switch's state); null if the tile has no such switch.
+ * @property allowedSizes for a widget slot, the sizes its widget allows (all of them while the slot
+ *   is empty), smallest first; null for tiles that use the normal size cycle.
+ * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
  */
 @Immutable
 data class StartTileUi(
@@ -37,12 +45,20 @@ data class StartTileUi(
     val appLabel: String?,
     val prompt: TilePrompt? = null,
     val slideshowChoice: Boolean? = null,
+    val allowedSizes: List<TileSize>? = null,
+    val widgetLabel: String? = null,
 ) {
     /** The underlying tile. */
     val tile: Tile get() = placement.tile
 
     /** The shape the tile is drawn with (see [effectiveShape]). */
     val shape: TileShape get() = effectiveShape(placement.tile)
+
+    /** The widget slot this tile is, or null for other tiles. */
+    val widgetSlot: TileKind.Widget? get() = placement.tile.kind as? TileKind.Widget
+
+    /** Whether the Resize button has anything to offer: widgets with a single allowed size cannot be resized. */
+    val canResize: Boolean get() = allowedSizes == null || allowedSizes.size > 1
 }
 
 /**
@@ -53,6 +69,8 @@ data class StartTileUi(
  * @property selectedTileId the tile being edited; non-null exactly while in edit mode.
  * @property isDragging whether the selected tile is currently being dragged.
  * @property isPickingShape whether the shape picker is open for the selected tile.
+ * @property isPickingWidget whether the widget picker is open for the selected widget slot.
+ * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
  * @property themeAllAppIcons whether apps without a themed icon get a generated one (a user setting).
  */
@@ -63,6 +81,8 @@ data class StartUiState(
     val selectedTileId: String? = null,
     val isDragging: Boolean = false,
     val isPickingShape: Boolean = false,
+    val isPickingWidget: Boolean = false,
+    val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
 ) {
@@ -80,11 +100,13 @@ data class StartUiState(
  * @property dragTargetIndex while dragging, the index among the visible tiles where the selected
  *   tile would land; null when not dragging.
  * @property pickingShape whether the shape picker is open for the selected tile.
+ * @property pickingWidget whether the widget picker is open for the selected widget slot.
  */
 internal data class EditState(
     val selectedTileId: String? = null,
     val dragTargetIndex: Int? = null,
     val pickingShape: Boolean = false,
+    val pickingWidget: Boolean = false,
 )
 
 /**
@@ -99,7 +121,8 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
 /**
  * Derives the [StartUiState] from the stored tiles, the installed apps, the edit state and the
  * launcher [settings]; the weather tile prompts according to [weather] and gallery tiles according
- * to [photos].
+ * to [photos]. [widgets] describes the widget in a filled slot (null if its provider is gone) and
+ * [grid] turns tile sizes into the dp a widget gets, which decides the sizes it allows.
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag.
@@ -111,6 +134,8 @@ internal fun buildStartUiState(
     settings: LauncherSettings = LauncherSettings(),
     weather: WeatherState = WeatherState.Loading,
     photos: PhotoTileState = PhotoTileState(),
+    grid: GridDp = GridDp.Typical,
+    widgets: (TileKind.Widget) -> WidgetFacts? = { null },
     columns: Int = START_GRID_COLUMNS,
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels)
@@ -123,22 +148,36 @@ internal fun buildStartUiState(
     )
     return StartUiState(
         tiles = placements.map { placement ->
+            val widget = placement.tile.kind as? TileKind.Widget
+            val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
             StartTileUi(
                 placement = placement,
                 colorRole = roles.getValue(placement.tile.id),
                 appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
                 prompt = if (placement.tile.kind == TileKind.Weather) {
                     weather.prompt()
+                } else if (widget?.isEmpty == true) {
+                    TilePrompt.ChooseWidget
                 } else {
                     TilePrompt.ShowPhotos.takeIf { photos.needsAccessPrompt(placement.tile, settings.livePhotos) }
                 },
                 slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
+                allowedSizes = widget?.let {
+                    when {
+                        it.isEmpty -> WIDGET_SIZES
+                        facts != null -> allowedWidgetSizes(facts.limits, grid)
+                        else -> listOf(placement.tile.size)
+                    }
+                },
+                widgetLabel = facts?.label,
             )
         },
         rowCount = placements.rowCount(),
         selectedTileId = selectedId,
         isDragging = dragIndex != null,
         isPickingShape = edit.pickingShape && selectedId != null,
+        isPickingWidget = edit.pickingWidget && selectedId != null,
+        grid = grid,
         showTileLabels = settings.showTileLabels,
         themeAllAppIcons = settings.themeAllAppIcons,
     )

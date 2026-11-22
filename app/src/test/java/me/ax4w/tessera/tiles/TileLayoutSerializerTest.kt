@@ -109,6 +109,67 @@ class TileLayoutSerializerTest {
     }
 
     @Test
+    fun emptyAndFilledWidgetSlotsSurviveARoundTrip() = runTest {
+        val provider = WidgetProvider("com.example.clock", "com.example.clock.Widget", userSerial = 10)
+        val layout = TileLayout(
+            tiles = listOf(
+                Tile("empty", TileKind.Widget("empty"), TileSize.Medium),
+                Tile("filled", TileKind.Widget("filled", appWidgetId = 42, provider = provider), TileSize.FullWidth),
+                Tile("tall", TileKind.Widget("tall", 43, provider), TileSize.FullWidthTall),
+            ),
+            seeded = true,
+        )
+        val output = ByteArrayOutputStream()
+        TileLayoutSerializer.writeTo(layout, output)
+        val decoded = decode(output.toByteArray().decodeToString())
+        assertEquals(layout, decoded)
+        assertTrue((decoded.tiles[0].kind as TileKind.Widget).isEmpty)
+        assertEquals(false, (decoded.tiles[1].kind as TileKind.Widget).isEmpty)
+    }
+
+    @Test
+    fun widgetSlotWrittenWithOnlyItsIdLoadsAsEmpty() = runTest {
+        val layout = decode("""{"tiles":[{"id":"w","kind":{"type":"widget","slotId":"w"},"size":"Medium"}],"seeded":true}""")
+        assertEquals(Tile("w", TileKind.Widget("w"), TileSize.Medium), layout.tiles.single())
+    }
+
+    @Test
+    fun widgetSlotsKeepTheirPlaceBetweenOtherTiles() = runTest {
+        val layout = decode(
+            """
+            {"tiles":[
+              {"id":"weather","kind":{"type":"weather"}},
+              {"id":"w","kind":{"type":"widget","slotId":"w","appWidgetId":7,
+                "provider":{"packageName":"p","className":"p.W","userSerial":0}},"size":"FullWidth"},
+              {"id":"weather2","kind":{"type":"weather"}}
+            ],"seeded":true}
+            """.trimIndent(),
+        )
+        assertEquals(listOf("weather", "w", "weather2"), layout.tiles.map { it.id })
+        assertEquals(TileSize.FullWidth, layout.tiles[1].size)
+    }
+
+    @Test
+    fun malformedWidgetSlotIsSkippedAndOthersStay() = runTest {
+        val layout = decode(
+            """
+            {"tiles":[
+              {"id":"bad","kind":{"type":"widget","appWidgetId":"seven"}},
+              {"id":"noslot","kind":{"type":"widget"}},
+              {"id":"weather","kind":{"type":"weather"}}
+            ],"seeded":true}
+            """.trimIndent(),
+        )
+        assertEquals(listOf("weather"), layout.tiles.map { it.id })
+    }
+
+    @Test
+    fun unknownSizeFromANewerBuildFallsBackToMedium() = runTest {
+        val layout = decode("""{"tiles":[{"id":"a","kind":{"type":"weather"},"size":"Gigantic"}],"seeded":true}""")
+        assertEquals(TileSize.Medium, layout.tiles.single().size)
+    }
+
+    @Test
     fun malformedTilesAreSkipped() = runTest {
         val layout = decode(
             """{"tiles":[42,{"id":"x"},{"id":"weather","kind":{"type":"weather"}}],"seeded":true}""",

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
@@ -36,7 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -55,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.launchAnchor
@@ -102,6 +106,15 @@ internal interface StartTileActions {
     /** Open the shape picker for [tile]. */
     fun onChangeShape(tile: StartTileUi)
 
+    /** Open the widget picker for the widget slot [tile]. */
+    fun onChooseWidget(tile: StartTileUi)
+
+    /** A finger on a widget dragged vertically by [dy] pixels: scroll the grid. */
+    fun onScrollBy(dy: Float)
+
+    /** A vertical drag that began on a widget ended with [velocityY] pixels per second. */
+    fun onFling(velocityY: Float)
+
     /** Switch the photo slideshow of [tile] on or off. */
     fun onTogglePhotos(tile: StartTileUi)
 
@@ -121,6 +134,10 @@ internal interface StartTileActions {
  * @param showLabel whether the user wants names on tiles.
  * @param themeAllAppIcons whether themed icons are generated for apps without their own.
  * @param faces the tile's live faces; they cycle outside edit mode.
+ * @param grid the grid's cell size in dp, from which a widget gets its real size.
+ *
+ * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
+ * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
  */
 @Composable
 internal fun StartTile(
@@ -130,8 +147,11 @@ internal fun StartTile(
     themeAllAppIcons: Boolean,
     faces: List<TileFace>,
     actions: StartTileActions,
+    grid: GridDp,
     modifier: Modifier = Modifier,
 ) {
+    val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
+    val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
     val motion = MaterialTheme.motionScheme
     val colors = tile.colorRole.colors()
     val containerColor by animateColorAsState(colors.container, motion.defaultEffectsSpec(), label = "container")
@@ -151,6 +171,8 @@ internal fun StartTile(
     val elevation = animateDpAsState(emphasis.elevation, motion.defaultEffectsSpec(), label = "elevation")
     val geometry = TileShapeGeometry.of(tile.shape, tile.tile.size)
     val outline = rememberTileShapeMorph(geometry)
+    // Widgets are never shaped: a plain rounded rectangle with the system widget radius.
+    val surfaceShape: Shape = if (widget != null) widgetShape else outline.shape
     val faceFrame = animateValueAsState(
         targetValue = geometry.faceFrame,
         typeConverter = TileFaceFrameConverter,
@@ -187,30 +209,41 @@ internal fun StartTile(
                 // A blurred drop shadow rather than layer elevation: the platform's elevation
                 // shadow tessellates the outline, which can hang the render thread on concave
                 // shapes (cookies, flowers) and while one shape morphs into another.
-                .dropShadow(outline.shape) {
+                .dropShadow(surfaceShape) {
                     val lift = elevation.value.toPx()
                     radius = lift * SHADOW_RADIUS_PER_ELEVATION
                     offset = Offset(0f, lift * SHADOW_OFFSET_PER_ELEVATION)
                     alpha = if (lift > 0f) SHADOW_ALPHA else 0f
                 }
                 .graphicsLayer {
-                    shape = outline.shape
+                    shape = surfaceShape
                     clip = true
                 }
-                .background(containerColor)
+                // A widget brings its own background, so no tile color behind it.
+                .then(if (widget != null) Modifier else Modifier.background(containerColor))
                 .indication(interactionSource, ripple()),
         ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                // The tile's own semantics describe it; its visible text must not be read twice.
-                TileContent(
+            if (widget != null) {
+                WidgetContent(
+                    widget = widget,
                     tile = tile,
-                    showLabel = showLabel,
-                    themeAllAppIcons = themeAllAppIcons,
-                    faces = faces,
-                    paused = emphasis != TileEmphasis.Normal,
-                    frame = { faceFrame.value },
-                    modifier = Modifier.clearAndSetSemantics {},
+                    grid = grid,
+                    editing = emphasis != TileEmphasis.Normal,
+                    actions = actions,
                 )
+            } else {
+                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                    // The tile's own semantics describe it; its visible text must not be read twice.
+                    TileContent(
+                        tile = tile,
+                        showLabel = showLabel,
+                        themeAllAppIcons = themeAllAppIcons,
+                        faces = faces,
+                        paused = emphasis != TileEmphasis.Normal,
+                        frame = { faceFrame.value },
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
             }
         }
         val showControls = emphasis == TileEmphasis.Selected
@@ -230,19 +263,30 @@ internal fun StartTile(
             checked = tile.slideshowChoice,
         )
         TileCornerButton(
-            visible = showControls,
+            visible = showControls && tile.canResize,
             icon = R.drawable.ic_tile_resize,
             label = stringResource(R.string.start_action_resize),
             onClick = { actions.onResize(tile) },
             modifier = Modifier.align(Alignment.BottomEnd),
         )
-        TileCornerButton(
-            visible = showControls,
-            icon = R.drawable.ic_tile_shape,
-            label = stringResource(R.string.start_action_change_shape),
-            onClick = { actions.onChangeShape(tile) },
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
+        // Widgets are never shaped, so a widget slot gets the widget picker in the Shape button's place.
+        if (tile.widgetSlot != null) {
+            TileCornerButton(
+                visible = showControls,
+                icon = R.drawable.ic_tile_widget,
+                label = stringResource(R.string.widget_action_choose),
+                onClick = { actions.onChooseWidget(tile) },
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
+        } else {
+            TileCornerButton(
+                visible = showControls,
+                icon = R.drawable.ic_tile_shape,
+                label = stringResource(R.string.start_action_change_shape),
+                onClick = { actions.onChangeShape(tile) },
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
+        }
     }
 }
 
@@ -291,6 +335,7 @@ private val TileEmphasis.elevation: Dp
  * @property unpin label of the unpin action.
  * @property resize label of the resize action.
  * @property changeShape label of the change-shape action.
+ * @property chooseWidget label of the choose-widget action of a widget slot.
  * @property photoSlideshow label of the photo slideshow switch action; includes its new state.
  * @property moveEarlier label of the move-earlier action.
  * @property moveLater label of the move-later action.
@@ -303,6 +348,7 @@ private class TileSemanticsText(
     val unpin: String,
     val resize: String,
     val changeShape: String,
+    val chooseWidget: String,
     val photoSlideshow: String,
     val moveEarlier: String,
     val moveLater: String,
@@ -320,14 +366,20 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
         },
     ),
     customizeLabel = stringResource(R.string.start_action_customize),
-    state = stringResource(
-        R.string.start_tile_state,
-        stringResource(tile.tile.size.labelRes),
-        stringResource(tile.shape.labelRes),
-    ),
+    // Widgets are not shaped, so only their size is announced.
+    state = if (tile.widgetSlot != null) {
+        stringResource(tile.tile.size.labelRes)
+    } else {
+        stringResource(
+            R.string.start_tile_state,
+            stringResource(tile.tile.size.labelRes),
+            stringResource(tile.shape.labelRes),
+        )
+    },
     unpin = stringResource(R.string.start_action_unpin),
     resize = stringResource(R.string.start_action_resize),
     changeShape = stringResource(R.string.start_action_change_shape),
+    chooseWidget = stringResource(R.string.widget_action_choose),
     photoSlideshow = stringResource(
         if (tile.slideshowChoice == true) R.string.photos_action_turn_off else R.string.photos_action_turn_on,
     ),
@@ -346,10 +398,12 @@ private fun Modifier.tileSemantics(
     emphasis: TileEmphasis,
     actions: StartTileActions,
     anchor: LaunchAnchor,
-): Modifier = semantics(mergeDescendants = true) {
+): Modifier = semantics(mergeDescendants = !(tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal)) {
     contentDescription = text.label
-    role = Role.Button
-    onClick(text.clickLabel) {
+    // A widget outside edit mode is not one big button: its own views must stay reachable.
+    val liveWidget = tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal
+    if (!liveWidget) role = Role.Button
+    if (!liveWidget) onClick(text.clickLabel) {
         actions.onTap(tile, anchor)
         true
     }
@@ -362,10 +416,14 @@ private fun Modifier.tileSemantics(
     if (emphasis == TileEmphasis.Selected) {
         selected = true
         stateDescription = text.state
-        customActions = listOf(
+        customActions = listOfNotNull(
             accessibilityAction(text.unpin) { actions.onUnpin(tile) },
-            accessibilityAction(text.resize) { actions.onResize(tile) },
-            accessibilityAction(text.changeShape) { actions.onChangeShape(tile) },
+            accessibilityAction(text.resize) { actions.onResize(tile) }.takeIf { tile.canResize },
+            if (tile.widgetSlot != null) {
+                accessibilityAction(text.chooseWidget) { actions.onChooseWidget(tile) }
+            } else {
+                accessibilityAction(text.changeShape) { actions.onChangeShape(tile) }
+            },
             accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
             accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
         ) + listOfNotNull(
@@ -387,6 +445,8 @@ private val TileSize.labelRes: Int
         TileSize.Medium -> R.string.start_tile_size_medium
         TileSize.Wide -> R.string.start_tile_size_wide
         TileSize.Large -> R.string.start_tile_size_large
+        TileSize.FullWidth -> R.string.start_tile_size_full_width
+        TileSize.FullWidthTall -> R.string.start_tile_size_full_width_tall
     }
 
 /**

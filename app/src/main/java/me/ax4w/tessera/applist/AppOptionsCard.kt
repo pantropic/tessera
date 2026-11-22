@@ -120,6 +120,8 @@ class TileSettingsAction(@param:StringRes val label: Int, val onClick: () -> Uni
  * asks for confirmation itself, settings because it only navigates.
  *
  * @param pinned whether the entry already has a start tile, which flips the first button.
+ * @param addToStart whether the first button reads "Add to start" instead of "Pin": for entries that
+ *   can be added any number of times, which are never shown as pinned.
  * @param onTogglePin pins or unpins the entry.
  * @param appActions the app-only buttons; null for Tessera's own tiles.
  * @param settingsAction the own tile's settings button; null for apps and tiles without settings.
@@ -131,6 +133,7 @@ fun CardActions(
     appActions: AppCardActions?,
     modifier: Modifier = Modifier,
     settingsAction: TileSettingsAction? = null,
+    addToStart: Boolean = false,
 ) {
     val view = LocalView.current
     val infoAnchor = rememberLaunchAnchor()
@@ -148,7 +151,11 @@ fun CardActions(
         horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
     ) {
         CardButton(
-            label = if (pinned) R.string.applist_unpin else R.string.applist_pin,
+            label = when {
+                pinned -> R.string.applist_unpin
+                addToStart -> R.string.applist_add_to_start
+                else -> R.string.applist_pin
+            },
             icon = if (pinned) R.drawable.ic_applist_pin_off else R.drawable.ic_applist_pin,
             colors = emphasised,
             onClick = onTogglePin,

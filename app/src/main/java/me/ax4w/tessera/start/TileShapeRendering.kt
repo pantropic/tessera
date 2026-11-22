@@ -89,7 +89,7 @@ private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
 private val TileSize.squircleCornerFraction: Float
     get() = when (this) {
         TileSize.Small -> StartDimens.SMALL_CORNER_FRACTION
-        TileSize.Medium, TileSize.Wide -> StartDimens.CORNER_FRACTION
+        TileSize.Medium, TileSize.Wide, TileSize.FullWidth, TileSize.FullWidthTall -> StartDimens.CORNER_FRACTION
         TileSize.Large -> StartDimens.LARGE_CORNER_FRACTION
     }
 

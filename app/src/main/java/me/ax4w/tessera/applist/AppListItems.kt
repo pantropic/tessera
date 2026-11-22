@@ -263,6 +263,7 @@ private fun CardBody(
             settingsAction = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { settings ->
                 TileSettingsAction(settings.label) { actions.onOpenSettings(settings.target) }
             },
+            addToStart = entry.repeatable,
         )
     }
 }
@@ -388,7 +389,13 @@ private fun rowAccessibilityActions(
     actions: EntryRowActions,
 ): List<CustomAccessibilityAction> {
     val view = LocalView.current
-    val pinLabel = stringResource(if (pinned) R.string.applist_unpin_from_start else R.string.applist_pin_to_start)
+    val pinLabel = stringResource(
+        when {
+            pinned -> R.string.applist_unpin_from_start
+            entry.repeatable -> R.string.applist_add_to_start
+            else -> R.string.applist_pin_to_start
+        },
+    )
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
     val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }

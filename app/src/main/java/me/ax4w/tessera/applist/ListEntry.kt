@@ -21,6 +21,12 @@ sealed interface ListEntry {
     val tileKind: TileKind
 
     /**
+     * Whether the entry can be added to the start screen any number of times (widget slots). Such
+     * an entry never counts as pinned, so its card always offers "Add to start".
+     */
+    val repeatable: Boolean get() = false
+
+    /**
      * An installed app.
      *
      * @property app the app.
@@ -40,5 +46,6 @@ sealed interface ListEntry {
     data class OwnTile(val tile: OwnTileInfo, override val label: String) : ListEntry {
         override val key: String = "tile/${tile.kind}"
         override val tileKind: TileKind get() = tile.kind
+        override val repeatable: Boolean get() = tile.repeatable
     }
 }
