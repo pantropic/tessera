@@ -106,11 +106,13 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 - Commit locally after each verified step, with a descriptive message (what and why). End
   commit messages with the attribution lines the harness asks for.
-- **Never push, tag or create releases** unless the owner explicitly asks. The remote is
+- **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag
+  publishes a release automatically, so tags need the owner's go too. The remote is
   `git@gitlab.com:ax4w/tessera.git`.
 - Release signing: key at `~/.android/tessera-release.jks`, credentials in
   `~/.gradle/gradle.properties` (`TESSERA_*`). **Never read, print, copy or commit them.**
-  Without them, release builds are unsigned on purpose (F-Droid). No CI signing (owner's choice).
+  Without them, release builds are unsigned on purpose (F-Droid). CI signs tagged releases with
+  the same key from protected CI/CD variables; see RELEASING.md. Never print or echo those variables.
 - Distribution: Obtainium from GitLab releases → IzzyOnDroid → F-Droid main repo. See
   RELEASING.md.
 

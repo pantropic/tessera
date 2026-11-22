@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Builds, lints and tests every merge request and every push to the default branch.
+# Builds, lints and tests every merge request and every push to the default branch. A version tag
+# (vX.Y.Z) additionally builds the signed release APK and publishes it as a GitLab release.
 
 image: eclipse-temurin:25-jdk
 
@@ -24,6 +25,7 @@ workflow:
 stages:
   - check
   - build
+  - release
 
 # Gradle downloads the Android platform and build tools it needs into ANDROID_HOME, but only
 # once the SDK license is accepted. The hash below is what Android Studio writes to
@@ -57,3 +59,85 @@ assemble-debug:
     paths:
       - app/build/outputs/apk/debug/*.apk
     expire_in: 2 weeks
+
+# Only version tags release. The signing variables are protected, so the tag pattern v* must be a
+# protected tag (Settings > Repository > Protected tags), otherwise this job can't see them.
+.version-tag:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+# The SHA-256 of Tessera's signing certificate. A release signed with anything else would not
+# install as an update, so the job refuses to publish it.
+.release-certificate:
+  variables:
+    RELEASE_CERT_SHA256: "adb4b222ec3b2f47fbee76298b925172127d73859a4fa6b69006af62077313df"
+
+# Builds and signs the release APK and uploads it to the package registry. The key comes from CI/CD
+# variables (see RELEASING.md): TESSERA_KEYSTORE_BASE64 (file), and
+# ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD, which Gradle reads as the
+# same properties a local build takes from ~/.gradle/gradle.properties.
+release-apk:
+  extends: [.android, .version-tag, .release-certificate]
+  stage: build
+  needs: [lint-and-test]
+  script:
+    - VERSION_NAME=$(sed -nE 's/^ *versionName = "(.*)"$/\1/p' app/build.gradle.kts)
+    - VERSION_CODE=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
+    - |
+      if [ "v$VERSION_NAME" != "$CI_COMMIT_TAG" ]; then
+        echo "Tag $CI_COMMIT_TAG does not match versionName $VERSION_NAME in app/build.gradle.kts"; exit 1
+      fi
+    - |
+      if [ -z "$TESSERA_KEYSTORE_BASE64" ] || [ -z "$ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD" ]; then
+        echo "Signing variables are missing. Is $CI_COMMIT_TAG a protected tag?"; exit 1
+      fi
+    - CHANGELOG=fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt
+    - test -f "$CHANGELOG" || { echo "Missing $CHANGELOG"; exit 1; }
+    - base64 -d "$TESSERA_KEYSTORE_BASE64" > "$CI_PROJECT_DIR/release.jks"
+    - export ORG_GRADLE_PROJECT_TESSERA_STORE_FILE="$CI_PROJECT_DIR/release.jks"
+    - ./gradlew :app:assembleRelease
+    - rm -f "$CI_PROJECT_DIR/release.jks"
+    - APK=tessera-$VERSION_NAME.apk
+    - cp app/build/outputs/apk/release/app-release.apk "$APK"
+    - APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+    - |
+      if ! "$APKSIGNER" verify --print-certs "$APK" | grep -qi "SHA-256 digest: $RELEASE_CERT_SHA256"; then
+        echo "$APK is not signed with Tessera's release key"; exit 1
+      fi
+    - >
+      curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$APK"
+      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tessera/$VERSION_NAME/$APK"
+    - |
+      {
+        cat "$CHANGELOG"
+        printf '\n\n**Install:** download `%s` below, or add `%s` to Obtainium.\n' "$APK" "$CI_PROJECT_URL"
+        printf '\nSigning certificate SHA-256: `%s`\n' "$RELEASE_CERT_SHA256"
+      } > release-notes.md
+    - echo "VERSION_NAME=$VERSION_NAME" > release.env
+  artifacts:
+    paths:
+      - tessera-*.apk
+      - release-notes.md
+    reports:
+      dotenv: release.env
+
+# Creates the GitLab release for the tag, with the APK from the package registry as its asset.
+# Obtainium finds the APK through that asset link.
+gitlab-release:
+  extends: .version-tag
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs: [release-apk]
+  cache: []
+  script:
+    - echo "Releasing Tessera $VERSION_NAME"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: Tessera $VERSION_NAME
+    description: ./release-notes.md
+    assets:
+      links:
+        - name: tessera-$VERSION_NAME.apk
+          url: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tessera/$VERSION_NAME/tessera-$VERSION_NAME.apk
+          link_type: package
+          direct_asset_path: /tessera-$VERSION_NAME.apk

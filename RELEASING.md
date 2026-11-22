@@ -1,7 +1,8 @@
 # Releasing Tessera
 
-Releases are built and signed on the maintainer's machine and uploaded by hand. CI does not sign
-anything and holds no keys.
+Pushing a version tag (`vX.Y.Z`) makes GitLab CI build the signed APK and publish the GitLab
+release. The same key also works on the maintainer's machine, so a release can still be built and
+uploaded by hand (see "Local signed build" and "GitLab release (by hand)").
 
 ## Versioning
 
@@ -19,7 +20,39 @@ anything and holds no keys.
 2. Regenerate the baseline profile if the UI changed a lot (see below).
 3. `./gradlew assembleDebug lintDebug testDebugUnitTest assembleRelease`
 4. Commit, then tag: `git tag -a v0.1.0 -m "Tessera 0.1.0"`, `git push origin main v0.1.0`.
-5. Build the signed APK, verify it, create the GitLab release.
+5. CI builds, signs, verifies and publishes the release (see below). Check the pipeline under
+   Build > Pipelines; the release appears under Deploy > Releases.
+
+## Automated release (CI)
+
+For a tag matching `vX.Y.Z`, `.gitlab-ci.yml` runs two extra jobs after lint and tests:
+
+- **release-apk** checks that the tag matches `versionName` and that `changelogs/<versionCode>.txt`
+  exists, builds and signs the APK, refuses to continue unless it is signed with Tessera's
+  certificate (SHA-256 `adb4b222…77313df`), and uploads `tessera-X.Y.Z.apk` to the package registry.
+- **gitlab-release** creates the release "Tessera X.Y.Z" with the changelog and the APK as its asset.
+
+### One-time setup
+
+1. **Protect the version tags** so only maintainers can create them and protected variables reach
+   their pipelines: Settings > Repository > Protected tags, tag `v*`, allowed to create:
+   Maintainers.
+2. **Add the CI/CD variables** under Settings > CI/CD > Variables. Tick "Protect variable" for all of
+   them:
+
+   | Key | Type | Value | Visibility |
+   | --- | --- | --- | --- |
+   | `TESSERA_KEYSTORE_BASE64` | File | output of `base64 -i ~/.android/tessera-release.jks` | Visible (file variables can't be masked) |
+   | `ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD` | Variable | keystore password | Masked and hidden |
+   | `ORG_GRADLE_PROJECT_TESSERA_KEY_ALIAS` | Variable | `tessera` | Visible |
+   | `ORG_GRADLE_PROJECT_TESSERA_KEY_PASSWORD` | Variable | key password (same as the keystore password for PKCS12) | Masked and hidden |
+
+   On macOS, `base64 -i ~/.android/tessera-release.jks | pbcopy` puts the keystore on the clipboard.
+   Gradle reads `ORG_GRADLE_PROJECT_*` environment variables as project properties, so CI needs no
+   extra code to pass the passwords on.
+3. Keep the offline backup of the keystore. If the key is ever exposed, it can't be replaced
+   without breaking updates for everyone, so treat the GitLab project's maintainer access like
+   access to the key itself (two-factor authentication on).
 
 ## Local signed build
 
@@ -53,7 +86,7 @@ installs an update if it is signed with the same key, so losing it means every u
 uninstall and start over. Never commit the keystore or the properties file, and never paste them
 into an issue or CI variable.
 
-## GitLab release
+## GitLab release (by hand)
 
 Upload the APK to a release of the tag `vX.Y.Z`.
 
