@@ -9,7 +9,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.viewinterop.AndroidView
@@ -26,15 +25,17 @@ import me.ax4w.tessera.widgets.WidgetTouchListener
  * tile is resized and not on every animation frame) and lays out responsively.
  *
  * Touches: outside edit mode the widget gets them, so it stays usable, while its host view relays
- * long presses (which enter edit mode and pick the tile up, so the same finger can drag it),
  * vertical drags (which scroll the grid) to [actions] and horizontal swipes to the home pager
- * ([LocalPageSwipeRelay]); see [me.ax4w.tessera.widgets.TesseraWidgetHostView]. In edit mode ([editing]) a transparent overlay
+ * ([LocalPageSwipeRelay]); see [me.ax4w.tessera.widgets.TesseraWidgetHostView]. Long presses (which
+ * pick the tile up so the same finger can drag it) are detected by [widgetLongPressDrag] on the
+ * tile, not here. In edit mode ([editing]) a transparent overlay
  * above the view takes every touch, so the tile's gestures (tap to select or leave, drag to
  * reorder) work exactly as on other tiles and the widget's own clicks are ignored.
  *
  * @param widget the filled slot.
  * @param tile the tile the slot belongs to; passed to [actions].
  * @param editing whether the grid is in edit mode.
+ * @param dragging whether this tile is being dragged; the host view then leaves the finger alone.
  */
 @Composable
 internal fun WidgetContent(
@@ -42,6 +43,7 @@ internal fun WidgetContent(
     tile: StartTileUi,
     grid: GridDp,
     editing: Boolean,
+    dragging: Boolean,
     actions: StartTileActions,
     modifier: Modifier = Modifier,
 ) {
@@ -49,18 +51,13 @@ internal fun WidgetContent(
     val widgetHost = appContainer().widgetHost
     val currentTile by rememberUpdatedState(tile)
     val currentActions by rememberUpdatedState(actions)
+    val currentDragging by rememberUpdatedState(dragging)
     val currentPageSwipe by rememberUpdatedState(LocalPageSwipeRelay.current)
     val relay = remember {
         object : WidgetTouchListener {
             override val relaysPageSwipes: Boolean get() = currentPageSwipe != null
 
-            // The view already gave haptic feedback for the long press, so the drag adds none.
-            override fun onLongPress(grabX: Float, grabY: Float) =
-                currentActions.onDragStart(currentTile, grabY, byLongPress = false)
-
-            override fun onDrag(dx: Float, dy: Float) = currentActions.onDrag(Offset(dx, dy))
-
-            override fun onDragEnd() = currentActions.onDragEnd()
+            override val isTileDragging: Boolean get() = currentDragging
 
             override fun onScrollBy(dy: Float) = currentActions.onScrollBy(dy)
 

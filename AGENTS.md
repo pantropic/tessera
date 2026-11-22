@@ -112,8 +112,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   shift by the panel height in `TileGrid`. Anything that maps pixels to grid tiles while a panel is
   open (drag start) must add `PanelPlan.shiftOf`; dragging a grid tile closes the panel, while dragging an app
   inside the panel keeps it open (its drag coordinates are the panel grid's, see `panelDragBounds`).
-- Widgets swallow touches: `TesseraWidgetHostView` steals long-press (→ edit + drag), vertical
-  drags (→ grid scroll) and clear horizontal drags (→ pager). Keep that working.
+- Widgets swallow touches: `TesseraWidgetHostView` steals vertical drags (→ grid scroll) and clear
+  horizontal drags (→ pager); long-press (→ edit + drag, one continuous gesture) is detected in
+  Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
+  loses the finger when edit mode starts mid-gesture. Keep all of that working.
 - Media covers override notification faces and the badge while playing (`FaceStack.of`).
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if

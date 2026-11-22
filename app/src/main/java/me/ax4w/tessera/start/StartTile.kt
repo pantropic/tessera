@@ -223,6 +223,20 @@ internal fun StartTile(
                     onDrag = { currentActions.onDrag(it) },
                     onDragEnd = { currentActions.onDragEnd() },
                 )
+                .then(
+                    if (widget == null) {
+                        Modifier
+                    } else {
+                        // A widget's views swallow the touch, so tileGestures never sees it: the long
+                        // press (and the drag that continues it) is watched above the widget instead.
+                        Modifier.widgetLongPressDrag(
+                            enabled = { currentEmphasis == TileEmphasis.Normal },
+                            onDragStart = { grab -> currentActions.onDragStart(currentTile, grab.y, byLongPress = true) },
+                            onDrag = { currentActions.onDrag(it) },
+                            onDragEnd = { currentActions.onDragEnd() },
+                        )
+                    },
+                )
                 .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor)
                 .graphicsLayer {
                     scaleX = scale.value
@@ -252,6 +266,7 @@ internal fun StartTile(
                     tile = tile,
                     grid = grid,
                     editing = emphasis != TileEmphasis.Normal,
+                    dragging = emphasis == TileEmphasis.Dragged,
                     actions = actions,
                 )
             } else {
