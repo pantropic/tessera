@@ -51,6 +51,9 @@
     <string name="settings_license_summary">Apache License 2.0</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_source_code_summary">View the project on GitLab</string>
+    <string name="settings_report_problem">Report a problem</string>
+    <!-- Version info for bug reports: Tessera version, Android version. -->
+    <string name="settings_report_problem_summary">Tessera %1$s · Android %2$s</string>
     <string name="settings_open_meteo">Weather data by Open-Meteo.com</string>
     <string name="settings_open_meteo_summary">CC BY 4.0 license</string>
     <string name="settings_libraries">Open-source libraries</string>
