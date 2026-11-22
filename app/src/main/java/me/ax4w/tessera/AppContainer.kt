@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.iconpacks.IconStyleSync
 import me.ax4w.tessera.live.CompositeLiveSource
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.live.LiveSource
@@ -40,6 +41,9 @@ class AppContainer(private val context: Context) {
 
     /** Installed apps, launching, and icons. */
     val appRepository: AppRepository by lazy { AppRepository(context, applicationScope) }
+
+    /** Applies the icon settings (theme, pack) to the icon loader and drops a pack that was uninstalled. */
+    val iconStyleSync: IconStyleSync by lazy { IconStyleSync(appRepository, settingsRepository) }
 
     /** The start screen layout. */
     val tileRepository: TileRepository by lazy { TileRepository(context) }

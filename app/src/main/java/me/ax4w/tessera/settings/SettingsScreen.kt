@@ -52,10 +52,10 @@ private object SettingsLinks {
 private const val SLIDE_DIVISOR = 8
 
 /** The pages of the settings UI: the main list and the screens it leads to. */
-private enum class SettingsPage { Main, Libraries, CitySearch, PhotoFolders }
+private enum class SettingsPage { Main, Libraries, CitySearch, PhotoFolders, IconPacks }
 
 /**
- * Root of the settings UI: the main list, and the libraries list, city search and photo folder
+ * Root of the settings UI: the main list, and the libraries list, icon pack picker, city search and photo folder
  * picker as second screens that slide in. Back from a second screen returns to the main list; back from the main list
  * calls [onExit].
  *
@@ -80,6 +80,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
         label = "settings-page",
     ) { current ->
         when (current) {
+            SettingsPage.IconPacks -> IconPackScreen(onBack = { page = SettingsPage.Main })
             SettingsPage.Libraries -> LibrariesScreen(onBack = { page = SettingsPage.Main })
             SettingsPage.CitySearch -> CitySearchScreen(
                 onBack = { page = SettingsPage.Main },
@@ -92,6 +93,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.Main -> SettingsScreen(
                 onBack = onExit,
                 onOpenLibraries = { page = SettingsPage.Libraries },
+                onChooseIconPack = { page = SettingsPage.IconPacks },
                 onChooseCity = {
                     scrollTarget = SettingsTarget.Weather
                     page = SettingsPage.CitySearch
@@ -111,6 +113,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
  *
  * @param onBack called when the back arrow is tapped.
  * @param onOpenLibraries opens the open-source libraries list.
+ * @param onChooseIconPack opens the icon pack picker.
  * @param onChooseCity opens the city search for the weather location.
  * @param onChoosePhotoFolder opens the folder picker for the photo slideshow.
  * @param scrollTarget the section to scroll to once it has been laid out, or null to stay at the top.
@@ -119,6 +122,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
 private fun SettingsScreen(
     onBack: () -> Unit,
     onOpenLibraries: () -> Unit,
+    onChooseIconPack: () -> Unit,
     onChooseCity: () -> Unit,
     onChoosePhotoFolder: () -> Unit,
     scrollTarget: SettingsTarget?,
@@ -191,6 +195,11 @@ private fun SettingsScreen(
                 supportingText = stringResource(R.string.settings_theme_all_icons_summary),
                 checked = settings.themeAllAppIcons,
                 onCheckedChange = viewModel::setThemeAllAppIcons,
+            )
+            NavigationSettingItem(
+                title = stringResource(R.string.settings_icon_pack),
+                supportingText = stringResource(R.string.settings_icon_pack_summary),
+                onClick = onChooseIconPack,
             )
             SwitchSettingItem(
                 title = stringResource(R.string.settings_show_tile_labels),

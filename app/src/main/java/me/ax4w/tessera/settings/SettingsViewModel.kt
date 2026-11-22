@@ -85,6 +85,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }
     }
 
+    /** Chooses the icon pack by package name; null selects none. */
+    fun setIconPack(packPackage: String?) {
+        viewModelScope.launch { repository.setIconPack(packPackage) }
+    }
+
     /** Turns focusing the app list's search field when the list is opened on or off. */
     fun setSearchOnOpen(enabled: Boolean) {
         viewModelScope.launch { repository.setSearchOnOpen(enabled) }

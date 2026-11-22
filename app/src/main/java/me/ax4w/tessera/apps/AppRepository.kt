@@ -15,6 +15,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
 import java.text.Collator
+import me.ax4w.tessera.iconpacks.IconPackRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -44,8 +45,11 @@ class AppRepository(
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
 
+    /** Installed icon packs and their icons; read through [icons], listed by the icon pack picker. */
+    val iconPacks = IconPackRepository(context)
+
     /** Loads and caches app icons; evicted automatically when a package changes. */
-    val icons = AppIconLoader(context, launcherApps, userManager)
+    val icons = AppIconLoader(context, launcherApps, userManager, iconPacks)
 
     /** Reads and launches the shortcuts apps publish (the long-press actions). */
     val shortcuts = AppShortcuts(context, launcherApps, userManager)

@@ -18,6 +18,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property themeAllAppIcons whether app icons are themed: tinted glyphs (the app's own themed icon,
  *   else one Tessera generates) instead of the app's full-color icon. The stored key keeps its
  *   old name; the setting is called "Theme app icons".
+ * @property iconPack package of the chosen icon pack, or null for none. A pack that is no longer
+ *   installed is reset to null by [me.ax4w.tessera.iconpacks.IconStyleSync].
  * @property notificationDisplay what app tiles show of their notifications: previews, only a count,
  *   or nothing. Needs notification access.
  * @property livePhotos whether gallery app tiles cycle through the device's photos; off keeps
@@ -42,6 +44,7 @@ data class LauncherSettings(
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,
+    val iconPack: String? = null,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,
     val photoSource: PhotoSource = PhotoSource.Recent,

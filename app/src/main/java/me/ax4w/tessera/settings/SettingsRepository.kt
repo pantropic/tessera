@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -37,6 +38,7 @@ class SettingsRepository(context: Context) {
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
+            iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
             notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
@@ -79,6 +81,11 @@ class SettingsRepository(context: Context) {
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
     suspend fun setThemeAllAppIcons(enabled: Boolean) {
         store.edit { it[Keys.THEME_ALL_APP_ICONS] = enabled }
+    }
+
+    /** Chooses the icon pack by package name; null selects none. */
+    suspend fun setIconPack(packPackage: String?) {
+        store.edit { if (packPackage == null) it.remove(Keys.ICON_PACK) else it[Keys.ICON_PACK] = packPackage }
     }
 
     /** Turns focusing the app list's search field when the list is opened on or off. */
@@ -149,6 +156,7 @@ class SettingsRepository(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
+        val ICON_PACK = stringPreferencesKey("icon_pack")
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
         val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")

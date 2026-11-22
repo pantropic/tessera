@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import me.ax4w.tessera.iconpacks.IconPackRepository
 import me.ax4w.tessera.iconpacks.IconSource
 import me.ax4w.tessera.iconpacks.IconStyleConfig
 
@@ -43,13 +44,15 @@ private data class IconCacheKey(val app: AppKey, val bucketDp: Int, val style: I
  * row a small one. Drawing then never upscales. A few buckets per app can coexist; the LRU is
  * measured in bytes, so large renderings simply push out older entries.
  *
- * What an icon looks like follows [style] (see [IconSource] for the order); changing it empties
- * the cache and makes watching composables reload.
+ * What an icon looks like follows [style] (see [IconSource] for the order: pack icon, the app's own
+ * glyph, duotone or colored icon); changing it empties the cache and makes watching composables
+ * reload.
  */
 class AppIconLoader internal constructor(
     context: Context,
     private val launcherApps: LauncherApps,
     private val userManager: UserManager,
+    private val iconPacks: IconPackRepository,
 ) {
     private val density = context.resources.displayMetrics.densityDpi
     private val scale = context.resources.displayMetrics.density
@@ -65,6 +68,9 @@ class AppIconLoader internal constructor(
 
     /** Sets whether icons are themed glyphs; a change empties the cache. */
     fun setThemed(themed: Boolean) = updateStyle { it.copy(themed = themed) }
+
+    /** Selects the icon pack to take icons from (its package name), or none; a change empties the cache. */
+    fun setPack(packPackage: String?) = updateStyle { it.copy(packPackage = packPackage) }
 
     private fun updateStyle(change: (IconStyleConfig) -> IconStyleConfig) {
         val updated = change(_style.value)
@@ -90,6 +96,9 @@ class AppIconLoader internal constructor(
 
     /** Drops every cached icon belonging to [packageName] (called on install/update/removal). */
     fun evict(packageName: String) {
+        iconPacks.invalidate(packageName)
+        // An updated or removed icon pack changes every icon, not just its own package's.
+        if (packageName == _style.value.packPackage) updateStyle { it.copy(revision = it.revision + 1) }
         cache.snapshot().keys.filter { it.app.packageName == packageName }.forEach(cache::remove)
     }
 
@@ -106,13 +115,17 @@ class AppIconLoader internal constructor(
         } else {
             null
         }
-        val mask = when (IconSource.resolve(hasPackIcon = false, hasMonochrome = monochrome != null, themed = style.themed)) {
+        val packIcon = style.packPackage?.let { iconPacks.drawable(it, key.component) }
+        val source = IconSource.resolve(packIcon != null, hasMonochrome = monochrome != null, themed = style.themed)
+        val mask = when (source) {
+            IconSource.PackGlyph -> packIcon?.let { renderDuotone(it, sizePx) }
             IconSource.OwnGlyph -> monochrome?.let { renderGlyph(it, sizePx) }
             IconSource.Duotone -> renderDuotone(icon, sizePx)
-            else -> null
+            IconSource.PackColored, IconSource.Colored -> null
         }
         if (mask != null) return AppIcons(mask.asImageBitmap(), tintable = true)
-        val full = info.getBadgedIcon(density).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val colored = if (source == IconSource.PackColored) packIcon else null
+        val full = (colored ?: info.getBadgedIcon(density)).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         return AppIcons(full.asImageBitmap(), tintable = false)
     }
 

@@ -2,8 +2,6 @@
 package me.ax4w.tessera
 
 import android.app.Application
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -23,12 +21,7 @@ class TesseraApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.applicationScope.launch { container.settingsRepository.applyStoredThemeMode() }
-        container.applicationScope.launch {
-            container.settingsRepository.settings
-                .map { it.themeAllAppIcons }
-                .distinctUntilChanged()
-                .collect(container.appRepository.icons::setThemed)
-        }
+        container.iconStyleSync.start(container.applicationScope)
         container.weatherRepository.start(container.applicationScope)
     }
 }
