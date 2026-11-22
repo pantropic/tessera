@@ -12,7 +12,6 @@
     <string name="onboarding_extras_title">Optional extras</string>
     <string name="onboarding_extras_text">Each one switches on a live tile feature. You can change all of them later in the settings.</string>
     <string name="onboarding_done">Done</string>
-    <string name="onboarding_back">Back</string>
     <string name="onboarding_allow">Allow</string>
 
     <string name="onboarding_notifications_title">Notification access</string>

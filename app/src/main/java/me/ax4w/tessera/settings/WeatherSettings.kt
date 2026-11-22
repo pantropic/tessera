@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import me.ax4w.tessera.R
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -158,7 +159,7 @@ private fun LocationChoiceRow(
     ListItem(
         supportingContent = { Text(stringResource(summary)) },
         leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     ) {
         Text(stringResource(title))

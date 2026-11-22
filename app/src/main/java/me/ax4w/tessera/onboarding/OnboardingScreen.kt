@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -167,7 +168,7 @@ private fun HomeStep(onNext: () -> Unit) {
             text = stringResource(R.string.onboarding_home_title),
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
         Spacer(Modifier.height(12.dp))
         Text(
@@ -218,7 +219,7 @@ private fun ExtrasStep(onDone: () -> Unit) {
         Text(
             text = stringResource(R.string.onboarding_extras_title),
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
         Text(

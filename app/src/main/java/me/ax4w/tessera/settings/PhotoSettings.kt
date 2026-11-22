@@ -18,6 +18,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -186,6 +188,7 @@ private fun PhotoFolderItem(folder: PhotoFolder, selected: Boolean, onClick: () 
         title = folder.name,
         supportingText = pluralStringResource(R.plurals.photos_folder_count, folder.count, folder.count),
         onClick = onClick,
+        modifier = Modifier.semantics { this.selected = selected },
         leading = {
             AsyncImage(
                 model = folder.cover,

@@ -12,6 +12,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -273,7 +274,7 @@ private fun View.hasHorizontalScrollAt(x: Float, y: Float, direction: Int): Bool
         val child = getChildAt(index)
         val childX = x + scrollX - child.left
         val childY = y + scrollY - child.top
-        if (child.visibility == View.VISIBLE && childX >= 0 && childY >= 0 && childX < child.width && childY < child.height) {
+        if (child.isVisible && childX >= 0 && childY >= 0 && childX < child.width && childY < child.height) {
             return child.hasHorizontalScrollAt(childX, childY, direction)
         }
     }
