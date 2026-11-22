@@ -29,6 +29,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
+import me.ax4w.tessera.notifications.RestrictedSettingsHint
+import me.ax4w.tessera.notifications.rememberMayHaveRestrictedSettings
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.ui.startActivitySafely
 import kotlin.math.roundToInt
@@ -130,6 +132,7 @@ private fun SettingsScreen(
         viewModel.refreshNotificationAccess()
         onPauseOrDispose {}
     }
+    val mayHaveRestrictedSettings = rememberMayHaveRestrictedSettings()
     val versionName = remember(context) { context.versionName() }
     val scrollState = rememberScrollState()
     var weatherTop by remember { mutableIntStateOf(-1) }
@@ -156,8 +159,32 @@ private fun SettingsScreen(
                 onSelect = viewModel::setThemeMode,
                 label = { stringResource(it.labelRes()) },
             )
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_background),
+                options = BackgroundMode.entries,
+                selected = settings.backgroundMode,
+                onSelect = viewModel::setBackgroundMode,
+                label = { stringResource(it.labelRes()) },
+            )
+            if (settings.backgroundMode == BackgroundMode.Wallpaper) {
+                SliderSettingItem(
+                    title = stringResource(R.string.settings_wallpaper_dim),
+                    value = settings.wallpaperDimPercent,
+                    valueRange = 0..MAX_WALLPAPER_DIM_PERCENT,
+                    step = WALLPAPER_DIM_STEP_PERCENT,
+                    valueLabel = { stringResource(R.string.settings_percent, it) },
+                    onValueChangeFinished = viewModel::setWallpaperDimPercent,
+                )
+            }
         }
         SettingsSection(stringResource(R.string.settings_section_tiles)) {
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_tile_spacing),
+                options = TileSpacing.entries,
+                selected = settings.tileSpacing,
+                onSelect = viewModel::setTileSpacing,
+                label = { stringResource(it.labelRes()) },
+            )
             SwitchSettingItem(
                 title = stringResource(R.string.settings_theme_all_icons),
                 supportingText = stringResource(R.string.settings_theme_all_icons_summary),
@@ -189,6 +216,12 @@ private fun SettingsScreen(
                     trailingIcon = R.drawable.ic_settings_open_in_new,
                     onClick = { context.startActivitySafely(viewModel.notificationAccessIntent()) },
                 )
+                if (mayHaveRestrictedSettings) {
+                    SettingsItem(
+                        title = stringResource(R.string.restricted_settings_title),
+                        belowContent = { RestrictedSettingsHint() },
+                    )
+                }
             }
             SwitchSettingItem(
                 title = stringResource(R.string.settings_live_photos),
@@ -256,6 +289,24 @@ private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.Light -> R.string.settings_theme_light
     ThemeMode.Dark -> R.string.settings_theme_dark
 }
+
+/** Short name of this background in the "Start screen background" choice. */
+@StringRes
+private fun BackgroundMode.labelRes(): Int = when (this) {
+    BackgroundMode.Wallpaper -> R.string.settings_background_wallpaper
+    BackgroundMode.SolidColor -> R.string.settings_background_solid
+}
+
+/** Short name of this spacing in the "Tile spacing" choice. */
+@StringRes
+private fun TileSpacing.labelRes(): Int = when (this) {
+    TileSpacing.Compact -> R.string.settings_tile_spacing_compact
+    TileSpacing.Normal -> R.string.settings_tile_spacing_normal
+    TileSpacing.Roomy -> R.string.settings_tile_spacing_roomy
+}
+
+/** Granularity of the wallpaper dim slider, in percent. */
+private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
 /** Short name of this display in the "Notifications" choice. */
 @StringRes

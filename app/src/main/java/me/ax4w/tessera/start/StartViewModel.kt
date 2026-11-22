@@ -140,9 +140,6 @@ class StartViewModel(
         photoRepository.refreshAccess()
     }
 
-    /** Called with the outcome of the photo permission request: access may be granted, or refused. */
-    fun onPhotoPermissionResult() = photoRepository.onPermissionResult()
-
     /** Launches [app], animating from [sourceBounds] with [options]. */
     fun launch(app: AppKey, sourceBounds: Rect?, options: Bundle?) {
         appRepository.launch(app, sourceBounds, options)

@@ -27,6 +27,12 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property weatherLocation where the weather tile shows the weather for; null until the user
  *   chooses.
  * @property temperatureUnit the unit of the weather tile's temperatures.
+ * @property backgroundMode what is behind the start screen's tiles: the wallpaper or a solid color.
+ * @property wallpaperDimPercent how much the wallpaper behind the start screen is darkened, 0 to
+ *   [MAX_WALLPAPER_DIM_PERCENT]; only used with [BackgroundMode.Wallpaper].
+ * @property tileSpacing the gap between tiles on the start screen.
+ * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
+ *   start screen already existed).
  */
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.System,
@@ -39,4 +45,8 @@ data class LauncherSettings(
     val liveWeather: Boolean = true,
     val weatherLocation: WeatherLocation? = null,
     val temperatureUnit: TemperatureScale = TemperatureScale.Celsius,
+    val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
+    val wallpaperDimPercent: Int = 0,
+    val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val onboardingCompleted: Boolean = false,
 )

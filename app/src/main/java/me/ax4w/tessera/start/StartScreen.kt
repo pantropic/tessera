@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.view.View
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +59,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,7 +68,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.DefaultHandlers
-import me.ax4w.tessera.photos.photoPermissions
+import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
@@ -130,13 +130,13 @@ fun StartScreen(
         scrollState.animateScrollTo(0)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent)) {
         val density = LocalDensity.current
-        val metrics = remember(maxWidth, density) {
+        val metrics = remember(maxWidth, density, state.tileSpacing) {
             with(density) {
                 GridMetrics.forWidth(
                     width = (maxWidth - StartDimens.OuterPadding * 2).toPx(),
-                    gap = StartDimens.Gap.toPx(),
+                    gap = state.tileSpacing.gapDp.dp.toPx(),
                 )
             }
         }
@@ -152,12 +152,7 @@ fun StartScreen(
             top = statusBarTop + StartDimens.TopSpacing,
             bottom = StartDimens.ControlsOverflow,
         )
-        val photoPermissionLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions(),
-        ) { viewModel.onPhotoPermissionResult() }
-        val requestPhotoAccess: () -> Unit = remember(photoPermissionLauncher) {
-            { photoPermissionLauncher.launch(photoPermissions(Build.VERSION.SDK_INT)) }
-        }
+        val requestPhotoAccess = rememberPhotoAccessRequest()
         val actions = rememberStartTileActions(viewModel, dragState, metrics, scrollState, requestPhotoAccess)
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {

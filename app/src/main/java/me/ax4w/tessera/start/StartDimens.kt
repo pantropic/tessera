@@ -1,16 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.ax4w.tessera.tiles.TileSize
+
+/**
+ * How the edit buttons on a selected tile's corners look.
+ *
+ * @property buttonSize visible diameter of a button.
+ * @property iconSize size of the icon inside it.
+ * @property outwardShift how far the visible circle sits further out of the tile's corner than the
+ *   center of its touch target.
+ */
+internal data class ControlStyle(val buttonSize: Dp, val iconSize: Dp, val outwardShift: Dp)
+
+/** The edit button style of tiles of this size. */
+internal val TileSize.controlStyle: ControlStyle
+    get() = if (this == TileSize.Small) StartDimens.SmallControls else StartDimens.Controls
 
 /** Sizes and visual constants of the start screen, kept together so they stay consistent. */
 internal object StartDimens {
 
     /** Space between the screen edges and the grid. */
     val OuterPadding = 16.dp
-
-    /** Space between neighboring grid cells. */
-    val Gap = 8.dp
 
     /** Extra space between the status bar and the first row. */
     val TopSpacing = 24.dp
@@ -51,14 +64,18 @@ internal object StartDimens {
     /** Horizontal padding inside the count badge, for counts of two or more digits. */
     val BadgePadding = 6.dp
 
-    /** Visible diameter of the edit buttons on a selected tile's corners. */
-    val ControlButtonSize = 36.dp
-
-    /** Touch target of the edit buttons (Material minimum). */
+    /** Touch target of the edit buttons (Material minimum), on every tile size. */
     val ControlTouchSize = 48.dp
 
-    /** Size of the icons inside the edit buttons. */
-    val ControlIconSize = 20.dp
+    /** Look of the edit buttons on medium and larger tiles. */
+    val Controls = ControlStyle(buttonSize = 36.dp, iconSize = 20.dp, outwardShift = 0.dp)
+
+    /**
+     * Look of the edit buttons on small tiles, where four full-size ones nearly cover the tile:
+     * smaller circles, pushed 4dp further out of the corner inside their unchanged 48dp touch targets
+     * (the outermost 4dp of a target lies outside the tile's slot and cannot be hit).
+     */
+    val SmallControls = ControlStyle(buttonSize = 28.dp, iconSize = 16.dp, outwardShift = 4.dp)
 
     /** How far a control's center sits inside the tile's corner. */
     val ControlInset = 8.dp

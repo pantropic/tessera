@@ -60,6 +60,21 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setThemeMode(mode) }
     }
 
+    /** Sets whether the start screen shows the wallpaper or a solid color. */
+    fun setBackgroundMode(mode: BackgroundMode) {
+        viewModelScope.launch { repository.setBackgroundMode(mode) }
+    }
+
+    /** Sets how much the wallpaper behind the start screen is dimmed. */
+    fun setWallpaperDimPercent(percent: Int) {
+        viewModelScope.launch { repository.setWallpaperDimPercent(percent) }
+    }
+
+    /** Sets the gap between tiles on the start screen. */
+    fun setTileSpacing(spacing: TileSpacing) {
+        viewModelScope.launch { repository.setTileSpacing(spacing) }
+    }
+
     /** Shows or hides the name on every tile. */
     fun setShowTileLabels(show: Boolean) {
         viewModelScope.launch { repository.setShowTileLabels(show) }

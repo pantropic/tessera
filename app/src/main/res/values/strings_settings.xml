@@ -10,6 +10,16 @@
     <string name="settings_theme_system">Follow device</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_background">Start screen background</string>
+    <string name="settings_background_wallpaper">Wallpaper</string>
+    <string name="settings_background_solid">Solid color</string>
+    <string name="settings_wallpaper_dim">Dim wallpaper</string>
+    <!-- A slider's value: %1$d is a whole number from 0 to 60. -->
+    <string name="settings_percent">%1$d%%</string>
+    <string name="settings_tile_spacing">Tile spacing</string>
+    <string name="settings_tile_spacing_compact">Compact</string>
+    <string name="settings_tile_spacing_normal">Normal</string>
+    <string name="settings_tile_spacing_roomy">Roomy</string>
 
     <string name="settings_section_tiles">Tiles</string>
     <string name="settings_theme_all_icons">Theme all app icons</string>

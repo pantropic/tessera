@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 
@@ -55,7 +56,13 @@ fun JumpGrid(
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = stringResource(R.string.applist_close_options),
+                        role = Role.Button,
+                        onClick = onDismiss,
+                    ),
             )
         }
         AnimatedVisibility(

@@ -7,6 +7,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +44,10 @@ class SettingsRepository(context: Context) {
             liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
             weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
             temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
+            backgroundMode = BackgroundMode.fromName(prefs[Keys.BACKGROUND_MODE], defaults.backgroundMode),
+            wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
+            tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
     }
 
@@ -113,6 +118,26 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.TEMPERATURE_UNIT] = unit.name }
     }
 
+    /** Sets whether the start screen shows the wallpaper or a solid color. */
+    suspend fun setBackgroundMode(mode: BackgroundMode) {
+        store.edit { it[Keys.BACKGROUND_MODE] = mode.name }
+    }
+
+    /** Sets how much the wallpaper behind the start screen is dimmed; kept within the allowed range. */
+    suspend fun setWallpaperDimPercent(percent: Int) {
+        store.edit { it[Keys.WALLPAPER_DIM_PERCENT] = decodeWallpaperDimPercent(percent) }
+    }
+
+    /** Sets the gap between tiles on the start screen. */
+    suspend fun setTileSpacing(spacing: TileSpacing) {
+        store.edit { it[Keys.TILE_SPACING] = spacing.name }
+    }
+
+    /** Remembers that the first-run setup is over, so it is never shown again. */
+    suspend fun setOnboardingCompleted() {
+        store.edit { it[Keys.ONBOARDING_COMPLETED] = true }
+    }
+
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -125,5 +150,9 @@ class SettingsRepository(context: Context) {
         val LIVE_WEATHER = booleanPreferencesKey("live_weather")
         val WEATHER_LOCATION = stringPreferencesKey("weather_location")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
+        val BACKGROUND_MODE = stringPreferencesKey("background_mode")
+        val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
+        val TILE_SPACING = stringPreferencesKey("tile_spacing")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

@@ -55,6 +55,7 @@ class PhotoRepository(
 
     private val _access = MutableStateFlow(currentAccess())
     private val _promptSuppressed = MutableStateFlow(false)
+    private val _permanentlyDenied = MutableStateFlow(false)
 
     /** How much of the photos may be read; call [refreshAccess] after the user may have changed it. */
     val access: StateFlow<PhotoAccess> = _access
@@ -64,6 +65,13 @@ class PhotoRepository(
      * asked and refused. Reset on the next process start.
      */
     val promptSuppressed: StateFlow<Boolean> = _promptSuppressed
+
+    /**
+     * Whether the system refused to show the permission prompt again in this session. Tiles keep
+     * their prompt then, and tapping it explains how to grant access in the system settings
+     * instead of asking again. Reset on the next process start, and when access is granted.
+     */
+    val permanentlyDenied: StateFlow<Boolean> = _permanentlyDenied
 
     /**
      * The slideshow's photo addresses for the chosen source, shuffled, at most [PHOTO_LIMIT]; empty
@@ -92,14 +100,21 @@ class PhotoRepository(
     /** Re-reads the granted permissions. A grant also lifts the suppression of the tile prompt. */
     fun refreshAccess() {
         val access = currentAccess()
-        if (access != PhotoAccess.None) _promptSuppressed.value = false
+        if (access != PhotoAccess.None) {
+            _promptSuppressed.value = false
+            _permanentlyDenied.value = false
+        }
         _access.value = access
     }
 
-    /** Records the answer to a permission request; a refusal stops tiles from asking again this session. */
-    fun onPermissionResult() {
+    /**
+     * Records the answer to a permission request. A plain refusal stops tiles from asking again this
+     * session; a [permanentlyDenied] one keeps the tile prompt, which then leads to the settings.
+     */
+    fun onPermissionResult(permanentlyDenied: Boolean) {
         refreshAccess()
-        if (_access.value == PhotoAccess.None) _promptSuppressed.value = true
+        if (_access.value != PhotoAccess.None) return
+        if (permanentlyDenied) _permanentlyDenied.value = true else _promptSuppressed.value = true
     }
 
     /**

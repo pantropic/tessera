@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableIntStateOf
 import me.ax4w.tessera.home.HomeScreen
+import me.ax4w.tessera.onboarding.OnboardingGate
 import me.ax4w.tessera.ui.theme.TesseraTheme
 import me.ax4w.tessera.widgets.WidgetHost
 
@@ -16,7 +17,8 @@ import me.ax4w.tessera.widgets.WidgetHost
  *
  * Android starts it for the HOME intent once Tessera is the default home app. Because it is
  * `singleTask`, pressing home while it is already open arrives in [onNewIntent], which bumps
- * [homeSignal] so the UI can return to its initial state.
+ * [homeSignal] so the UI can return to its initial state. On first run the setup
+ * ([OnboardingGate]) comes before the home screen.
  */
 class MainActivity : ComponentActivity() {
 
@@ -28,7 +30,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TesseraTheme {
-                HomeScreen(homeSignal = homeSignal.intValue)
+                OnboardingGate { HomeScreen(homeSignal = homeSignal.intValue) }
             }
         }
     }

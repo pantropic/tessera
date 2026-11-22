@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +18,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,7 +37,7 @@ import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoFolder
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
-import me.ax4w.tessera.photos.photoPermissions
+import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.tesseraViewModel
 
@@ -55,7 +54,8 @@ private val CoverSize = 56.dp
 /**
  * The "Photo source" row under the Photo slideshow switch: a choice between the recent photos and a
  * folder, with the chosen folder's name in the summary. Picking "Choose a folder" first asks for
- * photo access if it is missing, and opens the folder picker once it is there.
+ * photo access if it is missing (or explains how to grant it in the settings if the system won't ask
+ * again), and opens the folder picker once it is there.
  *
  * @param source the saved choice.
  * @param onUseRecent saves "Recent photos".
@@ -70,10 +70,7 @@ fun PhotoSourceSettingItem(
 ) {
     val photos = appContainer().photoRepository
     val access by photos.access.collectAsStateWithLifecycle()
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        photos.onPermissionResult()
-        if (photos.access.value != PhotoAccess.None) onChooseFolder()
-    }
+    val requestAccess = rememberPhotoAccessRequest { if (photos.access.value != PhotoAccess.None) onChooseFolder() }
     SingleChoiceSettingItem(
         title = stringResource(R.string.photos_source_title),
         options = PhotoSourceKind.entries,
@@ -82,7 +79,7 @@ fun PhotoSourceSettingItem(
             when {
                 kind == PhotoSourceKind.Recent -> onUseRecent()
                 access != PhotoAccess.None -> onChooseFolder()
-                else -> permissionLauncher.launch(photoPermissions(Build.VERSION.SDK_INT))
+                else -> requestAccess()
             }
         },
         label = { stringResource(if (it == PhotoSourceKind.Recent) R.string.photos_source_recent else R.string.photos_source_folder) },
@@ -133,9 +130,6 @@ class PhotoFolderViewModel(private val photos: PhotoRepository) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PhotoFolderState.Loading)
 
-    /** Asks the repository to re-read the permissions after a request. */
-    fun onPermissionResult() = photos.onPermissionResult()
-
     private companion object {
         /** Keeps the listing across configuration changes. */
         const val STOP_TIMEOUT_MS = 5_000L
@@ -156,9 +150,7 @@ fun PhotoFolderScreen(onBack: () -> Unit, onPicked: () -> Unit) {
     val settings = settingsViewModel()
     val state by picker.state.collectAsStateWithLifecycle()
     val current by settings.settings.collectAsStateWithLifecycle()
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        picker.onPermissionResult()
-    }
+    val requestAccess = rememberPhotoAccessRequest()
 
     SettingsScaffold(title = stringResource(R.string.photos_folders_title), onBack = onBack) {
         when (val shown = state) {
@@ -168,7 +160,7 @@ fun PhotoFolderScreen(onBack: () -> Unit, onPicked: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     MessageText(R.string.photos_folders_needs_access)
                     Button(
-                        onClick = { permissionLauncher.launch(photoPermissions(Build.VERSION.SDK_INT)) },
+                        onClick = requestAccess,
                         modifier = Modifier.padding(top = 16.dp),
                     ) { Text(stringResource(R.string.photos_folders_allow)) }
                 }
@@ -196,6 +188,7 @@ private fun PhotoFolderItem(folder: PhotoFolder, selected: Boolean, onClick: () 
         title = folder.name,
         supportingText = pluralStringResource(R.plurals.photos_folder_count, folder.count, folder.count),
         onClick = onClick,
+        modifier = Modifier.semantics { this.selected = selected },
         leading = {
             AsyncImage(
                 model = folder.cover,

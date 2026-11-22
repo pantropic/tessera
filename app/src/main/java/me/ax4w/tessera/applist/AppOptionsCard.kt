@@ -187,12 +187,12 @@ private fun RowScope.CardButton(
 ) {
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.weight(1f).height(BUTTON_HEIGHT),
+        modifier = modifier.weight(1f).heightIn(min = BUTTON_HEIGHT),
         colors = colors,
         contentPadding = PaddingValues(horizontal = BUTTON_GAP),
     ) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(BUTTON_ICON_SIZE))
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(label), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

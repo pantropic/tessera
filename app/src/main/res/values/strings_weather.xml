@@ -37,7 +37,6 @@
     <string name="weather_dialog_cancel">Cancel</string>
     <string name="weather_permission_denied_title">Location access is off</string>
     <string name="weather_permission_denied_text">To use your current location, allow approximate location for Tessera in the system settings. Or choose a city instead.</string>
-    <string name="weather_permission_open_settings">Open settings</string>
     <string name="weather_units">Temperature units</string>
     <string name="weather_units_celsius">°C</string>
     <string name="weather_units_fahrenheit">°F</string>

@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +59,7 @@ fun SectionChip(
     size: Dp = 40.dp,
     description: String = sectionName(id),
 ) {
-    val clickable = if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier
+    val clickable = if (onClick != null && enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     Box(
         modifier = modifier
