@@ -126,12 +126,12 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 - **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag
   publishes a release automatically, so tags need the owner's go too. The remote is
   `git@gitlab.com:ax4w/tessera.git`.
-- Release signing: key at `~/.android/tessera-release.jks`, credentials in
-  `~/.gradle/gradle.properties` (`TESSERA_*`). **Never read, print, copy or commit them.**
-  Without them, release builds are unsigned on purpose (F-Droid). CI signs tagged releases with
-  the same key from protected CI/CD variables; see RELEASING.md. Never print or echo those variables.
-- Distribution: Obtainium from GitLab releases → IzzyOnDroid → F-Droid main repo. See
-  RELEASING.md.
+- Release signing material (the keystore and its Gradle properties) lives outside the repo in the
+  owner's home directory. **Never read, print, copy or commit it.** Without it, release builds are
+  unsigned on purpose (F-Droid). CI signs tagged releases with the same key from protected CI/CD
+  variables; see RELEASING.md. Never print or echo those variables.
+- Distribution: Obtainium from GitLab releases. Later either IzzyOnDroid or the F-Droid main repo
+  (not both), once the owner has tested Tessera enough in daily use. See RELEASING.md.
 
 ## Working with subagents
 
