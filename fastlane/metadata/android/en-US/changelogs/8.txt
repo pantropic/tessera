@@ -1,0 +1,2 @@
+- Notification badges now sit on the corner of the tile and follow its shape
+- Widgets can be long-pressed and dragged in one motion, like tiles
