@@ -61,6 +61,10 @@ Every permission is optional. A tile that's missing its permission says so and l
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Internet | Fetching weather. Nothing else is sent anywhere. |
 
+## About this project
+
+Built with AI assistance (Claude Code), directed, reviewed and tested by the maintainer.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
