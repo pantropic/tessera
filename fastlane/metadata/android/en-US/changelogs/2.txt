@@ -1,0 +1,1 @@
+New setting "Open keyboard for search" (Settings, App list): swiping to the app list puts the cursor in the search field, so you can type right away.
