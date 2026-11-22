@@ -31,24 +31,62 @@ data class TilePlacement(
 }
 
 /**
- * Packs [tiles] onto a grid [columns] wide.
+ * Packs [tiles] onto a grid [columns] wide, Windows Phone 8.1 style.
  *
- * Tiles are placed first-fit in list order: each one goes to the first free spot found by
- * scanning row by row from the top, so later small tiles back-fill holes left by wider ones.
- * Tiles spanning two or more columns only start on even columns, which keeps the grid in tidy
- * two-column groups. Spans wider than the grid are clamped to it. The result is deterministic
- * and in the same order as [tiles].
+ * The grid is made of 2×2 **cells** (columns 0-1, 2-3, 4-5 by row pairs) and everything stays
+ * aligned to them:
+ *
+ * - Tiles spanning two or more columns (medium, wide, large, widgets) are placed first-fit in list
+ *   order: the first free spot scanning row by row, starting only on even columns *and* even
+ *   rows. A tile with an odd height (the 6×3 widget) reserves its area rounded up to whole cells,
+ *   i.e. 4 rows, so the next tile starts on the next even row; the tile itself keeps its real size.
+ * - Small tiles fill a cell as a **block**. The first small opens a block at the first free 2×2
+ *   cell (same scan as above) and reserves all of it; the following smalls in list order take its
+ *   quadrants top-left, top-right, bottom-left, bottom-right until it is full, then the next small
+ *   opens a new block. A non-small tile in between does not close the block: later smalls keep
+ *   filling it, so at most one block is partially filled at any time.
+ *
+ * Spans wider than the grid are clamped to it; quadrants outside a grid with an odd column count
+ * are skipped. A tile's slot depends only on the tiles before it. The result is deterministic and
+ * in the same order as [tiles].
  */
 fun packTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMNS): List<TilePlacement> {
     require(columns > 0) { "columns must be positive" }
     val grid = OccupancyGrid(columns)
+    val cellWidth = minOf(2, columns)
+    var block: Pair<Int, Int>? = null
+    var nextQuadrant = 0
     return tiles.map { tile ->
-        val span = tile.size.columns.coerceAtMost(columns)
-        val (column, row) = grid.firstFit(span, tile.size.rows)
-        grid.occupy(column, row, span, tile.size.rows)
-        TilePlacement(tile, column, row)
+        if (tile.size == TileSize.Small) {
+            var open = block
+            if (open == null || nextQuadrant >= QUADRANTS) {
+                open = grid.firstFit(cellWidth, CELL_ROWS)
+                grid.occupy(open.first, open.second, cellWidth, CELL_ROWS)
+                block = open
+                nextQuadrant = 0
+            }
+            // Quadrants beyond the grid edge (odd column counts) hold no tile.
+            while (open.first + nextQuadrant % 2 >= columns) nextQuadrant++
+            val quadrant = nextQuadrant++
+            TilePlacement(tile, open.first + quadrant % 2, open.second + quadrant / 2)
+        } else {
+            val span = tile.size.columns.coerceAtMost(columns)
+            val height = tile.size.rows.roundUpToEven()
+            val (column, row) = grid.firstFit(span, height)
+            grid.occupy(column, row, span, height)
+            TilePlacement(tile, column, row)
+        }
     }
 }
+
+/** Quadrants (small-tile slots) in one 2×2 cell. */
+private const val QUADRANTS = 4
+
+/** Rows of one 2×2 cell. */
+private const val CELL_ROWS = 2
+
+/** This value rounded up to the next even number. */
+private fun Int.roundUpToEven(): Int = this + this % 2
 
 /** Number of rows the packed grid uses (0 when empty). */
 fun List<TilePlacement>.rowCount(): Int = maxOfOrNull { it.endRow } ?: 0
@@ -65,15 +103,17 @@ private class OccupancyGrid(private val columns: Int) {
     /** Lowest row that may still have a free cell; rows above it are full. */
     private var firstOpenRow = 0
 
-    /** Returns the first (column, row) where a [span]×[height] tile fits, scanning row-major. */
+    /**
+     * Returns the first (column, row) where a [span]×[height] area fits, scanning row-major over
+     * the 2×2 cell origins: columns and rows both advance in steps of two.
+     */
     fun firstFit(span: Int, height: Int): Pair<Int, Int> {
-        val step = if (span >= 2) 2 else 1
-        var row = firstOpenRow
+        var row = firstOpenRow - firstOpenRow % 2
         while (true) {
-            for (column in 0..columns - span step step) {
+            for (column in 0..columns - span step 2) {
                 if (isFree(column, row, span, height)) return column to row
             }
-            row++
+            row += 2
         }
     }
 

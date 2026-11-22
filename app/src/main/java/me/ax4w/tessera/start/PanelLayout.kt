@@ -38,10 +38,11 @@ internal data class PanelPlan(
  * The row the panel of the folder tile [anchorTileId] follows, i.e. the first row of the tiles that
  * slide down: the row after the folder tile. If a taller tile beside the folder reaches across that
  * line (a large tile next to a medium folder), the panel waits until that tile ends, since a panel
- * must never cut a tile in two. Null if [anchorTileId] is not placed.
+ * must never cut a tile in two. The line is rounded up to an even row, so a small folder tile never
+ * lets the panel split its 2×2 block. Null if [anchorTileId] is not placed.
  */
 internal fun panelInsertionRow(placements: List<TilePlacement>, anchorTileId: String): Int? {
-    var line = placements.firstOrNull { it.tile.id == anchorTileId }?.endRow ?: return null
+    var line = placements.firstOrNull { it.tile.id == anchorTileId }?.endRow?.let { it + it % 2 } ?: return null
     while (true) {
         val straddler = placements.firstOrNull { it.row < line && it.endRow > line } ?: return line
         line = straddler.endRow
