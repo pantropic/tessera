@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,14 +102,18 @@ internal fun Modifier.tileGestures(
  * and left unconsumed, so the caller can claim it as a tap before parents (such as the grid's
  * tap-to-exit handler) see it.
  *
+ * @param pass the pointer pass to watch the pointer in.
  * @return the latest change when the long press fires, or null if the pointer was lifted, moved
  *   too far, or taken by another gesture first.
  */
-private suspend fun AwaitPointerEventScope.awaitLongPress(down: PointerInputChange): PointerInputChange? {
+internal suspend fun AwaitPointerEventScope.awaitLongPress(
+    down: PointerInputChange,
+    pass: PointerEventPass = PointerEventPass.Main,
+): PointerInputChange? {
     var latest: PointerInputChange? = down
     withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
         while (latest != null) {
-            latest = awaitPointerEvent().changes.firstOrNull { it.id == down.id }?.takeUnless {
+            latest = awaitPointerEvent(pass).changes.firstOrNull { it.id == down.id }?.takeUnless {
                 it.changedToUp() || it.isConsumed ||
                     (it.position - down.position).getDistance() > viewConfiguration.touchSlop
             }

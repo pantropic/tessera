@@ -6,7 +6,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
 import android.util.SizeF
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -26,16 +25,10 @@ interface WidgetTouchListener {
     val relaysPageSwipes: Boolean
 
     /**
-     * The finger stayed down on the widget: enter edit mode with its tile picked up, held at
-     * ([grabX], [grabY]) inside the view. The same finger now drags the tile through [onDrag].
+     * Whether the tile is being dragged right now (a long press picked it up). The view then
+     * leaves the gesture alone: scrolling or swiping the pager must not start under the dragged tile.
      */
-    fun onLongPress(grabX: Float, grabY: Float)
-
-    /** The finger that picked the tile up moved by ([dx], [dy]) since the last call. */
-    fun onDrag(dx: Float, dy: Float)
-
-    /** The finger that picked the tile up lifted, or the gesture was cancelled. */
-    fun onDragEnd()
+    val isTileDragging: Boolean
 
     /** The finger dragged vertically over the widget by [dy] pixels since the last call. */
     fun onScrollBy(dy: Float)
@@ -58,9 +51,6 @@ interface WidgetTouchListener {
  * the touches itself, in [onInterceptTouchEvent] while its children handle them and in
  * [onTouchEvent] otherwise (it accepts every touch, so it sees even those no child wants):
  *
- * - a long press (no movement past touch slop for the long-press timeout) steals the gesture from
- *   the widget, which gets a cancel, and calls [WidgetTouchListener.onLongPress]; the same finger
- *   then keeps dragging the tile ([WidgetTouchListener.onDrag]) until it lifts;
  * - a mostly vertical drag steals the gesture and is forwarded as scrolling, so the start screen
  *   still scrolls when a finger lands on a widget (a full-width, fully clickable widget would
  *   otherwise block it);
@@ -69,12 +59,19 @@ interface WidgetTouchListener {
  *   when the swipe begins on a widget, unless a view under the finger can itself scroll that way
  *   (a horizontally scrolling list), in which case the widget keeps it.
  *
+ * Long press and the drag that follows it are deliberately not handled here: a View only sees the
+ * touches Compose forwards to it, and Compose stops forwarding (or re-targets them) as soon as the
+ * grid enters edit mode in the middle of the gesture, so the same finger could not carry on into a
+ * drag. They are detected in Compose instead, in the initial pointer pass above the view
+ * (`widgetLongPressDrag` in the start package), which sees every event of the finger; the view only checks
+ * [WidgetTouchListener.isTileDragging] to stay out of the way.
+ *
  * Taps, and drags the widget wants, work as usual. In edit mode a Compose overlay covers the view
  * so none of this runs.
  */
 class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
-    /** Receives long presses, drags and scrolling; null detaches the view from the screen. */
+    /** Receives scrolling and page swipes; null detaches the view from the screen. */
     var touchListener: WidgetTouchListener? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -103,11 +100,8 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
         /** No finger down. */
         Idle,
 
-        /** Finger down, undecided between tap, long press and drag. */
+        /** Finger down, undecided between tap and drag. */
         Pending,
-
-        /** Held long enough; the gesture is ours until the finger lifts and moves the picked-up tile. */
-        LongPressed,
 
         /** Dragging vertically; forwarded as scrolling. */
         Scrolling,
@@ -120,20 +114,6 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
         /** Dragging in a direction we leave to the widget. */
         Passthrough,
-    }
-
-    private val longPress = Runnable {
-        if (phase == Phase.Pending) {
-            phase = Phase.LongPressed
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            touchListener?.let {
-                it.onLongPress(downLocalX, downLocalY)
-                // The finger may have drifted (within touch slop) since it went down.
-                it.onDrag(latestX - downX, latestY - downY)
-            }
-            lastX = latestX
-            lastY = latestY
-        }
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -179,7 +159,6 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 lastX = downX
                 lastY = downY
                 velocity = VelocityTracker.obtain().also { it.addMovement(ev) }
-                postDelayed(longPress, ViewConfiguration.getLongPressTimeout().toLong())
             }
             MotionEvent.ACTION_MOVE -> {
                 velocity?.addMovement(ev)
@@ -205,11 +184,15 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
     /** Decides what a finger that moved to ([latestX], [latestY]) is doing, and forwards the movement. */
     private fun onMove() {
+        if (touchListener?.isTileDragging == true) {
+            // A long press picked the tile up (Compose saw it): the finger belongs to the drag.
+            phase = Phase.Passthrough
+            return
+        }
         val dx = latestX - downX
         val dy = latestY - downY
         when (phase) {
             Phase.Pending -> if (abs(dx) > touchSlop || abs(dy) > touchSlop) {
-                removeCallbacks(longPress)
                 phase = when {
                     abs(dy) >= abs(dx) -> Phase.Scrolling
                     touchListener?.relaysPageSwipes == true -> Phase.HorizontalUndecided
@@ -235,19 +218,12 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 touchListener?.onPageSwipeBy(latestX - lastX)
                 lastX = latestX
             }
-            Phase.LongPressed -> {
-                touchListener?.onDrag(latestX - lastX, latestY - lastY)
-                lastX = latestX
-                lastY = latestY
-            }
             else -> Unit
         }
     }
 
-    /** Forgets the current gesture; a picked-up tile is put down. */
+    /** Forgets the current gesture. */
     private fun reset() {
-        removeCallbacks(longPress)
-        if (phase == Phase.LongPressed) touchListener?.onDragEnd()
         velocity?.recycle()
         velocity = null
         phase = Phase.Idle
@@ -255,7 +231,7 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
     /** Whether the gesture in this [Phase] belongs to this view rather than to the widget's views. */
     private val Phase.stealsGesture: Boolean
-        get() = this == Phase.Scrolling || this == Phase.LongPressed || this == Phase.PageSwiping
+        get() = this == Phase.Scrolling || this == Phase.PageSwiping
 
     private companion object {
         /** [VelocityTracker.computeCurrentVelocity] units: pixels per second. */
