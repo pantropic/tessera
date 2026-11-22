@@ -1,0 +1,138 @@
+# Working on Tessera
+
+Guide for AI coding agents (and humans) working in this repository. Read it before changing
+anything. User-facing docs are in [README.md](README.md); releasing is in [RELEASING.md](RELEASING.md).
+
+## What Tessera is
+
+An open-source Android home screen: the Windows Phone 8.1 *structure* (a resizable tile grid,
+live tiles, an A–Z app list one swipe to the right) with a pure **Material You / Material 3
+Expressive** look (wallpaper colors, expressive shapes, Material motion; no Windows-style flips
+or tilt).
+
+- Package `me.ax4w.tessera`, Apache-2.0, minSdk 31 (dynamic color), target/compile SDK 37
+  (Android 17). Main test device: Pixel 11 Pro.
+- F-Droid friendly: **no Google Play services, Firebase, analytics or proprietary libraries.**
+  Location uses `LocationManager`, weather uses Open-Meteo (no API key, CC BY 4.0 credit in About).
+- Privacy: nothing leaves the device except weather requests. No tracking, ever.
+
+## Code quality rules (from the project owner)
+
+- **Clean, maintainable code.** Document every class and function with KDoc, matching the
+  density and tone of the surrounding code (explain *why*, not the obvious *what*).
+- **No duplication.** If you are about to copy code, extract a shared module, composable or
+  helper instead (examples: `settingsViewModel()`, `ui/PermissionSettingsDialog.kt`,
+  `apps/DefaultHandlers.kt`).
+- Keep **pure logic free of Android/Compose types** so it can be unit-tested (tile packing,
+  sizing, filters, settings decoding, "should we show X" decisions). Android glue stays thin.
+- Every new source file starts with `// SPDX-License-Identifier: Apache-2.0`.
+- User-visible strings go in topic files under `res/values/` (`strings_start.xml`,
+  `strings_weather.xml`, …), never hard-coded. Sentence case, short, friendly.
+- Every interactive element needs a meaningful content description or merged semantics; edit
+  operations also exist as custom accessibility actions. Text in `sp`; layouts must survive font
+  scale 2.0.
+- Match existing naming and idioms; read neighbouring files before writing new ones.
+
+## Layout
+
+```
+app/src/main/java/me/ax4w/tessera/
+  TesseraApp.kt, AppContainer.kt   manual DI: one AppContainer with lazy repositories (no Hilt)
+  MainActivity.kt                  HOME activity; onboarding gate; pager Start | App list
+  home/        pager, page-swipe relay
+  start/       start screen: grid, tiles, edit mode, faces (weather/notification/media/photo), pickers
+  tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage
+  live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
+  applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget)
+  apps/        LauncherApps catalog, icon loading and generated silhouettes, default handlers
+  weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache
+  notifications/ listener service, filtering, access, restricted-settings hint
+  media/       media sessions → cover on the playing app's tile
+  photos/      MediaStore slideshow, photo source setting, permission handling
+  widgets/     AppWidgetHost, widget slots, sizing, binding, cleanup, touch-stealing host view
+  settings/    DataStore settings, settings screens
+  onboarding/  first-run flow (home role, optional permissions)
+  ui/          theme, system bars/scrim, shared permission UI, helpers
+baselineprofile/   macrobenchmark module that generates the baseline profile
+fastlane/metadata/ store texts and images for F-Droid / IzzyOnDroid
+```
+
+Persistence: DataStore only (tile layout as one JSON document via kotlinx.serialization,
+settings as Preferences). Layout decoding is **tolerant per tile**: unknown kinds are skipped,
+never a reset. Any new field must have a default so old layouts keep loading; add a test.
+
+## Build and verify
+
+```sh
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME=/Users/alex/Workspaces/Dev/SDK/Android
+./gradlew assembleDebug lintDebug testDebugUnitTest --console=plain
+tail -1 app/build/reports/lint-results-debug.txt   # baseline: "0 errors, 1 warning"
+```
+
+A change is done only when this passes with all tests green and lint at the baseline. Add unit
+tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signed, see below).
+
+### Testing on the emulator
+
+- AVD `Medium_Phone_API_37.0`; `adb` at `$ANDROID_HOME/platform-tools/adb`.
+- After installing: `adb shell cmd role add-role-holder android.app.role.HOME me.ax4w.tessera`.
+- Notification access: `adb shell cmd notification allow_listener me.ax4w.tessera/me.ax4w.tessera.notifications.TesseraNotificationListener`.
+- Test SMS: `adb emu sms send 5551234 "text"`. GPS: `adb emu geo fix <lon> <lat>`.
+- Photos: `adb push img.png /sdcard/DCIM/Camera/` then a `MEDIA_SCANNER_SCAN_FILE` broadcast.
+- Long-press/drag: `adb shell input swipe x y x y 1000`, or `input motionevent DOWN/MOVE/UP`.
+- Read app data: `adb shell run-as me.ax4w.tessera cat files/datastore/<file>`.
+- ANR stacks: `adb shell dumpsys dropbox --print data_app_anr`.
+- **Don't wipe the owner's emulator setup** (`pm clear`, uninstall) without asking. To test a
+  fresh install, create a temporary user (`pm create-user`, `pm install-existing --user N`,
+  `am switch-user N`) and remove it afterwards.
+- The release build is signed with a different key than debug builds, so switching between
+  them needs an uninstall.
+
+## Known pitfalls
+
+- Never use `graphicsLayer { shadowElevation }` on concave tile shapes: the platform's concave
+  shadow tessellation hangs the render thread (ANR). Use Compose `Modifier.dropShadow`.
+- A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`).
+  If a source starts reading another tile field, add it to that `remember` key in `StartScreen`.
+- Widgets swallow touches: `TesseraWidgetHostView` steals long-press (→ edit + drag), vertical
+  drags (→ grid scroll) and clear horizontal drags (→ pager). Keep that working.
+- Media covers override notification faces and the badge while playing (`FaceStack.of`).
+- Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
+  background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
+  older than 30 minutes; location only while visible.
+
+## Git, commits and releases
+
+- Commit locally after each verified step, with a descriptive message (what and why). End
+  commit messages with the attribution lines the harness asks for.
+- **Never push, tag or create releases** unless the owner explicitly asks. The remote is
+  `git@gitlab.com:ax4w/tessera.git`.
+- Release signing: key at `~/.android/tessera-release.jks`, credentials in
+  `~/.gradle/gradle.properties` (`TESSERA_*`). **Never read, print, copy or commit them.**
+  Without them, release builds are unsigned on purpose (F-Droid). No CI signing (owner's choice).
+- Distribution: Obtainium from GitLab releases → IzzyOnDroid → F-Droid main repo. See
+  RELEASING.md.
+
+## Working with subagents
+
+- Larger milestones may be delegated to subagents in isolated git worktrees. Worktrees can be
+  created from a stale `origin/main`: the first step in every worktree must be
+  `git reset --hard main` and a check of the expected commit hash.
+- Subagents never touch the emulator or a device; the lead verifies on the emulator after
+  merging (`git merge --no-ff`), then removes the worktree and branch.
+- Report caveats honestly: what was verified on a device, what only compiles.
+
+## Product decisions to respect
+
+- Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
+  which become live (cover while playing, photo slideshow on gallery apps).
+- Tiles are always themed (monochrome icons, generated silhouettes for apps without one); there
+  is no colored-icon mode.
+- Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
+  are skipped; sensitive ones show the sender only; message slides are text-only (no images).
+- Widget slots: pin "Widget" from the app list's Tessera section any number of times, then
+  "Choose widget" in edit mode.
+- Units °C/°F (default °C), no "follow system".
+- The plan with all milestones and decisions:
+  `/Users/alex/.claude/plans/lets-first-plan-everything-hashed-duckling.md` (local, not in the repo).
