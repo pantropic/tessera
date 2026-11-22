@@ -18,6 +18,8 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -247,44 +249,50 @@ internal fun StartTile(
             }
         }
         val showControls = emphasis == TileEmphasis.Selected
+        val controlStyle = tile.tile.size.controlStyle
         TileCornerButton(
             visible = showControls,
+            corner = Corner.TopEnd,
+            style = controlStyle,
             icon = R.drawable.ic_tile_close,
             label = stringResource(R.string.start_action_unpin),
             onClick = { actions.onUnpin(tile) },
-            modifier = Modifier.align(Alignment.TopEnd),
         )
         TileCornerButton(
             visible = showControls && tile.slideshowChoice != null,
+            corner = Corner.TopStart,
+            style = controlStyle,
             icon = R.drawable.ic_tile_photos,
             label = stringResource(R.string.photos_action_slideshow),
             onClick = { actions.onTogglePhotos(tile) },
-            modifier = Modifier.align(Alignment.TopStart),
             checked = tile.slideshowChoice,
         )
         TileCornerButton(
             visible = showControls && tile.canResize,
+            corner = Corner.BottomEnd,
+            style = controlStyle,
             icon = R.drawable.ic_tile_resize,
             label = stringResource(R.string.start_action_resize),
             onClick = { actions.onResize(tile) },
-            modifier = Modifier.align(Alignment.BottomEnd),
         )
         // Widgets are never shaped, so a widget slot gets the widget picker in the Shape button's place.
         if (tile.widgetSlot != null) {
             TileCornerButton(
                 visible = showControls,
+                corner = Corner.BottomStart,
+                style = controlStyle,
                 icon = R.drawable.ic_tile_widget,
                 label = stringResource(R.string.widget_action_choose),
                 onClick = { actions.onChooseWidget(tile) },
-                modifier = Modifier.align(Alignment.BottomStart),
             )
         } else {
             TileCornerButton(
                 visible = showControls,
+                corner = Corner.BottomStart,
+                style = controlStyle,
                 icon = R.drawable.ic_tile_shape,
                 label = stringResource(R.string.start_action_change_shape),
                 onClick = { actions.onChangeShape(tile) },
-                modifier = Modifier.align(Alignment.BottomStart),
             )
         }
     }
@@ -450,36 +458,53 @@ private val TileSize.labelRes: Int
     }
 
 /**
- * A small circular edit button that pops in on a selected tile's corner. Its 48dp touch target
- * is centered [StartDimens.ControlInset] inside the tile corner, so place it at a corner of the
- * tile's slot.
+ * The corners of a tile's slot that hold edit buttons.
+ *
+ * @property alignment where the button's touch target sits in the slot.
+ * @property outwardX which way is out of the tile along x: -1 towards the start edge, 1 towards the end edge.
+ * @property outwardY which way is out of the tile along y: -1 up, 1 down.
+ */
+private enum class Corner(val alignment: Alignment, val outwardX: Int, val outwardY: Int) {
+    TopStart(Alignment.TopStart, -1, -1),
+    TopEnd(Alignment.TopEnd, 1, -1),
+    BottomStart(Alignment.BottomStart, -1, 1),
+    BottomEnd(Alignment.BottomEnd, 1, 1),
+}
+
+/**
+ * A small circular edit button that pops in on a selected tile's [corner]. Its 48dp touch target
+ * is centered [StartDimens.ControlInset] inside the tile corner (the slot's corner); the circle
+ * itself is drawn per [style], on small tiles smaller and shifted outwards.
  *
  * @param checked null for a plain button; otherwise the button is a switch in this state, drawn
  *   filled while on and outlined-looking while off.
  */
 @Composable
-private fun TileCornerButton(
+private fun BoxScope.TileCornerButton(
     visible: Boolean,
+    corner: Corner,
+    style: ControlStyle,
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     checked: Boolean? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = visible,
-        modifier = modifier,
+        modifier = Modifier.align(corner.alignment),
         enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
         exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
     ) {
         Box(Modifier.size(StartDimens.ControlTouchSize), contentAlignment = Alignment.Center) {
-            val buttonModifier = Modifier.size(StartDimens.ControlButtonSize)
+            val buttonModifier = Modifier
+                .offset(style.outwardShift * corner.outwardX, style.outwardShift * corner.outwardY)
+                .size(style.buttonSize)
             val glyph: @Composable () -> Unit = {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = label,
-                    modifier = Modifier.size(StartDimens.ControlIconSize),
+                    modifier = Modifier.size(style.iconSize),
                 )
             }
             if (checked == null) {
