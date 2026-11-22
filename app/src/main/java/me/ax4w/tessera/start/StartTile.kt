@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
@@ -38,8 +39,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -476,8 +481,10 @@ private enum class Corner(val alignment: Alignment, val outwardX: Int, val outwa
  * is centered [StartDimens.ControlInset] inside the tile corner (the slot's corner); the circle
  * itself is drawn per [style], on small tiles smaller and shifted outwards.
  *
- * @param checked null for a plain button; otherwise the button is a switch in this state, drawn
- *   filled while on and outlined-looking while off.
+ * @param checked null for a plain button; otherwise the button is a switch in this state. On it
+ *   is the filled primary color; off it is a quiet surface button whose icon is struck through,
+ *   so the two states differ in shape as well as color. Screen readers get the switch state from
+ *   the toggle semantics.
  */
 @Composable
 private fun BoxScope.TileCornerButton(
@@ -501,10 +508,17 @@ private fun BoxScope.TileCornerButton(
                 .offset(style.outwardShift * corner.outwardX, style.outwardShift * corner.outwardY)
                 .size(style.buttonSize)
             val glyph: @Composable () -> Unit = {
+                val slashColor = LocalContentColor.current
+                val struckThrough = checked == false
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = label,
-                    modifier = Modifier.size(style.iconSize),
+                    modifier = Modifier
+                        .size(style.iconSize)
+                        .drawWithContent {
+                            drawContent()
+                            if (struckThrough) drawSlash(slashColor)
+                        },
                 )
             }
             if (checked == null) {
@@ -514,9 +528,32 @@ private fun BoxScope.TileCornerButton(
                     checked = checked,
                     onCheckedChange = { onClick() },
                     modifier = buttonModifier,
+                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        checkedContainerColor = MaterialTheme.colorScheme.primary,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
                     content = glyph,
                 )
             }
         }
     }
 }
+
+/**
+ * Strikes the icon through with a diagonal line in [color], the "off" marker of toggle buttons.
+ *
+ */
+private fun DrawScope.drawSlash(color: Color) {
+    val inset = size.minDimension * SLASH_INSET
+    val start = Offset(inset, inset)
+    val end = Offset(size.width - inset, size.height - inset)
+    drawLine(color, start, end, strokeWidth = SLASH_WIDTH.toPx(), cap = StrokeCap.Round)
+}
+
+/** Distance of the slash's ends from the icon's edges, as a fraction of its side. */
+private const val SLASH_INSET = 0.1f
+
+/** Thickness of the slash on a toggle button's icon. */
+private val SLASH_WIDTH = 2.dp

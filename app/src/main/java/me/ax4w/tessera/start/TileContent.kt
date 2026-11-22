@@ -37,7 +37,7 @@ import me.ax4w.tessera.notifications.formatBadgeCount
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
-import me.ax4w.tessera.ui.components.AppIcon
+import me.ax4w.tessera.ui.components.FittedAppIcon
 import me.ax4w.tessera.ui.components.AppIconStyle
 import me.ax4w.tessera.weather.formatTemperature
 
@@ -180,7 +180,7 @@ private fun FrontFace(
     val size = tile.tile.size
     when (val kind = tile.tile.kind) {
         is TileKind.App -> StaticFace(size, label, labelLines, frame) { iconModifier ->
-            AppIcon(
+            FittedAppIcon(
                 key = kind.app,
                 modifier = iconModifier,
                 style = AppIconStyle.Monochrome(LocalContentColor.current, useGenerated = themeAllAppIcons),

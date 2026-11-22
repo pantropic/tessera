@@ -3,6 +3,7 @@ package me.ax4w.tessera.settings
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -40,11 +41,11 @@ private object SettingsLinks {
     /** Required attribution target for Open-Meteo weather data (CC BY 4.0). */
     const val OPEN_METEO = "https://open-meteo.com/"
 
-    /**
-     * Public repository. Null until the GitLab project is published; the "Source code" entry
-     * stays hidden until then so users never see a dead link.
-     */
-    val SOURCE_CODE: String? = null
+    /** Public repository on GitLab; the other project links derive from it. */
+    const val REPOSITORY = "https://gitlab.com/ax4w/tessera"
+
+    /** Where users report problems. */
+    const val NEW_ISSUE = "$REPOSITORY/-/issues/new"
 }
 
 /** Fraction (1/n) of the width a page travels while sliding between the two screens. */
@@ -278,14 +279,19 @@ private fun SettingsScreen(
                 onClick = onOpenLibraries,
             )
             OpenMeteoCreditItem(onClick = { context.openUrl(SettingsLinks.OPEN_METEO) })
-            SettingsLinks.SOURCE_CODE?.let { url ->
-                NavigationSettingItem(
-                    title = stringResource(R.string.settings_source_code),
-                    supportingText = stringResource(R.string.settings_source_code_summary),
-                    trailingIcon = R.drawable.ic_settings_open_in_new,
-                    onClick = { context.openUrl(url) },
-                )
-            }
+            NavigationSettingItem(
+                title = stringResource(R.string.settings_source_code),
+                supportingText = stringResource(R.string.settings_source_code_summary),
+                trailingIcon = R.drawable.ic_settings_open_in_new,
+                onClick = { context.openUrl(SettingsLinks.REPOSITORY) },
+            )
+            NavigationSettingItem(
+                title = stringResource(R.string.settings_report_problem),
+                // Shown so users can paste the versions into their report.
+                supportingText = stringResource(R.string.settings_report_problem_summary, versionName, Build.VERSION.RELEASE),
+                trailingIcon = R.drawable.ic_settings_open_in_new,
+                onClick = { context.openUrl(SettingsLinks.NEW_ISSUE) },
+            )
         }
     }
 }

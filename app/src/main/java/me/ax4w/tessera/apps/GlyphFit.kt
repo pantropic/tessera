@@ -10,6 +10,32 @@ internal data class GlyphBounds(val left: Int, val top: Int, val right: Int, val
 
     /** The longer of the two sides, in pixels. */
     val extent: Int get() = max(right - left, bottom - top)
+
+    companion object {
+        /** Alpha from which a pixel counts towards the bounds; keeps faint anti-aliasing fringes out. */
+        private const val HALF_OPAQUE = 0x80
+
+        /**
+         * Bounds of the pixels in the square ARGB image [pixels] of side [size] that are at least
+         * half opaque, or null if there are none. Only alpha is read.
+         */
+        fun of(pixels: IntArray, size: Int): GlyphBounds? {
+            var left = size
+            var top = size
+            var right = 0
+            var bottom = 0
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    if ((pixels[y * size + x] ushr 24) < HALF_OPAQUE) continue
+                    if (x < left) left = x
+                    if (x >= right) right = x + 1
+                    if (y < top) top = y
+                    if (y >= bottom) bottom = y + 1
+                }
+            }
+            return if (right > left) GlyphBounds(left, top, right, bottom) else null
+        }
+    }
 }
 
 /**
