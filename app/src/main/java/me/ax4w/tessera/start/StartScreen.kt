@@ -179,7 +179,9 @@ fun StartScreen(
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
             ) { tile ->
-                val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size) {
+                // Keyed on what the live sources read, so a change restarts them; the shape is left
+                // out, as restarting would briefly drop the faces while the tile morphs.
+                val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow) {
                     viewModel.faces(tile.tile)
                 }.collectAsStateWithLifecycle(emptyList())
                 StartTile(
