@@ -1,0 +1,6 @@
+- Sharper icons: tiles render icons at the size they are shown
+- Apps without a themed icon get a matching icon that keeps their inner details
+- New app icon
+- The photo slideshow button in edit mode shows whether it is on
+- Scrolling the app list closes the keyboard
+- Settings: links to the source code and to report a problem
