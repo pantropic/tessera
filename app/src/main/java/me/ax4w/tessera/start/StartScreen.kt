@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.view.View
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,7 +67,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.DefaultHandlers
-import me.ax4w.tessera.photos.photoPermissions
+import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
@@ -152,12 +151,7 @@ fun StartScreen(
             top = statusBarTop + StartDimens.TopSpacing,
             bottom = StartDimens.ControlsOverflow,
         )
-        val photoPermissionLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions(),
-        ) { viewModel.onPhotoPermissionResult() }
-        val requestPhotoAccess: () -> Unit = remember(photoPermissionLauncher) {
-            { photoPermissionLauncher.launch(photoPermissions(Build.VERSION.SDK_INT)) }
-        }
+        val requestPhotoAccess = rememberPhotoAccessRequest()
         val actions = rememberStartTileActions(viewModel, dragState, metrics, scrollState, requestPhotoAccess)
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {

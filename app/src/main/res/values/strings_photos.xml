@@ -3,6 +3,9 @@
 <resources>
     <!-- Tile -->
     <string name="photos_prompt_show">Tap to show photos</string>
+    <!-- Shown when the system will not ask for photo access again; leads to the app's system settings. -->
+    <string name="photos_permission_denied_title">Photo access is off</string>
+    <string name="photos_permission_denied_text">To show your photos on the tile, allow photo access for Tessera in the system settings.</string>
     <string name="photos_slideshow_description">photo slideshow</string>
 
     <!-- Edit mode: the switch on a gallery tile -->
