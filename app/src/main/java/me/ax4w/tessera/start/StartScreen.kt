@@ -235,14 +235,14 @@ fun StartScreen(
                 panel = panelPlan?.let { plan ->
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
-                            FolderPanel(open, metrics, dragState, state.selectedTileId) { child ->
-                                GridTile(viewModel, state, child, dragState, actions, gridDp)
+                            FolderPanel(open, metrics, dragState, state.selectedTileId) { child, slot ->
+                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot)
                             }
                         }
                     }
                 },
-            ) { tile ->
-                GridTile(viewModel, state, tile, dragState, actions, gridDp)
+            ) { tile, slot ->
+                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot)
             }
             Row(
                 modifier = Modifier
@@ -305,20 +305,24 @@ private fun GridTile(
     dragState: TileDragState,
     actions: StartTileActions,
     grid: GridDp,
+    slot: SlotModifiers,
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
     val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow) {
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
+    val emphasis = state.emphasisOf(tile, dragState)
     StartTile(
         tile = tile,
-        emphasis = state.emphasisOf(tile, dragState),
+        emphasis = emphasis,
         showLabel = state.showTileLabels,
         faces = faces,
         actions = actions,
         grid = grid,
+        modifier = slot.body,
     )
+    TileBadge(tile, emphasis, faces, slot.overlay)
 }
 
 /**

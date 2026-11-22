@@ -47,7 +47,7 @@ internal fun FolderPanel(
     dragState: TileDragState,
     selectedTileId: String?,
     modifier: Modifier = Modifier,
-    tileContent: @Composable (StartTileUi) -> Unit,
+    tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
     Box(modifier.fillMaxSize()) {
         Box(

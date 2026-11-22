@@ -64,6 +64,12 @@ internal object StartDimens {
     /** Horizontal padding inside the count badge, for counts of two or more digits. */
     val BadgePadding = 6.dp
 
+    /**
+     * How far the count badge's center sits inside the tile's outline, along the top-end diagonal. A
+     * little more than the edit buttons' inset, so about a third of the badge pokes out.
+     */
+    val BadgeInset = 3.dp
+
     /** Touch target of the edit buttons (Material minimum), on every tile size. */
     val ControlTouchSize = 48.dp
 

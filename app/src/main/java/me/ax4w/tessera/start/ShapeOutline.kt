@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.ui.geometry.Offset
 import androidx.graphics.shapes.Cubic
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
@@ -10,7 +11,7 @@ import kotlin.math.max
 /** Points sampled along each cubic when an outline is turned into a polygon. */
 private const val POLYGON_SAMPLES_PER_CUBIC = 3
 
-/** Points sampled along each cubic when measuring the safe area; dense, as it runs once per shape. */
+/** Points sampled along each cubic when measuring the safe area or badge anchor; dense, as it runs once per shape. */
 private const val SAFE_AREA_SAMPLES_PER_CUBIC = 16
 
 /** Points closer than this (in unit-square coordinates) to the previous one are dropped. */
@@ -67,6 +68,10 @@ internal fun centeredSafeScale(points: FloatArray): Float {
     }
     return scale.coerceAtLeast(0f)
 }
+
+/** The [topEndOutlinePoint] of the outline made of [cubics], measured on densely sampled points. */
+internal fun topEndOutlinePoint(cubics: List<Cubic>): Offset =
+    topEndOutlinePoint(outlinePoints(cubics, SAFE_AREA_SAMPLES_PER_CUBIC))
 
 /** The [centeredSafeScale] of the outline made of [cubics], measured on densely sampled points. */
 internal fun centeredSafeScale(cubics: List<Cubic>): Float =
