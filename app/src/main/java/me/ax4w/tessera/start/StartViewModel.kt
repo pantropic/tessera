@@ -30,13 +30,21 @@ import me.ax4w.tessera.photos.GalleryApps
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
+import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.findFolderChild
+import me.ax4w.tessera.tiles.nextSize
+import me.ax4w.tessera.tiles.withFolderChildRemoved
+import me.ax4w.tessera.tiles.withFolderChildUpdated
+import me.ax4w.tessera.tiles.withFolderRenamed
+import me.ax4w.tessera.tiles.withFolderUngrouped
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
 import me.ax4w.tessera.weather.WeatherRepository
+import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.BindStep
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WidgetAppGroup
@@ -78,6 +86,9 @@ class StartViewModel(
     /** Selection and drag state; see [EditState]. */
     private val edit = MutableStateFlow(EditState())
 
+    /** The folder tile whose panel is open, or null; one at a time. */
+    private val openFolderId = MutableStateFlow<String?>(null)
+
     /** The grid's cell metrics in dp, reported by the screen once it has measured itself. */
     private val grid = MutableStateFlow(GridDp.Typical)
 
@@ -107,11 +118,12 @@ class StartViewModel(
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-        combine(weatherRepository.state, photoState, grid, ::Triple),
-    ) { tiles, labels, edit, settings, (weather, photos, grid) ->
+        combine(weatherRepository.state, photoState, grid, openFolderId, ::ScreenInputs),
+    ) { tiles, labels, edit, settings, inputs ->
         buildStartUiState(
-            tiles, labels, edit, settings, weather, photos, grid,
+            tiles, labels, edit, settings, inputs.weather, inputs.photos, inputs.grid,
             widgets = { widget -> widget.appWidgetId?.let(widgetHost::factsOf) },
+            openFolderId = inputs.openFolderId,
         )
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
@@ -140,9 +152,38 @@ class StartViewModel(
         photoRepository.refreshAccess()
     }
 
-    /** Launches [app], animating from [sourceBounds] with [options]. */
+    /** Launches [app], animating from [sourceBounds] with [options]; an open folder closes. */
     fun launch(app: AppKey, sourceBounds: Rect?, options: Bundle?) {
+        closeFolder()
         appRepository.launch(app, sourceBounds, options)
+    }
+
+    /** Opens the panel of the folder tile [id], or closes it if it is the open one. Only one folder is open at a time. */
+    fun toggleFolder(id: String) {
+        openFolderId.update { if (it == id) null else id }
+    }
+
+    /** Closes the open folder's panel, if any. */
+    fun closeFolder() {
+        openFolderId.value = null
+    }
+
+    /** Renames the folder tile [id]; a blank [name] keeps the current one. */
+    fun renameFolder(id: String, name: String) {
+        editTiles({ it.withFolderRenamed(id, name) }) { tileRepository.renameFolder(id, name) }
+    }
+
+    /** Dissolves the folder tile [id]: its apps return to the grid in its place. */
+    fun ungroupFolder(id: String) {
+        if (openFolderId.value == id) closeFolder()
+        if (edit.value.selectedTileId == id) exitEditMode()
+        editTiles({ it.withFolderUngrouped(id) }) { tileRepository.ungroupFolder(id) }
+    }
+
+    /** Takes the app [childId] out of its open folder and puts it back on the grid after the folder. */
+    fun removeFromFolder(childId: String) {
+        if (edit.value.selectedTileId == childId) exitEditMode()
+        editTiles({ it.withFolderChildRemoved(childId) }) { tileRepository.removeFromFolder(childId) }
     }
 
     /** Enters edit mode with [id] selected, or moves the selection to [id]. */
@@ -166,6 +207,10 @@ class StartViewModel(
      */
     fun unpin(id: String) {
         if (edit.value.selectedTileId == id) exitEditMode()
+        if (storedTiles.value?.findFolderChild(id) != null) {
+            editTiles({ it.withFolderChildRemoved(id, backToGrid = false) }) { tileRepository.removeFromFolder(id, backToGrid = false) }
+            return
+        }
         val widgetId = (storedTiles.value?.firstOrNull { it.id == id }?.kind as? TileKind.Widget)?.appWidgetId
         editTiles({ tiles -> tiles.filterNot { it.id == id } }) {
             tileRepository.unpin(id)
@@ -178,6 +223,12 @@ class StartViewModel(
      * else the next in the [me.ax4w.tessera.tiles.TileSize.next] cycle.
      */
     fun cycleSize(id: String) {
+        if (storedTiles.value?.findFolderChild(id) != null) {
+            editTiles({ it.withFolderChildUpdated(id, FolderApp::nextSize) }) {
+                tileRepository.updateFolderChild(id, FolderApp::nextSize)
+            }
+            return
+        }
         val tile = uiState.value.tiles.firstOrNull { it.tile.id == id } ?: return
         val size = tile.allowedSizes?.let { nextWidgetSize(tile.tile.size, it) } ?: tile.tile.size.next()
         editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
@@ -272,6 +323,11 @@ class StartViewModel(
 
     /** Switches the photo slideshow of the tile [id] on or off. */
     fun setPhotoSlideshow(id: String, enabled: Boolean) {
+        if (storedTiles.value?.findFolderChild(id) != null) {
+            val update = { child: FolderApp -> child.copy(photoSlideshow = enabled) }
+            editTiles({ it.withFolderChildUpdated(id, update) }) { tileRepository.updateFolderChild(id, update) }
+            return
+        }
         editTile(id, { it.copy(photoSlideshow = enabled) }) { tileRepository.setPhotoSlideshow(id, enabled) }
     }
 
@@ -284,6 +340,8 @@ class StartViewModel(
 
     /** Starts dragging [id]; selects it and enters edit mode if needed. */
     fun startDrag(id: String) {
+        // The grid reflows without the panel while a tile is dragged.
+        closeFolder()
         val visible = visibleTiles(storedTiles.value ?: return, currentLabels())
         val index = visible.indexOfFirst { it.id == id }
         if (index >= 0) edit.value = EditState(selectedTileId = id, dragTargetIndex = index)
@@ -341,3 +399,11 @@ class StartViewModel(
     /** App labels by key; empty while the app list is still loading. */
     private fun List<AppEntry>.labels(): Map<AppKey, String> = associate { it.key to it.label }
 }
+
+/** What the start screen state needs besides the tiles, apps, edit state and settings. */
+private data class ScreenInputs(
+    val weather: WeatherState,
+    val photos: PhotoTileState,
+    val grid: GridDp,
+    val openFolderId: String?,
+)

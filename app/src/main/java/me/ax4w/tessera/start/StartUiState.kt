@@ -16,6 +16,7 @@ import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.assignColorRoles
+import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.rowCount
@@ -39,6 +40,8 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  * @property allowedSizes for a widget slot, the sizes its widget allows (all of them while the slot
  *   is empty), smallest first; null for tiles that use the normal size cycle.
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
+ * @property parentFolderId for an app shown in an open folder's panel, the folder tile's id; null
+ *   for tiles on the grid.
  */
 @Immutable
 data class StartTileUi(
@@ -49,6 +52,7 @@ data class StartTileUi(
     val slideshowChoice: Boolean? = null,
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
+    val parentFolderId: String? = null,
 ) {
     /** The underlying tile. */
     val tile: Tile get() = placement.tile
@@ -67,11 +71,30 @@ data class StartTileUi(
 }
 
 /**
+ * The open folder's panel as the start screen draws it.
+ *
+ * @property tileId the folder tile the panel belongs to.
+ * @property name the folder's name, shown above the apps.
+ * @property children the folder's apps, packed into the panel's own mini grid (same columns as the
+ *   start grid, so they line up with the tiles above and below).
+ * @property rowCount rows used by [children].
+ */
+@Immutable
+data class OpenFolderUi(
+    val tileId: String,
+    val name: String,
+    val children: List<StartTileUi>,
+    val rowCount: Int,
+)
+
+/**
  * Everything the start screen renders.
  *
  * @property tiles visible tiles in display order, already packed (in preview order while dragging).
  * @property rowCount rows used by the packed grid.
- * @property selectedTileId the tile being edited; non-null exactly while in edit mode.
+ * @property openFolder the folder whose panel is open, or null.
+ * @property selectedTileId the tile being edited (a grid tile or an app in the open panel);
+ *   non-null exactly while in edit mode.
  * @property isDragging whether the selected tile is currently being dragged.
  * @property isPickingShape whether the shape picker is open for the selected tile.
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
@@ -85,6 +108,7 @@ data class StartTileUi(
 data class StartUiState(
     val tiles: List<StartTileUi> = emptyList(),
     val rowCount: Int = 0,
+    val openFolder: OpenFolderUi? = null,
     val selectedTileId: String? = null,
     val isDragging: Boolean = false,
     val isPickingShape: Boolean = false,
@@ -99,7 +123,10 @@ data class StartUiState(
     val inEditMode: Boolean get() = selectedTileId != null
 
     /** The tile being edited, or null outside edit mode. */
-    val selectedTile: StartTileUi? get() = selectedTileId?.let { id -> tiles.firstOrNull { it.tile.id == id } }
+    val selectedTile: StartTileUi?
+        get() = selectedTileId?.let { id ->
+            tiles.firstOrNull { it.tile.id == id } ?: openFolder?.children?.firstOrNull { it.tile.id == id }
+        }
 }
 
 /**
@@ -141,9 +168,11 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
  * launcher [settings]; the weather tile prompts according to [weather] and gallery tiles according
  * to [photos]. [widgets] describes the widget in a filled slot (null if its provider is gone) and
  * [grid] turns tile sizes into the dp a widget gets, which decides the sizes it allows.
+ * [openFolderId] names the folder tile whose panel is open; if it is not a visible folder, none is.
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
- * colors while others reflow around a drag.
+ * colors while others reflow around a drag. An app in the open folder's panel can be the selected
+ * tile too, but never dragged.
  */
 internal fun buildStartUiState(
     stored: List<Tile>,
@@ -155,42 +184,60 @@ internal fun buildStartUiState(
     grid: GridDp = GridDp.Typical,
     widgets: (TileKind.Widget) -> WidgetFacts? = { null },
     columns: Int = START_GRID_COLUMNS,
+    openFolderId: String? = null,
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels)
-    val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } }
-    val dragIndex = edit.dragTargetIndex.takeIf { selectedId != null }
+    val openFolderTile = visible.firstOrNull { it.id == openFolderId && it.kind is TileKind.Folder }
+    val childTiles = openFolderTile?.folderChildTiles().orEmpty()
+    val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
+    val dragIndex = edit.dragTargetIndex.takeIf { selectedId != null && visible.any { it.id == selectedId } }
     val roles = assignColorRoles(packTiles(visible, columns), columns)
     val placements = packTiles(
         if (selectedId != null && dragIndex != null) visible.withTileMoved(selectedId, dragIndex) else visible,
         columns,
     )
+
+    /** The tile as the screen draws it, whether it sits on the grid or in the open panel. */
+    fun uiOf(placement: TilePlacement, colorRole: TileColorRole, parentFolderId: String? = null): StartTileUi {
+        val widget = placement.tile.kind as? TileKind.Widget
+        val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
+        return StartTileUi(
+            placement = placement,
+            colorRole = colorRole,
+            appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
+            prompt = if (placement.tile.kind == TileKind.Weather) {
+                weather.prompt()
+            } else if (widget?.isEmpty == true) {
+                TilePrompt.ChooseWidget
+            } else {
+                TilePrompt.ShowPhotos.takeIf { photos.needsAccessPrompt(placement.tile, settings.livePhotos) }
+            },
+            slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
+            allowedSizes = widget?.let {
+                when {
+                    it.isEmpty -> WIDGET_SIZES
+                    facts != null -> allowedWidgetSizes(facts.limits, grid)
+                    else -> listOf(placement.tile.size)
+                }
+            },
+            widgetLabel = facts?.label,
+            parentFolderId = parentFolderId,
+        )
+    }
+
+    val childPlacements = packTiles(childTiles, columns)
+    val childRoles = assignColorRoles(childPlacements, columns)
     return StartUiState(
-        tiles = placements.map { placement ->
-            val widget = placement.tile.kind as? TileKind.Widget
-            val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
-            StartTileUi(
-                placement = placement,
-                colorRole = roles.getValue(placement.tile.id),
-                appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
-                prompt = if (placement.tile.kind == TileKind.Weather) {
-                    weather.prompt()
-                } else if (widget?.isEmpty == true) {
-                    TilePrompt.ChooseWidget
-                } else {
-                    TilePrompt.ShowPhotos.takeIf { photos.needsAccessPrompt(placement.tile, settings.livePhotos) }
-                },
-                slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
-                allowedSizes = widget?.let {
-                    when {
-                        it.isEmpty -> WIDGET_SIZES
-                        facts != null -> allowedWidgetSizes(facts.limits, grid)
-                        else -> listOf(placement.tile.size)
-                    }
-                },
-                widgetLabel = facts?.label,
+        tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
+        rowCount = placements.rowCount(),
+        openFolder = (openFolderTile?.kind as? TileKind.Folder)?.let { folder ->
+            OpenFolderUi(
+                tileId = openFolderTile.id,
+                name = folder.name,
+                children = childPlacements.map { uiOf(it, childRoles.getValue(it.tile.id), parentFolderId = openFolderTile.id) },
+                rowCount = childPlacements.rowCount(),
             )
         },
-        rowCount = placements.rowCount(),
         selectedTileId = selectedId,
         isDragging = dragIndex != null,
         isPickingShape = edit.pickingShape && selectedId != null,

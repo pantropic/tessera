@@ -192,6 +192,36 @@ class StartUiStateTest {
     }
 
     @Test
+    fun theOpenFolderListsItsAppsAsPackedTilesAndOthersStayClosed() {
+        val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(appKey("b"), TileSize.Small))))
+        val tiles = listOf(folder, tile("c"))
+        val closed = buildStartUiState(tiles, emptyMap(), EditState())
+        assertNull(closed.openFolder)
+        assertNull(buildStartUiState(tiles, emptyMap(), EditState(), openFolderId = "c").openFolder)
+
+        val open = buildStartUiState(tiles, labels, EditState(), openFolderId = "f").openFolder!!
+        assertEquals("Games", open.name)
+        assertEquals(listOf("f/com.example.a/com.example.a.Main/0", "f/com.example.b/com.example.b.Main/0"), open.children.map { it.tile.id })
+        assertEquals(listOf("App A", "App B"), open.children.map { it.appLabel })
+        assertEquals(listOf("f", "f"), open.children.map { it.parentFolderId })
+        // A medium and a small tile share the first band.
+        assertEquals(2, open.rowCount)
+        assertEquals(listOf(0, 2), open.children.map { it.placement.column })
+    }
+
+    @Test
+    fun anAppInTheOpenPanelCanBeSelectedButNeverDragged() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")))))
+        val childId = "f/com.example.a/com.example.a.Main/0"
+        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragTargetIndex = 0), openFolderId = "f")
+        assertEquals(childId, state.selectedTileId)
+        assertEquals(childId, state.selectedTile?.tile?.id)
+        assertFalse(state.isDragging)
+        // Without the panel open the child cannot be selected.
+        assertNull(buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId)).selectedTileId)
+    }
+
+    @Test
     fun galleryTilesPromptForPhotoAccessAndImageViewersGetTheSwitch() {
         val state = buildStartUiState(stored, labels, EditState(), photos = photoState)
         val byId = state.tiles.associateBy { it.tile.id }
