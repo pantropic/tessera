@@ -1,0 +1,3 @@
+- Icon packs: choose any installed icon pack (Settings, Tiles, Icon pack). Line packs such as Arcticons are tinted to match your tiles
+- "Theme app icons" off now shows every app in its original colors
+- Faster start: the baseline profile now applies to release builds
