@@ -1,45 +1,74 @@
 # Tessera
 
-An open-source Android home screen with a tile layout: resizable tiles that show live content,
-and an alphabetical app list one swipe away. It's styled entirely in Material You, so colors come
-from your wallpaper and everything follows Android's own design language.
+An open-source Android home screen built from live tiles. Resize them, shape them, group them into
+folders, and keep an alphabetical app list one swipe away. Everything is styled in Material You:
+colors come from your wallpaper, and the look follows Android's own design.
 
-> **Status:** early development. Nothing is released yet.
+<p align="center">
+  <img src="assets/mockup_home.png" alt="Tessera's start screen in a phone frame" width="360">
+</p>
 
-## Features (planned for 0.1)
+## Features
 
-- Start screen of tiles in four sizes. Pin, unpin, resize and reorder them.
-- Tiles in a mix of primary, secondary and tertiary tones taken from the wallpaper
-- A–Z app list with search and letter jump
-- Folders: pick apps in the app list (round button, bottom right) to make a folder tile, which
-  opens inline on the start screen and shows the total notification count of its apps
-- Tiles in Material You shapes (squircle, circle, flower, clover, cookie and more), chosen per tile
-- Live content:
-  - notification previews and counts on app tiles
-  - now-playing media on the playing app's own tile
-  - photo slideshow on the gallery app's tile, from your recent photos or a folder you choose
-  - a weather widget tile, with automatic or chosen location
-- Settings: tile labels on or off, matching themed icons for apps that lack one
+- **Live tiles:** notification previews and counts, the cover of what's playing on your music
+  app's tile, a photo slideshow on your gallery's tile, and a weather tile
+- **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more),
+  and Android widgets right between the tiles
+- **Folders:** a folder is a tile that opens in place on the start screen and adds up the
+  notifications of its apps
+- **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
+  colors
+- **A–Z app list** with search, letter jump and app shortcuts
+- **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
 
-## Requirements
+<p align="center">
+  <img src="assets/2_folder.png" alt="An open folder" width="200">
+  <img src="assets/3_applist.png" alt="The app list" width="200">
+  <img src="assets/5_edit.png" alt="Editing a tile" width="200">
+</p>
 
-- Android 12 (API 31) or newer
-- No Google Play services needed
+## How to use
+
+- **Pin an app:** swipe left to the app list, long-press the app, then tap **Pin**.
+- **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the buttons on
+  the selected tile to unpin, resize or change its shape. Tap **Back** when you're done.
+- **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
+  want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
+  you already have.
+- **Use a folder:** tap it to open it right on the start screen. In edit mode, the **⋮** button on
+  the folder renames or ungroups it, and an app inside can be dragged into place or removed. A
+  removed app goes back to its old spot if it was on the start screen before.
+- **Add a widget:** pin **Widget** from the Tessera section at the top of the app list, then
+  long-press the empty slot and tap **Choose widget**.
+- **Settings:** the gear button next to **All apps**, for weather location, icons, tile spacing,
+  background and more.
 
 ## Install
 
-- **Obtainium:** add `https://gitlab.com/ax4w/tessera` as the source and it installs and updates
-  from the GitLab releases.
-- **IzzyOnDroid:** coming soon.
-- **F-Droid:** coming soon.
+Tessera needs Android 12 or newer. Google Play services are not required.
 
-Apps installed from a file may find notification access marked as a restricted setting; Tessera
-shows how to allow it. For how releases are built and published, see [RELEASING.md](RELEASING.md).
+- **Obtainium:** add `https://gitlab.com/ax4w/tessera` as a source. It installs and updates from
+  the GitLab releases.
+- **IzzyOnDroid** and **F-Droid:** coming soon.
+
+When the app is installed from a file, Android may mark notification access as a restricted
+setting. Tessera shows you how to allow it.
+
+## Permissions
+
+Every permission is optional. A tile that's missing its permission says so and lets you grant it.
+
+| Permission | Used for |
+| --- | --- |
+| Notification access | Notification counts and previews on tiles, and the cover of what's playing |
+| Photos | The slideshow on your gallery's tile. You can allow just selected photos. |
+| Approximate location | Local weather. You can pick a city by hand instead. |
+| Internet | Fetching the weather. Nothing else is sent anywhere. |
 
 ## Building
 
-1. Install [Android Studio](https://developer.android.com/studio). It provides the Android SDK
-   and a suitable JDK.
+1. Install [Android Studio](https://developer.android.com/studio). It brings the Android SDK and a
+   suitable JDK.
 2. Clone the repository and open it in Android Studio, or build from a terminal:
 
    ```sh
@@ -50,22 +79,13 @@ shows how to allow it. For how releases are built and published, see [RELEASING.
 
 3. Press the home button and choose **Tessera** as your home app.
 
-Run the unit tests with `./gradlew test`.
-
-## Permissions
-
-Every permission is optional. A tile that's missing its permission says so and lets you grant it.
-
-| Permission | Used for |
-| --- | --- |
-| Notification access | Notification counts and previews on app tiles, and the cover of what's playing on the playing app's tile |
-| Photos | Slideshow on gallery app tiles. You can allow just selected photos. |
-| Approximate location | Local weather. You can pick a city by hand instead. |
-| Internet | Fetching weather. Nothing else is sent anywhere. |
+Run the unit tests with `./gradlew test`. How releases are built and signed is in
+[RELEASING.md](RELEASING.md).
 
 ## About this project
 
-Built with AI assistance (Claude Code), directed, reviewed and tested by the maintainer.
+Built with AI assistance (Claude Code), directed, reviewed and tested by the maintainer. Found a
+bug? [Open an issue](https://gitlab.com/ax4w/tessera/-/issues/new).
 
 ## License
 
