@@ -1,0 +1,1 @@
+- Open folders have the same space around their apps on every side
