@@ -117,6 +117,11 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
   loses the finger when edit mode starts mid-gesture. Keep all of that working.
 - Media covers override notification faces and the badge while playing (`FaceStack.of`).
+- Home signal (`home/HomeSignal`, `HomeSignalEffect`): UI resets snap (no animation) when the user
+  returns to the launcher from another task, and animate only when the launcher was already on screen
+  (`isAlreadyOnHome`, Launcher3 style); never animate under the system's own home transition. Settings
+  has its own task (`taskAffinity=""`, started with NEW_TASK|CLEAR_TASK) so going home from it is a
+  normal app-to-home transition.
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
   older than 30 minutes; location only while visible.
