@@ -173,5 +173,3 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   uninstalled apps are hidden (not deleted) like app tiles. The options card of an app inside a
   folder shows "In folder X" and "Remove from folder".
 - Units °C/°F (default °C), no "follow system".
-- The plan with all milestones and decisions:
-  `/Users/alex/.claude/plans/lets-first-plan-everything-hashed-duckling.md` (local, not in the repo).
