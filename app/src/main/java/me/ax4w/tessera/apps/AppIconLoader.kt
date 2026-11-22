@@ -155,12 +155,12 @@ class AppIconLoader internal constructor(
         val bitmap = renderLayer(artwork, sizePx, cropped = cropped)
         val pixels = IntArray(sizePx * sizePx)
         bitmap.readPixels(pixels)
-        IconDuotone.toMask(pixels)
+        IconDuotone.toMask(pixels, sizePx)
         val bounds = GlyphBounds.of(pixels, sizePx) ?: return null
         // Redraw fitted and mask again, so the glyph stays sharp instead of being stretched.
         bitmap.eraseColor(Color.TRANSPARENT)
         renderLayer(artwork, sizePx, bitmap, GlyphFit.of(bounds, sizePx), cropped).readPixels(pixels)
-        IconDuotone.toMask(pixels)
+        IconDuotone.toMask(pixels, sizePx)
         bitmap.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
         return bitmap
     }

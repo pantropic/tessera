@@ -12,7 +12,7 @@ class IconDuotoneTest {
     @Test
     fun `flat artwork becomes a solid silhouette`() {
         val pixels = IntArray(100) { gray(0x30) }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertTrue(pixels.all { alphaOf(it) == 255 })
     }
 
@@ -20,7 +20,7 @@ class IconDuotoneTest {
     @Test
     fun `flat light artwork is solid`() {
         val pixels = IntArray(100) { gray(0xF0) }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertTrue(pixels.all { alphaOf(it) == 255 })
     }
 
@@ -34,7 +34,7 @@ class IconDuotoneTest {
                 else -> gray(0xFF)
             }
         }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertTrue((0 until 10).all { alphaOf(pixels[it]) == 0 })
         assertTrue((10 until 70).all { alphaOf(pixels[it]) == 255 })
         assertTrue((70 until 110).all { alphaOf(pixels[it]) == 0 })
@@ -44,7 +44,7 @@ class IconDuotoneTest {
     @Test
     fun `light on dark artwork is inverted`() {
         val pixels = IntArray(100) { if (it < 70) gray(0xFF) else gray(0x00) }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertEquals(255, alphaOf(pixels[0]))
         assertEquals(0, alphaOf(pixels[99]))
     }
@@ -53,7 +53,7 @@ class IconDuotoneTest {
     @Test
     fun `narrow tonal range is stretched`() {
         val pixels = IntArray(100) { if (it < 70) gray(0x60) else gray(0xA0) }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertEquals(255, alphaOf(pixels[0]))
         assertEquals(0, alphaOf(pixels[99]))
     }
@@ -68,26 +68,32 @@ class IconDuotoneTest {
                 else -> gray(0xFF)
             }
         }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         val mid = alphaOf(pixels[65])
         assertTrue("mid-tone alpha $mid", mid in 128..254)
     }
 
     /** The source alpha scales the result: half-transparent pixels stay half as strong. */
     @Test
-    fun `source alpha is preserved`() {
-        val half = 0x80 shl 24
-        val pixels = IntArray(100) { if (it < 50) gray(0x00) else half }
-        IconDuotone.toMask(pixels)
+    fun `source alpha carries over and faint pixels are dropped`() {
+        val pixels = IntArray(100) {
+            when {
+                it < 50 -> gray(0x00)
+                it < 75 -> 0xC0 shl 24
+                else -> 0x30 shl 24
+            }
+        }
+        pixels.maskAsLogo()
         assertEquals(255, alphaOf(pixels[0]))
-        assertEquals(0x80, alphaOf(pixels[99]))
+        assertTrue(alphaOf(pixels[60]) in 1 until 0xC0)
+        assertEquals(0, alphaOf(pixels[99]))
     }
 
     /** Fully transparent artwork stays empty. */
     @Test
     fun `empty artwork stays empty`() {
         val pixels = IntArray(16)
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertTrue(pixels.all { it == 0 })
     }
 
@@ -95,7 +101,7 @@ class IconDuotoneTest {
     @Test
     fun `result has no colour`() {
         val pixels = IntArray(100) { if (it < 50) gray(0x00) else gray(0xFF) }
-        IconDuotone.toMask(pixels)
+        pixels.maskAsLogo()
         assertTrue(pixels.all { it and 0xFFFFFF == 0 })
     }
 
@@ -106,6 +112,45 @@ class IconDuotoneTest {
         assertEquals(255, IconDuotone.luminance(gray(0xFF)))
         assertTrue(IconDuotone.luminance(0xFF00FF00.toInt()) > IconDuotone.luminance(0xFFFF0000.toInt()))
         assertTrue(IconDuotone.luminance(0xFFFF0000.toInt()) > IconDuotone.luminance(0xFF0000FF.toInt()))
+    }
+
+    /**
+     * A square mid-tone plate with a dark and a light mark loses the plate: only the marks show,
+     * both fully, because their tone is their distance from the plate's.
+     */
+    @Test
+    fun `a square plate becomes background and marks on it show`() {
+        val pixels = IntArray(100) { gray(128) }
+        pixels[44] = gray(0)
+        pixels[55] = gray(255)
+        IconDuotone.toMask(pixels, 10)
+        assertEquals(0, alphaOf(pixels[0]))
+        assertEquals(0xFF, alphaOf(pixels[44]))
+        assertEquals(0xFF, alphaOf(pixels[55]))
+    }
+
+    /** A round shape doesn't fill its bounding box, so it is never mistaken for a plate. */
+    @Test
+    fun `a round logo is not a plate`() {
+        val size = 20
+        val pixels = IntArray(size * size) { i ->
+            val x = i % size - 9.5
+            val y = i / size - 9.5
+            if (x * x + y * y <= 100) gray(128) else 0
+        }
+        pixels[10 * size + 10] = gray(0)
+        IconDuotone.toMask(pixels, size)
+        assertTrue(alphaOf(pixels[5 * size + 10]) > 0)
+    }
+
+    /**
+     * Masks these pixels as a logo on a transparent canvas: rows of ten, followed by enough
+     * transparent rows that the artwork covers less than half the image, so it is never a plate.
+     */
+    private fun IntArray.maskAsLogo() {
+        val canvas = copyOf(size * 2 + 10)
+        IconDuotone.toMask(canvas, 10)
+        canvas.copyInto(this, endIndex = size)
     }
 
     private fun gray(level: Int): Int = (0xFF shl 24) or (level shl 16) or (level shl 8) or level

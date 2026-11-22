@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.apps
 
+import kotlin.math.abs
 import kotlin.math.pow
 
 /**
@@ -40,6 +41,28 @@ internal object IconDuotone {
     /** Mean luminance above which artwork counts as light-on-dark and is inverted. */
     private const val LIGHT_MEAN = 127
 
+    /**
+     * Share of its bounding box the opaque artwork must fill to count as sitting on a plate. A
+     * square plate fills it completely; a round logo only about 79 %, so logos never qualify.
+     */
+    const val PLATE_FILL = 0.9f
+
+    /** Share of the whole image a plate's bounding box must cover; small square glyphs aren't plates. */
+    const val PLATE_AREA = 0.5f
+
+    /** Share of the opaque pixels the plate's own tone (± [PLATE_TOLERANCE]) must make up. */
+    const val PLATE_SHARE = 0.35f
+
+    /**
+     * Source alpha at or below which a pixel is dropped. Older icons draw long drop shadows and
+     * glows in faint, semi-transparent pixels; a themed glyph is flat, so they would only show up
+     * as a ghostly square. Alpha above it is rescaled to the full range, keeping antialiased edges.
+     */
+    const val FAINT_ALPHA = 0x50
+
+    /** Luminance levels around the plate's tone that still count as plate. */
+    const val PLATE_TOLERANCE = 24
+
     /** Perceptual luminance (Rec. 709 weights) of an ARGB [pixel], 0..255; alpha is ignored. */
     fun luminance(pixel: Int): Int {
         val r = pixel shr 16 and 0xFF
@@ -59,9 +82,16 @@ internal object IconDuotone {
      *   silhouette: source alpha is kept.
      * - Light artwork on a dark ground (mean luminance above the middle) is inverted, using
      *   luminance instead of darkness, because its white glyph is the thing to show.
-     * - Transparent pixels stay transparent and do not take part in the statistics.
+     * - Artwork drawn on a plate (a near-square opaque area covering most of the image, mostly in
+     *   one tone, as some apps put a coloured square into their foreground) treats that tone as the
+     *   background: a pixel's tone is its distance from the plate's luminance, so the plate
+     *   vanishes and everything drawn on it, lighter or darker, shows.
+     * - Transparent pixels stay transparent and do not take part in the statistics; faint ones
+     *   (shadows, glows, see [FAINT_ALPHA]) are dropped too.
+     *
+     * @param width the image width in pixels; rows are [width] pixels long.
      */
-    fun toMask(pixels: IntArray) {
+    fun toMask(pixels: IntArray, width: Int) {
         val histogram = IntArray(LEVELS)
         var count = 0
         var sum = 0L
@@ -78,11 +108,17 @@ internal object IconDuotone {
         }
         val low = percentile(histogram, count, LOW_PERCENTILE)
         val high = percentile(histogram, count, HIGH_PERCENTILE)
-        val tones = toneTable(low, high, inverted = sum / count > LIGHT_MEAN)
-        val flat = high - low < MIN_RANGE
+        // A plate goes first: marks on it may be too few to widen the percentile range.
+        val plate = if (histogram.count { it > 0 } > 1) plateTone(pixels, width, histogram, count) else null
+        val flat = plate == null && high - low < MIN_RANGE
+        val tones = if (plate != null) {
+            plateToneTable(plate, histogram, count)
+        } else {
+            toneTable(low, high, inverted = sum / count > LIGHT_MEAN)
+        }
         for (i in pixels.indices) {
             val pixel = pixels[i]
-            val alpha = alpha(pixel)
+            val alpha = ((alpha(pixel) - FAINT_ALPHA).coerceAtLeast(0) * 0xFF) / (0xFF - FAINT_ALPHA)
             val tone = if (flat) 0xFF else tones[luminance(pixel)]
             pixels[i] = (alpha * tone / 0xFF) shl 24
         }
@@ -97,6 +133,56 @@ internal object IconDuotone {
         return IntArray(LEVELS) { luminance ->
             val position = (luminance - low).toDouble() / range
             val stretched = (if (inverted) position else 1 - position).coerceIn(0.0, 1.0)
+            (stretched.pow(GAMMA) * 0xFF + 0.5).toInt()
+        }
+    }
+
+    /**
+     * The luminance of the plate the artwork is drawn on, or null if it has none: the opaque
+     * pixels must fill most of their bounding box ([PLATE_FILL]), that box must cover most of the
+     * image ([PLATE_AREA]), and one tone must dominate ([PLATE_SHARE]).
+     */
+    private fun plateTone(pixels: IntArray, width: Int, histogram: IntArray, count: Int): Int? {
+        if (width <= 0) return null
+        var left = width
+        var top = Int.MAX_VALUE
+        var right = -1
+        var bottom = -1
+        for (i in pixels.indices) {
+            if (alpha(pixels[i]) < OPAQUE_THRESHOLD) continue
+            val x = i % width
+            val y = i / width
+            if (x < left) left = x
+            if (x > right) right = x
+            if (y < top) top = y
+            if (y > bottom) bottom = y
+        }
+        val boxArea = (right - left + 1).toLong() * (bottom - top + 1)
+        if (boxArea < PLATE_AREA * pixels.size || count < PLATE_FILL * boxArea) return null
+        var bestTone = 0
+        var bestCount = 0
+        for (tone in 0 until LEVELS) {
+            val near = (maxOf(0, tone - PLATE_TOLERANCE)..minOf(LEVELS - 1, tone + PLATE_TOLERANCE)).sumOf { histogram[it] }
+            if (near > bestCount) {
+                bestCount = near
+                bestTone = tone
+            }
+        }
+        return if (bestCount >= PLATE_SHARE * count) bestTone else null
+    }
+
+    /**
+     * Maps every luminance to a mask tone 0..255 by its distance from the [plate] tone: tones
+     * within [PLATE_TOLERANCE] vanish, and the 98th percentile of the opaque pixels' distances is
+     * fully opaque. Lifted by [GAMMA] like [toneTable].
+     */
+    private fun plateToneTable(plate: Int, histogram: IntArray, count: Int): IntArray {
+        val distances = IntArray(LEVELS)
+        for (level in histogram.indices) distances[abs(level - plate)] += histogram[level]
+        val reach = percentile(distances, count, HIGH_PERCENTILE).coerceAtLeast(PLATE_TOLERANCE + MIN_RANGE)
+        return IntArray(LEVELS) { luminance ->
+            val distance = (abs(luminance - plate) - PLATE_TOLERANCE).coerceAtLeast(0)
+            val stretched = (distance.toDouble() / (reach - PLATE_TOLERANCE)).coerceIn(0.0, 1.0)
             (stretched.pow(GAMMA) * 0xFF + 0.5).toInt()
         }
     }
