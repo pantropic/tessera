@@ -118,9 +118,16 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
         }
     }
     LaunchedEffect(state.query) { listState.scrollToItem(0) }
-    // Only the user's drags count, so the card's own scroll into view doesn't close it.
+    // Only the user's drags count, so the card's own scroll into view doesn't close it and the
+    // scroll to top on a new query (a programmatic scroll) doesn't hide the keyboard. Dragging
+    // the list also drops focus and hides the keyboard; the typed query is kept.
     LaunchedEffect(listState) {
-        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) viewModel.collapse() }
+        listState.interactionSource.interactions.collect {
+            if (it is DragInteraction.Start) {
+                viewModel.collapse()
+                dismissKeyboard(focusManager, keyboard)
+            }
+        }
     }
     BackHandler(enabled = overlayOpen) { overlayOpen = false }
     // Registered after the pager's handler, so back closes the card before leaving the page.
