@@ -56,9 +56,25 @@ data class WidgetProvider(
 )
 
 /**
+ * One app inside a folder. A child is rendered as a small tile in the open folder's panel, so it
+ * keeps the few tile settings an app tile has.
+ *
+ * @property app the app.
+ * @property size [TileSize.Small] or [TileSize.Medium]; folders never hold bigger tiles.
+ * @property photoSlideshow the app tile's photo slideshow choice, kept so a pinned tile loses
+ *   nothing when it moves into a folder and back (see [Tile.photoSlideshow]).
+ */
+@Serializable
+data class FolderApp(
+    val app: AppKey,
+    val size: TileSize = TileSize.Medium,
+    val photoSlideshow: Boolean? = null,
+)
+
+/**
  * What a tile shows and what tapping it does.
  *
- * App tiles open their app; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
+ * App tiles open their app and folders open inline; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
  * stable [SerialName] because the name is written to disk. Removed kinds (`"music"`, `"clock"`,
  * `"photos"`) are skipped when an old layout is loaded; never reuse their names.
  */
@@ -96,6 +112,22 @@ sealed interface TileKind {
         /** Whether no widget has been chosen for the slot yet. */
         val isEmpty: Boolean get() = appWidgetId == null
     }
+
+    /**
+     * A folder of apps: a normal tile whose face is a mini grid of its apps' icons and which opens
+     * inline, as a panel below its row. Folders never nest and hold no Tessera tiles.
+     *
+     * @property folderId stable identity of the folder; it is the owning tile's id at creation.
+     * @property name what the user called the folder; never blank (see [sanitizeFolderName]).
+     * @property apps the children in display order, without duplicates.
+     */
+    @Serializable
+    @SerialName("folder")
+    data class Folder(
+        val folderId: String,
+        val name: String,
+        val apps: List<FolderApp> = emptyList(),
+    ) : TileKind
 }
 
 /**

@@ -44,13 +44,14 @@ import me.ax4w.tessera.weather.formatTemperature
 @Composable
 @ReadOnlyComposable
 internal fun tileLabel(tile: StartTileUi): String =
-    tile.appLabel ?: tile.tile.kind.ownTileInfo()?.let { stringResource(it.label) }.orEmpty()
+    tile.appLabel ?: tile.folder?.name ?: tile.tile.kind.ownTileInfo()?.let { stringResource(it.label) }.orEmpty()
 
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
  * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", and, if it
- * has notifications, their number, e.g. "WhatsApp, 3 notifications". A widget slot is "Widget slot,
- * empty" or "Widget, <its name>".
+ * has notifications, their number, e.g. "WhatsApp, 3 notifications". A folder adds its number of apps
+ * and the sum of its apps' notifications: "Games, 3 apps, 5 notifications". A widget slot is "Widget
+ * slot, empty" or "Widget, <its name>".
  *
  * @param faces the tile's live faces.
  */
@@ -76,6 +77,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
                 stringResource(it.condition.label).lowercase(),
             )
         }
+        ?: tile.folder?.apps?.size?.let { pluralStringResource(R.plurals.folder_app_count, it, it) }
     val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count
         ?.let { pluralStringResource(R.plurals.notification_count, it, it) }
     return listOfNotNull(tileLabel(tile), detail, notifications).joinToString(", ")
@@ -174,6 +176,9 @@ private fun FrontFace(
 ) {
     val size = tile.tile.size
     when (val kind = tile.tile.kind) {
+        is TileKind.Folder -> StaticFace(size, label, labelLines, frame, iconFraction = StartDimens.FOLDER_ICON_FRACTION) { iconModifier ->
+            FolderGlyph(kind.apps, size, iconModifier)
+        }
         is TileKind.App -> StaticFace(size, label, labelLines, frame) { iconModifier ->
             FittedAppIcon(
                 key = kind.app,
@@ -201,6 +206,8 @@ private enum class TileFacePart { Icon, Label }
  * @param size the tile's size class; picks the icon proportion.
  * @param label the name to show, or null to show only the glyph (centered).
  * @param labelLines the most lines [label] may wrap to.
+ * @param iconFraction the glyph's side as a fraction of the tile's shorter side; null for the usual
+ *   proportion of the tile size. A folder's mini grid asks for more, as its icons are small.
  * @param icon draws the glyph using the given modifier, which sizes and places it.
  */
 @Composable
@@ -210,13 +217,14 @@ private fun StaticFace(
     labelLines: Int,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
+    iconFraction: Float? = null,
     icon: @Composable (Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
-    val metrics = remember(size, density) {
+    val metrics = remember(size, density, iconFraction) {
         with(density) {
             TileFaceMetrics(
-                iconFraction = when (size) {
+                iconFraction = iconFraction ?: when (size) {
                     TileSize.Small -> StartDimens.SMALL_ICON_FRACTION
                     else -> StartDimens.ICON_FRACTION
                 },

@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,19 +29,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.settings.SettingsActivity
+import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
@@ -58,6 +68,10 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  * A long-pressed row opens in place as an options card. It closes on back, home, scrolling,
  * searching, leaving the page, a touch elsewhere in the list, its chevron, or any of its actions.
  *
+ * The round button at the bottom-end starts choosing apps for a folder: rows get checkboxes, the top
+ * bar counts the choice and the bottom bar creates a folder or adds the apps to one. Back, the close
+ * button, home and leaving the page end the mode.
+ *
  * @param homeSignal changes when home is pressed; clears search and scrolls to top. The value
  *   present when this screen first composes is ignored.
  * @param isVisible whether this page is the current pager page; the keyboard is dismissed
@@ -72,6 +86,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
         // The application context, so the long-lived view model never holds on to the activity.
         AppListViewModel(it.appRepository, it.tileRepository, context.applicationContext::getString)
     }
+    val resources = LocalResources.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -79,6 +94,9 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
     val listState = rememberLazyListState()
     var overlayOpen by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
+    val snackbar = remember { SnackbarHostState() }
+    var namingFolder by rememberSaveable { mutableStateOf(false) }
+    var addingToFolder by rememberSaveable { mutableStateOf(false) }
 
     val actions = remember(viewModel, context) {
         EntryRowActions(
@@ -95,12 +113,15 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
                 viewModel.collapse()
                 context.startActivitySafely(SettingsActivity.intent(context, target))
             },
+            onRemoveFromFolder = viewModel::removeFromFolder,
+            onToggleSelected = viewModel::toggleSelected,
         )
     }
 
     HomeSignalEffect(homeSignal) {
         viewModel.clearQuery()
         viewModel.collapse()
+        viewModel.stopSelection()
         overlayOpen = false
         dismissKeyboard(focusManager, keyboard)
         listState.scrollToItem(0)
@@ -109,7 +130,18 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
         if (!isVisible) {
             dismissKeyboard(focusManager, keyboard)
             viewModel.collapse()
+            viewModel.stopSelection()
         }
+    }
+    LaunchedEffect(state.message) {
+        val message = state.message ?: return@LaunchedEffect
+        val text = when (message) {
+            is FolderMessage.Created -> resources.getString(R.string.folder_created, message.name)
+            is FolderMessage.Added -> resources.getQuantityString(R.plurals.folder_apps_added, message.count, message.count, message.name)
+        }
+        // Shown from the screen's scope: forgetting the message changes this effect's key and would cancel the snackbar.
+        scope.launch { snackbar.showSnackbar(text) }
+        viewModel.messageShown(message)
     }
     LaunchedEffect(focusSearch) {
         if (focusSearch) {
@@ -132,12 +164,14 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
     BackHandler(enabled = overlayOpen) { overlayOpen = false }
     // Registered after the pager's handler, so back closes the card before leaving the page.
     BackHandler(enabled = state.expanded != null) { viewModel.collapse() }
+    BackHandler(enabled = state.isSelecting) { viewModel.stopSelection() }
 
     // A Surface rather than a plain background, so icons and text inside default to the theme's
     // on-surface color instead of black.
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
+                state.selection?.let { SelectionTopBar(count = it.size, onClose = viewModel::stopSelection) }
                 AppSearchField(
                     query = state.query,
                     onQueryChange = viewModel::onQueryChange,
@@ -153,9 +187,36 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
                         dismissKeyboard(focusManager, keyboard)
                         overlayOpen = true
                     },
-                    contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
+                    contentPadding = PaddingValues(
+                        bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
+                            SELECTION_BOTTOM_CLEARANCE,
+                    ),
                 )
             }
+            if (state.isSelecting) {
+                SelectionActionBar(
+                    count = state.selection.orEmpty().size,
+                    hasFolders = state.folders.isNotEmpty(),
+                    onNewFolder = { namingFolder = true },
+                    onAddToFolder = { addingToFolder = true },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            } else if (!isImeVisible()) {
+                CreateFolderButton(
+                    onClick = viewModel::startSelection,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
+                        .padding(16.dp),
+                )
+            }
+            SnackbarHost(
+                hostState = snackbar,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(bottom = SELECTION_BOTTOM_CLEARANCE - 8.dp),
+            )
             JumpGrid(
                 visible = overlayOpen,
                 availableSections = state.availableSections,
@@ -167,7 +228,30 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
             )
         }
     }
+    if (namingFolder) {
+        FolderNameDialog(
+            title = R.string.folder_dialog_new_title,
+            confirmLabel = R.string.folder_dialog_create,
+            initialName = stringResource(R.string.folder_default_name),
+            onConfirm = {
+                viewModel.createFolder(it)
+                namingFolder = false
+            },
+            onDismiss = { namingFolder = false },
+        )
+    }
+    if (addingToFolder) {
+        AddToFolderSheet(
+            folders = state.folders,
+            onPick = viewModel::addToFolder,
+            onDismiss = { addingToFolder = false },
+        )
+    }
 }
+
+/** Whether the on-screen keyboard is showing, so the create button can stay out of its way. */
+@Composable
+private fun isImeVisible(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
 /** Starts the system uninstall dialog for [entry] from this (Activity) context, if possible. */
 private fun Context.startUninstall(viewModel: AppListViewModel, entry: AppEntry) {

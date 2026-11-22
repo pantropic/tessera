@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
@@ -29,6 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
+
+/** Height a closed panel has shrunk to, as a fraction of its open height. */
+private const val PANEL_MIN_SCALE = 0.85f
 
 /**
  * The animated on-screen bounds of one tile, in grid pixels.
@@ -71,11 +78,39 @@ private fun rememberTileMotion(target: Rect, dragPosition: (() -> Offset)?): Til
 }
 
 /**
+ * An open folder's panel as the grid lays it out.
+ *
+ * @property plan where the panel goes and how far it pushes the tiles below it.
+ * @property content draws the panel; it fills the full grid width and [PanelPlan.height].
+ */
+internal class PanelSlot(val plan: PanelPlan, val content: @Composable () -> Unit)
+
+/** Layout id of the panel among the tiles. */
+private object PanelPart
+
+/**
+ * Keeps the last panel while it animates away: the grid learns that a panel closed in the same
+ * frame, but the panel should still be drawn (and shrink) until the spring settles.
+ */
+@Stable
+private class PanelRetainer {
+    /** The panel most recently given to the grid. */
+    var slot: PanelSlot? = null
+
+    /** Whether the panel is still on screen, open or animating. */
+    var alive by mutableStateOf(false)
+}
+
+/**
  * The start screen's tile grid: a custom layout that places every tile at its packed position.
  *
  * Tiles animate to new positions and sizes with Material springs whenever the packing changes
  * (resize, reorder, pin, unpin); the dragged tile follows [dragState] instead. The layout reports
  * the full grid height, so it is meant to sit inside a vertical scroll container.
+ *
+ * An open folder's [panel] is inserted below the folder's row: tiles from [PanelPlan.insertionRow]
+ * on spring down by the panel's height, and the panel itself grows in (and out again after it
+ * closes) with the same kind of spring.
  *
  * Every tile is measured with [slotOverflow] extra room on each side, for content that overhangs
  * the tile (its edit buttons); [contentPadding] must leave at least that much room around the grid.
@@ -84,6 +119,7 @@ private fun rememberTileMotion(target: Rect, dragPosition: (() -> Offset)?): Til
  * @param rowCount rows used by [tiles].
  * @param metrics converts grid units to pixels; must match the width left after [contentPadding].
  * @param selectedTileId tile drawn above its neighbors (the dragged tile is always on top).
+ * @param panel the open folder's panel, or null.
  * @param tileContent draws one tile; it fills its slot, including the overflow.
  */
 @Composable
@@ -96,8 +132,24 @@ internal fun TileGrid(
     contentPadding: PaddingValues,
     slotOverflow: Dp,
     modifier: Modifier = Modifier,
+    panel: PanelSlot? = null,
     tileContent: @Composable (StartTileUi) -> Unit,
 ) {
+    val progress = remember { Animatable(if (panel != null) 1f else 0f) }
+    val retainer = remember { PanelRetainer() }
+    if (panel != null) retainer.slot = panel
+    val panelSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(panel != null) {
+        if (panel != null) {
+            retainer.alive = true
+            progress.animateTo(1f, panelSpec)
+        } else {
+            progress.animateTo(0f, panelSpec)
+            retainer.alive = false
+            retainer.slot = null
+        }
+    }
+    val shownPanel = panel ?: retainer.slot.takeIf { retainer.alive }
     Layout(
         modifier = modifier,
         content = {
@@ -105,7 +157,7 @@ internal fun TileGrid(
                 key(tile.tile.id) {
                     val dragged = dragState.tileId == tile.tile.id
                     val motion = rememberTileMotion(
-                        target = metrics.boundsOf(tile.placement),
+                        target = metrics.boundsOf(tile.placement).translate(0f, panel?.plan?.shiftOf(tile.placement) ?: 0f),
                         dragPosition = if (dragged) ({ dragState.position }) else null,
                     )
                     val elevation = when {
@@ -117,6 +169,17 @@ internal fun TileGrid(
                     Box(Modifier.layoutId(motion).zIndex(elevation)) { tileContent(tile) }
                 }
             }
+            if (shownPanel != null) {
+                Box(
+                    Modifier
+                        .layoutId(PanelPart)
+                        .graphicsLayer {
+                            alpha = progress.value.coerceIn(0f, 1f)
+                            scaleY = PANEL_MIN_SCALE + (1f - PANEL_MIN_SCALE) * progress.value
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        },
+                ) { shownPanel.content() }
+            }
         },
     ) { measurables, constraints ->
         val overflow = slotOverflow.roundToPx()
@@ -124,9 +187,15 @@ internal fun TileGrid(
         val top = contentPadding.calculateTopPadding().roundToPx()
         val width = start + metrics.spanExtent(START_GRID_COLUMNS).roundToInt() +
             contentPadding.calculateEndPadding(layoutDirection).roundToPx()
-        val height = top + metrics.gridHeight(rowCount).roundToInt() +
+        val panelShift = (shownPanel?.plan?.shift ?: 0f) * progress.value
+        val height = top + (metrics.gridHeight(rowCount) + panelShift).roundToInt() +
             contentPadding.calculateBottomPadding().roundToPx()
-        val placeables = measurables.map { measurable ->
+        val panelMeasurable = measurables.firstOrNull { it.layoutId === PanelPart }
+        val panelPlaceable = panelMeasurable?.let { measurable ->
+            val plan = shownPanel!!.plan
+            measurable.measure(Constraints.fixed(width, plan.height.roundToInt().coerceAtLeast(0)))
+        }
+        val placeables = measurables.filter { it !== panelMeasurable }.map { measurable ->
             val motion = measurable.layoutId as TileMotion
             val size = motion.size.value
             motion to measurable.measure(
@@ -137,6 +206,8 @@ internal fun TileGrid(
             )
         }
         layout(constraints.constrainWidth(width), constraints.constrainHeight(height)) {
+            // The panel sits where the row after the folder's would start; placeRelative mirrors it in RTL.
+            panelPlaceable?.placeRelative(0, top + metrics.cellOffset(shownPanel!!.plan.insertionRow).roundToInt())
             for ((motion, placeable) in placeables) {
                 val position = motion.position.value
                 // placeRelative mirrors the x coordinate in RTL, so the grid starts at the start edge.

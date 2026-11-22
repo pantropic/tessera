@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -40,7 +41,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -72,6 +76,7 @@ import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
@@ -89,6 +94,10 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * another tile selects it instead, and tapping the selected tile, empty space, back or home
  * leaves edit mode. The selected tile's shape button opens the shape picker. Outside edit mode,
  * long-pressing empty space opens the settings.
+ *
+ * Tapping a folder opens its panel inline, below the folder's row (see [FolderPanel]). The panel
+ * closes on a tap on empty space or another tile, on scrolling, on back, on the home signal and when
+ * an app launches.
  *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
  * @param onOpenAppList switches the pager to the app list.
@@ -119,14 +128,19 @@ fun StartScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val dragState = rememberTileDragState()
+    var renamingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     WidgetRequestsEffect(viewModel)
 
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
     LaunchedEffect(state.inEditMode) { currentOnEditModeChange(state.inEditMode) }
+    // Declared before the edit-mode handler, which wins: back leaves edit mode first, then closes the folder.
+    BackHandler(enabled = state.openFolder != null) { viewModel.closeFolder() }
     BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
+    CloseFolderOnScrollEffect(scrollState, viewModel::closeFolder)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
     HomeSignalEffect(homeSignal) {
         viewModel.exitEditMode()
+        viewModel.closeFolder()
         scrollState.animateScrollTo(0)
     }
 
@@ -152,8 +166,27 @@ fun StartScreen(
             top = statusBarTop + StartDimens.TopSpacing,
             bottom = StartDimens.ControlsOverflow,
         )
+        val chrome = with(density) { (StartDimens.PanelHeaderHeight + StartDimens.PanelBottomPadding).toPx() }
+        val panelPlan = remember(state.tiles, state.openFolder?.tileId, state.openFolder?.rowCount, metrics, chrome) {
+            state.openFolder?.let { open ->
+                planPanel(state.tiles.map { it.placement }, open.tileId, metrics, open.rowCount, chrome)
+            }
+        }
+        RevealOpenPanelEffect(
+            plan = panelPlan,
+            metrics = metrics,
+            scrollState = scrollState,
+            gridTop = with(density) { gridPadding.calculateTopPadding().toPx() },
+            safeTop = with(density) { statusBarTop.toPx() },
+            safeBottom = with(density) { navigationBarBottom.toPx() },
+        )
         val requestPhotoAccess = rememberPhotoAccessRequest()
-        val actions = rememberStartTileActions(viewModel, dragState, metrics, scrollState, requestPhotoAccess)
+        val currentPanelPlan by rememberUpdatedState(panelPlan)
+        val actions = rememberStartTileActions(
+            viewModel, dragState, metrics, scrollState, requestPhotoAccess,
+            panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
+            onRename = { tile -> renamingFolderId = tile.tile.id },
+        )
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
             {
@@ -180,7 +213,7 @@ fun StartScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, openSettingsByLongPress)
+                .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, viewModel::closeFolder, openSettingsByLongPress)
                 .verticalScroll(scrollState),
         ) {
             TileGrid(
@@ -191,20 +224,17 @@ fun StartScreen(
                 dragState = dragState,
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
+                panel = panelPlan?.let { plan ->
+                    state.openFolder?.let { open ->
+                        PanelSlot(plan) {
+                            FolderPanel(open, metrics, dragState, state.selectedTileId) { child ->
+                                GridTile(viewModel, state, child, dragState, actions, gridDp)
+                            }
+                        }
+                    }
+                },
             ) { tile ->
-                // Keyed on what the live sources read, so a change restarts them; the shape is left
-                // out, as restarting would briefly drop the faces while the tile morphs.
-                val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow) {
-                    viewModel.faces(tile.tile)
-                }.collectAsStateWithLifecycle(emptyList())
-                StartTile(
-                    tile = tile,
-                    emphasis = state.emphasisOf(tile, dragState),
-                    showLabel = state.showTileLabels,
-                    faces = faces,
-                    actions = actions,
-                    grid = gridDp,
-                )
+                GridTile(viewModel, state, tile, dragState, actions, gridDp)
             }
             Row(
                 modifier = Modifier
@@ -225,6 +255,18 @@ fun StartScreen(
         }
     }
 
+    state.tiles.firstOrNull { it.tile.id == renamingFolderId && it.folder != null }?.let { tile ->
+        FolderNameDialog(
+            title = R.string.folder_dialog_rename_title,
+            confirmLabel = R.string.folder_dialog_save,
+            initialName = tile.folder?.name.orEmpty(),
+            onConfirm = {
+                viewModel.renameFolder(tile.tile.id, it)
+                renamingFolderId = null
+            },
+            onDismiss = { renamingFolderId = null },
+        )
+    }
     state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
         TileShapePicker(
             tile = tile,
@@ -240,6 +282,46 @@ fun StartScreen(
             onPick = viewModel::pickWidget,
             onDismiss = viewModel::closeWidgetPicker,
         )
+    }
+}
+
+/**
+ * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as
+ * the screen is started, in a [StartTile].
+ */
+@Composable
+private fun GridTile(
+    viewModel: StartViewModel,
+    state: StartUiState,
+    tile: StartTileUi,
+    dragState: TileDragState,
+    actions: StartTileActions,
+    grid: GridDp,
+) {
+    // Keyed on what the live sources read, so a change restarts them; the shape is left
+    // out, as restarting would briefly drop the faces while the tile morphs.
+    val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow) {
+        viewModel.faces(tile.tile)
+    }.collectAsStateWithLifecycle(emptyList())
+    StartTile(
+        tile = tile,
+        emphasis = state.emphasisOf(tile, dragState),
+        showLabel = state.showTileLabels,
+        faces = faces,
+        actions = actions,
+        grid = grid,
+    )
+}
+
+/**
+ * Calls [onScrollDrag] when the user starts dragging the start screen to scroll it. Scrolling the
+ * screen by code (revealing a panel) is not a drag and does not count.
+ */
+@Composable
+private fun CloseFolderOnScrollEffect(scrollState: ScrollState, onScrollDrag: () -> Unit) {
+    val currentOnScrollDrag by rememberUpdatedState(onScrollDrag)
+    LaunchedEffect(scrollState) {
+        scrollState.interactionSource.interactions.collect { if (it is DragInteraction.Start) currentOnScrollDrag() }
     }
 }
 
@@ -289,18 +371,23 @@ private fun StartUiState.emphasisOf(tile: StartTileUi, dragState: TileDragState)
 }
 
 /**
- * Gestures on empty space, i.e. touches no tile or button claims. In edit mode a tap calls
- * [onExitEditMode]; otherwise a long press calls [onLongPress].
+ * Gestures on empty space, i.e. touches no tile, panel or button claims. A tap closes the open
+ * folder ([onTap]) and, in edit mode, also calls [onExitEditMode]; outside edit mode a long press
+ * calls [onLongPress].
  */
 private fun Modifier.emptySpaceGestures(
     inEditMode: Boolean,
     onExitEditMode: () -> Unit,
+    onTap: () -> Unit,
     onLongPress: () -> Unit,
-): Modifier = pointerInput(inEditMode, onExitEditMode, onLongPress) {
+): Modifier = pointerInput(inEditMode, onExitEditMode, onTap, onLongPress) {
     if (inEditMode) {
-        detectTapGestures { onExitEditMode() }
+        detectTapGestures {
+            onTap()
+            onExitEditMode()
+        }
     } else {
-        detectTapGestures(onLongPress = { onLongPress() })
+        detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress() })
     }
 }
 
@@ -373,15 +460,17 @@ private fun rememberStartTileActions(
     metrics: GridMetrics,
     scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
+    panelShift: (StartTileUi) -> Float,
+    onRename: (StartTileUi) -> Unit,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
-    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess) {
+    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift, onRename) {
         StartScreenActions(
-            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess,
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift, onRename,
         )
     }
 }
@@ -395,6 +484,8 @@ private fun rememberStartTileActions(
  * @param view the hosting view, used for launch animations and starting activities.
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
+ * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
+ * @param onRename asks the user for a new name for a folder tile.
  */
 private class StartScreenActions(
     private val viewModel: StartViewModel,
@@ -407,6 +498,8 @@ private class StartScreenActions(
     private val haptics: HapticFeedback,
     private val layoutDirection: LayoutDirection,
     private val requestPhotoAccess: () -> Unit,
+    private val panelShift: (StartTileUi) -> Float,
+    private val onRename: (StartTileUi) -> Unit,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
@@ -417,12 +510,19 @@ private class StartScreenActions(
 
     override fun onDragStart(tile: StartTileUi, grabY: Float, byLongPress: Boolean) {
         if (byLongPress) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        dragState.start(tile.tile.id, metrics.boundsOf(tile.placement).topLeft, grabY)
+        if (tile.parentFolderId != null) {
+            // Apps in a folder are edited in place, not reordered.
+            viewModel.select(tile.tile.id)
+            return
+        }
+        dragState.start(tile.tile.id, metrics.boundsOf(tile.placement).topLeft + Offset(0f, panelShift(tile)), grabY)
         viewModel.startDrag(tile.tile.id)
     }
 
-    override fun onDrag(delta: Offset) =
+    override fun onDrag(delta: Offset) {
+        if (dragState.tileId == null) return
         dragState.moveBy(if (layoutDirection == LayoutDirection.Rtl) delta.copy(x = -delta.x) else delta)
+    }
 
     override fun onDragEnd() {
         dragState.stop()
@@ -439,6 +539,7 @@ private class StartScreenActions(
 
     // A finger moving up (negative dy) scrolls the content down, hence the sign.
     override fun onScrollBy(dy: Float) {
+        viewModel.closeFolder()
         scrollState.dispatchRawDelta(-dy)
     }
 
@@ -447,6 +548,12 @@ private class StartScreenActions(
     }
 
     override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
+
+    override fun onRename(tile: StartTileUi) = onRename.invoke(tile)
+
+    override fun onUngroup(tile: StartTileUi) = viewModel.ungroupFolder(tile.tile.id)
+
+    override fun onRemoveFromFolder(tile: StartTileUi) = viewModel.removeFromFolder(tile.tile.id)
 
     override fun onTogglePhotos(tile: StartTileUi) =
         viewModel.setPhotoSlideshow(tile.tile.id, enabled = tile.slideshowChoice != true)
@@ -460,6 +567,8 @@ private class StartScreenActions(
     /** Opens what [tile] stands for, animating out of the tile at [anchor]. */
     private fun open(tile: StartTileUi, anchor: LaunchAnchor) {
         val source = anchor.launchSource(view)
+        // Opening anything but the folder's own panel leaves the open panel behind.
+        if (tile.tile.kind !is TileKind.Folder) viewModel.closeFolder()
         when (val kind = tile.tile.kind) {
             // A gallery tile waiting for photo access asks for it instead of opening the app.
             is TileKind.App ->
@@ -469,6 +578,7 @@ private class StartScreenActions(
             TileKind.Weather -> if (tile.prompt != null) openSettings(SettingsTarget.Weather)
             // A widget slot only reacts to being held (edit mode); an empty one gives press feedback.
             is TileKind.Widget -> Unit
+            is TileKind.Folder -> viewModel.toggleFolder(tile.tile.id)
         }
     }
 }

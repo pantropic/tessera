@@ -81,8 +81,8 @@ private val TILE_GLYPH_SIZE = 24.dp
 /** Gap between a row's icon column and its label; shortcut labels line up with app names. */
 internal val ICON_LABEL_GAP = 16.dp
 
-private val ROW_HEIGHT = 56.dp
-private val ROW_PADDING = 16.dp
+internal val ROW_HEIGHT = 56.dp
+internal val ROW_PADDING = 16.dp
 
 /** How far the card reaches past the row's padding on each side; also its inner padding. */
 private val CARD_INSET = 8.dp
@@ -111,6 +111,8 @@ private val HEADER_CORNER = CARD_CORNER - CARD_INSET
  * @property onUninstall starts the uninstall flow.
  * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
  * @property onOpenSettings opens the given part of the settings, for own tiles that have settings.
+ * @property onRemoveFromFolder takes an app out of its folder, back onto the start screen.
+ * @property onToggleSelected toggles an entry while choosing apps for a folder.
  */
 @Stable
 class EntryRowActions(
@@ -122,6 +124,8 @@ class EntryRowActions(
     val onUninstall: (AppEntry) -> Unit,
     val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
     val onOpenSettings: (SettingsTarget) -> Unit,
+    val onRemoveFromFolder: (ListEntry) -> Unit,
+    val onToggleSelected: (ListEntry) -> Unit,
 )
 
 /**
@@ -157,6 +161,7 @@ fun SectionHeader(id: SectionId, onClick: () -> Unit, modifier: Modifier = Modif
  * @param expanded whether this row is open as a card.
  * @param shortcuts an app's shortcuts while [expanded], else null.
  * @param pinned whether the entry already has a start tile.
+ * @param folder the folder the app is inside, if any; its card then offers "Remove from folder" in place of pinning.
  * @param actions callbacks for everything the row can do.
  * @param revealPadding space below the card that must stay visible when it scrolls into view,
  *   such as the list's bottom inset.
@@ -169,6 +174,7 @@ fun EntryRow(
     pinned: Boolean,
     actions: EntryRowActions,
     modifier: Modifier = Modifier,
+    folder: FolderRef? = null,
     revealPadding: Dp = 0.dp,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -200,12 +206,13 @@ fun EntryRow(
             .background(background)
             .padding(start = CARD_INSET * open, end = CARD_INSET * open, top = CARD_INSET * open),
     ) {
-        EntryRowHeader(entry, expanded, open, pinned, actions)
+        EntryRowHeader(entry, expanded, open, pinned, folder, actions)
         AnimatedVisibility(content, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {
             CardBody(
                 entry = entry,
                 shortcuts = shortcuts,
                 pinned = pinned,
+                folder = folder,
                 actions = actions,
                 isOpen = { content.isIdle && content.currentState },
                 onSettled = { requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + revealPx)) },
@@ -228,6 +235,7 @@ private fun CardBody(
     entry: ListEntry,
     shortcuts: List<AppShortcut>?,
     pinned: Boolean,
+    folder: FolderRef?,
     actions: EntryRowActions,
     isOpen: () -> Boolean,
     onSettled: suspend () -> Unit,
@@ -264,6 +272,7 @@ private fun CardBody(
                 TileSettingsAction(settings.label) { actions.onOpenSettings(settings.target) }
             },
             addToStart = entry.repeatable,
+            folderAction = folder?.let { FolderCardAction(it.name) { actions.onRemoveFromFolder(entry) } },
         )
     }
 }
@@ -285,13 +294,14 @@ private fun EntryRowHeader(
     expanded: Boolean,
     open: Float,
     pinned: Boolean,
+    folder: FolderRef?,
     actions: EntryRowActions,
 ) {
     val haptics = LocalHapticFeedback.current
     val view = LocalView.current
     val motion = MaterialTheme.motionScheme
     val anchor = rememberLaunchAnchor()
-    val accessibilityActions = rowAccessibilityActions(entry, pinned, anchor, actions)
+    val accessibilityActions = rowAccessibilityActions(entry, pinned, folder, anchor, actions)
     val showOptionsLabel = stringResource(R.string.applist_show_options)
     val onLongClick = if (expanded) {
         null
@@ -357,7 +367,7 @@ private fun EntryRowHeader(
  * the primary container color.
  */
 @Composable
-private fun EntryIcon(entry: ListEntry) {
+internal fun EntryIcon(entry: ListEntry) {
     when (entry) {
         is ListEntry.App -> AppIcon(entry.app.key, tint = MaterialTheme.colorScheme.primary, size = APP_ICON_SIZE)
         is ListEntry.OwnTile -> Box(
@@ -378,13 +388,15 @@ private fun EntryIcon(entry: ListEntry) {
 }
 
 /**
- * The card's actions as accessibility actions of the closed row: pin/unpin, plus app info and
- * uninstall for apps, or the settings action of an own tile that has one.
+ * The card's actions as accessibility actions of the closed row: pin/unpin (or "Remove from folder"
+ * for an app inside a folder), plus app info and uninstall for apps, or the settings action of an
+ * own tile that has one.
  */
 @Composable
 private fun rowAccessibilityActions(
     entry: ListEntry,
     pinned: Boolean,
+    folder: FolderRef?,
     anchor: LaunchAnchor,
     actions: EntryRowActions,
 ): List<CustomAccessibilityAction> {
@@ -396,13 +408,21 @@ private fun rowAccessibilityActions(
             else -> R.string.applist_pin_to_start
         },
     )
+    val removeLabel = stringResource(R.string.folder_action_remove)
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
     val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }
-    return remember(entry, actions, anchor, view, pinLabel, infoLabel, uninstallLabel, settingsLabel) {
-        val pin = CustomAccessibilityAction(pinLabel) {
-            actions.onTogglePin(entry)
-            true
+    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, settingsLabel) {
+        val pin = if (folder != null) {
+            CustomAccessibilityAction(removeLabel) {
+                actions.onRemoveFromFolder(entry)
+                true
+            }
+        } else {
+            CustomAccessibilityAction(pinLabel) {
+                actions.onTogglePin(entry)
+                true
+            }
         }
         when (entry) {
             is ListEntry.OwnTile -> listOfNotNull(

@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.tiles
+
+import me.ax4w.tessera.apps.AppKey
+
+/*
+ * Pure edits of the tile list that create, fill and take apart folders. Every function returns a new
+ * list and leaves the input alone; the repository and the start screen's optimistic copy apply the
+ * very same functions, so both always agree. An app lives in at most one place (a grid tile or one
+ * folder), so every operation that puts apps into a folder first takes them out of wherever they
+ * were. A folder left without children disappears.
+ */
+
+/** Longest folder name; longer input is cut, as a name must fit one line of a tile. */
+const val FOLDER_NAME_MAX_LENGTH = 30
+
+/** The folders' children are never bigger than this; larger pinned tiles are shrunk when they move in. */
+private val CHILD_SIZES = listOf(TileSize.Small, TileSize.Medium)
+
+/**
+ * The folder name to store for the user's [raw] input: trimmed and cut to [FOLDER_NAME_MAX_LENGTH],
+ * or [fallback] if nothing but whitespace was typed.
+ */
+fun sanitizeFolderName(raw: String, fallback: String): String =
+    raw.trim().take(FOLDER_NAME_MAX_LENGTH).trim().ifEmpty { fallback }
+
+/**
+ * The id of the tile a folder child is shown as in the open panel, and also the id it keeps when it
+ * is taken out of the folder. Derived from the folder and the app so it is stable across edits,
+ * unique (an app is in one place) and needs no id generator in the pure operations.
+ */
+fun FolderApp.tileId(folderTileId: String): String =
+    "$folderTileId/${app.packageName}/${app.className}/${app.userSerial}"
+
+/** The child as the app tile it is drawn and launched as. */
+fun FolderApp.toTile(folderTileId: String): Tile =
+    Tile(tileId(folderTileId), TileKind.App(app), size, photoSlideshow = photoSlideshow)
+
+/** The folder tile's children as tiles, for the open panel. Empty for tiles that are not folders. */
+fun Tile.folderChildTiles(): List<Tile> =
+    (kind as? TileKind.Folder)?.apps.orEmpty().map { it.toTile(id) }
+
+/** The app tile as a folder child: its size is clamped to small or medium, its slideshow choice kept. */
+private fun Tile.asFolderApp(app: AppKey): FolderApp = FolderApp(
+    app = app,
+    size = if (size in CHILD_SIZES) size else TileSize.Medium,
+    photoSlideshow = photoSlideshow,
+)
+
+/** The next size of a folder child: small and medium swap, as bigger sizes do not exist in folders. */
+fun FolderApp.nextSize(): FolderApp = copy(size = if (size == TileSize.Small) TileSize.Medium else TileSize.Small)
+
+/** The folder (as a tile) and the child that the tile id [childTileId] stands for, or null. */
+fun List<Tile>.findFolderChild(childTileId: String): Pair<Tile, FolderApp>? {
+    for (tile in this) {
+        val child = (tile.kind as? TileKind.Folder)?.apps?.firstOrNull { it.tileId(tile.id) == childTileId }
+        if (child != null) return tile to child
+    }
+    return null
+}
+
+/**
+ * Takes every app of [apps] out of the list (its grid tile and any folder) and returns the
+ * remaining tiles together with the taken apps as folder children, in [apps] order. An app that
+ * had a grid tile keeps that tile's size (clamped) and slideshow choice; one taken from another
+ * folder keeps its child settings. Folders emptied by this are dropped.
+ */
+private fun List<Tile>.extractApps(apps: List<AppKey>): Pair<List<Tile>, List<FolderApp>> {
+    val wanted = apps.distinct()
+    val taken = HashMap<AppKey, FolderApp>()
+    val remaining = mapNotNull { tile ->
+        when (val kind = tile.kind) {
+            is TileKind.App -> if (kind.app in wanted) {
+                taken[kind.app] = tile.asFolderApp(kind.app)
+                null
+            } else {
+                tile
+            }
+            is TileKind.Folder -> {
+                kind.apps.filter { it.app in wanted }.forEach { taken[it.app] = it }
+                tile.copy(kind = kind.copy(apps = kind.apps.filterNot { it.app in wanted }))
+            }
+            else -> tile
+        }
+    }
+    return remaining.withEmptyFoldersDropped() to wanted.map { taken[it] ?: FolderApp(it) }
+}
+
+/**
+ * Creates a folder called [name] holding [apps] (in that order, without duplicates), at the end of
+ * the list as a medium tile with the id [folderTileId]. Apps pinned as tiles move into the
+ * folder, apps in other folders move over. No apps means no folder.
+ */
+fun List<Tile>.withFolderCreated(folderTileId: String, name: String, apps: List<AppKey>): List<Tile> {
+    if (apps.isEmpty()) return this
+    val (remaining, children) = extractApps(apps)
+    val folder = TileKind.Folder(folderId = folderTileId, name = name, apps = children)
+    return remaining + Tile(folderTileId, folder, TileSize.Medium)
+}
+
+/**
+ * Adds [apps] to the folder tile [folderTileId], after its current children. Apps it already holds
+ * stay where they are; apps pinned as tiles or held by other folders move in. An unknown folder
+ * returns the list unchanged.
+ */
+fun List<Tile>.withAppsAddedToFolder(folderTileId: String, apps: List<AppKey>): List<Tile> {
+    val current = (firstOrNull { it.id == folderTileId }?.kind as? TileKind.Folder) ?: return this
+    val newApps = apps.distinct().filterNot { key -> current.apps.any { it.app == key } }
+    if (newApps.isEmpty()) return this
+    val (remaining, children) = extractApps(newApps)
+    return remaining.map { tile ->
+        val kind = tile.kind
+        if (tile.id == folderTileId && kind is TileKind.Folder) tile.copy(kind = kind.copy(apps = kind.apps + children)) else tile
+    }
+}
+
+/**
+ * Replaces the folder child with tile id [childTileId] by [transform] applied to it. An unknown id
+ * returns the list unchanged.
+ */
+fun List<Tile>.withFolderChildUpdated(childTileId: String, transform: (FolderApp) -> FolderApp): List<Tile> {
+    val (folder, child) = findFolderChild(childTileId) ?: return this
+    val kind = folder.kind as TileKind.Folder
+    return withTileUpdated(folder.id) {
+        it.copy(kind = kind.copy(apps = kind.apps.map { app -> if (app == child) transform(app) else app }))
+    }
+}
+
+/**
+ * Takes the folder child [childTileId] out of its folder. With [backToGrid] it becomes a tile right
+ * after the folder (which is dropped if that was its last child); without, it is unpinned entirely.
+ * An unknown id returns the list unchanged.
+ */
+fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean = true): List<Tile> {
+    val (folder, child) = findFolderChild(childTileId) ?: return this
+    val kind = folder.kind as TileKind.Folder
+    val result = flatMap { tile ->
+        if (tile.id != folder.id) {
+            listOf(tile)
+        } else {
+            listOf(tile.copy(kind = kind.copy(apps = kind.apps - child))) +
+                listOfNotNull(child.toTile(folder.id).takeIf { backToGrid })
+        }
+    }
+    return result.withEmptyFoldersDropped()
+}
+
+/**
+ * Dissolves the folder tile [folderTileId]: its children become app tiles in its place, in order. A
+ * child whose app already has a grid tile is not duplicated. An unknown id returns the list unchanged.
+ */
+fun List<Tile>.withFolderUngrouped(folderTileId: String): List<Tile> {
+    val folder = firstOrNull { it.id == folderTileId } ?: return this
+    val pinned = mapNotNullTo(HashSet()) { (it.kind as? TileKind.App)?.app }
+    return flatMap { tile ->
+        if (tile.id == folder.id) {
+            tile.folderChildTiles().filterNot { (it.kind as TileKind.App).app in pinned }
+        } else {
+            listOf(tile)
+        }
+    }
+}
+
+/** Renames the folder tile [folderTileId]; a blank [name] keeps the current name. */
+fun List<Tile>.withFolderRenamed(folderTileId: String, name: String): List<Tile> =
+    map { tile ->
+        val kind = tile.kind
+        if (tile.id == folderTileId && kind is TileKind.Folder) {
+            tile.copy(kind = kind.copy(name = sanitizeFolderName(name, fallback = kind.name)))
+        } else {
+            tile
+        }
+    }
+
+/** Removes folders that hold no apps. */
+fun List<Tile>.withEmptyFoldersDropped(): List<Tile> =
+    filterNot { (it.kind as? TileKind.Folder)?.apps?.isEmpty() == true }

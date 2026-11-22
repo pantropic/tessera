@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.tiles
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tests for the pure folder edits in `FolderOps.kt`. */
+class FolderOpsTest {
+
+    /** Ids of [this] tiles, in order. */
+    private fun List<Tile>.ids() = map { it.id }
+
+    /** The apps of the folder tile [id]. */
+    private fun List<Tile>.childApps(id: String) =
+        (first { it.id == id }.kind as TileKind.Folder).apps.map { it.app }
+
+    private val a = appKey("a")
+    private val b = appKey("b")
+    private val c = appKey("c")
+    private val d = appKey("d")
+
+    @Test
+    fun creatingAFolderMovesPinnedTilesInAndKeepsTheirOrderAndSettings() {
+        val tiles = listOf(tile("a", TileSize.Large).copy(photoSlideshow = true), tile("x"), tile("b", TileSize.Small))
+        val result = tiles.withFolderCreated("f", "Work", listOf(b, a, d))
+        assertEquals(listOf("x", "f"), result.ids())
+        val folder = result.last()
+        assertEquals(TileSize.Medium, folder.size)
+        val kind = folder.kind as TileKind.Folder
+        assertEquals("f", kind.folderId)
+        assertEquals("Work", kind.name)
+        assertEquals(listOf(b, a, d), kind.apps.map { it.app })
+        // Small stays small, large is clamped, the slideshow choice survives, new apps get defaults.
+        assertEquals(TileSize.Small, kind.apps[0].size)
+        assertEquals(TileSize.Medium, kind.apps[1].size)
+        assertEquals(true, kind.apps[1].photoSlideshow)
+        assertEquals(FolderApp(d), kind.apps[2])
+    }
+
+    @Test
+    fun creatingWithoutAppsOrWithDuplicatesIsSafe() {
+        val tiles = listOf(tile("x"))
+        assertEquals(tiles, tiles.withFolderCreated("f", "F", emptyList()))
+        assertEquals(listOf(a), tiles.withFolderCreated("f", "F", listOf(a, a)).childApps("f"))
+    }
+
+    @Test
+    fun appsMoveBetweenFoldersAndEmptiedFoldersDisappear() {
+        val first = listOf(tile("x")).withFolderCreated("f1", "One", listOf(a, b))
+        val second = first.withFolderCreated("f2", "Two", listOf(a, b))
+        assertEquals(listOf("x", "f2"), second.ids())
+        val third = first.withFolderCreated("f3", "Three", listOf(b))
+        assertEquals(listOf(a), third.childApps("f1"))
+        assertEquals(listOf(b), third.childApps("f3"))
+    }
+
+    @Test
+    fun addingDedupesAndMovesPinnedTilesInAfterTheCurrentChildren() {
+        val tiles = listOf(tile("c"), tile("d")).withFolderCreated("f", "F", listOf(a, b))
+        val result = tiles.withAppsAddedToFolder("f", listOf(b, c, c))
+        assertEquals(listOf("d", "f"), result.ids())
+        assertEquals(listOf(a, b, c), result.childApps("f"))
+    }
+
+    @Test
+    fun addingToAnUnknownFolderOrNothingChangesNothing() {
+        val tiles = listOf(tile("a")).withFolderCreated("f", "F", listOf(b))
+        assertEquals(tiles, tiles.withAppsAddedToFolder("nope", listOf(a)))
+        assertEquals(tiles, tiles.withAppsAddedToFolder("f", listOf(b)))
+    }
+
+    @Test
+    fun removingAChildPutsItRightAfterTheFolder() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b)) + tile("y")
+        val childId = FolderApp(a).tileId("f")
+        val result = tiles.withFolderChildRemoved(childId)
+        assertEquals(listOf("x", "f", childId, "y"), result.ids())
+        assertEquals(listOf(b), result.childApps("f"))
+        assertEquals(TileKind.App(a), result[2].kind)
+    }
+
+    @Test
+    fun removingTheLastChildDropsTheFolderAndKeepsTheTile() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a))
+        val result = tiles.withFolderChildRemoved(FolderApp(a).tileId("f"))
+        assertEquals(listOf("x", FolderApp(a).tileId("f")), result.ids())
+    }
+
+    @Test
+    fun unpinningAChildRemovesItEntirely() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b))
+        val result = tiles.withFolderChildRemoved(FolderApp(a).tileId("f"), backToGrid = false)
+        assertEquals(listOf("x", "f"), result.ids())
+        assertEquals(listOf(b), result.childApps("f"))
+    }
+
+    @Test
+    fun removingAnUnknownChildChangesNothing() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a))
+        assertEquals(tiles, tiles.withFolderChildRemoved("nope"))
+    }
+
+    @Test
+    fun ungroupingInsertsTheChildrenInOrderAtTheFoldersPosition() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(c, a, b)) + tile("y")
+        val result = tiles.withFolderUngrouped("f")
+        assertEquals(
+            listOf("x", FolderApp(c).tileId("f"), FolderApp(a).tileId("f"), FolderApp(b).tileId("f"), "y"),
+            result.ids(),
+        )
+        assertEquals(listOf(c, a, b), result.drop(1).take(3).map { (it.kind as TileKind.App).app })
+    }
+
+    @Test
+    fun ungroupingDoesNotDuplicateAnAppThatIsPinnedAgain() {
+        // The inconsistent state: a folder holding an app that also has a tile.
+        val tiles = listOf(tile("a"), tile("x"), Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(a), FolderApp(b)))))
+        val result = tiles.withFolderUngrouped("f")
+        assertEquals(listOf("a", "x", FolderApp(b).tileId("f")), result.ids())
+    }
+
+    @Test
+    fun renamingTrimsAndKeepsTheOldNameForBlankInput() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "Old", listOf(a))
+        assertEquals("New", (tiles.withFolderRenamed("f", "  New  ").last().kind as TileKind.Folder).name)
+        assertEquals("Old", (tiles.withFolderRenamed("f", "   ").last().kind as TileKind.Folder).name)
+    }
+
+    @Test
+    fun sanitizingNamesTrimsCutsAndFallsBack() {
+        assertEquals("Games", sanitizeFolderName("  Games ", "Folder"))
+        assertEquals("Folder", sanitizeFolderName("", "Folder"))
+        assertEquals(FOLDER_NAME_MAX_LENGTH, sanitizeFolderName("x".repeat(100), "Folder").length)
+    }
+
+    @Test
+    fun childUpdatesChangeOnlyThatChild() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b))
+        val result = tiles.withFolderChildUpdated(FolderApp(b).tileId("f")) { it.nextSize() }
+        val apps = (result.last().kind as TileKind.Folder).apps
+        assertEquals(listOf(TileSize.Medium, TileSize.Small), apps.map { it.size })
+        assertEquals(TileSize.Medium, FolderApp(a, TileSize.Small).nextSize().size)
+    }
+
+    @Test
+    fun emptyFoldersAreDropped() {
+        val tiles = listOf(tile("x"), Tile("f", TileKind.Folder("f", "F")))
+        assertEquals(listOf("x"), tiles.withEmptyFoldersDropped().ids())
+    }
+
+    @Test
+    fun childTileIdsAreStableAndResolveBack() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b))
+        val child = tiles.last().folderChildTiles()[1]
+        assertEquals(FolderApp(b).tileId("f"), child.id)
+        assertEquals("f", tiles.findFolderChild(child.id)?.first?.id)
+        assertNull(tiles.findFolderChild("nope"))
+        assertTrue(tile("x").folderChildTiles().isEmpty())
+    }
+}

@@ -5,6 +5,7 @@ import me.ax4w.tessera.photos.GalleryInfo
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileShape
@@ -178,6 +179,49 @@ class StartUiStateTest {
         gallery = GalleryInfo(defaultPackage = appKey("a").packageName, viewerPackages = setOf(appKey("a").packageName, appKey("b").packageName)),
         access = PhotoAccess.None,
     )
+
+    @Test
+    fun foldersLoseUninstalledAppsAndVanishWhenNoneIsLeft() {
+        val mixed = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("gone")))))
+        val allGone = Tile("g", TileKind.Folder("g", "G", listOf(FolderApp(appKey("gone")))))
+        val visible = visibleTiles(listOf(mixed, allGone, tile("b")), labels)
+        assertEquals(listOf("f", "b"), visible.map { it.id })
+        assertEquals(listOf(appKey("a")), (visible.first().kind as TileKind.Folder).apps.map { it.app })
+        // While apps load, nothing is filtered.
+        assertEquals(listOf(mixed, allGone), visibleTiles(listOf(mixed, allGone), emptyMap()))
+    }
+
+    @Test
+    fun theOpenFolderListsItsAppsAsPackedTilesAndOthersStayClosed() {
+        val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(appKey("b"), TileSize.Small))))
+        val tiles = listOf(folder, tile("c"))
+        val closed = buildStartUiState(tiles, emptyMap(), EditState())
+        assertNull(closed.openFolder)
+        assertNull(buildStartUiState(tiles, emptyMap(), EditState(), openFolderId = "c").openFolder)
+
+        val openState = buildStartUiState(tiles, labels, EditState(), openFolderId = "f")
+        assertEquals(listOf(true), openState.tiles.map { it.isOpen })
+        val open = openState.openFolder!!
+        assertEquals("Games", open.name)
+        assertEquals(listOf("f/com.example.a/com.example.a.Main/0", "f/com.example.b/com.example.b.Main/0"), open.children.map { it.tile.id })
+        assertEquals(listOf("App A", "App B"), open.children.map { it.appLabel })
+        assertEquals(listOf("f", "f"), open.children.map { it.parentFolderId })
+        // A medium and a small tile share the first band.
+        assertEquals(2, open.rowCount)
+        assertEquals(listOf(0, 2), open.children.map { it.placement.column })
+    }
+
+    @Test
+    fun anAppInTheOpenPanelCanBeSelectedButNeverDragged() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")))))
+        val childId = "f/com.example.a/com.example.a.Main/0"
+        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragTargetIndex = 0), openFolderId = "f")
+        assertEquals(childId, state.selectedTileId)
+        assertEquals(childId, state.selectedTile?.tile?.id)
+        assertFalse(state.isDragging)
+        // Without the panel open the child cannot be selected.
+        assertNull(buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId)).selectedTileId)
+    }
 
     @Test
     fun galleryTilesPromptForPhotoAccessAndImageViewersGetTheSwitch() {

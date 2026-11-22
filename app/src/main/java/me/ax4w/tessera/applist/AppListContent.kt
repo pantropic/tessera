@@ -25,7 +25,8 @@ import me.ax4w.tessera.R
 /**
  * The scrolling list: sectioned with sticky headers normally (Tessera's own tiles first, then
  * apps by letter), or a flat ranked list while searching. At most one row is open as an options card ([AppListUiState.expanded]); a touch
- * anywhere else in the list closes it.
+ * anywhere else in the list closes it. While apps are being chosen for a folder
+ * ([AppListUiState.isSelecting]) every row is a checkbox row instead.
  *
  * @param state current UI state.
  * @param listState scroll state, owned by the caller so it can scroll programmatically.
@@ -49,6 +50,10 @@ fun AppListContent(
     val revealPadding = contentPadding.calculateBottomPadding()
 
     fun LazyListScope.entryRows(entries: List<ListEntry>) = items(entries, key = { it.key }) { entry ->
+        if (state.isSelecting) {
+            SelectableEntryRow(entry, selected = state.isSelected(entry), onToggle = { actions.onToggleSelected(entry) })
+            return@items
+        }
         val expanded = state.expanded?.takeIf { it.key == entry.key }
         EntryRow(
             entry = entry,
@@ -57,6 +62,7 @@ fun AppListContent(
             pinned = state.isPinned(entry),
             actions = actions,
             modifier = if (expanded != null) Modifier.trackOpenCard(cardTracker) else Modifier,
+            folder = state.folderOf(entry),
             revealPadding = revealPadding,
         )
     }

@@ -15,9 +15,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.R
+import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.OWN_TILES
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
+import me.ax4w.tessera.tiles.sanitizeFolderName
+import me.ax4w.tessera.tiles.tileId
 
 /**
  * Holds the app list state and forwards user actions to the repositories.
@@ -31,12 +35,16 @@ import me.ax4w.tessera.tiles.TileRepository
  * It also owns which row is open as an options card ([AppListUiState.expanded]): searching and
  * every action (launching, pinning, opening app info) close it again.
  *
- * @param getString resolves a string resource; used for the names of Tessera's own tiles.
+ * Choosing apps for a folder is a mode of this state ([AppListUiState.selection]): tapping toggles
+ * apps, and "New folder" or "Add to folder" puts the chosen ones into a folder and ends the mode.
+ *
+ * @param getString resolves a string resource; used for the names of Tessera's own tiles and the
+ *   default folder name.
  */
 class AppListViewModel(
     private val appRepository: AppRepository,
     private val tileRepository: TileRepository,
-    getString: (Int) -> String,
+    private val getString: (Int) -> String,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AppListUiState())
@@ -71,9 +79,15 @@ class AppListViewModel(
             }
         }
         viewModelScope.launch {
-            tileRepository.tiles
-                .map { tiles -> tiles.mapTo(mutableSetOf()) { it.kind } }
-                .collect { pinned -> _state.update { it.copy(pinnedKinds = pinned) } }
+            tileRepository.tiles.collect { tiles ->
+                _state.update {
+                    it.copy(
+                        pinnedKinds = tiles.mapTo(mutableSetOf()) { tile -> tile.kind },
+                        folders = tiles.folderRefs(),
+                        appFolders = tiles.foldersByApp(),
+                    )
+                }
+            }
         }
     }
 
@@ -102,6 +116,54 @@ class AppListViewModel(
                 state.copy(expanded = open.copy(shortcuts = shortcuts))
             }
         }
+    }
+
+    /** Starts choosing apps for a folder; closes an open card. */
+    fun startSelection() {
+        collapse()
+        _state.update { it.copy(selection = emptyList()) }
+    }
+
+    /** Stops choosing apps and forgets the choice. */
+    fun stopSelection() {
+        _state.update { it.copy(selection = null) }
+    }
+
+    /** Toggles [entry] in the choice; entries that cannot go into a folder (Tessera's tiles) are ignored. */
+    fun toggleSelected(entry: ListEntry) {
+        val app = entry.selectableApp() ?: return
+        _state.update { state -> state.selection?.let { state.copy(selection = it.toggled(app)) } ?: state }
+    }
+
+    /**
+     * Creates a folder called [name] (the default name if it is blank) from the chosen apps and
+     * stops choosing. Chosen apps that are pinned move into the folder.
+     */
+    fun createFolder(name: String) {
+        val apps = _state.value.selection?.takeIf { it.isNotEmpty() } ?: return
+        val clean = sanitizeFolderName(name, getString(R.string.folder_default_name))
+        viewModelScope.launch { tileRepository.createFolder(clean, apps) }
+        _state.update { it.copy(selection = null, message = FolderMessage.Created(clean)) }
+    }
+
+    /** Adds the chosen apps to [folder] and stops choosing. */
+    fun addToFolder(folder: FolderRef) {
+        val apps = _state.value.selection?.takeIf { it.isNotEmpty() } ?: return
+        viewModelScope.launch { tileRepository.addToFolder(folder.tileId, apps) }
+        _state.update { it.copy(selection = null, message = FolderMessage.Added(folder.name, apps.size)) }
+    }
+
+    /** Takes [entry]'s app out of its folder, back onto the start screen. Closes the card. */
+    fun removeFromFolder(entry: ListEntry) {
+        collapse()
+        val app = entry.selectableApp() ?: return
+        val folder = _state.value.appFolders[app] ?: return
+        viewModelScope.launch { tileRepository.removeFromFolder(FolderApp(app).tileId(folder.tileId)) }
+    }
+
+    /** The user has seen [message]; forget it. */
+    fun messageShown(message: FolderMessage) {
+        _state.update { if (it.message == message) it.copy(message = null) else it }
     }
 
     /** Closes the open options card, if any. */
