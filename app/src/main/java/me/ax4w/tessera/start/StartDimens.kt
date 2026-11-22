@@ -89,14 +89,18 @@ internal object StartDimens {
     /** Height of the strip above an open folder's apps that holds its name. */
     val PanelHeaderHeight = 48.dp
 
-    /** Space below an open folder's apps; at least [ControlsOverflow], so edit buttons stay inside the panel. */
-    val PanelBottomPadding = 16.dp
+    /** Distance of the panel card from the screen's side edges; less than [OuterPadding], so it wraps the apps. */
+    val PanelCardInset = 6.dp
+
+    /**
+     * Space below an open folder's apps, equal to the card's margin beside them ([OuterPadding] minus
+     * [PanelCardInset]), so the apps sit evenly inside the card. A selected app's edit buttons may
+     * reach slightly past the card here, as they do at the sides.
+     */
+    val PanelBottomPadding = OuterPadding - PanelCardInset
 
     /** Corner radius of an open folder's panel. */
     val PanelCornerRadius = 28.dp
-
-    /** Distance of the panel card from the screen's side edges; less than [OuterPadding], so it wraps the apps. */
-    val PanelCardInset = 6.dp
 
     /** Extra start padding of the folder name, so it lines up with the apps' labels rather than the tile edge. */
     val PanelNamePadding = 12.dp
