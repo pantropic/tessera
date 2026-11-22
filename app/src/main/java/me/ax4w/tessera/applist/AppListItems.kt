@@ -359,7 +359,7 @@ private fun EntryRowHeader(
 @Composable
 private fun EntryIcon(entry: ListEntry) {
     when (entry) {
-        is ListEntry.App -> AppIcon(entry.app.key, size = APP_ICON_SIZE)
+        is ListEntry.App -> AppIcon(entry.app.key, tint = MaterialTheme.colorScheme.primary, size = APP_ICON_SIZE)
         is ListEntry.OwnTile -> Box(
             Modifier
                 .size(APP_ICON_SIZE)

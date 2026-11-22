@@ -80,7 +80,7 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowTileLabels(show) }
     }
 
-    /** Turns generated matching icons for apps without a themed one on or off. */
+    /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
     fun setThemeAllAppIcons(enabled: Boolean) {
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }
     }

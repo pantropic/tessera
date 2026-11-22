@@ -201,7 +201,6 @@ fun StartScreen(
                     tile = tile,
                     emphasis = state.emphasisOf(tile, dragState),
                     showLabel = state.showTileLabels,
-                    themeAllAppIcons = state.themeAllAppIcons,
                     faces = faces,
                     actions = actions,
                     grid = gridDp,

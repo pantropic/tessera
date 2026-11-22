@@ -76,7 +76,7 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.SHOW_TILE_LABELS] = show }
     }
 
-    /** Turns generated matching icons for apps without a themed one on or off. */
+    /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
     suspend fun setThemeAllAppIcons(enabled: Boolean) {
         store.edit { it[Keys.THEME_ALL_APP_ICONS] = enabled }
     }

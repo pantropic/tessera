@@ -74,7 +74,6 @@ data class StartTileUi(
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
- * @property themeAllAppIcons whether apps without a themed icon get a generated one (a user setting).
  * @property tileSpacing the gap between tiles (a user setting).
  * @property backgroundMode what is drawn behind the tiles (a user setting).
  * @property wallpaperDimPercent how much the wallpaper is darkened behind the tiles (a user setting).
@@ -89,7 +88,6 @@ data class StartUiState(
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
-    val themeAllAppIcons: Boolean = true,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
@@ -187,7 +185,6 @@ internal fun buildStartUiState(
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,
         showTileLabels = settings.showTileLabels,
-        themeAllAppIcons = settings.themeAllAppIcons,
         tileSpacing = settings.tileSpacing,
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,

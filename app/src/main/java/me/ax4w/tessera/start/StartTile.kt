@@ -139,7 +139,6 @@ internal interface StartTileActions {
  * round shapes they float just off the outline and stay fully visible and tappable.
  *
  * @param showLabel whether the user wants names on tiles.
- * @param themeAllAppIcons whether themed icons are generated for apps without their own.
  * @param faces the tile's live faces; they cycle outside edit mode.
  * @param grid the grid's cell size in dp, from which a widget gets its real size.
  *
@@ -151,7 +150,6 @@ internal fun StartTile(
     tile: StartTileUi,
     emphasis: TileEmphasis,
     showLabel: Boolean,
-    themeAllAppIcons: Boolean,
     faces: List<TileFace>,
     actions: StartTileActions,
     grid: GridDp,
@@ -244,7 +242,6 @@ internal fun StartTile(
                     TileContent(
                         tile = tile,
                         showLabel = showLabel,
-                        themeAllAppIcons = themeAllAppIcons,
                         faces = faces,
                         paused = emphasis != TileEmphasis.Normal,
                         frame = { faceFrame.value },
