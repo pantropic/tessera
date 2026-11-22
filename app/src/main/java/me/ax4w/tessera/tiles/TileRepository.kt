@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.widgets.cleanUpWidgets as cleanUpWidgetSlots
 
 private val Context.tileLayoutStore: DataStore<TileLayout> by dataStore(
@@ -85,6 +86,37 @@ class TileRepository(context: Context) {
             layout.copy(tiles = cleanup.tiles)
         }
         return idsToDelete
+    }
+
+    /**
+     * Creates a folder called [name] (see [sanitizeFolderName]) at the end of the start screen,
+     * holding [apps]; apps that are pinned as tiles move into it.
+     */
+    suspend fun createFolder(name: String, apps: List<AppKey>) = edit { tiles ->
+        tiles.withFolderCreated(newId(), name, apps)
+    }
+
+    /** Adds [apps] to the folder tile [folderTileId]; apps pinned as tiles move into it. */
+    suspend fun addToFolder(folderTileId: String, apps: List<AppKey>) = edit { tiles ->
+        tiles.withAppsAddedToFolder(folderTileId, apps)
+    }
+
+    /** Takes the folder child [childTileId] out of its folder: back to the grid, or unpinned. */
+    suspend fun removeFromFolder(childTileId: String, backToGrid: Boolean = true) = edit { tiles ->
+        tiles.withFolderChildRemoved(childTileId, backToGrid)
+    }
+
+    /** Dissolves the folder tile [folderTileId], putting its apps back on the grid in its place. */
+    suspend fun ungroupFolder(folderTileId: String) = edit { tiles -> tiles.withFolderUngrouped(folderTileId) }
+
+    /** Renames the folder tile [folderTileId]; a blank [name] keeps the current one. */
+    suspend fun renameFolder(folderTileId: String, name: String) = edit { tiles ->
+        tiles.withFolderRenamed(folderTileId, name)
+    }
+
+    /** Changes the folder child [childTileId] with [transform] (its size or slideshow choice). */
+    suspend fun updateFolderChild(childTileId: String, transform: (FolderApp) -> FolderApp) = edit { tiles ->
+        tiles.withFolderChildUpdated(childTileId, transform)
     }
 
     /** Removes the tile with [id]. */

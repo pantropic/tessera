@@ -34,9 +34,9 @@ data class OwnTileInfo(
  */
 data class OwnTileSettings(@param:StringRes val label: Int, val target: SettingsTarget)
 
-/** Glyph and name of this kind if it is one of Tessera's own tiles; null for app tiles. */
+/** Glyph and name of this kind if it is one of Tessera's own tiles; null for app tiles and folders. */
 fun TileKind.ownTileInfo(): OwnTileInfo? = when (this) {
-    is TileKind.App -> null
+    is TileKind.App, is TileKind.Folder -> null
     TileKind.Weather -> OwnTileInfo(
         kind = this,
         icon = R.drawable.ic_tile_weather,

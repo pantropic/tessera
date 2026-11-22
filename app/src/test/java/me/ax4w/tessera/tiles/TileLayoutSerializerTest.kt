@@ -188,4 +188,53 @@ class TileLayoutSerializerTest {
         assertThrows(CorruptionException::class.java) { runBlocking { decode("not json at all") } }
         assertThrows(CorruptionException::class.java) { runBlocking { decode("[1,2]") } }
     }
+
+    @Test
+    fun folderSurvivesARoundTrip() = runTest {
+        val layout = TileLayout(
+            tiles = listOf(
+                Tile(
+                    "f",
+                    TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a"), TileSize.Small, true), FolderApp(appKey("b")))),
+                    TileSize.Large,
+                ),
+            ),
+            seeded = true,
+        )
+        val out = ByteArrayOutputStream()
+        TileLayoutSerializer.writeTo(layout, out)
+        assertEquals(layout, decode(out.toString(Charsets.UTF_8)))
+    }
+
+    @Test
+    fun folderWithUnknownFieldsAndFutureChildSettingsStillDecodes() = runTest {
+        val layout = decode(
+            """
+            {"tiles":[
+              {"id":"f","kind":{"type":"folder","folderId":"f","name":"Mixed","futureField":1,"apps":[
+                {"app":{"packageName":"com.example.a","className":"com.example.a.Main","userSerial":0},
+                 "size":"Hugest","accent":"red"}]},"size":"Medium"}
+            ],"seeded":true}
+            """.trimIndent(),
+        )
+        val folder = layout.tiles.single().kind as TileKind.Folder
+        assertEquals("Mixed", folder.name)
+        assertEquals(listOf(appKey("a")), folder.apps.map { it.app })
+        assertEquals(TileSize.Medium, folder.apps.single().size)
+    }
+
+    @Test
+    fun folderWithoutAppsFieldDecodesAsEmptyAndAnUnknownKindIsStillSkipped() = runTest {
+        val layout = decode(
+            """
+            {"tiles":[
+              {"id":"f","kind":{"type":"folder","folderId":"f","name":"Bare"},"size":"Medium"},
+              {"id":"g","kind":{"type":"stack","tiles":[]},"size":"Medium"},
+              {"id":"h","kind":{"type":"weather"},"size":"Wide"}
+            ],"seeded":true}
+            """.trimIndent(),
+        )
+        assertEquals(listOf("f", "h"), layout.tiles.map { it.id })
+        assertTrue((layout.tiles.first().kind as TileKind.Folder).apps.isEmpty())
+    }
 }

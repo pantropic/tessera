@@ -469,6 +469,7 @@ private class StartScreenActions(
             TileKind.Weather -> if (tile.prompt != null) openSettings(SettingsTarget.Weather)
             // A widget slot only reacts to being held (edit mode); an empty one gives press feedback.
             is TileKind.Widget -> Unit
+            is TileKind.Folder -> Unit
         }
     }
 }
