@@ -5,6 +5,7 @@ import me.ax4w.tessera.photos.GalleryInfo
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileShape
@@ -178,6 +179,17 @@ class StartUiStateTest {
         gallery = GalleryInfo(defaultPackage = appKey("a").packageName, viewerPackages = setOf(appKey("a").packageName, appKey("b").packageName)),
         access = PhotoAccess.None,
     )
+
+    @Test
+    fun foldersLoseUninstalledAppsAndVanishWhenNoneIsLeft() {
+        val mixed = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("gone")))))
+        val allGone = Tile("g", TileKind.Folder("g", "G", listOf(FolderApp(appKey("gone")))))
+        val visible = visibleTiles(listOf(mixed, allGone, tile("b")), labels)
+        assertEquals(listOf("f", "b"), visible.map { it.id })
+        assertEquals(listOf(appKey("a")), (visible.first().kind as TileKind.Folder).apps.map { it.app })
+        // While apps load, nothing is filtered.
+        assertEquals(listOf(mixed, allGone), visibleTiles(listOf(mixed, allGone), emptyMap()))
+    }
 
     @Test
     fun galleryTilesPromptForPhotoAccessAndImageViewersGetTheSwitch() {

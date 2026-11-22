@@ -98,6 +98,9 @@ internal object StartDimens {
     /** App icon size on small tiles, which have no label and need a bolder glyph. */
     const val SMALL_ICON_FRACTION = 0.55f
 
+    /** Side of a folder tile's mini icon grid as a fraction of the tile's shorter side (icons are small, so it is bolder). */
+    const val FOLDER_ICON_FRACTION = 0.6f
+
     /** Scale of a pressed tile. */
     const val PRESSED_SCALE = 0.96f
 

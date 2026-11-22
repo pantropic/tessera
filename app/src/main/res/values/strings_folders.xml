@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of folders: the folder tile, its inline panel, and creating folders from the app list. -->
+<resources>
+    <!-- Name given to a new folder when the user leaves the name empty. -->
+    <string name="folder_default_name">Folder</string>
+    <!-- Read by screen readers after a folder's name, e.g. "Games, 3 apps". -->
+    <plurals name="folder_app_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+</resources>

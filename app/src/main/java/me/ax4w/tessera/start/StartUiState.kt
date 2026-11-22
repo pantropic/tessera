@@ -56,6 +56,9 @@ data class StartTileUi(
     /** The shape the tile is drawn with (see [effectiveShape]). */
     val shape: TileShape get() = effectiveShape(placement.tile)
 
+    /** The folder this tile is, or null for other tiles. */
+    val folder: TileKind.Folder? get() = placement.tile.kind as? TileKind.Folder
+
     /** The widget slot this tile is, or null for other tiles. */
     val widgetSlot: TileKind.Widget? get() = placement.tile.kind as? TileKind.Widget
 
@@ -116,13 +119,22 @@ internal data class EditState(
 )
 
 /**
- * Tiles that should be shown: everything except app tiles whose app is not installed. While
- * [appLabels] is empty (the app list has not loaded yet) every tile counts as visible, so tiles
- * don't flash away during startup. Hidden tiles stay in storage and return if the app does.
+ * Tiles that should be shown: everything except app tiles whose app is not installed. Folders lose
+ * their uninstalled apps the same way, and disappear if none is left. While [appLabels] is empty
+ * (the app list has not loaded yet) every tile counts as visible, so tiles don't flash away during
+ * startup. Hidden tiles and apps stay in storage and return if the app does.
  */
 internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): List<Tile> =
-    if (appLabels.isEmpty()) stored
-    else stored.filter { tile -> (tile.kind as? TileKind.App)?.let { it.app in appLabels } ?: true }
+    if (appLabels.isEmpty()) stored else stored.mapNotNull { tile ->
+        when (val kind = tile.kind) {
+            is TileKind.App -> tile.takeIf { kind.app in appLabels }
+            is TileKind.Folder -> {
+                val installed = kind.apps.filter { it.app in appLabels }
+                tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
+            }
+            else -> tile
+        }
+    }
 
 /**
  * Derives the [StartUiState] from the stored tiles, the installed apps, the edit state and the

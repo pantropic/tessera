@@ -9,6 +9,7 @@ import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.iconpacks.IconStyleSync
 import me.ax4w.tessera.live.CompositeLiveSource
 import me.ax4w.tessera.apps.DefaultHandlers
+import me.ax4w.tessera.live.FolderLiveSource
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.MediaLiveSource
 import me.ax4w.tessera.live.NotificationLiveSource
@@ -85,7 +86,7 @@ class AppContainer(private val context: Context) {
      */
     val liveSource: LiveSource by lazy {
         val settings = settingsRepository.settings
-        CompositeLiveSource(
+        val tileSources = CompositeLiveSource(
             listOf(
                 WeatherLiveSource(weatherRepository, settings),
                 NotificationLiveSource(notificationRepository.notifications, settings),
@@ -93,5 +94,7 @@ class AppContainer(private val context: Context) {
                 PhotoLiveSource(photoRepository, galleryApps, settings),
             ),
         )
+        // Folders summarize their apps, so they sit on top of the sources that serve single tiles.
+        CompositeLiveSource(listOf(tileSources, FolderLiveSource(tileSources)))
     }
 }
