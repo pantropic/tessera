@@ -57,6 +57,25 @@ android {
     }
 }
 
+// The baseline profile plugin derives "nonMinifiedRelease" (what the profile is recorded against)
+// from release and switches off the legacy isMinifyEnabled flag, but release turns R8 on through
+// the new optimization { } block, which that flag no longer overrides. The recorded profile then
+// carried R8's obfuscated names, which the real release build cannot match. Switch R8 off for the
+// derived variants once the DSL is final, so the profile is recorded with Tessera's real names.
+androidComponents {
+    finalizeDsl { extension ->
+        extension.buildTypes
+            .filter { it.name.startsWith("nonMinified") || it.name.startsWith("benchmark") }
+            .forEach { it.optimization.enable = false }
+    }
+}
+
+baselineProfile {
+    // Write the profile to src/main/generated/baselineProfiles, which every variant packages,
+    // instead of one variant's source set (src/release).
+    mergeIntoMain = true
+}
+
 dependencies {
     // AndroidX core & lifecycle
     implementation(libs.androidx.core.ktx)
