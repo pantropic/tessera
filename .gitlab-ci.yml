@@ -73,7 +73,8 @@ assemble-debug:
     RELEASE_CERT_SHA256: "adb4b222ec3b2f47fbee76298b925172127d73859a4fa6b69006af62077313df"
 
 # Builds and signs the release APK and uploads it to the package registry. The key comes from CI/CD
-# variables (see RELEASING.md): TESSERA_KEYSTORE_BASE64 (file), and
+# variables (see RELEASING.md): TESSERA_KEYSTORE_BASE64 (a masked and hidden variable, or a file
+# variable if GitLab won't mask a value that long), and
 # ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD, which Gradle reads as the
 # same properties a local build takes from ~/.gradle/gradle.properties.
 release-apk:
@@ -93,7 +94,12 @@ release-apk:
       fi
     - CHANGELOG=fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt
     - test -f "$CHANGELOG" || { echo "Missing $CHANGELOG"; exit 1; }
-    - base64 -d "$TESSERA_KEYSTORE_BASE64" > "$CI_PROJECT_DIR/release.jks"
+    - |
+      if [ -f "$TESSERA_KEYSTORE_BASE64" ]; then
+        base64 -d "$TESSERA_KEYSTORE_BASE64" > "$CI_PROJECT_DIR/release.jks"
+      else
+        printf '%s' "$TESSERA_KEYSTORE_BASE64" | base64 -d > "$CI_PROJECT_DIR/release.jks"
+      fi
     - export ORG_GRADLE_PROJECT_TESSERA_STORE_FILE="$CI_PROJECT_DIR/release.jks"
     - ./gradlew :app:assembleRelease
     - rm -f "$CI_PROJECT_DIR/release.jks"

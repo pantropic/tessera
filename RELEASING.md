@@ -42,12 +42,15 @@ For a tag matching `vX.Y.Z`, `.gitlab-ci.yml` runs two extra jobs after lint and
 
    | Key | Type | Value | Visibility |
    | --- | --- | --- | --- |
-   | `TESSERA_KEYSTORE_BASE64` | File | output of `base64 -i ~/.android/tessera-release.jks` | Visible (file variables can't be masked) |
+   | `TESSERA_KEYSTORE_BASE64` | Variable | output of `base64 -i ~/.android/tessera-release.jks` | Masked and hidden |
    | `ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD` | Variable | keystore password | Masked and hidden |
    | `ORG_GRADLE_PROJECT_TESSERA_KEY_ALIAS` | Variable | `tessera` | Visible |
    | `ORG_GRADLE_PROJECT_TESSERA_KEY_PASSWORD` | Variable | key password (same as the keystore password for PKCS12) | Masked and hidden |
 
    On macOS, `base64 -i ~/.android/tessera-release.jks | pbcopy` puts the keystore on the clipboard.
+   If GitLab refuses to mask the keystore value, add it as type **File** with visibility Visible
+   instead; CI accepts both. The keystore is encrypted with the store password, so the password
+   is the part that must stay masked.
    Gradle reads `ORG_GRADLE_PROJECT_*` environment variables as project properties, so CI needs no
    extra code to pass the passwords on.
 3. Keep the offline backup of the keystore. If the key is ever exposed, it can't be replaced
