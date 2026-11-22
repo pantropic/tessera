@@ -143,6 +143,39 @@ class IconDuotoneTest {
         assertTrue(alphaOf(pixels[5 * size + 10]) > 0)
     }
 
+    /** A plain light rounded square filling most of the canvas has no marks: solid, not a vanished plate. */
+    @Test
+    fun `a plain light square filling the canvas stays visible`() {
+        val size = 50
+        val pixels = roundedSquare(size, extent = 0.8f)
+        IconDuotone.toMask(pixels, size)
+        assertTrue(pixels.count { alphaOf(it) == 0xFF } > size * size / 2)
+    }
+
+    /** Analysed small and applied to an enlarged drawing, the same artwork keeps its silhouette. */
+    @Test
+    fun `style from the small rendering keeps the enlarged artwork visible`() {
+        val size = 50
+        val small = roundedSquare(size, extent = 0.4f)
+        val style = IconDuotone.analyze(small, size)
+        val large = roundedSquare(size, extent = 0.8f)
+        IconDuotone.apply(large, style)
+        assertTrue(large.count { alphaOf(it) == 0xFF } > size * size / 2)
+    }
+
+    /** A light rounded square of the given share of the canvas, antialiased-free, on transparency. */
+    private fun roundedSquare(size: Int, extent: Float): IntArray {
+        val half = size * extent / 2
+        val center = (size - 1) / 2f
+        val radius = half * 0.3f
+        return IntArray(size * size) { i ->
+            val dx = kotlin.math.abs(i % size - center) - (half - radius)
+            val dy = kotlin.math.abs(i / size - center) - (half - radius)
+            val inside = if (dx > 0 && dy > 0) dx * dx + dy * dy <= radius * radius else dx <= radius && dy <= radius
+            if (inside) gray(245) else 0
+        }
+    }
+
     /**
      * Masks these pixels as a logo on a transparent canvas: rows of ten, followed by enough
      * transparent rows that the artwork covers less than half the image, so it is never a plate.
