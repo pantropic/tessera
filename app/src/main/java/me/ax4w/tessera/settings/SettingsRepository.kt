@@ -43,6 +43,7 @@ class SettingsRepository(context: Context) {
             liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
             weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
             temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
     }
 
@@ -113,6 +114,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.TEMPERATURE_UNIT] = unit.name }
     }
 
+    /** Remembers that the first-run setup is over, so it is never shown again. */
+    suspend fun setOnboardingCompleted() {
+        store.edit { it[Keys.ONBOARDING_COMPLETED] = true }
+    }
+
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -125,5 +131,6 @@ class SettingsRepository(context: Context) {
         val LIVE_WEATHER = booleanPreferencesKey("live_weather")
         val WEATHER_LOCATION = stringPreferencesKey("weather_location")
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

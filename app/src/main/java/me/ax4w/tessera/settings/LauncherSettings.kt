@@ -27,6 +27,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property weatherLocation where the weather tile shows the weather for; null until the user
  *   chooses.
  * @property temperatureUnit the unit of the weather tile's temperatures.
+ * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
+ *   start screen already existed).
  */
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.System,
@@ -39,4 +41,5 @@ data class LauncherSettings(
     val liveWeather: Boolean = true,
     val weatherLocation: WeatherLocation? = null,
     val temperatureUnit: TemperatureScale = TemperatureScale.Celsius,
+    val onboardingCompleted: Boolean = false,
 )

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- First-run setup: making Tessera the home app and the optional permissions. -->
+<resources>
+    <!-- Step 1 -->
+    <string name="onboarding_home_title">Make Tessera your home screen</string>
+    <string name="onboarding_home_text">Tessera replaces your launcher. Pick it as the home app so the home button brings you here.</string>
+    <string name="onboarding_home_button">Set as home app</string>
+    <string name="onboarding_not_now">Not now</string>
+
+    <!-- Step 2 -->
+    <string name="onboarding_extras_title">Optional extras</string>
+    <string name="onboarding_extras_text">Each one switches on a live tile feature. You can change all of them later in the settings.</string>
+    <string name="onboarding_done">Done</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_allow">Allow</string>
+
+    <string name="onboarding_notifications_title">Notification access</string>
+    <string name="onboarding_notifications_reason">Notification counts and previews on tiles, and the cover of what is playing.</string>
+    <string name="onboarding_notifications_button">Open settings</string>
+
+    <string name="onboarding_location_title">Location for weather</string>
+    <string name="onboarding_location_reason">The weather tile can follow where you are. Only an approximate position is read, and only while Tessera is open.</string>
+    <string name="onboarding_location_blocked_text">To use your current location for the weather, allow approximate location for Tessera in the system settings. You can also choose a city in the settings later.</string>
+
+    <string name="onboarding_photos_title">Photos for the slideshow</string>
+    <string name="onboarding_photos_reason">Your gallery tile can cycle through your photos. They never leave your device.</string>
+
+    <!-- Screen reader: a card's state, announced after its title. -->
+    <string name="onboarding_state_granted">Allowed</string>
+    <string name="onboarding_state_not_granted">Not allowed yet</string>
+</resources>
