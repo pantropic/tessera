@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.photos.PhotoSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.liveMedia)
         assertTrue(defaults.liveWeather)
         assertEquals(ThemeMode.System, defaults.themeMode)
+        assertEquals(PhotoSource.Recent, defaults.photoSource)
     }
 
     /** Theme modes round-trip through their stored names; unknown names follow the device. */

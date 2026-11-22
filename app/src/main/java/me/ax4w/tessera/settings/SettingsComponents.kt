@@ -2,8 +2,10 @@
 package me.ax4w.tessera.settings
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,9 +22,11 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
@@ -68,6 +72,7 @@ fun SettingsSection(
  * @param title main text of the row.
  * @param supportingText optional second line.
  * @param onClick makes the whole row clickable; null for a purely informational row.
+ * @param leading optional content at the start of the row, e.g. a thumbnail.
  * @param trailing optional content at the end of the row.
  * @param belowContent optional content under the supporting text, e.g. a control that needs the
  *   full row width.
@@ -78,6 +83,7 @@ fun SettingsItem(
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     belowContent: (@Composable () -> Unit)? = null,
 ) {
@@ -93,6 +99,7 @@ fun SettingsItem(
                 }
             }
         },
+        leadingContent = leading,
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -191,5 +198,21 @@ fun NavigationSettingItem(
         onClick = onClick,
         modifier = modifier,
         trailing = { Icon(painterResource(trailingIcon), contentDescription = null) },
+    )
+}
+
+/** Centers [content] in a band below a page's header, for its loading, empty and error states. */
+@Composable
+fun CenteredMessage(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { content() }
+}
+
+/** A line of secondary text for a page's empty and error states; see [CenteredMessage]. */
+@Composable
+fun MessageText(@StringRes text: Int) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

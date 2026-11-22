@@ -3,7 +3,10 @@ package me.ax4w.tessera.start
 
 import android.content.Intent
 import android.view.View
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -56,6 +59,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.filterNotNull
 import me.ax4w.tessera.R
+import me.ax4w.tessera.apps.DefaultHandlers
+import me.ax4w.tessera.photos.photoPermissions
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
@@ -93,7 +98,9 @@ fun StartScreen(
             settingsRepository = it.settingsRepository,
             weatherRepository = it.weatherRepository,
             liveSource = it.liveSource,
-            starterLayout = StarterLayout(packageManager),
+            galleryApps = it.galleryApps,
+            photoRepository = it.photoRepository,
+            starterLayout = StarterLayout(DefaultHandlers(packageManager)),
         )
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,7 +134,13 @@ fun StartScreen(
             top = statusBarTop + StartDimens.TopSpacing,
             bottom = StartDimens.ControlsOverflow,
         )
-        val actions = rememberStartTileActions(viewModel, dragState, metrics)
+        val photoPermissionLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { viewModel.onPhotoPermissionResult() }
+        val requestPhotoAccess: () -> Unit = remember(photoPermissionLauncher) {
+            { photoPermissionLauncher.launch(photoPermissions(Build.VERSION.SDK_INT)) }
+        }
+        val actions = rememberStartTileActions(viewModel, dragState, metrics, requestPhotoAccess)
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
             {
@@ -288,18 +301,22 @@ private fun AutoScrollWhileDragging(
     }
 }
 
-/** Remembers the [StartTileActions] that connect the tiles to [viewModel] and [dragState]. */
+/**
+ * Remembers the [StartTileActions] that connect the tiles to [viewModel] and [dragState];
+ * [requestPhotoAccess] asks for the photo permission.
+ */
 @Composable
 private fun rememberStartTileActions(
     viewModel: StartViewModel,
     dragState: TileDragState,
     metrics: GridMetrics,
+    requestPhotoAccess: () -> Unit,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
-    return remember(viewModel, dragState, metrics, view, haptics, layoutDirection) {
-        StartScreenActions(viewModel, dragState, metrics, view, haptics, layoutDirection)
+    return remember(viewModel, dragState, metrics, view, haptics, layoutDirection, requestPhotoAccess) {
+        StartScreenActions(viewModel, dragState, metrics, view, haptics, layoutDirection, requestPhotoAccess)
     }
 }
 
@@ -309,6 +326,7 @@ private fun rememberStartTileActions(
  *
  * @param view the hosting view, used for launch animations and starting activities.
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
+ * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
  */
 private class StartScreenActions(
     private val viewModel: StartViewModel,
@@ -317,6 +335,7 @@ private class StartScreenActions(
     private val view: View,
     private val haptics: HapticFeedback,
     private val layoutDirection: LayoutDirection,
+    private val requestPhotoAccess: () -> Unit,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
@@ -347,6 +366,9 @@ private class StartScreenActions(
 
     override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
 
+    override fun onTogglePhotos(tile: StartTileUi) =
+        viewModel.setPhotoSlideshow(tile.tile.id, enabled = tile.slideshowChoice != true)
+
     /** Opens the part of the launcher settings named by [target]. */
     private fun openSettings(target: SettingsTarget) {
         viewModel.exitEditMode()
@@ -357,7 +379,9 @@ private class StartScreenActions(
     private fun open(tile: StartTileUi, anchor: LaunchAnchor) {
         val source = anchor.launchSource(view)
         when (val kind = tile.tile.kind) {
-            is TileKind.App -> viewModel.launch(kind.app, source.bounds, source.options)
+            // A gallery tile waiting for photo access asks for it instead of opening the app.
+            is TileKind.App ->
+                if (tile.prompt == TilePrompt.ShowPhotos) requestPhotoAccess() else viewModel.launch(kind.app, source.bounds, source.options)
             // The weather tile is a widget: tapping it opens nothing, unless it is waiting for a
             // location, which the weather settings provide.
             TileKind.Weather -> if (tile.prompt != null) openSettings(SettingsTarget.Weather)

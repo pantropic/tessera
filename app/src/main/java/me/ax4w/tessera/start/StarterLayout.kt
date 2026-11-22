@@ -2,15 +2,13 @@
 package me.ax4w.tessera.start
 
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
-import android.os.Build
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.net.toUri
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 
@@ -18,12 +16,6 @@ import me.ax4w.tessera.tiles.TileSize
 private val STARTER_SPECIAL_TILES: List<Pair<TileKind, TileSize>> = listOf(
     TileKind.Weather to TileSize.Medium,
 )
-
-/**
- * Packages that host the system's disambiguation dialog. A default-only resolve returns one of
- * these when the user has not picked a default app yet; they must never become tiles.
- */
-private val RESOLVER_PACKAGES = setOf("android", "com.android.intentresolver")
 
 /**
  * The first-run tile layout: Tessera's special tiles, a wide tile for the [gallery] app, then
@@ -41,23 +33,19 @@ internal fun starterTiles(gallery: AppKey?, defaultApps: List<AppKey?>): List<Pa
  * Each default (gallery, clock, dialer, messages, camera, browser, settings) is looked up through the same
  * intent the system would use, then matched by package to a launchable app in the main profile.
  *
- * @param packageManager used to resolve the default handlers; queried off the main thread.
+ * @param handlers resolves the default handlers; queried off the main thread.
  */
-class StarterLayout(private val packageManager: PackageManager) {
+class StarterLayout(private val handlers: DefaultHandlers) {
 
     /** Returns the starter tiles for the given installed [apps]. Call on a background thread. */
     fun build(apps: List<AppEntry>): List<Pair<TileKind, TileSize>> {
         val mainProfileApps = apps.filterNot { it.isSecondaryProfile }
 
         /** The launchable main-profile app that is the default handler of an intent. */
-        fun defaultApp(intent: Intent): AppKey? = defaultPackageFor(intent)
+        fun defaultApp(intent: Intent): AppKey? = handlers.defaultPackage(intent)
             ?.let { pkg -> mainProfileApps.firstOrNull { it.key.packageName == pkg }?.key }
-        return starterTiles(defaultApp(galleryIntent()), defaultAppIntents().map(::defaultApp))
+        return starterTiles(defaultApp(DefaultHandlers.imageViewIntent()), defaultAppIntents().map(::defaultApp))
     }
-
-    /** Intent for viewing an image, whose default handler is the gallery app. */
-    private fun galleryIntent(): Intent =
-        Intent(Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
 
     /** Intents whose default handlers make up the starter app tiles, in display order. */
     private fun defaultAppIntents(): List<Intent> = listOf(
@@ -68,21 +56,4 @@ class StarterLayout(private val packageManager: PackageManager) {
         Intent(Intent.ACTION_VIEW, "https://".toUri()),
         Intent(Settings.ACTION_SETTINGS),
     )
-
-    /** Package of the default activity for [intent], or null if there is none or no default yet. */
-    private fun defaultPackageFor(intent: Intent): String? =
-        resolveDefault(intent)?.activityInfo?.packageName?.takeUnless { it in RESOLVER_PACKAGES }
-
-    /** Resolves [intent] to its default activity using the API level's preferred overload. */
-    private fun resolveDefault(intent: Intent): ResolveInfo? = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.resolveActivity(
-                intent,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        }
-    }.getOrNull()
 }

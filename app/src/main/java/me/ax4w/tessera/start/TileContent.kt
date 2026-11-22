@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.tiles.TileKind
@@ -37,15 +38,17 @@ internal fun tileLabel(tile: StartTileUi): String =
 
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
- * current conditions, e.g. "Weather, 12°, partly cloudy".
+ * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow".
  *
  * @param faces the tile's live faces.
  */
 @Composable
 @ReadOnlyComposable
 internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
+    val hasPhotos = faces.any { it is PhotoFace }
     val current = faces.filterIsInstance<WeatherFace.Current>().firstOrNull()?.weather
     val detail = tile.prompt?.let { stringResource(it.label) }
+        ?: stringResource(R.string.photos_slideshow_description).takeIf { hasPhotos }
         ?: current?.let {
             stringResource(
                 R.string.weather_summary,
@@ -88,6 +91,7 @@ internal fun TileContent(
     // A widget tile rests on its first live face (the weather's current temperature) instead of
     // its icon and name; the other faces cycle after it.
     val restingFace = faces.firstOrNull().takeIf { tile.tile.kind.restsOnLiveFace }
+    val photoCursor = remember(tile.tile.id) { PhotoCursor() }
     CyclingFaces(
         tileId = tile.tile.id,
         faces = if (restingFace != null) faces.drop(1) else faces,
@@ -95,12 +99,12 @@ internal fun TileContent(
         modifier = modifier,
         front = {
             if (restingFace != null) {
-                LiveFaceContent(restingFace, size, frame)
+                LiveFaceContent(restingFace, size, frame, photoCursor)
             } else {
                 FrontFace(tile, label, themeAllAppIcons, frame)
             }
         },
-        face = { LiveFaceContent(it, size, frame) },
+        face = { LiveFaceContent(it, size, frame, photoCursor) },
     )
 }
 

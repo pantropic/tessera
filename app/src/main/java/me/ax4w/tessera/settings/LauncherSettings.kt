@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
 
@@ -15,7 +16,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property themeAllAppIcons whether apps without a themed icon get a generated matching one
  *   instead of their colored icon.
  * @property livePhotos whether gallery app tiles cycle through the device's photos; off keeps
- *   them static. Read by the photo slideshow (milestone 7); until then it only persists.
+ *   them static. Overrides the per-tile slideshow switches.
+ * @property photoSource where the slideshow takes its photos from.
  * @property liveWeather whether the weather tile cycles to the day's high/low and the next hours;
  *   off keeps it on the current temperature.
  * @property liveMedia whether a media app's tile shows what it's playing; off keeps it static.
@@ -29,6 +31,7 @@ data class LauncherSettings(
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val livePhotos: Boolean = true,
+    val photoSource: PhotoSource = PhotoSource.Recent,
     val liveMedia: Boolean = true,
     val liveWeather: Boolean = true,
     val weatherLocation: WeatherLocation? = null,

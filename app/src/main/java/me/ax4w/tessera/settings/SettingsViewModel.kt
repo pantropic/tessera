@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherLocation
@@ -48,6 +49,11 @@ class SettingsViewModel(
     /** Turns the photo slideshow on gallery app tiles on or off. */
     fun setLivePhotos(enabled: Boolean) {
         viewModelScope.launch { repository.setLivePhotos(enabled) }
+    }
+
+    /** Sets where the photo slideshow takes its photos from. */
+    fun setPhotoSource(source: PhotoSource) {
+        viewModelScope.launch { repository.setPhotoSource(source) }
     }
 
     /** Turns now-playing info on media app tiles on or off. */

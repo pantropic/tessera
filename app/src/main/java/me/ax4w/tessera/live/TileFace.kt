@@ -9,7 +9,7 @@ import me.ax4w.tessera.weather.Weather
  * One live face of a tile: content that takes turns with the tile's normal icon and label.
  *
  * Faces are plain data so sources and tests need no UI; the start screen decides how to draw each
- * kind. Notification, media and photo faces will join [WeatherFace] as further subtypes.
+ * kind. Notification and media faces will join [WeatherFace] and [PhotoFace] as further subtypes.
  */
 sealed interface TileFace {
 
@@ -18,6 +18,17 @@ sealed interface TileFace {
      * key (new temperatures after a refresh) as an update in place, not as a new face to animate to.
      */
     val key: String
+}
+
+/**
+ * The photo slideshow of a gallery tile: one face, however many photos. Its picture advances each
+ * time the tile cycles round to it (see `PhotoFaceContent`), which keeps the face stack short and
+ * lets the slideshow alternate with the tile's other faces.
+ *
+ * @property photos addresses of the shuffled photos to cycle through; never empty.
+ */
+data class PhotoFace(val photos: List<String>) : TileFace {
+    override val key: String get() = "photos"
 }
 
 /** A face showing part of a [Weather] forecast. */

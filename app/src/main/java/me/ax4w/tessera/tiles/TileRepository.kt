@@ -71,6 +71,11 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(shape = shape) }
     }
 
+    /** Stores the user's photo slideshow choice for the tile with [id]; null restores the automatic choice. */
+    suspend fun setPhotoSlideshow(id: String, enabled: Boolean?) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(photoSlideshow = enabled) }
+    }
+
     /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
     suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex) }
 

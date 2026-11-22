@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import me.ax4w.tessera.photos.GalleryInfo
+import me.ax4w.tessera.photos.PhotoAccess
+import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
@@ -105,5 +108,30 @@ class StartUiStateTest {
         assertEquals(listOf(TilePrompt.AllowLocation, null, null), promptOf(WeatherState.NeedsPermission))
         assertEquals(listOf(null, null, null), promptOf(WeatherState.Loading))
         assertEquals(listOf(null, null, null), promptOf(WeatherState.Error))
+    }
+
+    private val photoState = PhotoTileState(
+        gallery = GalleryInfo(defaultPackage = appKey("a").packageName, viewerPackages = setOf(appKey("a").packageName, appKey("b").packageName)),
+        access = PhotoAccess.None,
+    )
+
+    @Test
+    fun galleryTilesPromptForPhotoAccessAndImageViewersGetTheSwitch() {
+        val state = buildStartUiState(stored, labels, EditState(), photos = photoState)
+        val byId = state.tiles.associateBy { it.tile.id }
+        assertEquals(TilePrompt.ShowPhotos, byId.getValue("a").prompt)
+        assertNull(byId.getValue("b").prompt)
+        assertEquals(true, byId.getValue("a").slideshowChoice)
+        assertEquals(false, byId.getValue("b").slideshowChoice)
+        assertNull(byId.getValue("weather").slideshowChoice)
+    }
+
+    @Test
+    fun withAccessOrTheGlobalSettingOffThereIsNoPhotoPrompt() {
+        val granted = buildStartUiState(stored, labels, EditState(), photos = photoState.copy(access = PhotoAccess.Full))
+        assertNull(granted.tiles.single { it.tile.id == "a" }.prompt)
+        val off = buildStartUiState(stored, labels, EditState(), LauncherSettings(livePhotos = false), photos = photoState)
+        assertNull(off.tiles.single { it.tile.id == "a" }.prompt)
+        assertNull(off.tiles.single { it.tile.id == "a" }.slideshowChoice)
     }
 }

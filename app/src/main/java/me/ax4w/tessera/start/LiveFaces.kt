@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
@@ -119,10 +120,12 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modif
  *
  * @param size the tile's size class, which picks the face's arrangement.
  * @param frame the shape's current [TileFaceFrame].
+ * @param photoCursor the tile's slideshow position, for a [PhotoFace].
  */
 @Composable
-internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame) {
+internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame, photoCursor: PhotoCursor) {
     when (face) {
+        is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
     }
 }

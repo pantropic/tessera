@@ -57,6 +57,9 @@ sealed interface TileKind {
  * @property size footprint on the grid.
  * @property shape the shape the user picked, or null for the default of its kind and size. Read it
  *   through [effectiveShape], which also handles shapes that do not fit the current size.
+ * @property photoSlideshow whether an app tile shows a photo slideshow: the user's choice, or null
+ *   for automatic (on for the default gallery app, off for other apps). Ignored by other kinds and
+ *   overridden by the global "Photo slideshow" setting.
  */
 @Serializable
 data class Tile(
@@ -64,6 +67,7 @@ data class Tile(
     val kind: TileKind,
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
+    val photoSlideshow: Boolean? = null,
 )
 
 /**

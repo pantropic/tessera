@@ -3,6 +3,8 @@ package me.ax4w.tessera.start
 
 import androidx.compose.runtime.Immutable
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.photos.PhotoTileState
+import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
@@ -25,6 +27,8 @@ import me.ax4w.tessera.weather.WeatherState
  * @property appLabel the app's name for app tiles, or null for Tessera's own tiles and while the
  *   app list is still loading.
  * @property prompt what the tile asks the user to do instead of showing its name, or null.
+ * @property slideshowChoice for an app tile that can show photos, whether its photo slideshow is
+ *   switched on (the edit-mode switch's state); null if the tile has no such switch.
  */
 @Immutable
 data class StartTileUi(
@@ -32,6 +36,7 @@ data class StartTileUi(
     val colorRole: TileColorRole,
     val appLabel: String?,
     val prompt: TilePrompt? = null,
+    val slideshowChoice: Boolean? = null,
 ) {
     /** The underlying tile. */
     val tile: Tile get() = placement.tile
@@ -93,7 +98,8 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
 
 /**
  * Derives the [StartUiState] from the stored tiles, the installed apps, the edit state and the
- * launcher [settings]; the weather tile prompts according to [weather].
+ * launcher [settings]; the weather tile prompts according to [weather] and gallery tiles according
+ * to [photos].
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag.
@@ -104,6 +110,7 @@ internal fun buildStartUiState(
     edit: EditState,
     settings: LauncherSettings = LauncherSettings(),
     weather: WeatherState = WeatherState.Loading,
+    photos: PhotoTileState = PhotoTileState(),
     columns: Int = START_GRID_COLUMNS,
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels)
@@ -120,7 +127,12 @@ internal fun buildStartUiState(
                 placement = placement,
                 colorRole = roles.getValue(placement.tile.id),
                 appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
-                prompt = weather.prompt().takeIf { placement.tile.kind == TileKind.Weather },
+                prompt = if (placement.tile.kind == TileKind.Weather) {
+                    weather.prompt()
+                } else {
+                    TilePrompt.ShowPhotos.takeIf { photos.needsAccessPrompt(placement.tile, settings.livePhotos) }
+                },
+                slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
             )
         },
         rowCount = placements.rowCount(),

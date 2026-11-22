@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
 
@@ -36,6 +37,7 @@ class SettingsRepository(context: Context) {
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
+            photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
             liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
             liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
             weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
@@ -77,6 +79,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.LIVE_PHOTOS] = enabled }
     }
 
+    /** Sets where the photo slideshow takes its photos from. */
+    suspend fun setPhotoSource(source: PhotoSource) {
+        store.edit { it[Keys.PHOTO_SOURCE] = PhotoSource.encode(source) }
+    }
+
     /** Turns now-playing info on media app tiles on or off. */
     suspend fun setLiveMedia(enabled: Boolean) {
         store.edit { it[Keys.LIVE_MEDIA] = enabled }
@@ -106,6 +113,7 @@ class SettingsRepository(context: Context) {
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
+        val PHOTO_SOURCE = stringPreferencesKey("photo_source")
         val LIVE_MEDIA = booleanPreferencesKey("live_media")
         val LIVE_WEATHER = booleanPreferencesKey("live_weather")
         val WEATHER_LOCATION = stringPreferencesKey("weather_location")
