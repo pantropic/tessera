@@ -77,6 +77,7 @@ import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
@@ -106,7 +107,7 @@ import me.ax4w.tessera.widgets.WidgetRequest
  */
 @Composable
 fun StartScreen(
-    homeSignal: Int,
+    homeSignal: HomeSignal,
     onOpenAppList: () -> Unit,
     onEditModeChange: (Boolean) -> Unit = {},
 ) {
@@ -138,10 +139,10 @@ fun StartScreen(
     BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
     CloseFolderOnScrollEffect(scrollState, viewModel::closeFolder)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
-    HomeSignalEffect(homeSignal) {
+    HomeSignalEffect(homeSignal) { animate ->
         viewModel.exitEditMode()
         viewModel.closeFolder()
-        scrollState.animateScrollTo(0)
+        if (animate) scrollState.animateScrollTo(0) else scrollState.scrollTo(0)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent)) {

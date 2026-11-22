@@ -39,12 +39,12 @@ private enum class HomePage { Start, AppList }
 /**
  * Root of the launcher UI: the start screen with the app list one swipe to the right.
  *
- * @param homeSignal increases every time the user presses the home button while Tessera is
- *   already showing. Each change returns to the top of the start screen; the child screens
+ * @param homeSignal changes every time the user goes home (button or gesture), whether Tessera
+ *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to the top of the start screen; the child screens
  *   receive it too so they can reset their own state (scroll position, search text, edit mode).
  */
 @Composable
-fun HomeScreen(homeSignal: Int) {
+fun HomeScreen(homeSignal: HomeSignal) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
@@ -64,7 +64,10 @@ fun HomeScreen(homeSignal: Int) {
     )
     SystemBarIconsEffect(darkIcons = if (onAppList) !darkTheme else startDarkIcons)
 
-    HomeSignalEffect(homeSignal) { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
+    HomeSignalEffect(homeSignal) { animate ->
+        if (animate) pagerState.animateScrollToPage(HomePage.Start.ordinal)
+        else pagerState.scrollToPage(HomePage.Start.ordinal)
+    }
 
     // Back from the app list returns to the start screen. On the start screen, back is
     // consumed so the home activity never finishes.

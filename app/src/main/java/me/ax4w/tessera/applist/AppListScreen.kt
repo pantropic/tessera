@@ -48,6 +48,7 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
@@ -80,7 +81,7 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   once the user has swiped here with the "open keyboard for search" setting on.
  */
 @Composable
-fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = false) {
+fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boolean = false) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
         // The application context, so the long-lived view model never holds on to the activity.
@@ -118,7 +119,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
         )
     }
 
-    HomeSignalEffect(homeSignal) {
+    HomeSignalEffect(homeSignal) { _ ->
         viewModel.clearQuery()
         viewModel.collapse()
         viewModel.stopSelection()
