@@ -101,7 +101,7 @@ class TileRepository(context: Context) {
         tiles.withAppsAddedToFolder(folderTileId, apps)
     }
 
-    /** Takes the folder child [childTileId] out of its folder: back to the grid, or unpinned. */
+    /** Takes the folder child [childTileId] out of its folder: back to its old grid spot if it came from there, or unpinned. */
     suspend fun removeFromFolder(childTileId: String, backToGrid: Boolean = true) = edit { tiles ->
         tiles.withFolderChildRemoved(childTileId, backToGrid)
     }
@@ -117,6 +117,11 @@ class TileRepository(context: Context) {
     /** Changes the folder child [childTileId] with [transform] (its size or slideshow choice). */
     suspend fun updateFolderChild(childTileId: String, transform: (FolderApp) -> FolderApp) = edit { tiles ->
         tiles.withFolderChildUpdated(childTileId, transform)
+    }
+
+    /** Moves the folder child [childTileId] to [toIndex] among its folder's children (clamped). */
+    suspend fun moveFolderChild(childTileId: String, toIndex: Int) = edit { tiles ->
+        tiles.withFolderChildMoved(childTileId, toIndex)
     }
 
     /** Removes the tile with [id]. */

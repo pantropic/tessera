@@ -39,7 +39,9 @@ class FolderSelectionTest {
     @Test
     fun foldersAreListedInOrderWithTheirCounts() {
         val refs = listOf(tile("x"), games, work).folderRefs()
-        assertEquals(listOf(FolderRef("g", "Games", 2), FolderRef("w", "Work", 1)), refs)
+        assertEquals(listOf("g", "w"), refs.map { it.tileId })
+        assertEquals(listOf(2, 1), refs.map { it.appCount })
+        assertEquals(listOf(listOf(a, b), listOf(c)), refs.map { it.preview })
         assertEquals(emptyList<FolderRef>(), listOf(tile("x")).folderRefs())
     }
 

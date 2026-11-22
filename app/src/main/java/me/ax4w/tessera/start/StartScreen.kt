@@ -202,10 +202,18 @@ fun StartScreen(
         }
 
         ReorderWhileDragging(viewModel, dragState, metrics)
+        // A dragged panel app's coordinates start at the panel's children, below the panel's top and header.
+        val draggingPanelApp = state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
+        val dragOriginTop = with(density) { gridPadding.calculateTopPadding().toPx() } +
+            if (draggingPanelApp && panelPlan != null) {
+                metrics.cellOffset(panelPlan.insertionRow) + with(density) { StartDimens.PanelHeaderHeight.toPx() }
+            } else {
+                0f
+            }
         AutoScrollWhileDragging(
             dragState = dragState,
             scrollState = scrollState,
-            gridTop = with(density) { gridPadding.calculateTopPadding().toPx() },
+            gridTop = dragOriginTop,
             safeTop = with(density) { statusBarTop.toPx() },
             safeBottom = with(density) { navigationBarBottom.toPx() },
         )
@@ -398,7 +406,9 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
         snapshotFlow { dragState.tileId?.let { id -> id to dragState.position } }
             .filterNotNull()
             .collect { (id, position) ->
-                val tiles = viewModel.uiState.value.tiles
+                val ui = viewModel.uiState.value
+                // The dragged tile is ordered among the grid's tiles, or among its folder's apps.
+                val tiles = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } } ?: ui.tiles
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
                 val center = position + metrics.boundsOf(dragged.placement).size.center
                 val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)
@@ -510,12 +520,15 @@ private class StartScreenActions(
 
     override fun onDragStart(tile: StartTileUi, grabY: Float, byLongPress: Boolean) {
         if (byLongPress) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        val tileBounds = metrics.boundsOf(tile.placement)
         if (tile.parentFolderId != null) {
-            // Apps in a folder are edited in place, not reordered.
-            viewModel.select(tile.tile.id)
-            return
+            // An app in an open panel reorders within it: its coordinates are the panel grid's, and
+            // it cannot be dragged out of the panel.
+            val rows = viewModel.uiState.value.openFolder?.rowCount ?: return
+            dragState.start(tile.tile.id, tileBounds.topLeft, grabY, panelDragBounds(metrics, rows, tileBounds.size))
+        } else {
+            dragState.start(tile.tile.id, tileBounds.topLeft + Offset(0f, panelShift(tile)), grabY)
         }
-        dragState.start(tile.tile.id, metrics.boundsOf(tile.placement).topLeft + Offset(0f, panelShift(tile)), grabY)
         viewModel.startDrag(tile.tile.id)
     }
 

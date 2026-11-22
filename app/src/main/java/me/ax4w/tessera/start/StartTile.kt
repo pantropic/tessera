@@ -485,7 +485,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
  * tile. A folder offers rename and ungroup all the time (open and close is its click action); an
- * app in an open folder swaps change-shape and move for "remove from folder".
+ * app in an open folder swaps change-shape for "remove from folder" (it reorders within its folder).
  */
 private fun Modifier.tileSemantics(
     text: TileSemanticsText,
@@ -525,8 +525,8 @@ private fun Modifier.tileSemantics(
                 inFolder -> accessibilityAction(text.removeFromFolder) { actions.onRemoveFromFolder(tile) }
                 else -> accessibilityAction(text.changeShape) { actions.onChangeShape(tile) }
             },
-            accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) }.takeIf { !inFolder },
-            accessibilityAction(text.moveLater) { actions.onMove(tile, 1) }.takeIf { !inFolder },
+            accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
+            accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
         ) + listOfNotNull(
             accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
         ) + folderActions

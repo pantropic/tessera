@@ -56,6 +56,22 @@ data class WidgetProvider(
 )
 
 /**
+ * Where a folder child came from when it was a tile on the start grid, so removing it from the folder
+ * can put the tile back as it was. Absent for apps added straight from the app list.
+ *
+ * @property index the tile's position in the tile list when it moved into the folder; clamped to
+ *   the list when it comes back.
+ * @property size the tile's size on the grid (children themselves are only small or medium).
+ * @property shape the tile's shape choice, see [Tile.shape].
+ */
+@Serializable
+data class GridOrigin(
+    val index: Int,
+    val size: TileSize = TileSize.Medium,
+    val shape: TileShape? = null,
+)
+
+/**
  * One app inside a folder. A child is rendered as a small tile in the open folder's panel, so it
  * keeps the few tile settings an app tile has.
  *
@@ -63,12 +79,15 @@ data class WidgetProvider(
  * @property size [TileSize.Small] or [TileSize.Medium]; folders never hold bigger tiles.
  * @property photoSlideshow the app tile's photo slideshow choice, kept so a pinned tile loses
  *   nothing when it moves into a folder and back (see [Tile.photoSlideshow]).
+ * @property origin the grid tile the app was before it moved in, or null if it was never pinned
+ *   (old saved folders have none and behave like that).
  */
 @Serializable
 data class FolderApp(
     val app: AppKey,
     val size: TileSize = TileSize.Medium,
     val photoSlideshow: Boolean? = null,
+    val origin: GridOrigin? = null,
 )
 
 /**

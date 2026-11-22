@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.tile
@@ -70,5 +73,15 @@ class PanelLayoutTest {
         assertEquals(534f, scrollToRevealPanel(600f, 2000f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
         // Never scrolls back.
         assertEquals(0f, scrollToRevealPanel(100f, 300f, scroll = 500f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
+    }
+
+    @Test
+    fun panelDragsStayInsideTheChildrenArea() {
+        val bounds = panelDragBounds(metrics, childRows = 2, tileSize = Size(210f, 210f))
+        // Six columns of 100 with gaps of 10 are 650 wide; two rows are 210 tall.
+        assertEquals(Rect(0f, 0f, 440f, 0f), bounds)
+        assertEquals(Offset(0f, 0f), clampToBounds(Offset(-30f, -5f), bounds))
+        assertEquals(Offset(440f, 0f), clampToBounds(Offset(900f, 300f), bounds))
+        assertEquals(Offset(100f, 0f), clampToBounds(Offset(100f, 50f), bounds))
     }
 }

@@ -40,12 +40,26 @@ fun FolderApp.toTile(folderTileId: String): Tile =
 fun Tile.folderChildTiles(): List<Tile> =
     (kind as? TileKind.Folder)?.apps.orEmpty().map { it.toTile(id) }
 
-/** The app tile as a folder child: its size is clamped to small or medium, its slideshow choice kept. */
-private fun Tile.asFolderApp(app: AppKey): FolderApp = FolderApp(
+/**
+ * The app tile as a folder child: its size is clamped to small or medium, its slideshow choice kept,
+ * and its grid position, size and shape ([gridIndex] is its index in the list it was taken from)
+ * remembered as the child's [FolderApp.origin].
+ */
+private fun Tile.asFolderApp(app: AppKey, gridIndex: Int): FolderApp = FolderApp(
     app = app,
     size = if (size in CHILD_SIZES) size else TileSize.Medium,
     photoSlideshow = photoSlideshow,
+    origin = GridOrigin(gridIndex, size, shape),
 )
+
+/**
+ * The child as the grid tile it was before it moved in (its original size and shape), or, without a
+ * remembered origin, as a plain app tile of its child size.
+ */
+private fun FolderApp.toGridTile(folderTileId: String): Tile =
+    toTile(folderTileId).let { tile ->
+        origin?.let { tile.copy(size = it.size, shape = it.shape) } ?: tile
+    }
 
 /** The next size of a folder child: small and medium swap, as bigger sizes do not exist in folders. */
 fun FolderApp.nextSize(): FolderApp = copy(size = if (size == TileSize.Small) TileSize.Medium else TileSize.Small)
@@ -62,16 +76,17 @@ fun List<Tile>.findFolderChild(childTileId: String): Pair<Tile, FolderApp>? {
 /**
  * Takes every app of [apps] out of the list (its grid tile and any folder) and returns the
  * remaining tiles together with the taken apps as folder children, in [apps] order. An app that
- * had a grid tile keeps that tile's size (clamped) and slideshow choice; one taken from another
- * folder keeps its child settings. Folders emptied by this are dropped.
+ * had a grid tile keeps that tile's size (clamped) and slideshow choice and remembers where the
+ * tile was; one taken from another folder keeps its child settings and remembered origin. Folders
+ * emptied by this are dropped.
  */
 private fun List<Tile>.extractApps(apps: List<AppKey>): Pair<List<Tile>, List<FolderApp>> {
     val wanted = apps.distinct()
     val taken = HashMap<AppKey, FolderApp>()
-    val remaining = mapNotNull { tile ->
+    val remaining = mapIndexedNotNull { index, tile ->
         when (val kind = tile.kind) {
             is TileKind.App -> if (kind.app in wanted) {
-                taken[kind.app] = tile.asFolderApp(kind.app)
+                taken[kind.app] = tile.asFolderApp(kind.app, index)
                 null
             } else {
                 tile
@@ -127,34 +142,49 @@ fun List<Tile>.withFolderChildUpdated(childTileId: String, transform: (FolderApp
 }
 
 /**
- * Takes the folder child [childTileId] out of its folder. With [backToGrid] it becomes a tile right
- * after the folder (which is dropped if that was its last child); without, it is unpinned entirely.
+ * Moves the folder child [childTileId] to [toIndex] among its folder's children, where [toIndex]
+ * counts positions without the moved child (the rule of [withTileMoved]); the index is clamped.
  * An unknown id returns the list unchanged.
+ */
+fun List<Tile>.withFolderChildMoved(childTileId: String, toIndex: Int): List<Tile> {
+    val (folder, child) = findFolderChild(childTileId) ?: return this
+    val kind = folder.kind as TileKind.Folder
+    val reordered = (kind.apps - child).toMutableList().apply { add(toIndex.coerceIn(0, size), child) }
+    return withTileUpdated(folder.id) { it.copy(kind = kind.copy(apps = reordered)) }
+}
+
+/**
+ * Takes the folder child [childTileId] out of its folder. With [backToGrid] a child that came from
+ * the grid becomes its tile again at its old index (clamped to the list, with its old size and
+ * shape); one added straight from the app list just leaves the folder, staying available in the app
+ * list. Without [backToGrid] it is simply taken out. A folder left empty is dropped. An unknown id
+ * returns the list unchanged.
  */
 fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean = true): List<Tile> {
     val (folder, child) = findFolderChild(childTileId) ?: return this
     val kind = folder.kind as TileKind.Folder
-    val result = flatMap { tile ->
-        if (tile.id != folder.id) {
-            listOf(tile)
-        } else {
-            listOf(tile.copy(kind = kind.copy(apps = kind.apps - child))) +
-                listOfNotNull(child.toTile(folder.id).takeIf { backToGrid })
-        }
-    }
-    return result.withEmptyFoldersDropped()
+    val remaining = map { tile ->
+        if (tile.id == folder.id) tile.copy(kind = kind.copy(apps = kind.apps - child)) else tile
+    }.withEmptyFoldersDropped()
+    val origin = child.origin
+    if (!backToGrid || origin == null) return remaining
+    // The app may have been pinned again since; an app has one grid tile at most.
+    if (remaining.any { (it.kind as? TileKind.App)?.app == child.app }) return remaining
+    return remaining.toMutableList().apply { add(origin.index.coerceIn(0, size), child.toGridTile(folder.id)) }
 }
 
 /**
- * Dissolves the folder tile [folderTileId]: its children become app tiles in its place, in order. A
- * child whose app already has a grid tile is not duplicated. An unknown id returns the list unchanged.
+ * Dissolves the folder tile [folderTileId]: its children become app tiles in its place, in order,
+ * so nothing vanishes; children that came from the grid get their old size and shape back. A child
+ * whose app already has a grid tile is not duplicated. An unknown id returns the list unchanged.
  */
 fun List<Tile>.withFolderUngrouped(folderTileId: String): List<Tile> {
     val folder = firstOrNull { it.id == folderTileId } ?: return this
     val pinned = mapNotNullTo(HashSet()) { (it.kind as? TileKind.App)?.app }
+    val children = (folder.kind as? TileKind.Folder)?.apps.orEmpty()
     return flatMap { tile ->
         if (tile.id == folder.id) {
-            tile.folderChildTiles().filterNot { (it.kind as TileKind.App).app in pinned }
+            children.map { it.toGridTile(folder.id) }.filterNot { (it.kind as TileKind.App).app in pinned }
         } else {
             listOf(tile)
         }
