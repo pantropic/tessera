@@ -22,8 +22,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // The release key lives outside the repository; its location and passwords come from
+        // ~/.gradle/gradle.properties (TESSERA_STORE_FILE, TESSERA_STORE_PASSWORD, TESSERA_KEY_ALIAS,
+        // TESSERA_KEY_PASSWORD). Without them, e.g. on F-Droid's build server, release builds stay
+        // unsigned instead of failing.
+        val storeFile = providers.gradleProperty("TESSERA_STORE_FILE").orNull
+        if (storeFile != null) {
+            create("release") {
+                this.storeFile = file(storeFile)
+                storePassword = providers.gradleProperty("TESSERA_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("TESSERA_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("TESSERA_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
