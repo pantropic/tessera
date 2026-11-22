@@ -3,13 +3,14 @@ package me.ax4w.tessera.settings
 
 import me.ax4w.tessera.photos.PhotoSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Tests for the defaults of [LauncherSettings]. */
 class LauncherSettingsTest {
 
-    /** A fresh install shows labels, themes every app icon and has live photos and media on. */
+    /** A fresh install shows labels, keeps the keyboard closed in the app list, themes every app icon and has live photos and media on. */
     @Test
     fun `defaults show labels theme all icons and are live`() {
         val defaults = LauncherSettings()
@@ -18,6 +19,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)
         assertTrue(defaults.liveWeather)
+        assertFalse(defaults.searchOnOpen)
         assertEquals(ThemeMode.System, defaults.themeMode)
         assertEquals(PhotoSource.Recent, defaults.photoSource)
     }

@@ -37,6 +37,7 @@ class SettingsRepository(context: Context) {
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
+            searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
             notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
@@ -78,6 +79,11 @@ class SettingsRepository(context: Context) {
     /** Turns generated matching icons for apps without a themed one on or off. */
     suspend fun setThemeAllAppIcons(enabled: Boolean) {
         store.edit { it[Keys.THEME_ALL_APP_ICONS] = enabled }
+    }
+
+    /** Turns focusing the app list's search field when the list is opened on or off. */
+    suspend fun setSearchOnOpen(enabled: Boolean) {
+        store.edit { it[Keys.SEARCH_ON_OPEN] = enabled }
     }
 
     /** Sets what app tiles show of their notifications. */
@@ -143,6 +149,7 @@ class SettingsRepository(context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
+        val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
         val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val PHOTO_SOURCE = stringPreferencesKey("photo_source")

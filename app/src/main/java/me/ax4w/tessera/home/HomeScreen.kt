@@ -91,6 +91,8 @@ fun HomeScreen(homeSignal: Int) {
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,
                         isVisible = onAppList,
+                        // Settled, so the keyboard doesn't push the list around mid-swipe.
+                        focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
                     )
                 }
             }

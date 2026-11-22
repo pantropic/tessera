@@ -27,6 +27,10 @@
     <string name="settings_show_tile_labels">Show labels on tiles</string>
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
 
+    <string name="settings_section_app_list">App list</string>
+    <string name="settings_search_on_open">Open keyboard for search</string>
+    <string name="settings_search_on_open_summary">The search field is ready to type in when you swipe to the app list</string>
+
     <string name="settings_section_live_tiles">Live tiles</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_previews">Previews</string>

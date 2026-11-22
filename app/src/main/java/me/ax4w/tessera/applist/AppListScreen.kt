@@ -27,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -60,9 +62,11 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   present when this screen first composes is ignored.
  * @param isVisible whether this page is the current pager page; the keyboard is dismissed
  *   when it stops being so.
+ * @param focusSearch whether the search field should take focus and open the keyboard now; true
+ *   once the user has swiped here with the "open keyboard for search" setting on.
  */
 @Composable
-fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
+fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = false) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
         // The application context, so the long-lived view model never holds on to the activity.
@@ -74,6 +78,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var overlayOpen by rememberSaveable { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
 
     val actions = remember(viewModel, context) {
         EntryRowActions(
@@ -106,6 +111,12 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
             viewModel.collapse()
         }
     }
+    LaunchedEffect(focusSearch) {
+        if (focusSearch) {
+            searchFocus.requestFocus()
+            keyboard?.show()
+        }
+    }
     LaunchedEffect(state.query) { listState.scrollToItem(0) }
     // Only the user's drags count, so the card's own scroll into view doesn't close it.
     LaunchedEffect(listState) {
@@ -125,7 +136,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean) {
                     onQueryChange = viewModel::onQueryChange,
                     onClear = viewModel::clearQuery,
                     onGo = viewModel::openTopResult,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
                 )
                 AppListContent(
                     state = state,

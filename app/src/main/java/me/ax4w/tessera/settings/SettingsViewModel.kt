@@ -85,6 +85,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }
     }
 
+    /** Turns focusing the app list's search field when the list is opened on or off. */
+    fun setSearchOnOpen(enabled: Boolean) {
+        viewModelScope.launch { repository.setSearchOnOpen(enabled) }
+    }
+
     /** Sets what app tiles show of their notifications. */
     fun setNotificationDisplay(display: NotificationDisplay) {
         viewModelScope.launch { repository.setNotificationDisplay(display) }

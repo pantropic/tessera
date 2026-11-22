@@ -13,6 +13,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *
  * @property themeMode light, dark, or following the device.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
+ * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
+ *   keyboard, so typing can start right away.
  * @property themeAllAppIcons whether apps without a themed icon get a generated matching one
  *   instead of their colored icon.
  * @property notificationDisplay what app tiles show of their notifications: previews, only a count,
@@ -38,6 +40,7 @@ data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
+    val searchOnOpen: Boolean = false,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,
     val photoSource: PhotoSource = PhotoSource.Recent,

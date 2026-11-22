@@ -198,6 +198,14 @@ private fun SettingsScreen(
                 onCheckedChange = viewModel::setShowTileLabels,
             )
         }
+        SettingsSection(stringResource(R.string.settings_section_app_list)) {
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_search_on_open),
+                supportingText = stringResource(R.string.settings_search_on_open_summary),
+                checked = settings.searchOnOpen,
+                onCheckedChange = viewModel::setSearchOnOpen,
+            )
+        }
         SettingsSection(
             stringResource(R.string.settings_section_live_tiles),
             Modifier.onGloballyPositioned { liveTilesTop = it.positionInParent().y.roundToInt() },
