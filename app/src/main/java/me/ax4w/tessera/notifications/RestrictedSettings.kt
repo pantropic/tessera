@@ -4,6 +4,7 @@ package me.ax4w.tessera.notifications
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 import me.ax4w.tessera.ui.openAppInfo
 
@@ -73,7 +75,8 @@ fun RestrictedSettingsHint(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = { context.openAppInfo() }) {
+        // No start padding, so the label lines up with the text above instead of sitting inset.
+        TextButton(onClick = { context.openAppInfo() }, contentPadding = PaddingValues(end = 12.dp, top = 8.dp, bottom = 8.dp)) {
             Text(stringResource(R.string.restricted_settings_open_app_info))
         }
     }

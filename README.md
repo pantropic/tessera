@@ -24,6 +24,16 @@ from your wallpaper and everything follows Android's own design language.
 - Android 12 (API 31) or newer
 - No Google Play services needed
 
+## Install
+
+- **Obtainium:** add `https://gitlab.com/ax4w/tessera` as the source and it installs and updates
+  from the GitLab releases.
+- **IzzyOnDroid:** coming soon.
+- **F-Droid:** coming soon.
+
+Apps installed from a file may find notification access marked as a restricted setting; Tessera
+shows how to allow it. For how releases are built and published, see [RELEASING.md](RELEASING.md).
+
 ## Building
 
 1. Install [Android Studio](https://developer.android.com/studio). It provides the Android SDK

@@ -3,6 +3,7 @@ package me.ax4w.tessera.live
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import me.ax4w.tessera.tiles.Tile
 
@@ -21,7 +22,9 @@ interface LiveSource {
 }
 
 /**
- * A [LiveSource] that joins the faces of several sources, in the order of [sources].
+ * A [LiveSource] that joins the faces of several sources, in the order of [sources]. Emits only
+ * when the joined faces differ, so a source that re-emits the same faces (every tile's flow reacts
+ * to every notification, say) does not reach the UI.
  *
  * @param sources the sources to ask.
  */
@@ -31,6 +34,6 @@ class CompositeLiveSource(private val sources: List<LiveSource>) : LiveSource {
         if (sources.isEmpty()) {
             flowOf(emptyList())
         } else {
-            combine(sources.map { it.faces(tile) }) { lists -> lists.toList().flatten() }
+            combine(sources.map { it.faces(tile) }) { lists -> lists.toList().flatten() }.distinctUntilChanged()
         }
 }
