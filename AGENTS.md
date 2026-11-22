@@ -79,7 +79,12 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 ### Testing on the emulator
 
-- AVD `Medium_Phone_API_37.0`; `adb` at `$ANDROID_HOME/platform-tools/adb`.
+- AVD `Medium_Phone_API_37.0` (Google Play image) is the default test target; `adb` at
+  `$ANDROID_HOME/platform-tools/adb`.
+- AVD `AOSP_API_37` ("AOSP API 37 (no Google)", image `android-37.0;default;arm64-v8a`) is for
+  occasional checks without Google services, a stand-in for GrapheneOS and other de-Googled systems.
+  Start it with `emulator -avd AOSP_API_37 -port 5556`; while both run, target it with
+  `ANDROID_SERIAL=emulator-5556` (or `adb -s`).
 - After installing: `adb shell cmd role add-role-holder android.app.role.HOME me.ax4w.tessera`.
 - Notification access: `adb shell cmd notification allow_listener me.ax4w.tessera/me.ax4w.tessera.notifications.TesseraNotificationListener`.
 - Test SMS: `adb emu sms send 5551234 "text"`. GPS: `adb emu geo fix <lon> <lat>`.
