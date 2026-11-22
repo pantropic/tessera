@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TilePlacement
+import me.ax4w.tessera.tiles.alignToBlockRow
 
 /**
  * Where an open folder's panel goes and how far it pushes the tiles below it, in pixels.
@@ -38,11 +39,13 @@ internal data class PanelPlan(
  * The row the panel of the folder tile [anchorTileId] follows, i.e. the first row of the tiles that
  * slide down: the row after the folder tile. If a taller tile beside the folder reaches across that
  * line (a large tile next to a medium folder), the panel waits until that tile ends, since a panel
- * must never cut a tile in two. The line is rounded up to an even row, so a small folder tile never
- * lets the panel split its 2×2 block. Null if [anchorTileId] is not placed.
+ * must never cut a tile in two. The line is rounded up to the block alignment (even distance from the
+ * end of the last full-width tile above, see `alignToBlockRow`), so a small folder tile never lets
+ * the panel split its 2×2 block. Null if [anchorTileId] is not placed.
  */
 internal fun panelInsertionRow(placements: List<TilePlacement>, anchorTileId: String): Int? {
-    var line = placements.firstOrNull { it.tile.id == anchorTileId }?.endRow?.let { it + it % 2 } ?: return null
+    var line = placements.firstOrNull { it.tile.id == anchorTileId }
+        ?.endRow?.let { placements.alignToBlockRow(it) } ?: return null
     while (true) {
         val straddler = placements.firstOrNull { it.row < line && it.endRow > line } ?: return line
         line = straddler.endRow

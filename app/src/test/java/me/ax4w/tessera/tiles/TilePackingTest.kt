@@ -41,17 +41,17 @@ class TilePackingTest {
         assertEquals(2, placements.of("t1").row)
         assertEquals(2, placements.of("t1").rowSpan)
         assertEquals(6, placements.of("t1").columnSpan)
-        // The small tile back-fills the free space next to the medium tile.
-        assertEquals(2, placements.of("t2").column)
-        assertEquals(0, placements.of("t2").row)
+        // The full-width tile separates: the small tile starts a new block right below it.
+        assertEquals(0, placements.of("t2").column)
+        assertEquals(4, placements.of("t2").row)
     }
 
     @Test
     fun fullWidthTilesStackAndCountTheirRows() {
         val placements = packTiles(tiles(TileSize.FullWidth, TileSize.FullWidthTall, TileSize.FullWidth))
-        // The 6×3 widget reserves 4 rows (whole cells), so the next tile starts at row 6.
-        assertEquals(listOf(0, 2, 6), placements.map { it.row })
-        assertEquals(8, placements.rowCount())
+        // The 6×3 widget keeps its real height and the next full-width tile follows directly.
+        assertEquals(listOf(0, 2, 5), placements.map { it.row })
+        assertEquals(7, placements.rowCount())
     }
 
     @Test
@@ -206,13 +206,38 @@ class TilePackingTest {
     }
 
     @Test
-    fun aSixByThreeWidgetReservesWholeCells() {
-        val placements = packTiles(tiles(TileSize.FullWidthTall, Small, Medium))
+    fun aSixByThreeWidgetRestartsTheAlignmentRightBelowIt() {
+        val placements = packTiles(tiles(TileSize.FullWidthTall, Medium, Small, Small))
         assertEquals(0 to 0, placements.cellOf("t0"))
         assertEquals(3, placements.of("t0").rowSpan)
-        // Row 3 is part of the widget's reserved cell row, so later tiles start at row 4.
-        assertEquals(0 to 4, placements.cellOf("t1"))
-        assertEquals(2 to 4, placements.cellOf("t2"))
+        assertEquals(0 to 3, placements.cellOf("t1"))
+        assertEquals(2 to 3, placements.cellOf("t2"))
+        assertEquals(3 to 3, placements.cellOf("t3"))
+    }
+
+    @Test
+    fun stackedSixByThreeWidgetsLeaveNoGap() {
+        val placements = packTiles(tiles(TileSize.FullWidthTall, TileSize.FullWidthTall))
+        assertEquals(listOf(0, 3), placements.map { it.row })
+        assertEquals(6, placements.rowCount())
+    }
+
+    @Test
+    fun aFullWidthTileClosesTheOpenSmallBlock() {
+        val placements = packTiles(tiles(Small, TileSize.FullWidthTall, Small))
+        assertEquals(0 to 0, placements.cellOf("t0"))
+        assertEquals(0 to 2, placements.cellOf("t1"))
+        assertEquals(0 to 5, placements.cellOf("t2"))
+    }
+
+    @Test
+    fun alignmentFollowsTheLastFullWidthTile() {
+        val placements = packTiles(tiles(TileSize.FullWidthTall, Medium, Medium, Medium, Medium))
+        assertEquals(listOf(3, 3, 3, 5), placements.drop(1).map { it.row })
+        val aligned = packTiles(tiles(TileSize.FullWidthTall, Medium))
+        assertEquals(5, aligned.alignToBlockRow(5))
+        assertEquals(5, aligned.alignToBlockRow(4))
+        assertEquals(3, aligned.alignToBlockRow(3))
     }
 
     @Test
