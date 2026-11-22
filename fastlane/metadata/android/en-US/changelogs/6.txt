@@ -1,0 +1,1 @@
+- No more empty row below widgets that are 3 rows tall: the tiles below now start right under the widget
