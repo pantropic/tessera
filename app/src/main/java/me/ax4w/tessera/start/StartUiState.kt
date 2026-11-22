@@ -5,7 +5,9 @@ import androidx.compose.runtime.Immutable
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.photos.tileSlideshowChoice
+import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileColorRole
@@ -73,6 +75,9 @@ data class StartTileUi(
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
  * @property themeAllAppIcons whether apps without a themed icon get a generated one (a user setting).
+ * @property tileSpacing the gap between tiles (a user setting).
+ * @property backgroundMode what is drawn behind the tiles (a user setting).
+ * @property wallpaperDimPercent how much the wallpaper is darkened behind the tiles (a user setting).
  */
 @Immutable
 data class StartUiState(
@@ -85,6 +90,9 @@ data class StartUiState(
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
+    val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
+    val wallpaperDimPercent: Int = 0,
 ) {
     /** Whether the grid is in edit mode. */
     val inEditMode: Boolean get() = selectedTileId != null
@@ -180,5 +188,8 @@ internal fun buildStartUiState(
         grid = grid,
         showTileLabels = settings.showTileLabels,
         themeAllAppIcons = settings.themeAllAppIcons,
+        tileSpacing = settings.tileSpacing,
+        backgroundMode = settings.backgroundMode,
+        wallpaperDimPercent = settings.wallpaperDimPercent,
     )
 }

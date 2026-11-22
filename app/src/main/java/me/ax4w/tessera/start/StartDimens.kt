@@ -9,9 +9,6 @@ internal object StartDimens {
     /** Space between the screen edges and the grid. */
     val OuterPadding = 16.dp
 
-    /** Space between neighboring grid cells. */
-    val Gap = 8.dp
-
     /** Extra space between the status bar and the first row. */
     val TopSpacing = 24.dp
 

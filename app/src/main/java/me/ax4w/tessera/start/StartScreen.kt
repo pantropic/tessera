@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,13 +130,13 @@ fun StartScreen(
         scrollState.animateScrollTo(0)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent)) {
         val density = LocalDensity.current
-        val metrics = remember(maxWidth, density) {
+        val metrics = remember(maxWidth, density, state.tileSpacing) {
             with(density) {
                 GridMetrics.forWidth(
                     width = (maxWidth - StartDimens.OuterPadding * 2).toPx(),
-                    gap = StartDimens.Gap.toPx(),
+                    gap = state.tileSpacing.gapDp.dp.toPx(),
                 )
             }
         }

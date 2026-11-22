@@ -14,8 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
+import me.ax4w.tessera.settings.BackgroundMode
+import me.ax4w.tessera.settings.settingsViewModel
+import me.ax4w.tessera.settings.startScreenUsesDarkIcons
 import me.ax4w.tessera.start.StartScreen
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.StatusBarScrim
@@ -40,10 +44,18 @@ fun HomeScreen(homeSignal: Int) {
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
 
-    // Over the wallpaper the bar icons follow the wallpaper's brightness; over the app list's
-    // opaque surface they follow the light/dark theme.
-    val wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText()
-    SystemBarIconsEffect(darkIcons = if (onAppList) !isSystemInDarkTheme() else wallpaperSupportsDarkText)
+    // Over the wallpaper the bar icons follow the wallpaper's brightness (less so when it is
+    // dimmed); over a solid start background or the app list's opaque surface they follow the
+    // light/dark theme.
+    val settings by settingsViewModel().settings.collectAsStateWithLifecycle()
+    val darkTheme = isSystemInDarkTheme()
+    val startDarkIcons = startScreenUsesDarkIcons(
+        mode = settings.backgroundMode,
+        wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
+        dimPercent = settings.wallpaperDimPercent,
+        darkTheme = darkTheme,
+    )
+    SystemBarIconsEffect(darkIcons = if (onAppList) !darkTheme else startDarkIcons)
 
     HomeSignalEffect(homeSignal) { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
 
@@ -73,8 +85,8 @@ fun HomeScreen(homeSignal: Int) {
             }
         }
         // White icons over the wallpaper get a soft shadow behind them; it fades out as the
-        // opaque app list slides in.
-        if (!wallpaperSupportsDarkText) {
+        // opaque app list slides in. A solid background needs none: the icons follow the theme.
+        if (settings.backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
             StatusBarScrim(alpha = { 1f - (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) })
         }
     }

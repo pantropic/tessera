@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,13 +23,21 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 
 private val SectionCornerRadius = 24.dp
@@ -171,6 +180,49 @@ fun <T> SingleChoiceSettingItem(
                     }
                 }
             }
+        },
+    )
+}
+
+/**
+ * A row with a [Slider] for a whole number in [valueRange], moving in multiples of [step]. The new
+ * value is reported when the finger lifts, not on every move, so it is cheap to store.
+ *
+ * @param title main text of the row; also what a screen reader calls the slider.
+ * @param value the saved value.
+ * @param valueRange the smallest and largest value.
+ * @param step distance between the values the slider can take.
+ * @param valueLabel the value as text, shown beside the title and announced as the slider's state.
+ * @param onValueChangeFinished called with the chosen value once the user lets go.
+ */
+@Composable
+fun SliderSettingItem(
+    title: String,
+    value: Int,
+    valueRange: IntRange,
+    step: Int,
+    valueLabel: @Composable (Int) -> String,
+    onValueChangeFinished: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    val shown = valueLabel(position.roundToInt())
+    SettingsItem(
+        title = title,
+        modifier = modifier,
+        trailing = { Text(shown, style = MaterialTheme.typography.labelLarge) },
+        belowContent = {
+            Slider(
+                value = position,
+                onValueChange = { position = it },
+                onValueChangeFinished = { onValueChangeFinished(position.roundToInt()) },
+                valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+                steps = (valueRange.last - valueRange.first) / step - 1,
+                modifier = Modifier.semantics {
+                    contentDescription = title
+                    stateDescription = shown
+                },
+            )
         },
     )
 }
