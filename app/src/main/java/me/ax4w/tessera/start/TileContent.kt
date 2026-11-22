@@ -38,7 +38,6 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
 import me.ax4w.tessera.ui.components.FittedAppIcon
-import me.ax4w.tessera.ui.components.AppIconStyle
 import me.ax4w.tessera.weather.formatTemperature
 
 /** The name of [tile]: the app's label, or the own tile's name. Empty while apps load. */
@@ -93,8 +92,6 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
  *   prompt ("Set location") shows regardless, as it tells the user what to do.
  * @param faces the tile's live faces, in order after the front face.
  * @param paused whether cycling is suspended (edit mode), which shows the front face.
- * @param themeAllAppIcons whether apps without a themed icon get a generated one; otherwise they
- *   show their colored icon. Tessera's own tiles always use their glyph in the content color.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
  *   moves the face without recomposing it.
  */
@@ -102,7 +99,6 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
 internal fun TileContent(
     tile: StartTileUi,
     showLabel: Boolean,
-    themeAllAppIcons: Boolean,
     faces: List<TileFace>,
     paused: Boolean,
     frame: () -> TileFaceFrame,
@@ -124,7 +120,7 @@ internal fun TileContent(
         modifier = modifier,
         front = {
             Box(Modifier.fillMaxSize()) {
-                FrontFace(tile, label, labelLines, themeAllAppIcons, frame)
+                FrontFace(tile, label, labelLines, frame)
                 if (stack.badgeCount > 0) CountBadge(stack.badgeCount, size, frame)
             }
         },
@@ -174,7 +170,6 @@ private fun FrontFace(
     tile: StartTileUi,
     label: String?,
     labelLines: Int,
-    themeAllAppIcons: Boolean,
     frame: () -> TileFaceFrame,
 ) {
     val size = tile.tile.size
@@ -182,8 +177,8 @@ private fun FrontFace(
         is TileKind.App -> StaticFace(size, label, labelLines, frame) { iconModifier ->
             FittedAppIcon(
                 key = kind.app,
+                tint = LocalContentColor.current,
                 modifier = iconModifier,
-                style = AppIconStyle.Monochrome(LocalContentColor.current, useGenerated = themeAllAppIcons),
             )
         }
         // ownTileInfo() covers every other kind.

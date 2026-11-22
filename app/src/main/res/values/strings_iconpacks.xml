@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of the icon pack setting and picker. -->
+<resources>
+    <string name="settings_icon_pack">Icon pack</string>
+    <string name="settings_icon_pack_summary">Use icons from an installed icon pack</string>
+
+    <string name="iconpack_title">Icon pack</string>
+    <string name="iconpack_none">None</string>
+    <string name="iconpack_none_summary">Use each app\'s own icon</string>
+    <string name="iconpack_empty">No icon packs installed. Install one, such as Arcticons, and it shows up here.</string>
+</resources>

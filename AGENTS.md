@@ -45,6 +45,7 @@ app/src/main/java/me/ax4w/tessera/
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget)
   apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
+  iconpacks/   icon pack discovery, appfilter.xml parsing, icon resolution order, settings sync
   weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
@@ -129,9 +130,13 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps).
-- Tile icons are themed by default (monochrome icons, generated duotone masks for apps without one).
-  Planned: turning "Theme app icons" off shows every app's full-color icon, and third-party icon
-  packs can be chosen (tinted while themed, own colors otherwise).
+- "Theme app icons" (key `theme_all_app_icons`, on by default) tints icons: the app's own
+  monochrome glyph, else a generated duotone mask. Off shows every app's full-color icon. Tiles and
+  list rows use the same icons. A third-party icon pack (setting "Icon pack", discovered through the
+  common launcher intents, `appfilter.xml`) wins per app: tinted (duotone mask) while themed, in its
+  own colors otherwise; uncovered apps follow the order pack, own glyph, duotone (themed) or colored
+  icon (unthemed) in `iconpacks/IconSource`. Pack iconback/iconmask/iconupon and dynamic calendar
+  icons are not supported. A pack that gets uninstalled resets the choice to none.
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
   are skipped; sensitive ones show the sender only; message slides are text-only (no images).
 - Widget slots: pin "Widget" from the app list's Tessera section any number of times, then

@@ -17,28 +17,24 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import me.ax4w.tessera.iconpacks.IconPackRepository
+import me.ax4w.tessera.iconpacks.IconSource
+import me.ax4w.tessera.iconpacks.IconStyleConfig
 
 /**
- * The two renderings of an app icon that Tessera uses.
+ * An app icon rendered for the current [IconStyleConfig].
  *
- * @property full the regular, colored icon (with the work-profile badge where relevant).
- * @property monochrome the app's own themed-icon glyph as an alpha mask, or null if the app does
- *   not ship one (or the device runs Android 12, which has no themed icons). Draw it with a tint
- *   color filter. Centered and sized like Tessera's own tile icons (see [GlyphFit]).
- * @property generatedMonochrome a duotone mask Tessera derived from the icon's artwork (the
- *   foreground layer of an adaptive icon, the whole bitmap of a legacy one; see [IconDuotone]), for
- *   apps without [monochrome]; null when the app has its own glyph or the artwork is empty. Drawn
- *   the same way as [monochrome].
+ * @property image the icon, centered and sized like Tessera's own tile icons when it is a glyph.
+ * @property tintable true when [image] is an alpha mask (a monochrome glyph or a duotone mask)
+ *   that must be drawn with a tint color; false for a full-color icon, drawn as it is.
  */
-data class AppIcons(
-    val full: ImageBitmap,
-    val monochrome: ImageBitmap?,
-    val generatedMonochrome: ImageBitmap? = null,
-)
+data class AppIcons(val image: ImageBitmap, val tintable: Boolean)
 
-/** Cache identity of a rendering: the app and the [IconSizeBucket] (in dp) it was rendered at. */
-private data class IconCacheKey(val app: AppKey, val bucketDp: Int)
+/** Cache identity of a rendering: the app, the [IconSizeBucket] (in dp) and how icons are styled. */
+private data class IconCacheKey(val app: AppKey, val bucketDp: Int, val style: IconStyleConfig)
 
 /**
  * Renders app icons to bitmaps and keeps them in a memory cache bounded by bytes.
@@ -47,20 +43,40 @@ private data class IconCacheKey(val app: AppKey, val bucketDp: Int)
  * physical pixels, so a large tile on a high-density screen gets a large, sharp bitmap and a list
  * row a small one. Drawing then never upscales. A few buckets per app can coexist; the LRU is
  * measured in bytes, so large renderings simply push out older entries.
+ *
+ * What an icon looks like follows [style] (see [IconSource] for the order: pack icon, the app's own
+ * glyph, duotone or colored icon); changing it empties the cache and makes watching composables
+ * reload.
  */
 class AppIconLoader internal constructor(
     context: Context,
     private val launcherApps: LauncherApps,
     private val userManager: UserManager,
+    private val iconPacks: IconPackRepository,
 ) {
     private val density = context.resources.displayMetrics.densityDpi
     private val scale = context.resources.displayMetrics.density
 
+    private val _style = MutableStateFlow(IconStyleConfig())
+
+    /** How icons are currently rendered; observe it to reload icons when it changes. */
+    val style: StateFlow<IconStyleConfig> = _style
+
     private val cache = object : LruCache<IconCacheKey, AppIcons>(CACHE_BYTES) {
-        override fun sizeOf(key: IconCacheKey, value: AppIcons): Int =
-            value.full.byteCount() +
-                (value.monochrome?.byteCount() ?: 0) +
-                (value.generatedMonochrome?.byteCount() ?: 0)
+        override fun sizeOf(key: IconCacheKey, value: AppIcons): Int = value.image.byteCount()
+    }
+
+    /** Sets whether icons are themed glyphs; a change empties the cache. */
+    fun setThemed(themed: Boolean) = updateStyle { it.copy(themed = themed) }
+
+    /** Selects the icon pack to take icons from (its package name), or none; a change empties the cache. */
+    fun setPack(packPackage: String?) = updateStyle { it.copy(packPackage = packPackage) }
+
+    private fun updateStyle(change: (IconStyleConfig) -> IconStyleConfig) {
+        val updated = change(_style.value)
+        if (updated == _style.value) return
+        _style.value = updated
+        cache.evictAll()
     }
 
     /**
@@ -73,31 +89,44 @@ class AppIconLoader internal constructor(
     suspend fun load(key: AppKey, sizeDp: Float): AppIcons? {
         val cacheKey = cacheKey(key, sizeDp)
         return cache.get(cacheKey) ?: withContext(Dispatchers.IO) {
-            render(key, sizePx = (cacheKey.bucketDp * scale).toInt())?.also { cache.put(cacheKey, it) }
+            render(key, sizePx = (cacheKey.bucketDp * scale).toInt(), cacheKey.style)
+                ?.also { cache.put(cacheKey, it) }
         }
     }
 
     /** Drops every cached icon belonging to [packageName] (called on install/update/removal). */
     fun evict(packageName: String) {
+        iconPacks.invalidate(packageName)
+        // An updated or removed icon pack changes every icon, not just its own package's.
+        if (packageName == _style.value.packPackage) updateStyle { it.copy(revision = it.revision + 1) }
         cache.snapshot().keys.filter { it.app.packageName == packageName }.forEach(cache::remove)
     }
 
-    private fun cacheKey(key: AppKey, sizeDp: Float) = IconCacheKey(key, IconSizeBucket.forDp(sizeDp))
+    private fun cacheKey(key: AppKey, sizeDp: Float) = IconCacheKey(key, IconSizeBucket.forDp(sizeDp), _style.value)
 
-    private fun render(key: AppKey, sizePx: Int): AppIcons? {
+    private fun render(key: AppKey, sizePx: Int, style: IconStyleConfig): AppIcons? {
         val user = userManager.getUserForSerialNumber(key.userSerial) ?: return null
         val intent = Intent(Intent.ACTION_MAIN).setComponent(key.component)
         val info = runCatching { launcherApps.resolveActivity(intent, user) }.getOrNull() ?: return null
 
-        val full = info.getBadgedIcon(density).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val adaptive = info.getIcon(density) as? AdaptiveIconDrawable
-        val monochrome = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            adaptive?.monochrome?.let { renderGlyph(it, sizePx) }
+        val icon = info.getIcon(density)
+        val monochrome = if (style.themed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            (icon as? AdaptiveIconDrawable)?.monochrome // Themed icon layers were introduced in Android 13.
         } else {
-            null // Themed icon layers were introduced in Android 13.
+            null
         }
-        val generated = if (monochrome == null) renderDuotone(info.getIcon(density), sizePx) else null
-        return AppIcons(full.asImageBitmap(), monochrome?.asImageBitmap(), generated?.asImageBitmap())
+        val packIcon = style.packPackage?.let { iconPacks.drawable(it, key.component) }
+        val source = IconSource.resolve(packIcon != null, hasMonochrome = monochrome != null, themed = style.themed)
+        val mask = when (source) {
+            IconSource.PackGlyph -> packIcon?.let { renderDuotone(it, sizePx) }
+            IconSource.OwnGlyph -> monochrome?.let { renderGlyph(it, sizePx) }
+            IconSource.Duotone -> renderDuotone(icon, sizePx)
+            IconSource.PackColored, IconSource.Colored -> null
+        }
+        if (mask != null) return AppIcons(mask.asImageBitmap(), tintable = true)
+        val colored = if (source == IconSource.PackColored) packIcon else null
+        val full = (colored ?: info.getBadgedIcon(density)).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        return AppIcons(full.asImageBitmap(), tintable = false)
     }
 
     /**

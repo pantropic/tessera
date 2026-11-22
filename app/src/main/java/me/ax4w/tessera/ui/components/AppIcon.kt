@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
@@ -19,21 +20,6 @@ import me.ax4w.tessera.apps.AppIcons
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.ui.appContainer
 
-/** How an [AppIcon] is drawn. */
-sealed interface AppIconStyle {
-
-    /** The app's regular colored icon. */
-    data object Full : AppIconStyle
-
-    /**
-     * The app's themed (monochrome) glyph tinted with [tint].
-     *
-     * @property useGenerated for apps without their own glyph, use the silhouette Tessera
-     *   generated instead; when false (or no silhouette exists) such apps fall back to [Full].
-     */
-    data class Monochrome(val tint: Color, val useGenerated: Boolean = true) : AppIconStyle
-}
-
 /**
  * Loads an app's icons asynchronously, returning cached icons immediately when available.
  *
@@ -44,63 +30,59 @@ sealed interface AppIconStyle {
 @Composable
 fun rememberAppIcons(key: AppKey, size: Dp): AppIcons? {
     val loader = appContainer().appRepository.icons
-    val icons by produceState(initialValue = loader.cached(key, size.value), key, size) {
+    // A change of icon settings (theme, pack) reloads every visible icon.
+    val style by loader.style.collectAsState()
+    val icons by produceState(initialValue = loader.cached(key, size.value), key, size, style) {
         value = loader.load(key, size.value)
     }
     return icons
 }
 
 /**
- * An app icon in the given [style]. Shows nothing (but keeps its size) while loading.
+ * An app icon, drawn the way the user's icon settings say: a glyph tinted with [tint] or the
+ * full-color icon. Shows nothing (but keeps its size) while loading.
  *
  * @param key the app.
  * @param size rendered width and height.
- * @param style full color or tinted monochrome.
+ * @param tint the color glyphs are drawn in; full-color icons ignore it.
  */
 @Composable
 fun AppIcon(
     key: AppKey,
+    tint: Color,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
-    style: AppIconStyle = AppIconStyle.Full,
 ) {
-    AppIconImage(key, size, modifier.size(size), style)
+    AppIconImage(key, size, modifier.size(size), tint)
 }
 
 /**
  * An app icon that fills the fixed size its parent gives it (a tile icon, whose size depends on
- * the tile), rendered at that size.
+ * the tile), rendered at that size. See [AppIcon] for [tint].
  */
 @Composable
 fun FittedAppIcon(
     key: AppKey,
+    tint: Color,
     modifier: Modifier = Modifier,
-    style: AppIconStyle = AppIconStyle.Full,
 ) {
     BoxWithConstraints(modifier) {
-        AppIconImage(key, maxWidth, Modifier.fillMaxSize(), style)
+        AppIconImage(key, maxWidth, Modifier.fillMaxSize(), tint)
     }
 }
 
-/** Draws [key]'s icon in [style] at [size] into [modifier]'s bounds, with filtering. */
+/** Draws [key]'s icon at [size] into [modifier]'s bounds, with filtering. */
 @Composable
-private fun AppIconImage(key: AppKey, size: Dp, modifier: Modifier, style: AppIconStyle) {
+private fun AppIconImage(key: AppKey, size: Dp, modifier: Modifier, tint: Color) {
     val icons = rememberAppIcons(key, size)
-    val mono = style as? AppIconStyle.Monochrome
-    val glyph = mono?.let { icons?.monochrome ?: icons?.generatedMonochrome?.takeIf { mono.useGenerated } }
-    when {
-        icons == null -> Box(modifier)
-        mono != null && glyph != null -> Image(
-            bitmap = glyph,
+    if (icons == null) {
+        Box(modifier)
+    } else {
+        Image(
+            bitmap = icons.image,
             contentDescription = null,
             modifier = modifier,
-            colorFilter = ColorFilter.tint(mono.tint),
-            filterQuality = FilterQuality.Medium,
-        )
-        else -> Image(
-            bitmap = icons.full,
-            contentDescription = null,
-            modifier = modifier,
+            colorFilter = if (icons.tintable) ColorFilter.tint(tint) else null,
             filterQuality = FilterQuality.Medium,
         )
     }
