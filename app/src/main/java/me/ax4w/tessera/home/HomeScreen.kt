@@ -6,14 +6,19 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
@@ -22,6 +27,8 @@ import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
 import me.ax4w.tessera.start.StartScreen
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.LocalPageSwipeRelay
+import me.ax4w.tessera.ui.PageSwipeRelay
 import me.ax4w.tessera.ui.StatusBarScrim
 import me.ax4w.tessera.ui.SystemBarIconsEffect
 import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
@@ -65,29 +72,58 @@ fun HomeScreen(homeSignal: Int) {
         if (onAppList) scope.launch { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = 1,
-            userScrollEnabled = !startEditing,
-        ) { page ->
-            when (HomePage.entries[page]) {
-                HomePage.Start -> StartScreen(
-                    homeSignal = homeSignal,
-                    onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
-                    onEditModeChange = { startEditing = it },
-                )
-                HomePage.AppList -> AppListScreen(
-                    homeSignal = homeSignal,
-                    isVisible = onAppList,
-                )
+    val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
+
+    CompositionLocalProvider(LocalPageSwipeRelay provides pageSwipeRelay) {
+        Box(Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1,
+                userScrollEnabled = !startEditing,
+            ) { page ->
+                when (HomePage.entries[page]) {
+                    HomePage.Start -> StartScreen(
+                        homeSignal = homeSignal,
+                        onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
+                        onEditModeChange = { startEditing = it },
+                    )
+                    HomePage.AppList -> AppListScreen(
+                        homeSignal = homeSignal,
+                        isVisible = onAppList,
+                    )
+                }
+            }
+            // White icons over the wallpaper get a soft shadow behind them; it fades out as the
+            // opaque app list slides in. A solid background needs none: the icons follow the theme.
+            if (settings.backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
+                StatusBarScrim(alpha = { 1f - (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) })
             }
         }
-        // White icons over the wallpaper get a soft shadow behind them; it fades out as the
-        // opaque app list slides in. A solid background needs none: the icons follow the theme.
-        if (settings.backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
-            StatusBarScrim(alpha = { 1f - (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) })
+    }
+}
+
+/**
+ * Remembers the [PageSwipeRelay] that moves [pagerState] for swipes that began on a widget: dragging
+ * scrolls the pager by the same distance and lifting settles on a page the way a normal swipe does.
+ */
+@Composable
+private fun rememberPageSwipeRelay(pagerState: PagerState): PageSwipeRelay {
+    val scope = rememberCoroutineScope()
+    val flingBehavior = PagerDefaults.flingBehavior(pagerState)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return remember(pagerState, scope, flingBehavior, rtl) {
+        // A finger moving left (negative dx) scrolls towards the next page, which in a
+        // right-to-left layout is to the right; hence the flipped sign.
+        val sign = if (rtl) 1f else -1f
+        object : PageSwipeRelay {
+            override fun swipeBy(dx: Float) {
+                pagerState.dispatchRawDelta(sign * dx)
+            }
+
+            override fun fling(velocityX: Float) {
+                scope.launch { pagerState.scroll { with(flingBehavior) { performFling(sign * velocityX) } } }
+            }
         }
     }
 }
