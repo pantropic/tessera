@@ -50,6 +50,14 @@ class PanelLayoutTest {
     }
 
     @Test
+    fun aFolderBelowASixByThreeWidgetOpensRightUnderItsBlock() {
+        // The widget ends at row 3, so blocks below it span rows 3-4 and the panel goes to row 5.
+        val placements = packTiles(tiles(TileSize.FullWidthTall, TileSize.Small, TileSize.Medium))
+        assertEquals(5, panelInsertionRow(placements, "t1"))
+        assertEquals(5, panelInsertionRow(placements, "t2"))
+    }
+
+    @Test
     fun anUnknownFolderHasNoPanel() {
         assertNull(panelInsertionRow(packTiles(tiles(TileSize.Medium)), "nope"))
         assertNull(planPanel(packTiles(tiles(TileSize.Medium)), "nope", metrics, 2, 50f))
