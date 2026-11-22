@@ -41,6 +41,13 @@
     <string name="folder_action_new">New folder</string>
     <string name="folder_action_add">Add to folder</string>
     <string name="folder_add_sheet_title">Add to folder</string>
+    <!-- Supporting text under the sheet title: how many apps are about to be added. -->
+    <plurals name="folder_add_sheet_selected">
+        <item quantity="one">%d app selected</item>
+        <item quantity="other">%d apps selected</item>
+    </plurals>
+    <!-- Last row of the sheet: creates a new folder for the chosen apps instead. -->
+    <string name="folder_add_sheet_new">New folder…</string>
     <!-- Confirmation after creating a folder (%1$s is its name) or adding apps to one. -->
     <string name="folder_created">Created %1$s</string>
     <plurals name="folder_apps_added">

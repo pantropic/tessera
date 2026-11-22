@@ -243,7 +243,9 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
     if (addingToFolder) {
         AddToFolderSheet(
             folders = state.folders,
+            selectedCount = state.selection?.size ?: 0,
             onPick = viewModel::addToFolder,
+            onNewFolder = { namingFolder = true },
             onDismiss = { addingToFolder = false },
         )
     }
