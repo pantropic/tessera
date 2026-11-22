@@ -11,6 +11,8 @@ from your wallpaper and everything follows Android's own design language.
 - Start screen of tiles in four sizes. Pin, unpin, resize and reorder them.
 - Tiles in a mix of primary, secondary and tertiary tones taken from the wallpaper
 - A–Z app list with search and letter jump
+- Folders: pick apps in the app list (round button, bottom right) to make a folder tile, which
+  opens inline on the start screen and shows the total notification count of its apps
 - Tiles in Material You shapes (squircle, circle, flower, clover, cookie and more), chosen per tile
 - Live content:
   - notification previews and counts on app tiles

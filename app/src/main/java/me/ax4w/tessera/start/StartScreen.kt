@@ -41,7 +41,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -73,6 +76,7 @@ import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
@@ -124,6 +128,7 @@ fun StartScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val dragState = rememberTileDragState()
+    var renamingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     WidgetRequestsEffect(viewModel)
 
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
@@ -180,6 +185,7 @@ fun StartScreen(
         val actions = rememberStartTileActions(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
+            onRename = { tile -> renamingFolderId = tile.tile.id },
         )
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
@@ -249,6 +255,18 @@ fun StartScreen(
         }
     }
 
+    state.tiles.firstOrNull { it.tile.id == renamingFolderId && it.folder != null }?.let { tile ->
+        FolderNameDialog(
+            title = R.string.folder_dialog_rename_title,
+            confirmLabel = R.string.folder_dialog_save,
+            initialName = tile.folder?.name.orEmpty(),
+            onConfirm = {
+                viewModel.renameFolder(tile.tile.id, it)
+                renamingFolderId = null
+            },
+            onDismiss = { renamingFolderId = null },
+        )
+    }
     state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
         TileShapePicker(
             tile = tile,
@@ -443,15 +461,16 @@ private fun rememberStartTileActions(
     scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
     panelShift: (StartTileUi) -> Float,
+    onRename: (StartTileUi) -> Unit,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
-    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift) {
+    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift, onRename) {
         StartScreenActions(
-            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift,
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift, onRename,
         )
     }
 }
@@ -466,6 +485,7 @@ private fun rememberStartTileActions(
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
  * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
+ * @param onRename asks the user for a new name for a folder tile.
  */
 private class StartScreenActions(
     private val viewModel: StartViewModel,
@@ -479,6 +499,7 @@ private class StartScreenActions(
     private val layoutDirection: LayoutDirection,
     private val requestPhotoAccess: () -> Unit,
     private val panelShift: (StartTileUi) -> Float,
+    private val onRename: (StartTileUi) -> Unit,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
@@ -527,6 +548,12 @@ private class StartScreenActions(
     }
 
     override fun onMove(tile: StartTileUi, delta: Int) = viewModel.moveBy(tile.tile.id, delta)
+
+    override fun onRename(tile: StartTileUi) = onRename.invoke(tile)
+
+    override fun onUngroup(tile: StartTileUi) = viewModel.ungroupFolder(tile.tile.id)
+
+    override fun onRemoveFromFolder(tile: StartTileUi) = viewModel.removeFromFolder(tile.tile.id)
 
     override fun onTogglePhotos(tile: StartTileUi) =
         viewModel.setPhotoSlideshow(tile.tile.id, enabled = tile.slideshowChoice != true)

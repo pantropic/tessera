@@ -24,16 +24,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -127,6 +132,15 @@ internal interface StartTileActions {
 
     /** Move [tile] [delta] positions earlier (negative) or later (positive) in the order. */
     fun onMove(tile: StartTileUi, delta: Int)
+
+    /** Ask for a new name for the folder [tile]. */
+    fun onRename(tile: StartTileUi)
+
+    /** Dissolve the folder [tile]; its apps return to the grid. */
+    fun onUngroup(tile: StartTileUi)
+
+    /** Take the app [tile] out of the open folder, back onto the grid. */
+    fun onRemoveFromFolder(tile: StartTileUi)
 }
 
 /**
@@ -144,6 +158,10 @@ internal interface StartTileActions {
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
+ *
+ * A folder tile has no photo switch, so its top-start corner holds an overflow menu with Rename and
+ * Ungroup. An app inside an open folder's panel has no shape of its own: its Shape button gives way
+ * to "Remove from folder" (Unpin and Resize, which toggles small and medium, stay).
  */
 @Composable
 internal fun StartTile(
@@ -277,7 +295,25 @@ internal fun StartTile(
             label = stringResource(R.string.start_action_resize),
             onClick = { actions.onResize(tile) },
         )
-        // Widgets are never shaped, so a widget slot gets the widget picker in the Shape button's place.
+        var folderMenuOpen by remember(showControls) { mutableStateOf(false) }
+        TileCornerButton(
+            visible = showControls && tile.folder != null,
+            corner = Corner.TopStart,
+            style = controlStyle,
+            icon = R.drawable.ic_tile_more,
+            label = stringResource(R.string.folder_action_more),
+            onClick = { folderMenuOpen = true },
+        )
+        if (tile.folder != null) {
+            FolderMenu(
+                expanded = folderMenuOpen,
+                onDismiss = { folderMenuOpen = false },
+                onRename = { actions.onRename(tile) },
+                onUngroup = { actions.onUngroup(tile) },
+            )
+        }
+        // Widgets and apps in a folder are never shaped: a widget slot gets the widget picker and a
+        // folder's app "Remove from folder" in the Shape button's place.
         if (tile.widgetSlot != null) {
             TileCornerButton(
                 visible = showControls,
@@ -287,6 +323,15 @@ internal fun StartTile(
                 label = stringResource(R.string.widget_action_choose),
                 onClick = { actions.onChooseWidget(tile) },
             )
+        } else if (tile.parentFolderId != null) {
+            TileCornerButton(
+                visible = showControls,
+                corner = Corner.BottomStart,
+                style = controlStyle,
+                icon = R.drawable.ic_tile_folder_remove,
+                label = stringResource(R.string.folder_action_remove),
+                onClick = { actions.onRemoveFromFolder(tile) },
+            )
         } else {
             TileCornerButton(
                 visible = showControls,
@@ -295,6 +340,32 @@ internal fun StartTile(
                 icon = R.drawable.ic_tile_shape,
                 label = stringResource(R.string.start_action_change_shape),
                 onClick = { actions.onChangeShape(tile) },
+            )
+        }
+    }
+}
+
+/**
+ * The overflow menu of a selected folder tile, anchored at its top-start corner button: Rename and
+ * Ungroup. Both close the menu first.
+ */
+@Composable
+private fun BoxScope.FolderMenu(expanded: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onUngroup: () -> Unit) {
+    Box(Modifier.align(Alignment.TopStart).size(StartDimens.ControlTouchSize)) {
+        DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_action_rename)) },
+                onClick = {
+                    onDismiss()
+                    onRename()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_action_ungroup)) },
+                onClick = {
+                    onDismiss()
+                    onUngroup()
+                },
             )
         }
     }
@@ -349,6 +420,9 @@ private val TileEmphasis.elevation: Dp
  * @property photoSlideshow label of the photo slideshow switch action; includes its new state.
  * @property moveEarlier label of the move-earlier action.
  * @property moveLater label of the move-later action.
+ * @property rename label of a folder's rename action.
+ * @property ungroup label of a folder's ungroup action.
+ * @property removeFromFolder label of the action that takes an app out of its open folder.
  */
 private class TileSemanticsText(
     val label: String,
@@ -362,6 +436,9 @@ private class TileSemanticsText(
     val photoSlideshow: String,
     val moveEarlier: String,
     val moveLater: String,
+    val rename: String,
+    val ungroup: String,
+    val removeFromFolder: String,
 )
 
 /** Resolves the [TileSemanticsText] for [tile] shown with [emphasis] and showing [faces]. */
@@ -370,7 +447,11 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     label = tileDescription(tile, faces),
     clickLabel = stringResource(
         when (emphasis) {
-            TileEmphasis.Normal -> R.string.start_action_open
+            TileEmphasis.Normal -> when {
+                tile.folder == null -> R.string.start_action_open
+                tile.isOpen -> R.string.folder_action_close
+                else -> R.string.folder_action_open
+            }
             TileEmphasis.Dimmed -> R.string.start_action_select
             TileEmphasis.Selected, TileEmphasis.Dragged -> R.string.start_action_done
         },
@@ -395,12 +476,16 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     ),
     moveEarlier = stringResource(R.string.start_action_move_earlier),
     moveLater = stringResource(R.string.start_action_move_later),
+    rename = stringResource(R.string.folder_action_rename),
+    ungroup = stringResource(R.string.folder_action_ungroup),
+    removeFromFolder = stringResource(R.string.folder_action_remove),
 )
 
 /**
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
- * tile.
+ * tile. A folder offers rename and ungroup all the time (open and close is its click action); an
+ * app in an open folder swaps change-shape and move for "remove from folder".
  */
 private fun Modifier.tileSemantics(
     text: TileSemanticsText,
@@ -417,28 +502,34 @@ private fun Modifier.tileSemantics(
         actions.onTap(tile, anchor)
         true
     }
+    val folderActions = listOfNotNull(
+        accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.folder != null },
+        accessibilityAction(text.ungroup) { actions.onUngroup(tile) }.takeIf { tile.folder != null },
+    )
     if (emphasis == TileEmphasis.Normal) {
         onLongClick(text.customizeLabel) {
             actions.onCustomize(tile)
             true
         }
+        if (folderActions.isNotEmpty()) customActions = folderActions
     }
     if (emphasis == TileEmphasis.Selected) {
         selected = true
         stateDescription = text.state
+        val inFolder = tile.parentFolderId != null
         customActions = listOfNotNull(
             accessibilityAction(text.unpin) { actions.onUnpin(tile) },
             accessibilityAction(text.resize) { actions.onResize(tile) }.takeIf { tile.canResize },
-            if (tile.widgetSlot != null) {
-                accessibilityAction(text.chooseWidget) { actions.onChooseWidget(tile) }
-            } else {
-                accessibilityAction(text.changeShape) { actions.onChangeShape(tile) }
+            when {
+                tile.widgetSlot != null -> accessibilityAction(text.chooseWidget) { actions.onChooseWidget(tile) }
+                inFolder -> accessibilityAction(text.removeFromFolder) { actions.onRemoveFromFolder(tile) }
+                else -> accessibilityAction(text.changeShape) { actions.onChangeShape(tile) }
             },
-            accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
-            accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
+            accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) }.takeIf { !inFolder },
+            accessibilityAction(text.moveLater) { actions.onMove(tile, 1) }.takeIf { !inFolder },
         ) + listOfNotNull(
             accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
-        )
+        ) + folderActions
     }
 }
 

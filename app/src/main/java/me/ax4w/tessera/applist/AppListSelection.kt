@@ -93,7 +93,7 @@ fun SelectionTopBar(count: Int, onClose: () -> Unit, modifier: Modifier = Modifi
             )
         }
         Text(
-            text = stringResource(R.string.folder_selected_count, count),
+            text = pluralStringResource(R.plurals.folder_selected_count, count, count),
             modifier = Modifier.padding(start = 4.dp).semantics {
                 heading()
                 liveRegion = LiveRegionMode.Polite

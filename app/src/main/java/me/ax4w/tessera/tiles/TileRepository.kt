@@ -89,7 +89,7 @@ class TileRepository(context: Context) {
     }
 
     /**
-     * Creates a folder called [name] (see [sanitizeFolderName]) at the end of the start screen,
+     * Creates a folder called [name] (stored as given: callers pass it through [sanitizeFolderName]) at the end of the start screen,
      * holding [apps]; apps that are pinned as tiles move into it.
      */
     suspend fun createFolder(name: String, apps: List<AppKey>) = edit { tiles ->

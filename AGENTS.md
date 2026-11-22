@@ -40,10 +40,13 @@ app/src/main/java/me/ax4w/tessera/
   TesseraApp.kt, AppContainer.kt   manual DI: one AppContainer with lazy repositories (no Hilt)
   MainActivity.kt                  HOME activity; onboarding gate; pager Start | App list
   home/        pager, page-swipe relay
-  start/       start screen: grid, tiles, edit mode, faces (weather/notification/media/photo), pickers
-  tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage
+  start/       start screen: grid, tiles, edit mode, faces (weather/notification/media/photo), pickers,
+               folder face and inline folder panel
+  tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
+               folder operations (FolderOps: pure create/add/remove/ungroup/rename)
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
-  applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget)
+  applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
+               folder selection mode (checkbox rows, action bar, add-to-folder sheet)
   apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
   iconpacks/   icon pack discovery, appfilter.xml parsing, icon resolution order, settings sync
   weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache
@@ -95,7 +98,14 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 - Never use `graphicsLayer { shadowElevation }` on concave tile shapes: the platform's concave
   shadow tessellation hangs the render thread (ANR). Use Compose `Modifier.dropShadow`.
 - A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`).
-  If a source starts reading another tile field, add it to that `remember` key in `StartScreen`.
+  If a source starts reading another tile field, add it to that `remember` key in `StartScreen`
+  (`GridTile`). A folder's face flow depends on its children through `kind`.
+- Folder children are tiles with derived ids (`FolderApp.tileId`: folder tile id + app key). They
+  appear only in the open panel's `StartUiState.openFolder`, never in `StartUiState.tiles`; the view
+  model resolves such ids with `findFolderChild` before treating an id as a grid tile.
+- An open panel is a pass after packing (`start/PanelLayout.kt`): tiles from the insertion row down
+  shift by the panel height in `TileGrid`. Anything that maps pixels to grid tiles while a panel is
+  open (drag start) must add `PanelPlan.shiftOf`; dragging closes the panel.
 - Widgets swallow touches: `TesseraWidgetHostView` steals long-press (→ edit + drag), vertical
   drags (→ grid scroll) and clear horizontal drags (→ pager). Keep that working.
 - Media covers override notification faces and the badge while playing (`FaceStack.of`).
@@ -141,6 +151,20 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   are skipped; sensitive ones show the sender only; message slides are text-only (no images).
 - Widget slots: pin "Widget" from the app list's Tessera section any number of times, then
   "Choose widget" in edit mode.
+- Folders (`TileKind.Folder`, serial name `"folder"`): created Niagara-style from the app list, never
+  by dragging. The round button at the list's bottom-right starts selection mode; "New folder" (name
+  dialog) appends a medium folder tile at the end of the grid, "Add to folder" uses a sheet of
+  existing folders. Chosen apps that are pinned move into the folder (an app lives in one place: a
+  grid tile or one folder). Children are apps only (small or medium), no nesting, no Weather/Widget.
+  Face: mini grid of the children's icons (2x2 on medium/wide, 3x3 on large, first icon plus count
+  on small); label is the folder name; the badge is the sum of the children's notification counts.
+  Message previews and media covers of children are deliberately not shown on the folder.
+  Tapping opens an inline panel below the folder's row (waiting for taller neighbours to end) that
+  pushes later rows down; it closes on outside tap, scroll drag, back, home and launch, one at a time.
+  Edit mode: a folder has Rename and Ungroup in an overflow menu (top-start corner); an app in the
+  open panel can be unpinned or removed from the folder. A folder emptied by removals disappears,
+  uninstalled apps are hidden (not deleted) like app tiles. The options card of an app inside a
+  folder shows "In folder X" and "Remove from folder".
 - Units °C/°F (default °C), no "follow system".
 - The plan with all milestones and decisions:
   `/Users/alex/.claude/plans/lets-first-plan-everything-hashed-duckling.md` (local, not in the repo).

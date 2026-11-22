@@ -30,7 +30,10 @@
     <!-- App list: the round button that starts choosing apps for a folder. -->
     <string name="folder_create_button">Create folder</string>
     <!-- App list top bar while choosing apps. -->
-    <string name="folder_selected_count">%d selected</string>
+    <plurals name="folder_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
     <string name="folder_selection_cancel">Stop choosing apps</string>
     <!-- Announced for Tessera's own tiles (Weather, Widget) while choosing apps, which cannot go into a folder. -->
     <string name="folder_not_selectable">Can\'t be added to a folder</string>

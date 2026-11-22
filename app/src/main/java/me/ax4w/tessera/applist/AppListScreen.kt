@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -85,7 +86,7 @@ fun AppListScreen(homeSignal: Int, isVisible: Boolean, focusSearch: Boolean = fa
         // The application context, so the long-lived view model never holds on to the activity.
         AppListViewModel(it.appRepository, it.tileRepository, context.applicationContext::getString)
     }
-    val resources = context.resources
+    val resources = LocalResources.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current

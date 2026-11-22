@@ -42,6 +42,7 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
  * @property parentFolderId for an app shown in an open folder's panel, the folder tile's id; null
  *   for tiles on the grid.
+ * @property isOpen whether this is a folder whose panel is open.
  */
 @Immutable
 data class StartTileUi(
@@ -53,6 +54,7 @@ data class StartTileUi(
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
     val parentFolderId: String? = null,
+    val isOpen: Boolean = false,
 ) {
     /** The underlying tile. */
     val tile: Tile get() = placement.tile
@@ -222,6 +224,7 @@ internal fun buildStartUiState(
             },
             widgetLabel = facts?.label,
             parentFolderId = parentFolderId,
+            isOpen = placement.tile.id == openFolderTile?.id,
         )
     }
 

@@ -199,7 +199,9 @@ class StartUiStateTest {
         assertNull(closed.openFolder)
         assertNull(buildStartUiState(tiles, emptyMap(), EditState(), openFolderId = "c").openFolder)
 
-        val open = buildStartUiState(tiles, labels, EditState(), openFolderId = "f").openFolder!!
+        val openState = buildStartUiState(tiles, labels, EditState(), openFolderId = "f")
+        assertEquals(listOf(true), openState.tiles.map { it.isOpen })
+        val open = openState.openFolder!!
         assertEquals("Games", open.name)
         assertEquals(listOf("f/com.example.a/com.example.a.Main/0", "f/com.example.b/com.example.b.Main/0"), open.children.map { it.tile.id })
         assertEquals(listOf("App A", "App B"), open.children.map { it.appLabel })
