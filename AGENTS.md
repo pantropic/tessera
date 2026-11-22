@@ -127,8 +127,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps).
-- Tiles are always themed (monochrome icons, generated silhouettes for apps without one); there
-  is no colored-icon mode.
+- Tile icons are themed by default (monochrome icons, generated silhouettes for apps without one).
+  Planned: turning "Theme app icons" off shows every app's full-color icon, and third-party icon
+  packs can be chosen (tinted while themed, own colors otherwise).
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
   are skipped; sensitive ones show the sender only; message slides are text-only (no images).
 - Widget slots: pin "Widget" from the app list's Tessera section any number of times, then
