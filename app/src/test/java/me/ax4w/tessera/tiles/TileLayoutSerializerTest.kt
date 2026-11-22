@@ -237,4 +237,19 @@ class TileLayoutSerializerTest {
         assertEquals(listOf("f", "h"), layout.tiles.map { it.id })
         assertTrue((layout.tiles.first().kind as TileKind.Folder).apps.isEmpty())
     }
+
+    @Test
+    fun folderChildOriginSurvivesARoundTripAndOldChildrenHaveNone() = runTest {
+        val origin = GridOrigin(3, TileSize.Large, TileShape.Circle)
+        val layout = TileLayout(
+            tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b"))))))
+        )
+        val bytes = ByteArrayOutputStream().also { runBlocking { TileLayoutSerializer.writeTo(layout, it) } }.toByteArray()
+        assertEquals(layout, decode(bytes.decodeToString()))
+        val old = decode(
+            """{"tiles":[{"id":"f","kind":{"type":"folder","folderId":"f","name":"Old","apps":[
+              {"app":{"packageName":"p","className":"c","userSerial":0},"size":"Small"}]}}]}""",
+        )
+        assertNull((old.tiles.single().kind as TileKind.Folder).apps.single().origin)
+    }
 }

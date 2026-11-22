@@ -153,7 +153,7 @@ class AppListViewModel(
         _state.update { it.copy(selection = null, message = FolderMessage.Added(folder.name, apps.size)) }
     }
 
-    /** Takes [entry]'s app out of its folder, back onto the start screen. Closes the card. */
+    /** Takes [entry]'s app out of its folder; it returns to the grid only if it came from there. Closes the card. */
     fun removeFromFolder(entry: ListEntry) {
         collapse()
         val app = entry.selectableApp() ?: return

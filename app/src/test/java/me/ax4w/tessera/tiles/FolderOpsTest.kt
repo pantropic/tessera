@@ -72,20 +72,56 @@ class FolderOpsTest {
     }
 
     @Test
-    fun removingAChildPutsItRightAfterTheFolder() {
-        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b)) + tile("y")
+    fun removingAChildThatCameFromTheGridRestoresItsSpotSizeAndShape() {
+        val pinned = tile("a", TileSize.Large).copy(shape = TileShape.Circle, photoSlideshow = true)
+        val tiles = listOf(tile("x"), pinned, tile("y")).withFolderCreated("f", "F", listOf(a, b))
+        // x, y, f: the folder child a remembers index 1.
         val childId = FolderApp(a).tileId("f")
         val result = tiles.withFolderChildRemoved(childId)
-        assertEquals(listOf("x", "f", childId, "y"), result.ids())
+        assertEquals(listOf("x", childId, "y", "f"), result.ids())
+        val restored = result[1]
+        assertEquals(TileKind.App(a), restored.kind)
+        assertEquals(TileSize.Large, restored.size)
+        assertEquals(TileShape.Circle, restored.shape)
+        assertEquals(true, restored.photoSlideshow)
         assertEquals(listOf(b), result.childApps("f"))
-        assertEquals(TileKind.App(a), result[2].kind)
     }
 
     @Test
-    fun removingTheLastChildDropsTheFolderAndKeepsTheTile() {
-        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a))
+    fun removingAChildThatCameFromTheAppListLeavesNoTile() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b))
         val result = tiles.withFolderChildRemoved(FolderApp(a).tileId("f"))
-        assertEquals(listOf("x", FolderApp(a).tileId("f")), result.ids())
+        assertEquals(listOf("x", "f"), result.ids())
+        assertEquals(listOf(b), result.childApps("f"))
+    }
+
+    @Test
+    fun theRestoredIndexIsClampedToTheCurrentList() {
+        val tiles = listOf(tile("x"), tile("y"), tile("z"), tile("a")).withFolderCreated("f", "F", listOf(a, b))
+        // a was at index 3; two tiles disappear before it returns.
+        val shorter = tiles.filterNot { it.id == "x" || it.id == "y" }
+        val childId = FolderApp(a).tileId("f")
+        assertEquals(listOf("z", "f", childId), shorter.withFolderChildRemoved(childId).ids())
+    }
+
+    @Test
+    fun removingTheLastChildDropsTheFolderAndRestoresTheTile() {
+        val tiles = listOf(tile("x"), tile("a", TileSize.Small)).withFolderCreated("f", "F", listOf(a))
+        val childId = FolderApp(a).tileId("f")
+        val result = tiles.withFolderChildRemoved(childId)
+        assertEquals(listOf("x", childId), result.ids())
+        assertEquals(TileSize.Small, result.last().size)
+    }
+
+    @Test
+    fun movingBetweenFoldersKeepsTheRememberedOrigin() {
+        val tiles = listOf(tile("x"), tile("a", TileSize.Wide)).withFolderCreated("f1", "One", listOf(a, b))
+            .withFolderCreated("f2", "Two", listOf(c))
+        val moved = tiles.withAppsAddedToFolder("f2", listOf(a))
+        val child = (moved.first { it.id == "f2" }.kind as TileKind.Folder).apps.first { it.app == a }
+        assertEquals(GridOrigin(1, TileSize.Wide, null), child.origin)
+        val result = moved.withFolderChildRemoved(child.tileId("f2"))
+        assertEquals(TileSize.Wide, result[1].size)
     }
 
     @Test
@@ -111,6 +147,17 @@ class FolderOpsTest {
             result.ids(),
         )
         assertEquals(listOf(c, a, b), result.drop(1).take(3).map { (it.kind as TileKind.App).app })
+    }
+
+    @Test
+    fun ungroupingRestoresSizeAndShapeOfChildrenThatCameFromTheGrid() {
+        val pinned = tile("b", TileSize.Wide).copy(shape = TileShape.Circle)
+        val tiles = listOf(pinned).withFolderCreated("f", "F", listOf(a, b))
+        val result = tiles.withFolderUngrouped("f")
+        assertEquals(TileSize.Medium, result[0].size)
+        assertNull(result[0].shape)
+        assertEquals(TileSize.Wide, result[1].size)
+        assertEquals(TileShape.Circle, result[1].shape)
     }
 
     @Test

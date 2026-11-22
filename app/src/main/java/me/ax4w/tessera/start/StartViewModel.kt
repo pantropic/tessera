@@ -180,7 +180,7 @@ class StartViewModel(
         editTiles({ it.withFolderUngrouped(id) }) { tileRepository.ungroupFolder(id) }
     }
 
-    /** Takes the app [childId] out of its open folder and puts it back on the grid after the folder. */
+    /** Takes the app [childId] out of its open folder; it returns to its old grid spot if it came from the grid. */
     fun removeFromFolder(childId: String) {
         if (edit.value.selectedTileId == childId) exitEditMode()
         editTiles({ it.withFolderChildRemoved(childId) }) { tileRepository.removeFromFolder(childId) }

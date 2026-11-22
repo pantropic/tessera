@@ -101,7 +101,7 @@ class TileRepository(context: Context) {
         tiles.withAppsAddedToFolder(folderTileId, apps)
     }
 
-    /** Takes the folder child [childTileId] out of its folder: back to the grid, or unpinned. */
+    /** Takes the folder child [childTileId] out of its folder: back to its old grid spot if it came from there, or unpinned. */
     suspend fun removeFromFolder(childTileId: String, backToGrid: Boolean = true) = edit { tiles ->
         tiles.withFolderChildRemoved(childTileId, backToGrid)
     }
