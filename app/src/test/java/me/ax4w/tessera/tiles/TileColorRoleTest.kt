@@ -53,10 +53,9 @@ class TileColorRoleTest {
     fun smallTilesAvoidEveryNeighborAlongTheirEdges() {
         val placements = packTiles(tiles(Small, Small, Small, Small, Small, Small, Small, Small))
         val roles = assignColorRoles(placements)
-        assertNotEquals(roles.getValue("t0"), roles.getValue("t1"))
-        assertNotEquals(roles.getValue("t0"), roles.getValue("t6"))
-        assertNotEquals(roles.getValue("t6"), roles.getValue("t7"))
-        assertNotEquals(roles.getValue("t1"), roles.getValue("t7"))
+        // Two blocks side by side: t0-t3 at columns 0-1, t4-t7 at columns 2-3 (rows 0-1).
+        val edges = listOf("t0" to "t1", "t0" to "t2", "t1" to "t3", "t2" to "t3", "t1" to "t4", "t3" to "t6", "t6" to "t7")
+        for ((a, b) in edges) assertNotEquals("$a vs $b", roles.getValue(a), roles.getValue(b))
     }
 
     @Test

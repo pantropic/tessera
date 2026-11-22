@@ -4,6 +4,7 @@ package me.ax4w.tessera.start
 import androidx.compose.ui.geometry.Offset
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileSize.Medium
+import me.ax4w.tessera.tiles.TileSize.Small
 import me.ax4w.tessera.tiles.TileSize.Wide
 import me.ax4w.tessera.tiles.tile
 import org.junit.Assert.assertEquals
@@ -57,6 +58,24 @@ class TileReorderTest {
     fun prefersTheLowestIndexOnTiesOtherwise() {
         val tiles = listOf(tile("m", Medium), tile("w1", Wide), tile("w2", Wide))
         assertEquals(1, reorderTarget(tiles, "m", Offset(500f, 100f), metrics))
+    }
+
+    @Test
+    fun aSmallTileDraggedWithinItsBlockTakesTheQuadrantUnderIt() {
+        // One block (columns 0-1, rows 0-1): a, b on top, c, d below; 100px cells, no gaps.
+        val smalls = listOf("a", "b", "c", "d").map { tile(it, Small) }
+        assertEquals(3, reorderTarget(smalls, "a", Offset(150f, 150f), metrics))
+        assertEquals(1, reorderTarget(smalls, "d", Offset(150f, 50f), metrics))
+        assertEquals(2, reorderTarget(smalls, "b", Offset(50f, 150f), metrics))
+    }
+
+    @Test
+    fun aSmallTileDraggedToAnotherBlockLandsInIt() {
+        // Block one holds a-d; block two (columns 2-3) holds e, f. Without "a", block one is
+        // b, c, d and block two starts with e, so the slots of block two follow from the index.
+        val smalls = listOf("a", "b", "c", "d", "e", "f").map { tile(it, Small) }
+        assertEquals(4, reorderTarget(smalls, "a", Offset(250f, 50f), metrics))
+        assertEquals(5, reorderTarget(smalls, "a", Offset(350f, 50f), metrics))
     }
 
     @Test

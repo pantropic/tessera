@@ -42,6 +42,14 @@ class PanelLayoutTest {
     }
 
     @Test
+    fun aSmallFolderNeverLetsThePanelSplitItsBlock() {
+        // The folder is the first small of a block spanning rows 0-1; the panel goes below row 1.
+        val placements = packTiles(tiles(TileSize.Small, TileSize.Small, TileSize.Medium))
+        assertEquals(2, panelInsertionRow(placements, "t0"))
+        assertEquals(2, panelInsertionRow(placements, "t2"))
+    }
+
+    @Test
     fun anUnknownFolderHasNoPanel() {
         assertNull(panelInsertionRow(packTiles(tiles(TileSize.Medium)), "nope"))
         assertNull(planPanel(packTiles(tiles(TileSize.Medium)), "nope", metrics, 2, 50f))
