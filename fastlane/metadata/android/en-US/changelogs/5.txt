@@ -1,0 +1,4 @@
+- Folders: tap the round button at the bottom right of the app list, pick apps, then make a new folder or add them to one. A folder is a tile that opens right on the start screen and shows the total notifications of its apps
+- Rename, ungroup and rearrange folders in edit mode. An app removed from a folder goes back to its old spot if it was pinned before
+- Small tiles now group into neat 2×2 blocks, so mixed sizes leave no holes
+- Fixed apps whose generated icon showed up blank, such as Files
