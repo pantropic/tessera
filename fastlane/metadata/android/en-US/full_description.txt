@@ -1,0 +1,29 @@
+Tessera is an open-source home screen built around tiles. Pin your apps as tiles in four sizes, resize and reorder them, and let them show what is going on. Everything is styled in Material You, so colors come from your wallpaper and the launcher follows Android's own design language.
+
+<b>Features</b>
+<ul>
+<li>Start screen of tiles in four sizes: pin, unpin, resize and reorder</li>
+<li>Tiles in a mix of primary, secondary and tertiary tones from your wallpaper</li>
+<li>Tile shapes in Material You style (squircle, circle, flower, clover, cookie and more), chosen per tile</li>
+<li>A-Z app list with search and letter jump, one swipe away</li>
+<li>Live tiles: notification counts and previews, the cover of what is playing, a photo slideshow on the gallery tile, and a weather tile</li>
+<li>Themed icons, with a generated matching icon for apps that do not ship one</li>
+<li>Light and dark theme, wallpaper dimming, tile spacing and labels to taste</li>
+</ul>
+
+<b>Privacy</b>
+No tracking, no analytics, no ads and no Google services. Nothing leaves your device except the weather request: the weather tile asks Open-Meteo.com for a forecast for the city you chose, or for your approximate location if you allow it. Weather data by Open-Meteo.com (CC BY 4.0).
+
+<b>Permissions</b>
+Every permission is optional, and a tile that lacks one says so and lets you grant it.
+<ul>
+<li>Notification access: notification counts and previews on app tiles, and the cover of what is playing</li>
+<li>Photos: the slideshow on the gallery tile. You can allow just selected photos.</li>
+<li>Approximate location: local weather. You can pick a city by hand instead.</li>
+<li>Internet: fetching the weather, nothing else</li>
+</ul>
+
+<b>Installed outside a store?</b>
+When you install Tessera from a file or a release page, Android may mark notification access as a "Restricted setting" and refuse to turn it on. Tessera points you to the fix: open App info, tap the three-dot menu and choose "Allow restricted settings", then enable notification access again.
+
+Requires Android 12 or newer. Licensed under the Apache License 2.0.

@@ -1,0 +1,7 @@
+First release.
+
+- Start screen of resizable tiles in Material You colors and shapes
+- A-Z app list with search and letter jump
+- Live tiles: notifications, now playing, photo slideshow, weather
+- Themed icons, including generated ones for apps without their own
+- No tracking and no Google services
