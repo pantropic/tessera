@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -79,6 +80,11 @@ dependencies {
     implementation(libs.coil.compose)
     // Loads http(s) images, such as media covers some players only give as links.
     implementation(libs.coil.network.okhttp)
+
+    // Installs the baseline profile (app/src/main/generated/baselineProfiles) on first run, so
+    // startup and scrolling are precompiled. See RELEASING.md for how to regenerate it.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

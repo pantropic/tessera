@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "tessera"
 include(":app")
+include(":baselineprofile")
