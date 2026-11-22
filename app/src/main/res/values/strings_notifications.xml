@@ -7,4 +7,9 @@
         <item quantity="one">%d notification</item>
         <item quantity="other">%d notifications</item>
     </plurals>
+
+    <!-- Shown next to every way to the notification access screen on installs Android may restrict. -->
+    <string name="restricted_settings_title">Can\'t turn it on?</string>
+    <string name="restricted_settings_hint">If Android says this setting is restricted: open App info, tap the ⋮ menu, choose Allow restricted settings, then try again.</string>
+    <string name="restricted_settings_open_app_info">Open App info</string>
 </resources>

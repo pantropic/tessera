@@ -29,6 +29,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
+import me.ax4w.tessera.notifications.RestrictedSettingsHint
+import me.ax4w.tessera.notifications.rememberMayHaveRestrictedSettings
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.ui.startActivitySafely
 import kotlin.math.roundToInt
@@ -130,6 +132,7 @@ private fun SettingsScreen(
         viewModel.refreshNotificationAccess()
         onPauseOrDispose {}
     }
+    val mayHaveRestrictedSettings = rememberMayHaveRestrictedSettings()
     val versionName = remember(context) { context.versionName() }
     val scrollState = rememberScrollState()
     var weatherTop by remember { mutableIntStateOf(-1) }
@@ -189,6 +192,12 @@ private fun SettingsScreen(
                     trailingIcon = R.drawable.ic_settings_open_in_new,
                     onClick = { context.startActivitySafely(viewModel.notificationAccessIntent()) },
                 )
+                if (mayHaveRestrictedSettings) {
+                    SettingsItem(
+                        title = stringResource(R.string.restricted_settings_title),
+                        belowContent = { RestrictedSettingsHint() },
+                    )
+                }
             }
             SwitchSettingItem(
                 title = stringResource(R.string.settings_live_photos),
