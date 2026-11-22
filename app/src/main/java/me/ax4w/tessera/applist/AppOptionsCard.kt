@@ -107,6 +107,14 @@ class AppCardActions(
 )
 
 /**
+ * What an app inside a folder offers in place of pinning.
+ *
+ * @property folderName the folder's name, shown as "In folder X".
+ * @property onRemove takes the app out of the folder, back onto the start screen.
+ */
+class FolderCardAction(val folderName: String, val onRemove: () -> Unit)
+
+/**
  * The settings button of one of Tessera's own tiles.
  *
  * @property label the button's text.
@@ -125,6 +133,8 @@ class TileSettingsAction(@param:StringRes val label: Int, val onClick: () -> Uni
  * @param onTogglePin pins or unpins the entry.
  * @param appActions the app-only buttons; null for Tessera's own tiles.
  * @param settingsAction the own tile's settings button; null for apps and tiles without settings.
+ * @param folderAction set for an app inside a folder: a caption names the folder and "Remove from
+ *   folder" takes the place of the pin button, as the app has no tile of its own to pin or unpin.
  */
 @Composable
 fun CardActions(
@@ -134,6 +144,7 @@ fun CardActions(
     modifier: Modifier = Modifier,
     settingsAction: TileSettingsAction? = null,
     addToStart: Boolean = false,
+    folderAction: FolderCardAction? = null,
 ) {
     val view = LocalView.current
     val infoAnchor = rememberLaunchAnchor()
@@ -146,32 +157,46 @@ fun CardActions(
         containerColor = colors.surfaceContainerHighest,
         contentColor = colors.onSurface,
     )
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = BUTTON_GAP),
-        horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
-    ) {
-        CardButton(
-            label = when {
-                pinned -> R.string.applist_unpin
-                addToStart -> R.string.applist_add_to_start
-                else -> R.string.applist_pin
-            },
-            icon = if (pinned) R.drawable.ic_applist_pin_off else R.drawable.ic_applist_pin,
-            colors = emphasised,
-            onClick = onTogglePin,
-        )
-        if (appActions != null) {
-            CardButton(
-                label = R.string.applist_app_info,
-                icon = R.drawable.ic_applist_info,
-                colors = neutral,
-                onClick = { appActions.onInfo(infoAnchor.launchSource(view)) },
-                modifier = Modifier.launchAnchor(infoAnchor),
+    Column(modifier.fillMaxWidth()) {
+        if (folderAction != null) {
+            Text(
+                text = stringResource(R.string.folder_in_folder, folderAction.folderName),
+                modifier = Modifier.padding(horizontal = BUTTON_GAP + 8.dp, vertical = BUTTON_GAP),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall)
         }
-        if (settingsAction != null) {
-            CardButton(settingsAction.label, R.drawable.ic_tile_settings, neutral, settingsAction.onClick)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = BUTTON_GAP),
+            horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
+        ) {
+            if (folderAction != null) {
+                CardButton(R.string.folder_action_remove, R.drawable.ic_tile_folder_remove, emphasised, folderAction.onRemove)
+            } else {
+                CardButton(
+                    label = when {
+                        pinned -> R.string.applist_unpin
+                        addToStart -> R.string.applist_add_to_start
+                        else -> R.string.applist_pin
+                    },
+                    icon = if (pinned) R.drawable.ic_applist_pin_off else R.drawable.ic_applist_pin,
+                    colors = emphasised,
+                    onClick = onTogglePin,
+                )
+            }
+            if (appActions != null) {
+                CardButton(
+                    label = R.string.applist_app_info,
+                    icon = R.drawable.ic_applist_info,
+                    colors = neutral,
+                    onClick = { appActions.onInfo(infoAnchor.launchSource(view)) },
+                    modifier = Modifier.launchAnchor(infoAnchor),
+                )
+                CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall)
+            }
+            if (settingsAction != null) {
+                CardButton(settingsAction.label, R.drawable.ic_tile_settings, neutral, settingsAction.onClick)
+            }
         }
     }
 }
