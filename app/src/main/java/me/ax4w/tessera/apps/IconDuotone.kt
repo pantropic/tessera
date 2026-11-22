@@ -60,6 +60,13 @@ internal object IconDuotone {
      */
     const val FAINT_ALPHA = 0x50
 
+    /**
+     * Share of the opaque pixels that must lie outside the plate's tone for it to count as a
+     * plate. Below it the "plate" would erase (almost) everything, so the artwork is a plain
+     * shape (a light rounded square, say) and stays a solid silhouette instead of going blank.
+     */
+    const val MIN_INK_SHARE = 0.01f
+
     /** Luminance levels around the plate's tone that still count as plate. */
     const val PLATE_TOLERANCE = 24
 
@@ -72,11 +79,25 @@ internal object IconDuotone {
     }
 
     /**
-     * Converts the artwork in [pixels] into a duotone mask in place.
+     * How [apply] turns luminance into mask tone: either [flat] (a solid silhouette, source alpha
+     * kept) or a [tones] table mapping each luminance 0..255 to a tone 0..255. Decided once by
+     * [analyze], so redrawing the same artwork at another size cannot change the outcome.
+     */
+    class DuotoneStyle internal constructor(val flat: Boolean, internal val tones: IntArray)
+
+    /**
+     * Converts the artwork in [pixels] into a duotone mask in place: [analyze] followed by
+     * [apply]. Use the two steps separately when the same artwork is drawn more than once.
      *
-     * Each pixel's alpha becomes its source alpha times a tone in 0..1, where the tone is the
-     * pixel's darkness (1 − luminance) stretched so that the 2nd to 98th percentile of the opaque
-     * pixels fills the whole range, then lifted by [GAMMA]. Special cases:
+     * @param width the image width in pixels; rows are [width] pixels long.
+     */
+    fun toMask(pixels: IntArray, width: Int) = apply(pixels, analyze(pixels, width))
+
+    /**
+     * Decides how the artwork in [pixels] becomes a mask. Each pixel's alpha will become its
+     * source alpha times a tone in 0..1, where the tone is the pixel's darkness (1 - luminance)
+     * stretched so that the 2nd to 98th percentile of the opaque pixels fills the whole range,
+     * then lifted by [GAMMA]. Special cases:
      *
      * - Artwork with no tonal range (a flat single colour, see [MIN_RANGE]) becomes a full
      *   silhouette: source alpha is kept.
@@ -85,13 +106,17 @@ internal object IconDuotone {
      * - Artwork drawn on a plate (a near-square opaque area covering most of the image, mostly in
      *   one tone, as some apps put a coloured square into their foreground) treats that tone as the
      *   background: a pixel's tone is its distance from the plate's luminance, so the plate
-     *   vanishes and everything drawn on it, lighter or darker, shows.
+     *   vanishes and everything drawn on it, lighter or darker, shows. A "plate" with no ink on it
+     *   (see [MIN_INK_SHARE]) is the artwork itself, not a plate.
      * - Transparent pixels stay transparent and do not take part in the statistics; faint ones
-     *   (shadows, glows, see [FAINT_ALPHA]) are dropped too.
+     *   (shadows, glows, see [FAINT_ALPHA]) are dropped by [apply].
+     *
+     * Analyze the artwork once, at a size where it is not enlarged: whether something looks like
+     * a plate depends on how much of the canvas it fills.
      *
      * @param width the image width in pixels; rows are [width] pixels long.
      */
-    fun toMask(pixels: IntArray, width: Int) {
+    fun analyze(pixels: IntArray, width: Int): DuotoneStyle {
         val histogram = IntArray(LEVELS)
         var count = 0
         var sum = 0L
@@ -102,24 +127,25 @@ internal object IconDuotone {
             sum += luminance
             count++
         }
-        if (count == 0) {
-            pixels.fill(0)
-            return
-        }
+        if (count == 0) return DuotoneStyle(flat = false, tones = IntArray(LEVELS))
         val low = percentile(histogram, count, LOW_PERCENTILE)
         val high = percentile(histogram, count, HIGH_PERCENTILE)
         // A plate goes first: marks on it may be too few to widen the percentile range.
         val plate = if (histogram.count { it > 0 } > 1) plateTone(pixels, width, histogram, count) else null
-        val flat = plate == null && high - low < MIN_RANGE
         val tones = if (plate != null) {
             plateToneTable(plate, histogram, count)
         } else {
             toneTable(low, high, inverted = sum / count > LIGHT_MEAN)
         }
+        return DuotoneStyle(flat = plate == null && high - low < MIN_RANGE, tones = tones)
+    }
+
+    /** Writes the duotone mask for [style] over [pixels] in place; see [analyze]. */
+    fun apply(pixels: IntArray, style: DuotoneStyle) {
         for (i in pixels.indices) {
             val pixel = pixels[i]
             val alpha = ((alpha(pixel) - FAINT_ALPHA).coerceAtLeast(0) * 0xFF) / (0xFF - FAINT_ALPHA)
-            val tone = if (flat) 0xFF else tones[luminance(pixel)]
+            val tone = if (style.flat) 0xFF else style.tones[luminance(pixel)]
             pixels[i] = (alpha * tone / 0xFF) shl 24
         }
     }
@@ -140,7 +166,8 @@ internal object IconDuotone {
     /**
      * The luminance of the plate the artwork is drawn on, or null if it has none: the opaque
      * pixels must fill most of their bounding box ([PLATE_FILL]), that box must cover most of the
-     * image ([PLATE_AREA]), and one tone must dominate ([PLATE_SHARE]).
+     * image ([PLATE_AREA]), one tone must dominate ([PLATE_SHARE]), and something must be drawn on
+     * it ([MIN_INK_SHARE]).
      */
     private fun plateTone(pixels: IntArray, width: Int, histogram: IntArray, count: Int): Int? {
         if (width <= 0) return null
@@ -168,7 +195,9 @@ internal object IconDuotone {
                 bestTone = tone
             }
         }
-        return if (bestCount >= PLATE_SHARE * count) bestTone else null
+        if (bestCount < PLATE_SHARE * count) return null
+        val ink = count - bestCount
+        return if (ink >= MIN_INK_SHARE * count) bestTone else null
     }
 
     /**
