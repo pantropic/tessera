@@ -35,6 +35,19 @@ class TileFaceLayoutTest {
     }
 
     @Test
+    fun aTallLabelOnARoundedSquarePushesTheIconUpAndShrinksIt() {
+        // Two lines reach to y = 128; the icon must end 4 above it.
+        val twoLines = Size(150f, 60f)
+        val moved = placeTileFace(tile, roundedSquare, metrics, twoLines)
+        assertEquals(124f, moved.icon.bottom, 1e-3f)
+        assertEquals(80f, moved.icon.width, 1e-3f)
+        // Taller still, the icon also shrinks to stay below the top padding.
+        val crowded = placeTileFace(tile, roundedSquare, metrics, Size(150f, 120f))
+        assertEquals(12f, crowded.icon.top, 1e-3f)
+        assertEquals(64f, crowded.icon.bottom, 1e-3f)
+    }
+
+    @Test
     fun shapedTilesCenterIconAndLabelInsideTheSafeArea() {
         val placement = placeTileFace(tile, circle, metrics, label)
         val safe = safeArea(circle)

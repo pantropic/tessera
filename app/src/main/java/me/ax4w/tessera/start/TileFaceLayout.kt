@@ -74,13 +74,22 @@ fun faceContentBounds(tile: Size, frame: TileFaceFrame, padding: Float): Rect {
 /** [TileFaceFrame.safeScale] limited to the tile; springs may briefly overshoot. */
 private val TileFaceFrame.clampedSafeScale: Float get() = safeScale.coerceIn(0f, 1f)
 
-/** The rounded-square face: icon centered in the tile, label in the bottom-start corner. */
+/**
+ * The rounded-square face: icon centered in the tile, label in the bottom-start corner. A label
+ * tall enough to reach the icon (a prompt on two lines) moves the icon up, and shrinks it if
+ * there is still not enough room, so the two never overlap.
+ */
 private fun cornerFace(tile: Size, metrics: TileFaceMetrics, label: Size?): TileFacePlacement {
-    val side = metrics.iconFraction * tile.minDimension
-    val labelHeight = label?.height ?: 0f
+    val preferred = metrics.iconFraction * tile.minDimension
+    val labelTop = tile.height - metrics.padding - (label?.height ?: 0f)
+    if (label == null) {
+        return TileFacePlacement(centeredSquare(tile, preferred, centerY = tile.height / 2), Offset(metrics.padding, labelTop))
+    }
+    val iconBottom = labelTop - metrics.gap
+    val side = min(preferred, iconBottom - metrics.padding).coerceAtLeast(0f)
     return TileFacePlacement(
-        icon = centeredSquare(tile, side, centerY = tile.height / 2),
-        label = Offset(metrics.padding, tile.height - metrics.padding - labelHeight),
+        icon = centeredSquare(tile, side, centerY = min(tile.height / 2, iconBottom - side / 2)),
+        label = Offset(metrics.padding, labelTop),
     )
 }
 

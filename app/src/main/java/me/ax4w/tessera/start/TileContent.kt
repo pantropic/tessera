@@ -111,6 +111,8 @@ internal fun TileContent(
     val size = tile.tile.size
     val prompt = tile.prompt?.let { stringResource(it.label) }
     val label = (prompt ?: tileLabel(tile).takeIf { showLabel }).takeIf { size != TileSize.Small }
+    // Prompts are sentences ("Hold to choose a widget"), so they may wrap where names never do.
+    val labelLines = if (prompt != null) PROMPT_MAX_LINES else 1
     // A tile may rest on a live face instead of its icon and name (the weather's current
     // temperature, the cover of what plays); see FaceStack.of for which faces do.
     val stack = remember(faces) { FaceStack.of(faces) }
@@ -122,7 +124,7 @@ internal fun TileContent(
         modifier = modifier,
         front = {
             Box(Modifier.fillMaxSize()) {
-                FrontFace(tile, label, themeAllAppIcons, frame)
+                FrontFace(tile, label, labelLines, themeAllAppIcons, frame)
                 if (stack.badgeCount > 0) CountBadge(stack.badgeCount, size, frame)
             }
         },
@@ -160,12 +162,24 @@ private fun CountBadge(count: Int, size: TileSize, frame: () -> TileFaceFrame) {
     }
 }
 
-/** The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one. */
+/** Lines a tile's prompt may take; names always take one. */
+private const val PROMPT_MAX_LINES = 2
+
+/**
+ * The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one,
+ * on at most [labelLines] lines.
+ */
 @Composable
-private fun FrontFace(tile: StartTileUi, label: String?, themeAllAppIcons: Boolean, frame: () -> TileFaceFrame) {
+private fun FrontFace(
+    tile: StartTileUi,
+    label: String?,
+    labelLines: Int,
+    themeAllAppIcons: Boolean,
+    frame: () -> TileFaceFrame,
+) {
     val size = tile.tile.size
     when (val kind = tile.tile.kind) {
-        is TileKind.App -> StaticFace(size, label, frame) { iconModifier ->
+        is TileKind.App -> StaticFace(size, label, labelLines, frame) { iconModifier ->
             AppIcon(
                 key = kind.app,
                 modifier = iconModifier,
@@ -174,7 +188,7 @@ private fun FrontFace(tile: StartTileUi, label: String?, themeAllAppIcons: Boole
         }
         // ownTileInfo() covers every other kind.
         else -> kind.ownTileInfo()?.let { info ->
-            StaticFace(size, label, frame) { iconModifier ->
+            StaticFace(size, label, labelLines, frame) { iconModifier ->
                 Icon(painterResource(info.icon), contentDescription = null, modifier = iconModifier)
             }
         }
@@ -191,12 +205,14 @@ private enum class TileFacePart { Icon, Label }
  *
  * @param size the tile's size class; picks the icon proportion.
  * @param label the name to show, or null to show only the glyph (centered).
+ * @param labelLines the most lines [label] may wrap to.
  * @param icon draws the glyph using the given modifier, which sizes and places it.
  */
 @Composable
 private fun StaticFace(
     size: TileSize,
     label: String?,
+    labelLines: Int,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
     icon: @Composable (Modifier) -> Unit,
@@ -223,7 +239,7 @@ private fun StaticFace(
                     text = label,
                     modifier = Modifier.layoutId(TileFacePart.Label),
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    maxLines = labelLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
