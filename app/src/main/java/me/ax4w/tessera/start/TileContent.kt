@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
@@ -33,7 +27,6 @@ import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
-import me.ax4w.tessera.notifications.formatBadgeCount
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
@@ -120,44 +113,9 @@ internal fun TileContent(
         stack = stack,
         paused = paused,
         modifier = modifier,
-        front = {
-            Box(Modifier.fillMaxSize()) {
-                FrontFace(tile, label, labelLines, frame)
-                if (stack.badgeCount > 0) CountBadge(stack.badgeCount, size, frame)
-            }
-        },
+        front = { FrontFace(tile, label, labelLines, frame) },
         face = { LiveFaceContent(it, size, frame, photoCursor) },
     )
-}
-
-/**
- * The notification count of an app tile: a pill in the error colors in the top-end corner of the
- * area the tile's shape leaves free, so it stays inside cookies and flowers. Larger than Material's
- * 16dp badge, which is lost on a tile, and inset like the tile's name except on small tiles.
- */
-@Composable
-private fun CountBadge(count: Int, size: TileSize, frame: () -> TileFaceFrame) {
-    val small = size == TileSize.Small
-    val inset = if (small) StartDimens.FacePadding else StartDimens.LabelPadding
-    val height = if (small) StartDimens.SmallBadgeHeight else StartDimens.BadgeHeight
-    Box(Modifier.fillMaxSize().faceBounds(frame, inset)) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .heightIn(min = height)
-                .widthIn(min = height)
-                .background(MaterialTheme.colorScheme.error, CircleShape)
-                .padding(horizontal = StartDimens.BadgePadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = formatBadgeCount(count),
-                color = MaterialTheme.colorScheme.onError,
-                style = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-            )
-        }
-    }
 }
 
 /** Lines a tile's prompt may take; names always take one. */

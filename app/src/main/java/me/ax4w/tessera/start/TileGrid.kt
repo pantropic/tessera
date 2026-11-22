@@ -89,6 +89,22 @@ internal class PanelSlot(val plan: PanelPlan, val content: @Composable () -> Uni
 private object PanelPart
 
 /**
+ * Layout id of one of a tile's two slot parts: the tile itself, or its [overlay] (the notification
+ * badge), which hangs over the tile's edge and so must be drawn above every tile. Both follow the
+ * tile's [motion].
+ */
+private class SlotPart(val motion: TileMotion, val overlay: Boolean)
+
+/**
+ * The modifiers [TileGrid] hands each tile so its two parts take part in the grid's layout and
+ * stacking: [body] for the tile, [overlay] for what hangs over it. Both parts must fill the slot.
+ */
+internal class SlotModifiers(val body: Modifier, val overlay: Modifier)
+
+/** Stacking order of the tiles' overlays: above plain and selected tiles, below the dragged one. */
+private const val OVERLAY_Z = 1.5f
+
+/**
  * Keeps the last panel while it animates away: the grid learns that a panel closed in the same
  * frame, but the panel should still be drawn (and shrink) until the spring settles.
  */
@@ -120,7 +136,9 @@ private class PanelRetainer {
  * @param metrics converts grid units to pixels; must match the width left after [contentPadding].
  * @param selectedTileId tile drawn above its neighbors (the dragged tile is always on top).
  * @param panel the open folder's panel, or null.
- * @param tileContent draws one tile; it fills its slot, including the overflow.
+ * @param tileContent draws one tile into the grid with the given [SlotModifiers]: it emits the tile
+ *   (with `body`) and, if it has one, an overlay (with `overlay`), each filling the slot,
+ *   including the overflow.
  */
 @Composable
 internal fun TileGrid(
@@ -133,7 +151,7 @@ internal fun TileGrid(
     slotOverflow: Dp,
     modifier: Modifier = Modifier,
     panel: PanelSlot? = null,
-    tileContent: @Composable (StartTileUi) -> Unit,
+    tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
     val progress = remember { Animatable(if (panel != null) 1f else 0f) }
     val retainer = remember { PanelRetainer() }
@@ -165,8 +183,14 @@ internal fun TileGrid(
                         tile.tile.id == selectedTileId -> 1f
                         else -> 0f
                     }
-                    // The layout id carries the motion to the measure and placement code below.
-                    Box(Modifier.layoutId(motion).zIndex(elevation)) { tileContent(tile) }
+                    // The layout ids carry the motion to the measure and placement code below.
+                    tileContent(
+                        tile,
+                        SlotModifiers(
+                            body = Modifier.layoutId(SlotPart(motion, overlay = false)).zIndex(elevation),
+                            overlay = Modifier.layoutId(SlotPart(motion, overlay = true)).zIndex(OVERLAY_Z),
+                        ),
+                    )
                 }
             }
             if (shownPanel != null) {
@@ -196,7 +220,7 @@ internal fun TileGrid(
             measurable.measure(Constraints.fixed(width, plan.height.roundToInt().coerceAtLeast(0)))
         }
         val placeables = measurables.filter { it !== panelMeasurable }.map { measurable ->
-            val motion = measurable.layoutId as TileMotion
+            val motion = (measurable.layoutId as SlotPart).motion
             val size = motion.size.value
             motion to measurable.measure(
                 Constraints.fixed(

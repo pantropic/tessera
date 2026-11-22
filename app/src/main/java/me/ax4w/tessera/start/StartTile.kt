@@ -187,7 +187,7 @@ internal fun StartTile(
         label = "scale",
     )
     val tileAlpha = animateFloatAsState(
-        targetValue = if (emphasis == TileEmphasis.Dimmed) StartDimens.DIMMED_ALPHA else 1f,
+        targetValue = emphasis.alpha,
         animationSpec = motion.defaultEffectsSpec(),
         label = "alpha",
     )
@@ -378,16 +378,20 @@ private val TileFaceFrameConverter = TwoWayConverter<TileFaceFrame, AnimationVec
 )
 
 /** Whether the tile is the selected one (dragging keeps it selected). */
-private val TileEmphasis.isSelected: Boolean
+internal val TileEmphasis.isSelected: Boolean
     get() = this == TileEmphasis.Selected || this == TileEmphasis.Dragged
 
 /** Target scale of a tile with this emphasis. */
-private val TileEmphasis.scale: Float
+internal val TileEmphasis.scale: Float
     get() = when (this) {
         TileEmphasis.Normal, TileEmphasis.Selected -> 1f
         TileEmphasis.Dimmed -> StartDimens.DIMMED_SCALE
         TileEmphasis.Dragged -> StartDimens.DRAGGED_SCALE
     }
+
+/** Target opacity of a tile with this emphasis. */
+internal val TileEmphasis.alpha: Float
+    get() = if (this == TileEmphasis.Dimmed) StartDimens.DIMMED_ALPHA else 1f
 
 /** Blur radius of the tile shadow, per pixel of elevation. */
 private const val SHADOW_RADIUS_PER_ELEVATION = 2f
