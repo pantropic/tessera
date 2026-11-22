@@ -17,8 +17,8 @@ android {
         applicationId = "me.ax4w.tessera"
         minSdk = 31 // Android 12: first version with Material You dynamic color.
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.5.3"
+        versionCode = 9
+        versionName = "0.5.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

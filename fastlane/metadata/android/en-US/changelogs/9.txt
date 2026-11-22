@@ -1,0 +1,1 @@
+- Smoother go-home gesture from the settings and from the app list
