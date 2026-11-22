@@ -84,6 +84,9 @@ private val HeroSize = 144.dp
 /** Side of the round badge behind a card's icon. */
 private val BadgeSize = 48.dp
 
+/** Space between a card's icon badge and its text. */
+private val BadgeGap = 16.dp
+
 /**
  * The first-run setup, shown instead of the start screen until it is finished: first making
  * Tessera the home app, then the optional permissions that switch on live tile features. Back from
@@ -291,7 +294,7 @@ private fun StepFrame(
  * @param granted whether the permission is held.
  * @param buttonLabel text of the button that asks for it.
  * @param onRequest asks for the permission.
- * @param extra optional content under the reason, e.g. a hint.
+ * @param extra optional content under the reason, e.g. a hint; aligned with the text, not the icon.
  */
 @Composable
 private fun ExtraCard(
@@ -310,7 +313,7 @@ private fun ExtraCard(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { stateDescription = state },
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BadgeGap)) {
                 Box(
                     Modifier.size(BadgeSize).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
@@ -326,7 +329,7 @@ private fun ExtraCard(
                     )
                 }
             }
-            extra()
+            Box(Modifier.padding(start = BadgeSize + BadgeGap)) { extra() }
             Spacer(Modifier.height(8.dp))
             if (granted) {
                 Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
