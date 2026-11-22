@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TilePlacement
 
 /**
@@ -91,3 +94,15 @@ internal fun scrollToRevealPanel(
     val toKeepTop = panelTop - margin - (scroll + safeTop)
     return toShowBottom.coerceAtMost(toKeepTop).coerceAtLeast(0f)
 }
+
+/**
+ * Where the top-start corner of a [tileSize] tile may be while it is dragged inside an open panel
+ * whose children fill [childRows] rows: anywhere that keeps the whole tile within the children's
+ * grid area, in the coordinates of the panel's grid. Dragging out of a folder is impossible.
+ */
+internal fun panelDragBounds(metrics: GridMetrics, childRows: Int, tileSize: Size): Rect = Rect(
+    left = 0f,
+    top = 0f,
+    right = metrics.spanExtent(START_GRID_COLUMNS) - tileSize.width,
+    bottom = metrics.gridHeight(childRows) - tileSize.height,
+)

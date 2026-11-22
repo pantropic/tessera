@@ -142,6 +142,18 @@ fun List<Tile>.withFolderChildUpdated(childTileId: String, transform: (FolderApp
 }
 
 /**
+ * Moves the folder child [childTileId] to [toIndex] among its folder's children, where [toIndex]
+ * counts positions without the moved child (the rule of [withTileMoved]); the index is clamped.
+ * An unknown id returns the list unchanged.
+ */
+fun List<Tile>.withFolderChildMoved(childTileId: String, toIndex: Int): List<Tile> {
+    val (folder, child) = findFolderChild(childTileId) ?: return this
+    val kind = folder.kind as TileKind.Folder
+    val reordered = (kind.apps - child).toMutableList().apply { add(toIndex.coerceIn(0, size), child) }
+    return withTileUpdated(folder.id) { it.copy(kind = kind.copy(apps = reordered)) }
+}
+
+/**
  * Takes the folder child [childTileId] out of its folder. With [backToGrid] a child that came from
  * the grid becomes its tile again at its old index (clamped to the list, with its old size and
  * shape); one added straight from the app list just leaves the folder, staying available in the app

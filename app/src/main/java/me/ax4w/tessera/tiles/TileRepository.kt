@@ -119,6 +119,11 @@ class TileRepository(context: Context) {
         tiles.withFolderChildUpdated(childTileId, transform)
     }
 
+    /** Moves the folder child [childTileId] to [toIndex] among its folder's children (clamped). */
+    suspend fun moveFolderChild(childTileId: String, toIndex: Int) = edit { tiles ->
+        tiles.withFolderChildMoved(childTileId, toIndex)
+    }
+
     /** Removes the tile with [id]. */
     suspend fun unpin(id: String) = edit { tiles -> tiles.filterNot { it.id == id } }
 

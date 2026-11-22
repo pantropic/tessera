@@ -212,13 +212,16 @@ class StartUiStateTest {
     }
 
     @Test
-    fun anAppInTheOpenPanelCanBeSelectedButNeverDragged() {
-        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")))))
+    fun anAppInTheOpenPanelCanBeSelectedAndReordersWithinThePanelOnly() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")))))
         val childId = "f/com.example.a/com.example.a.Main/0"
-        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragTargetIndex = 0), openFolderId = "f")
+        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragTargetIndex = 1), openFolderId = "f")
         assertEquals(childId, state.selectedTileId)
         assertEquals(childId, state.selectedTile?.tile?.id)
-        assertFalse(state.isDragging)
+        assertTrue(state.isDragging)
+        // The preview moves the app to the end of the panel; the grid itself does not change.
+        assertEquals(listOf("com.example.b", "com.example.a"), state.openFolder!!.children.map { (it.tile.kind as TileKind.App).app.packageName })
+        assertEquals(listOf("f"), state.ids())
         // Without the panel open the child cannot be selected.
         assertNull(buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId)).selectedTileId)
     }

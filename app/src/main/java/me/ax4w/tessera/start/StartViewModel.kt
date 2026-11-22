@@ -37,6 +37,8 @@ import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.nextSize
+import me.ax4w.tessera.tiles.folderChildTiles
+import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated
 import me.ax4w.tessera.tiles.withFolderRenamed
@@ -331,18 +333,30 @@ class StartViewModel(
         editTile(id, { it.copy(photoSlideshow = enabled) }) { tileRepository.setPhotoSlideshow(id, enabled) }
     }
 
-    /** Moves the tile [id] by [delta] positions among the visible tiles (for accessibility). */
+    /**
+     * The visible tiles [id] is ordered among: the visible apps of its folder for a folder child,
+     * else the visible grid tiles.
+     */
+    private fun visibleSiblings(stored: List<Tile>, id: String): List<Tile> {
+        val visible = visibleTiles(stored, currentLabels())
+        val folderId = stored.findFolderChild(id)?.first?.id ?: return visible
+        return visible.firstOrNull { it.id == folderId }?.folderChildTiles().orEmpty()
+    }
+
+    /** Moves the tile [id] by [delta] positions among its visible siblings (for accessibility). */
     fun moveBy(id: String, delta: Int) {
-        val visible = visibleTiles(storedTiles.value ?: return, currentLabels())
+        val visible = visibleSiblings(storedTiles.value ?: return, id)
         val from = visible.indexOfFirst { it.id == id }
         if (from >= 0) moveVisible(id, (from + delta).coerceIn(0, visible.lastIndex))
     }
 
     /** Starts dragging [id]; selects it and enters edit mode if needed. */
     fun startDrag(id: String) {
-        // The grid reflows without the panel while a tile is dragged.
-        closeFolder()
-        val visible = visibleTiles(storedTiles.value ?: return, currentLabels())
+        val stored = storedTiles.value ?: return
+        // The grid reflows without the panel while a grid tile is dragged; an app inside the panel
+        // is reordered within it, so the panel stays.
+        if (stored.findFolderChild(id) == null) closeFolder()
+        val visible = visibleSiblings(stored, id)
         val index = visible.indexOfFirst { it.id == id }
         if (index >= 0) edit.value = EditState(selectedTileId = id, dragTargetIndex = index)
     }
@@ -364,12 +378,21 @@ class StartViewModel(
     }
 
     /**
-     * Moves [id] to [visibleIndex] among the visible tiles, keeping hidden tiles in place.
-     * Does nothing (and writes nothing) if the tile is already there.
+     * Moves [id] to [visibleIndex] among its visible siblings (grid tiles, or the apps of its
+     * folder), keeping hidden ones in place. Does nothing (and writes nothing) if the tile is
+     * already there.
      */
     private fun moveVisible(id: String, visibleIndex: Int) {
         val stored = storedTiles.value ?: return
-        val target = storedIndexFor(stored, visibleTiles(stored, currentLabels()), id, visibleIndex)
+        val folder = stored.findFolderChild(id)?.first
+        if (folder != null) {
+            val children = folder.folderChildTiles()
+            val target = storedIndexFor(children, visibleSiblings(stored, id), id, visibleIndex)
+            if (children.indexOfFirst { it.id == id } == target) return
+            editTiles({ it.withFolderChildMoved(id, target) }) { tileRepository.moveFolderChild(id, target) }
+            return
+        }
+        val target = storedIndexFor(stored, visibleSiblings(stored, id), id, visibleIndex)
         if (stored.indexOfFirst { it.id == id } == target) return
         editTiles({ it.withTileMoved(id, target) }) { tileRepository.move(id, target) }
     }

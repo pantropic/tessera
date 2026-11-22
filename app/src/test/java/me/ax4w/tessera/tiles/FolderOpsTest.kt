@@ -133,6 +133,16 @@ class FolderOpsTest {
     }
 
     @Test
+    fun movingAChildReordersOnlyItsFolderAndClamps() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a, b, c))
+        assertEquals(listOf(b, c, a), tiles.withFolderChildMoved(FolderApp(a).tileId("f"), 2).childApps("f"))
+        assertEquals(listOf(c, a, b), tiles.withFolderChildMoved(FolderApp(c).tileId("f"), -5).childApps("f"))
+        assertEquals(listOf(a, c, b), tiles.withFolderChildMoved(FolderApp(b).tileId("f"), 99).childApps("f"))
+        assertEquals(listOf("x", "f"), tiles.withFolderChildMoved(FolderApp(a).tileId("f"), 1).ids())
+        assertEquals(tiles, tiles.withFolderChildMoved("nope", 0))
+    }
+
+    @Test
     fun removingAnUnknownChildChangesNothing() {
         val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(a))
         assertEquals(tiles, tiles.withFolderChildRemoved("nope"))

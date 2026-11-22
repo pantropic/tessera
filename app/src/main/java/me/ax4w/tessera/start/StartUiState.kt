@@ -174,7 +174,7 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag. An app in the open folder's panel can be the selected
- * tile too, but never dragged.
+ * and the dragged tile too; it reorders within the panel only.
  */
 internal fun buildStartUiState(
     stored: List<Tile>,
@@ -193,6 +193,7 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val dragIndex = edit.dragTargetIndex.takeIf { selectedId != null && visible.any { it.id == selectedId } }
+    val childDragIndex = edit.dragTargetIndex.takeIf { selectedId != null && childTiles.any { it.id == selectedId } }
     val roles = assignColorRoles(packTiles(visible, columns), columns)
     val placements = packTiles(
         if (selectedId != null && dragIndex != null) visible.withTileMoved(selectedId, dragIndex) else visible,
@@ -228,8 +229,11 @@ internal fun buildStartUiState(
         )
     }
 
-    val childPlacements = packTiles(childTiles, columns)
-    val childRoles = assignColorRoles(childPlacements, columns)
+    val childPlacements = packTiles(
+        if (selectedId != null && childDragIndex != null) childTiles.withTileMoved(selectedId, childDragIndex) else childTiles,
+        columns,
+    )
+    val childRoles = assignColorRoles(packTiles(childTiles, columns), columns)
     return StartUiState(
         tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
         rowCount = placements.rowCount(),
@@ -242,7 +246,7 @@ internal fun buildStartUiState(
             )
         },
         selectedTileId = selectedId,
-        isDragging = dragIndex != null,
+        isDragging = dragIndex != null || childDragIndex != null,
         isPickingShape = edit.pickingShape && selectedId != null,
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,

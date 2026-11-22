@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 
 /**
  * Pixel-level state of a tile drag, updated on every pointer event.
@@ -22,24 +23,41 @@ class TileDragState {
     var tileId: String? by mutableStateOf(null)
         private set
 
-    /** Top-start corner of the dragged tile in grid pixels (x grows towards the end edge). */
-    var position: Offset by mutableStateOf(Offset.Zero)
-        private set
+    /** Where the finger would put the tile's corner, before [bounds] are applied. */
+    private var rawPosition: Offset by mutableStateOf(Offset.Zero)
+
+    /**
+     * Region the tile's top-start corner is confined to, or null for none. An app dragged inside an
+     * open folder's panel can never leave the panel.
+     */
+    private var bounds: Rect? = null
+
+    /**
+     * Top-start corner of the dragged tile in grid pixels (x grows towards the end edge), kept
+     * inside [bounds]. The finger's excess is not lost, so the tile follows again as soon as the
+     * finger comes back inside.
+     */
+    val position: Offset
+        get() = bounds?.let { clampToBounds(rawPosition, it) } ?: rawPosition
 
     /** Vertical distance from the tile's top to the finger, for edge auto-scrolling. */
     var grabY: Float = 0f
         private set
 
-    /** Starts dragging [id], whose top-start corner is at [origin], held [grabY] below its top. */
-    fun start(id: String, origin: Offset, grabY: Float) {
+    /**
+     * Starts dragging [id], whose top-start corner is at [origin], held [grabY] below its top; the
+     * corner stays inside [bounds] if given.
+     */
+    fun start(id: String, origin: Offset, grabY: Float, bounds: Rect? = null) {
         tileId = id
-        position = origin
+        rawPosition = origin
+        this.bounds = bounds
         this.grabY = grabY
     }
 
     /** Moves the dragged tile by [delta] grid pixels. */
     fun moveBy(delta: Offset) {
-        if (tileId != null) position += delta
+        if (tileId != null) rawPosition += delta
     }
 
     /** Ends the drag. */
@@ -47,6 +65,12 @@ class TileDragState {
         tileId = null
     }
 }
+
+/** [position] moved into [bounds] (each axis clamped on its own). */
+internal fun clampToBounds(position: Offset, bounds: Rect): Offset = Offset(
+    position.x.coerceIn(bounds.left, maxOf(bounds.left, bounds.right)),
+    position.y.coerceIn(bounds.top, maxOf(bounds.top, bounds.bottom)),
+)
 
 /** Remembers a [TileDragState]. */
 @Composable
