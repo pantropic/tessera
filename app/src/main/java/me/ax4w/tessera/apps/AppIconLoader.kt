@@ -26,9 +26,10 @@ import kotlinx.coroutines.withContext
  * @property monochrome the app's own themed-icon glyph as an alpha mask, or null if the app does
  *   not ship one (or the device runs Android 12, which has no themed icons). Draw it with a tint
  *   color filter. Centered and sized like Tessera's own tile icons (see [GlyphFit]).
- * @property generatedMonochrome a silhouette Tessera derived from the adaptive icon's foreground
- *   layer, for apps without [monochrome]; null when the app has its own glyph, has a legacy
- *   (non-adaptive) icon, or no usable silhouette could be made. Drawn the same way as [monochrome].
+ * @property generatedMonochrome a duotone mask Tessera derived from the icon's artwork (the
+ *   foreground layer of an adaptive icon, the whole bitmap of a legacy one; see [IconDuotone]), for
+ *   apps without [monochrome]; null when the app has its own glyph or the artwork is empty. Drawn
+ *   the same way as [monochrome].
  */
 data class AppIcons(
     val full: ImageBitmap,
@@ -95,16 +96,15 @@ class AppIconLoader internal constructor(
         } else {
             null // Themed icon layers were introduced in Android 13.
         }
-        // Legacy icons get no silhouette: their alpha is usually the whole artwork's outline
-        // (a plate, a disc), and there is no foreground layer to separate a glyph from.
-        val generated = if (monochrome == null) adaptive?.let { renderSilhouette(it, sizePx) } else null
+        val generated = if (monochrome == null) renderDuotone(info.getIcon(density), sizePx) else null
         return AppIcons(full.asImageBitmap(), monochrome?.asImageBitmap(), generated?.asImageBitmap())
     }
 
     /**
      * Draws an adaptive icon [layer] into [bitmap] (a new one by default). Adaptive layers are
      * 108dp with the visible icon in the middle 72dp, so the layer is drawn 1.5× larger and
-     * centered to crop the invisible margin, matching how the system renders themed icons.
+     * centered to crop the invisible margin, matching how the system renders themed icons. A
+     * non-adaptive [layer] has no margin: pass `cropped = false` to fill the bitmap.
      *
      * With a [fit], the layer is additionally scaled and moved through the canvas, so vector
      * glyphs are redrawn sharply at the new size rather than stretched.
@@ -114,8 +114,9 @@ class AppIconLoader internal constructor(
         sizePx: Int,
         bitmap: Bitmap = createBitmap(sizePx, sizePx),
         fit: GlyphFit? = null,
+        cropped: Boolean = true,
     ): Bitmap {
-        val inset = sizePx / 4
+        val inset = if (cropped) sizePx / 4 else 0
         layer.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
         Canvas(bitmap).apply {
             if (fit != null) {
@@ -135,33 +136,31 @@ class AppIconLoader internal constructor(
     private fun renderGlyph(layer: Drawable, sizePx: Int): Bitmap {
         val bitmap = renderLayer(layer, sizePx)
         val pixels = IntArray(sizePx * sizePx).also { bitmap.readPixels(it) }
-        val bounds = IconSilhouette.bounds(pixels, sizePx) ?: return bitmap
+        val bounds = GlyphBounds.of(pixels, sizePx) ?: return bitmap
         bitmap.eraseColor(Color.TRANSPARENT)
         return renderLayer(layer, sizePx, bitmap, GlyphFit.of(bounds, sizePx))
     }
 
     /**
-     * Generates a monochrome silhouette (an alpha mask) from [icon]'s foreground layer, cropped
-     * like a themed glyph, then redrawn centered and sized like the other glyphs (see
-     * [IconSilhouette], [GlyphFit]). Returns null when the foreground is empty or a blob, so the
-     * tile keeps the colored icon.
+     * Generates a duotone mask (see [IconDuotone]) from [icon]'s artwork: the foreground layer of
+     * an adaptive icon (the background plate is dropped), or the whole bitmap of a legacy icon.
+     * The artwork is then redrawn centered and sized like the other glyphs (see [GlyphFit]), using
+     * the mask's own bounds, so a plate with a logo is fitted to the logo. Returns null when the
+     * artwork is empty, so the tile keeps the colored icon.
      */
-    private fun renderSilhouette(icon: AdaptiveIconDrawable, sizePx: Int): Bitmap? {
-        val foreground = icon.foreground ?: return null
-        val bitmap = createBitmap(sizePx, sizePx)
+    private fun renderDuotone(icon: Drawable, sizePx: Int): Bitmap? {
+        val adaptive = icon as? AdaptiveIconDrawable
+        val artwork = if (adaptive != null) adaptive.foreground ?: return null else icon
+        val cropped = adaptive != null
+        val bitmap = renderLayer(artwork, sizePx, cropped = cropped)
         val pixels = IntArray(sizePx * sizePx)
-        val backgroundColor = icon.background?.let { background ->
-            renderLayer(background, sizePx, bitmap).readPixels(pixels)
-            bitmap.eraseColor(Color.TRANSPARENT)
-            IconSilhouette.uniformColor(pixels)
-        }
-        renderLayer(foreground, sizePx, bitmap).readPixels(pixels)
-        IconSilhouette.toMask(pixels, knockout = backgroundColor)
-        val bounds = IconSilhouette.silhouetteBounds(pixels, sizePx) ?: return null
-        // Redraw the foreground fitted and mask it again, so the glyph stays sharp.
+        bitmap.readPixels(pixels)
+        IconDuotone.toMask(pixels)
+        val bounds = GlyphBounds.of(pixels, sizePx) ?: return null
+        // Redraw fitted and mask again, so the glyph stays sharp instead of being stretched.
         bitmap.eraseColor(Color.TRANSPARENT)
-        renderLayer(foreground, sizePx, bitmap, GlyphFit.of(bounds, sizePx)).readPixels(pixels)
-        IconSilhouette.toMask(pixels, knockout = backgroundColor)
+        renderLayer(artwork, sizePx, bitmap, GlyphFit.of(bounds, sizePx), cropped).readPixels(pixels)
+        IconDuotone.toMask(pixels)
         bitmap.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
         return bitmap
     }

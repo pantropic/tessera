@@ -44,7 +44,7 @@ app/src/main/java/me/ax4w/tessera/
   tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget)
-  apps/        LauncherApps catalog, icon loading and generated silhouettes, default handlers
+  apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
   weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
@@ -127,7 +127,7 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps).
-- Tile icons are themed by default (monochrome icons, generated silhouettes for apps without one).
+- Tile icons are themed by default (monochrome icons, generated duotone masks for apps without one).
   Planned: turning "Theme app icons" off shows every app's full-color icon, and third-party icon
   packs can be chosen (tinted while themed, own colors otherwise).
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications

@@ -41,6 +41,21 @@ class GlyphFitTest {
         assertEquals(30f, fit.centerY, DELTA)
     }
 
+    /** Bounds cover the half-opaque pixels and ignore faint ones. */
+    @Test
+    fun `bounds cover half opaque pixels`() {
+        val pixels = IntArray(SIZE * SIZE)
+        for (y in 30 until 50) for (x in 20 until 60) pixels[y * SIZE + x] = 0xFF shl 24
+        pixels[5 * SIZE + 5] = 0x40 shl 24
+        assertEquals(GlyphBounds(20, 30, 60, 50), GlyphBounds.of(pixels, SIZE))
+    }
+
+    /** An empty image has no bounds. */
+    @Test
+    fun `empty image has no bounds`() {
+        assertEquals(null, GlyphBounds.of(IntArray(SIZE * SIZE), SIZE))
+    }
+
     private companion object {
         const val SIZE = 100
         const val DELTA = 1e-4f
