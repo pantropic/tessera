@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
@@ -33,6 +34,7 @@ import me.ax4w.tessera.R
  * @param actions row callbacks.
  * @param onHeaderClick opens the jump grid.
  * @param contentPadding insets to keep the last row clear of the system bars and keyboard.
+ * @param headerBand the band behind the sticky section headers; see [SectionHeader].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -43,6 +45,7 @@ fun AppListContent(
     onHeaderClick: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    headerBand: Color = MaterialTheme.colorScheme.surface,
 ) {
     val cardTracker = remember { OpenCardTracker() }
     val isCardOpen by rememberUpdatedState(state.expanded != null)
@@ -89,7 +92,7 @@ fun AppListContent(
             entryRows(state.results)
         } else {
             state.sections.forEach { section ->
-                stickyHeader(key = "header-${section.id}") { SectionHeader(section.id, onHeaderClick) }
+                stickyHeader(key = "header-${section.id}") { SectionHeader(section.id, onHeaderClick, band = headerBand) }
                 entryRows(section.items)
             }
         }

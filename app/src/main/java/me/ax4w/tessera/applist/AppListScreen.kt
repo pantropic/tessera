@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -200,6 +201,7 @@ fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boole
                         bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
                             SELECTION_BOTTOM_CLEARANCE,
                     ),
+                    headerBand = if (blurBehind) Color.Transparent else surfaceColor,
                 )
             }
             if (state.isSelecting) {

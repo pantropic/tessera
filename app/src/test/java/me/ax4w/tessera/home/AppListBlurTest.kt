@@ -25,11 +25,22 @@ class AppListBlurTest {
         assertEquals(20, appListBlurRadius(progress = 0.5f, maxRadiusPx = 40))
     }
 
-    /** Fractions round to the nearest pixel, like the window attribute expects whole pixels. */
+    /** The progress snaps to the nearest of the four levels, so a swipe changes the window only a few times. */
     @Test
-    fun radiusIsRounded() {
-        assertEquals(13, appListBlurRadius(progress = 0.33f, maxRadiusPx = 40))
-        assertEquals(14, appListBlurRadius(progress = 0.35f, maxRadiusPx = 40))
+    fun radiusMovesInSteps() {
+        assertEquals(0, appListBlurRadius(progress = 0.12f, maxRadiusPx = 40))
+        assertEquals(10, appListBlurRadius(progress = 0.13f, maxRadiusPx = 40))
+        assertEquals(10, appListBlurRadius(progress = 0.33f, maxRadiusPx = 40))
+        assertEquals(30, appListBlurRadius(progress = 0.8f, maxRadiusPx = 40))
+        val radii = (0..100).map { appListBlurRadius(progress = it / 100f, maxRadiusPx = 105) }.toSet()
+        assertEquals(setOf(0, 26, 53, 79, 105), radii)
+    }
+
+    /** With one level per pixel of progress resolution the radius rounds to whole pixels. */
+    @Test
+    fun radiusIsRoundedToWholePixels() {
+        assertEquals(13, appListBlurRadius(progress = 0.33f, maxRadiusPx = 40, steps = 100))
+        assertEquals(14, appListBlurRadius(progress = 0.35f, maxRadiusPx = 40, steps = 100))
     }
 
     /** Overshoot from a fling is clamped, so the radius stays within 0..max. */
@@ -44,5 +55,6 @@ class AppListBlurTest {
     fun noRadiusForNoMaximum() {
         assertEquals(0, appListBlurRadius(progress = 1f, maxRadiusPx = 0))
         assertEquals(0, appListBlurRadius(progress = 0.5f, maxRadiusPx = -10))
+        assertEquals(0, appListBlurRadius(progress = 1f, maxRadiusPx = 40, steps = 0))
     }
 }
