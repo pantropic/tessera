@@ -1,0 +1,4 @@
+- Add to home screen: pin web pages and app shortcuts from other apps, and widgets from their own "add" button
+- Hide apps from the app list (long-press an app, then Hide); bring them back in Settings
+- Backup: save your layout and settings to a file and restore them, e.g. on a new phone
+- Tessera moved to gitlab.com/tessera-foss/tessera
