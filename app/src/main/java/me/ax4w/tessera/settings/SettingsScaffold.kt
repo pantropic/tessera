@@ -34,6 +34,7 @@ import me.ax4w.tessera.R
  * @param title text of the top bar.
  * @param onBack called when the back arrow is tapped.
  * @param scrollState the body's scroll position; pass one to scroll it from outside.
+ * @param snackbarHost where messages appear, for pages that report the result of an action.
  * @param content the page body, usually a few [SettingsSection]s.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,12 +43,14 @@ fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
     scrollState: ScrollState = rememberScrollState(),
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = snackbarHost,
         topBar = {
             LargeTopAppBar(
                 title = { Text(title) },

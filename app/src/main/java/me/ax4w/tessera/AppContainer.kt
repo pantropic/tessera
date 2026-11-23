@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.backup.BackupRepository
 import me.ax4w.tessera.iconpacks.IconStyleSync
 import me.ax4w.tessera.live.CompositeLiveSource
 import me.ax4w.tessera.apps.DefaultHandlers
@@ -54,6 +55,11 @@ class AppContainer(private val context: Context) {
 
     /** User preferences. */
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
+
+    /** Saving the layout and settings to a file and restoring them. */
+    val backupRepository: BackupRepository by lazy {
+        BackupRepository(context, tileRepository, settingsRepository, widgetHost)
+    }
 
     /** Current weather, its refresh schedule and city search. */
     val weatherRepository: WeatherRepository by lazy { WeatherRepository(context, settingsRepository) }

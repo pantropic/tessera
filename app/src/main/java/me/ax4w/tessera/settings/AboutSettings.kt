@@ -70,5 +70,5 @@ private fun Context.openUrl(url: String) {
 
 /** The app's version name as declared in the build, or an empty string if unavailable. */
 @Suppress("DEPRECATION") // The flags overload needs API 33; the int overload works from API 31.
-private fun Context.versionName(): String =
+internal fun Context.versionName(): String =
     runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()

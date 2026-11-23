@@ -13,6 +13,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.ax4w.tessera.backup.BackupSetting
+import me.ax4w.tessera.backup.applyTo
+import me.ax4w.tessera.backup.toBackupSettings
 import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
@@ -173,6 +176,23 @@ class SettingsRepository(context: Context) {
     /** Remembers that the first-run setup is over, so it is never shown again. */
     suspend fun setOnboardingCompleted() {
         store.edit { it[Keys.ONBOARDING_COMPLETED] = true }
+    }
+
+    /** Every stored setting as a backup entry, including ones this build does not know (see [toBackupSettings]). */
+    suspend fun exportSettings(): List<BackupSetting> = store.data.first().toBackupSettings()
+
+    /**
+     * Replaces all settings with [entries] from a backup: everything is cleared first, so settings the
+     * backup lacks fall back to their defaults. Onboarding stays done, since restoring is only possible
+     * from inside a set-up launcher. The theme is re-applied to the app at once.
+     */
+    suspend fun restoreSettings(entries: List<BackupSetting>) {
+        store.edit { prefs ->
+            prefs.clear()
+            entries.applyTo(prefs)
+            prefs[Keys.ONBOARDING_COMPLETED] = true
+        }
+        applyStoredThemeMode()
     }
 
     /** DataStore keys. Their names are persisted, so never rename them. */
