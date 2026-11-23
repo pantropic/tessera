@@ -68,7 +68,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
-import me.ax4w.tessera.home.GLASS_TILE_ALPHA
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.widgets.GridDp
@@ -156,7 +155,7 @@ internal interface StartTileActions {
  * @param showLabel whether the user wants names on tiles.
  * @param faces the tile's live faces; they cycle outside edit mode.
  * @param grid the grid's cell size in dp, from which a widget gets its real size.
- * @param glass whether the tile's color is see-through ([GLASS_TILE_ALPHA]) over the blurred
+ * @param glass whether the tile's color is see-through ([StartDimens.GLASS_TILE_ALPHA]) over the
  *   wallpaper. Photos, covers and widgets draw over it unchanged, and a lifted tile casts no shadow,
  *   which would show through as a dark smudge.
  *
@@ -183,7 +182,7 @@ internal fun StartTile(
     val motion = MaterialTheme.motionScheme
     val colors = tile.colorRole.colors()
     val containerColor by animateColorAsState(
-        targetValue = if (glass) colors.container.copy(alpha = GLASS_TILE_ALPHA) else colors.container,
+        targetValue = if (glass) colors.container.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else colors.container,
         animationSpec = motion.defaultEffectsSpec(),
         label = "container",
     )

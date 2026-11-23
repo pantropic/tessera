@@ -129,6 +129,12 @@ internal object StartDimens {
     /** Side of a folder tile's mini icon grid as a fraction of the tile's shorter side (icons are small, so it is bolder). */
     const val FOLDER_ICON_FRACTION = 0.6f
 
+    /**
+     * Opacity of a glass tile's color (the "Glass tiles" setting): enough of the tile's tone to keep
+     * its role color and its text readable while the wallpaper shines through.
+     */
+    const val GLASS_TILE_ALPHA = 0.6f
+
     /** Scale of a pressed tile. */
     const val PRESSED_SCALE = 0.96f
 

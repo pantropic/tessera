@@ -186,14 +186,12 @@ private fun SettingsScreen(
                     checked = settings.startBlur,
                     onCheckedChange = viewModel::setStartBlur,
                 )
-                if (settings.startBlur) {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.settings_glass_tiles),
-                        supportingText = stringResource(R.string.settings_glass_tiles_summary),
-                        checked = settings.glassTiles,
-                        onCheckedChange = viewModel::setGlassTiles,
-                    )
-                }
+                SwitchSettingItem(
+                    title = stringResource(R.string.settings_glass_tiles),
+                    supportingText = stringResource(R.string.settings_glass_tiles_summary),
+                    checked = settings.glassTiles,
+                    onCheckedChange = viewModel::setGlassTiles,
+                )
             }
         }
         SettingsSection(stringResource(R.string.settings_section_tiles)) {

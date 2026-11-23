@@ -101,7 +101,7 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.START_BLUR] = enabled }
     }
 
-    /** Turns see-through glass tiles over the blurred wallpaper on or off. */
+    /** Turns see-through glass tiles over the wallpaper on or off. */
     suspend fun setGlassTiles(enabled: Boolean) {
         store.edit { it[Keys.GLASS_TILES] = enabled }
     }

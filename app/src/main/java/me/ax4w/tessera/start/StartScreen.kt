@@ -104,15 +104,12 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * @param onOpenAppList switches the pager to the app list.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
- * @param glassTiles whether tiles and the folder panel are see-through over the blurred wallpaper;
- *   decided with the blur in [me.ax4w.tessera.home.homeBlur].
  */
 @Composable
 fun StartScreen(
     homeSignal: HomeSignal,
     onOpenAppList: () -> Unit,
     onEditModeChange: (Boolean) -> Unit = {},
-    glassTiles: Boolean = false,
 ) {
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
@@ -239,14 +236,14 @@ fun StartScreen(
                 panel = panelPlan?.let { plan ->
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
-                            FolderPanel(open, metrics, dragState, state.selectedTileId, glass = glassTiles) { child, slot ->
-                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot, glassTiles)
+                            FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
+                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot)
                             }
                         }
                     }
                 },
             ) { tile, slot ->
-                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot, glassTiles)
+                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot)
             }
             Row(
                 modifier = Modifier
@@ -300,8 +297,6 @@ fun StartScreen(
 /**
  * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as
  * the screen is started, in a [StartTile].
- *
- * @param glass whether the tile is see-through over the blurred wallpaper.
  */
 @Composable
 private fun GridTile(
@@ -312,7 +307,6 @@ private fun GridTile(
     actions: StartTileActions,
     grid: GridDp,
     slot: SlotModifiers,
-    glass: Boolean,
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
@@ -327,7 +321,7 @@ private fun GridTile(
         faces = faces,
         actions = actions,
         grid = grid,
-        glass = glass,
+        glass = state.glassTiles,
         modifier = slot.body,
     )
     TileBadge(tile, emphasis, faces, slot.overlay)

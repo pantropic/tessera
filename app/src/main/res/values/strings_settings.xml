@@ -17,7 +17,7 @@
     <string name="settings_start_blur">Blur wallpaper</string>
     <string name="settings_start_blur_summary">Soften the wallpaper behind your tiles</string>
     <string name="settings_glass_tiles">Glass tiles</string>
-    <string name="settings_glass_tiles_summary">Tiles let the blurred wallpaper shine through</string>
+    <string name="settings_glass_tiles_summary">Tiles let your wallpaper shine through</string>
     <!-- A slider's value: %1$d is a whole number from 0 to 60. -->
     <string name="settings_percent">%1$d%%</string>
     <string name="settings_tile_spacing">Tile spacing</string>

@@ -100,7 +100,7 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setStartBlur(enabled) }
     }
 
-    /** Turns see-through glass tiles over the blurred wallpaper on or off. */
+    /** Turns see-through glass tiles over the wallpaper on or off. */
     fun setGlassTiles(enabled: Boolean) {
         viewModelScope.launch { repository.setGlassTiles(enabled) }
     }
