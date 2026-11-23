@@ -53,7 +53,7 @@ class StarterLayout(private val handlers: DefaultHandlers) {
         Intent(Intent.ACTION_DIAL),
         Intent(Intent.ACTION_SENDTO, "smsto:".toUri()),
         Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-        Intent(Intent.ACTION_VIEW, "https://".toUri()),
+        DefaultHandlers.browserIntent(),
         Intent(Settings.ACTION_SETTINGS),
     )
 }

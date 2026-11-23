@@ -57,6 +57,10 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- Web search from the app list: whether the default browser takes a search query. -->
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
         <intent>
             <action android:name="android.settings.SETTINGS" />
         </intent>

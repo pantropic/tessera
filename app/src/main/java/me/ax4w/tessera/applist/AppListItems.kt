@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.applist
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,9 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +56,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -378,20 +381,55 @@ private fun EntryRowHeader(
 internal fun EntryIcon(entry: ListEntry) {
     when (entry) {
         is ListEntry.App -> AppIcon(entry.app.key, tint = MaterialTheme.colorScheme.primary, size = APP_ICON_SIZE)
-        is ListEntry.OwnTile -> Box(
-            Modifier
-                .size(APP_ICON_SIZE)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(entry.tile.icon),
-                contentDescription = null,
-                modifier = Modifier.size(TILE_GLYPH_SIZE),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
+        is ListEntry.OwnTile -> GlyphCircle(entry.tile.icon)
+    }
+}
+
+/** A [glyph] on an [APP_ICON_SIZE] circle in the primary container color, for rows that aren't apps. */
+@Composable
+private fun GlyphCircle(@DrawableRes glyph: Int) {
+    Box(
+        Modifier
+            .size(APP_ICON_SIZE)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(glyph),
+            contentDescription = null,
+            modifier = Modifier.size(TILE_GLYPH_SIZE),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    }
+}
+
+/**
+ * The last row of the search results while web search is on: searches the web for [query] in the
+ * default browser. Shaped like an own tile's row, with a search glyph; its text is its label.
+ *
+ * @param onClick starts the search.
+ */
+@Composable
+fun WebSearchRow(query: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = ROW_HEIGHT)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = ROW_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphCircle(R.drawable.ic_applist_search)
+        Spacer(Modifier.width(ICON_LABEL_GAP))
+        Text(
+            text = stringResource(R.string.applist_search_web, query.trim()),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

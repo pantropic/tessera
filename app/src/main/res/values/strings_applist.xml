@@ -4,6 +4,8 @@
     <string name="applist_search_hint">Search apps</string>
     <string name="applist_clear_search">Clear search</string>
     <string name="applist_no_results">No apps found</string>
+    <!-- The row below the search results that searches the web; %1$s is what the user typed. -->
+    <string name="applist_search_web">Search the web for “%1$s”</string>
     <string name="applist_section_other">Numbers and symbols</string>
     <!-- Section above the apps listing Tessera's own tiles (e.g. Weather), which can be pinned to start. -->
     <string name="applist_section_tiles">Tessera tiles</string>

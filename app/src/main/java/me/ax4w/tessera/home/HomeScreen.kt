@@ -113,6 +113,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                         // Settled, so the keyboard doesn't push the list around mid-swipe.
                         focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
                         blurBehind = blur.appList,
+                        webSearch = settings.webSearch,
                     )
                 }
             }
