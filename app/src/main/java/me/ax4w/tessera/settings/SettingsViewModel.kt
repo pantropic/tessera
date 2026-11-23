@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
@@ -154,6 +155,11 @@ class SettingsViewModel(
     /** Sets the unit of the weather tile's temperatures. */
     fun setTemperatureUnit(unit: TemperatureScale) {
         viewModelScope.launch { repository.setTemperatureUnit(unit) }
+    }
+
+    /** Shows [key] in the app list again. */
+    fun unhideApp(key: AppKey) {
+        viewModelScope.launch { repository.setAppHidden(key, hidden = false) }
     }
 
     private companion object {

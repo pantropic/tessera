@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +99,7 @@ fun AppListScreen(
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
         // The application context, so the long-lived view model never holds on to the activity.
-        AppListViewModel(it.appRepository, it.tileRepository, context.applicationContext::getString)
+        AppListViewModel(it.appRepository, it.tileRepository, it.settingsRepository, context.applicationContext::getString)
     }
     val resources = LocalResources.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -119,6 +121,7 @@ fun AppListScreen(
             onTogglePin = viewModel::togglePin,
             onInfo = { entry, source -> viewModel.openAppInfo(entry.key, source.bounds) },
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
+            onHide = viewModel::hide,
             onLaunchShortcut = { entry, shortcut, source ->
                 viewModel.launchShortcut(entry.key, shortcut.id, source.bounds, source.options)
             },
@@ -157,6 +160,18 @@ fun AppListScreen(
         // Shown from the screen's scope: forgetting the message changes this effect's key and would cancel the snackbar.
         scope.launch { snackbar.showSnackbar(text) }
         viewModel.messageShown(message)
+    }
+    LaunchedEffect(state.hideMessage) {
+        val message = state.hideMessage ?: return@LaunchedEffect
+        val text = resources.getString(R.string.applist_hidden, message.label)
+        val undo = resources.getString(R.string.applist_undo)
+        // Same as above: shown from the screen's scope so forgetting the message doesn't cancel it.
+        scope.launch {
+            if (snackbar.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
+                viewModel.unhide(message.key)
+            }
+        }
+        viewModel.hideMessageShown(message)
     }
     LaunchedEffect(focusSearch) {
         if (focusSearch) {

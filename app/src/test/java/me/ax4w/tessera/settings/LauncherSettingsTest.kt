@@ -25,6 +25,7 @@ class LauncherSettingsTest {
         assertFalse(defaults.appListBlur)
         assertFalse(defaults.webSearch)
         assertEquals(null, defaults.iconPack)
+        assertTrue(defaults.hiddenApps.isEmpty())
         assertEquals(ThemeMode.System, defaults.themeMode)
         assertEquals(PhotoSource.Recent, defaults.photoSource)
     }

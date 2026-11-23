@@ -10,12 +10,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.apps.HiddenApps
 import me.ax4w.tessera.R
+import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.OWN_TILES
 import me.ax4w.tessera.tiles.TileKind
@@ -38,12 +42,16 @@ import me.ax4w.tessera.tiles.tileId
  * Choosing apps for a folder is a mode of this state ([AppListUiState.selection]): tapping toggles
  * apps, and "New folder" or "Add to folder" puts the chosen ones into a folder and ends the mode.
  *
+ * Apps the user hid ([SettingsRepository] holds them) are left out of the sections and of search,
+ * which also keeps them out of the jump grid and of folder selection. The start screen is untouched.
+ *
  * @param getString resolves a string resource; used for the names of Tessera's own tiles and the
  *   default folder name.
  */
 class AppListViewModel(
     private val appRepository: AppRepository,
     private val tileRepository: TileRepository,
+    private val settingsRepository: SettingsRepository,
     private val getString: (Int) -> String,
 ) : ViewModel() {
 
@@ -61,21 +69,23 @@ class AppListViewModel(
     /** Loads the shortcuts of the open card; replaced when another card opens. */
     private var shortcutsJob: Job? = null
 
+    /** Every installed app, hidden or not. */
+    private var installedApps: List<AppEntry> = emptyList()
+
+    /** The apps the user hid. */
+    private var hidden: Set<AppKey> = emptySet()
+
     init {
         viewModelScope.launch {
             appRepository.apps.collect { list ->
-                val apps = list.map(ListEntry::App)
-                entries = ownTiles + apps
-                val sections = sectionsWithTiles(ownTiles, apps) { it.label }
-                _state.update {
-                    it.copy(
-                        sections = sections,
-                        availableSections = sections.mapTo(mutableSetOf()) { section -> section.id },
-                        results = search(it.query),
-                        // An uninstalled app's card has nothing left to show.
-                        expanded = it.expanded?.takeIf { open -> entries.any { entry -> entry.key == open.key } },
-                    )
-                }
+                installedApps = list
+                rebuild()
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.settings.map { HiddenApps.decodeAll(it.hiddenApps) }.distinctUntilChanged().collect {
+                hidden = it
+                rebuild()
             }
         }
         viewModelScope.launch {
@@ -88,6 +98,22 @@ class AppListViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /** Recomputes the sections, jump targets and search results from the installed apps minus the hidden ones. */
+    private fun rebuild() {
+        val apps = HiddenApps.visible(installedApps, hidden) { it.key }.map(ListEntry::App)
+        entries = ownTiles + apps
+        val sections = sectionsWithTiles(ownTiles, apps) { it.label }
+        _state.update {
+            it.copy(
+                sections = sections,
+                availableSections = sections.mapTo(mutableSetOf()) { section -> section.id },
+                results = search(it.query),
+                // An uninstalled or hidden app's card has nothing left to show.
+                expanded = it.expanded?.takeIf { open -> entries.any { entry -> entry.key == open.key } },
+            )
         }
     }
 
@@ -159,6 +185,23 @@ class AppListViewModel(
         val app = entry.selectableApp() ?: return
         val folder = _state.value.appFolders[app] ?: return
         viewModelScope.launch { tileRepository.removeFromFolder(FolderApp(app).tileId(folder.tileId)) }
+    }
+
+    /** Hides [entry]'s app from the list and tells the user, with Undo; the start screen keeps its tile. Closes the card. */
+    fun hide(entry: AppEntry) {
+        collapse()
+        viewModelScope.launch { settingsRepository.setAppHidden(entry.key, hidden = true) }
+        _state.update { it.copy(hideMessage = HiddenMessage(entry.key, entry.label)) }
+    }
+
+    /** Shows [key] in the list again, for Undo. */
+    fun unhide(key: AppKey) {
+        viewModelScope.launch { settingsRepository.setAppHidden(key, hidden = false) }
+    }
+
+    /** The user has seen [message]; forget it. */
+    fun hideMessageShown(message: HiddenMessage) {
+        _state.update { if (it.hideMessage == message) it.copy(hideMessage = null) else it }
     }
 
     /** The user has seen [message]; forget it. */

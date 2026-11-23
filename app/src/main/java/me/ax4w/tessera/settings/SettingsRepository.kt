@@ -9,10 +9,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.HiddenApps
 import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
@@ -54,6 +57,7 @@ class SettingsRepository(context: Context) {
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
+            hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
     }
@@ -170,6 +174,15 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.TILE_SPACING] = spacing.name }
     }
 
+    /** Hides [key] from the app list, or shows it again; the set is edited in one transaction. */
+    suspend fun setAppHidden(key: AppKey, hidden: Boolean) {
+        val stored = HiddenApps.encode(key)
+        store.edit {
+            val current = it[Keys.HIDDEN_APPS].orEmpty()
+            it[Keys.HIDDEN_APPS] = if (hidden) current + stored else current - stored
+        }
+    }
+
     /** Remembers that the first-run setup is over, so it is never shown again. */
     suspend fun setOnboardingCompleted() {
         store.edit { it[Keys.ONBOARDING_COMPLETED] = true }
@@ -196,6 +209,7 @@ class SettingsRepository(context: Context) {
         val START_BLUR = booleanPreferencesKey("start_blur")
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
+        val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

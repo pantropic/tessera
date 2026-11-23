@@ -23,6 +23,7 @@ typealias ListSection = Section<ListEntry>
  * @property folders the folders on the start screen, for "Add to folder".
  * @property appFolders for every app inside a folder, that folder.
  * @property message what to tell the user about the folder action that just finished, until shown.
+ * @property hideMessage the app that was just hidden, for the "hidden" snackbar with Undo, until shown.
  */
 data class AppListUiState(
     val query: String = "",
@@ -35,6 +36,7 @@ data class AppListUiState(
     val folders: List<FolderRef> = emptyList(),
     val appFolders: Map<AppKey, FolderRef> = emptyMap(),
     val message: FolderMessage? = null,
+    val hideMessage: HiddenMessage? = null,
 ) {
     /** Whether the user is choosing apps for a folder. */
     val isSelecting: Boolean get() = selection != null
@@ -51,6 +53,14 @@ data class AppListUiState(
     /** Whether [entry] already has a start tile; never true for entries that can be added repeatedly. */
     fun isPinned(entry: ListEntry): Boolean = !entry.repeatable && entry.tileKind in pinnedKinds
 }
+
+/**
+ * An app the user just hid, which the list tells them about and offers to bring back.
+ *
+ * @property key the hidden app, for Undo.
+ * @property label its name, for the message.
+ */
+data class HiddenMessage(val key: AppKey, val label: String)
 
 /**
  * The row that is open as an options card. Only one is open at a time.
