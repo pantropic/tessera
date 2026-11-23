@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -46,9 +47,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
+import me.ax4w.tessera.home.APP_LIST_BLUR_SURFACE_ALPHA
+import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.FolderNameDialog
-import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
@@ -79,9 +81,11 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   when it stops being so.
  * @param focusSearch whether the search field should take focus and open the keyboard now; true
  *   once the user has swiped here with the "open keyboard for search" setting on.
+ * @param blurBehind whether the wallpaper shows blurred behind the list (the system is blurring
+ *   the window's background); the surface then turns translucent so the blur can be seen.
  */
 @Composable
-fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boolean = false) {
+fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boolean = false, blurBehind: Boolean = false) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
         // The application context, so the long-lived view model never holds on to the activity.
@@ -168,8 +172,13 @@ fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boole
     BackHandler(enabled = state.isSelecting) { viewModel.stopSelection() }
 
     // A Surface rather than a plain background, so icons and text inside default to the theme's
-    // on-surface color instead of black.
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    // on-surface color instead of black. Over the blurred wallpaper it is a translucent tint,
+    // dense enough to keep the list readable.
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    Surface(
+        Modifier.fillMaxSize(),
+        color = if (blurBehind) surfaceColor.copy(alpha = APP_LIST_BLUR_SURFACE_ALPHA) else surfaceColor,
+    ) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
                 state.selection?.let { SelectionTopBar(count = it.size, onClose = viewModel::stopSelection) }
@@ -192,6 +201,7 @@ fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boole
                         bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
                             SELECTION_BOTTOM_CLEARANCE,
                     ),
+                    headerBand = if (blurBehind) Color.Transparent else surfaceColor,
                 )
             }
             if (state.isSelecting) {

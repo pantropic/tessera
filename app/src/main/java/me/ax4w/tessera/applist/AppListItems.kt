@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -129,17 +130,24 @@ class EntryRowActions(
 )
 
 /**
- * Sticky section header: a section chip over an opaque band so rows never show through it.
+ * Sticky section header: a section chip over a band, normally opaque so rows never show through it.
  *
  * @param id the section.
  * @param onClick opens the jump grid.
+ * @param band the band behind the chip. Over the blurred wallpaper it is transparent: an opaque band
+ *   would stand out as a stripe across the see-through list.
  */
 @Composable
-fun SectionHeader(id: SectionId, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SectionHeader(
+    id: SectionId,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    band: Color = MaterialTheme.colorScheme.surface,
+) {
     Row(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(band)
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .semantics { heading() },
     ) {

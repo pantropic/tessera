@@ -17,9 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.settings.BackgroundMode
@@ -31,6 +34,8 @@ import me.ax4w.tessera.ui.LocalPageSwipeRelay
 import me.ax4w.tessera.ui.PageSwipeRelay
 import me.ax4w.tessera.ui.StatusBarScrim
 import me.ax4w.tessera.ui.SystemBarIconsEffect
+import me.ax4w.tessera.ui.WindowBlurBehindEffect
+import me.ax4w.tessera.ui.rememberCrossWindowBlurEnabled
 import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
 
 /** Pages of the home pager, left to right. */
@@ -64,6 +69,18 @@ fun HomeScreen(homeSignal: HomeSignal) {
     )
     SystemBarIconsEffect(darkIcons = if (onAppList) !darkTheme else startDarkIcons)
 
+    // The app list can let the wallpaper show through, blurred by the system. The blur covers the
+    // whole window, so its radius follows the pager: none on the start screen, full on the list.
+    val crossWindowBlurEnabled = rememberCrossWindowBlurEnabled()
+    val blurActive = appListBlurActive(enabled = settings.appListBlur, crossWindowBlurEnabled = crossWindowBlurEnabled)
+    val blurMaxRadiusPx = with(LocalDensity.current) { APP_LIST_BLUR_RADIUS.toPx().roundToInt() }
+    WindowBlurBehindEffect(
+        radiusPx = {
+            if (!blurActive) 0
+            else appListBlurRadius(pagerProgress(pagerState), blurMaxRadiusPx)
+        },
+    )
+
     HomeSignalEffect(homeSignal) { animate ->
         if (animate) pagerState.animateScrollToPage(HomePage.Start.ordinal)
         else pagerState.scrollToPage(HomePage.Start.ordinal)
@@ -96,17 +113,31 @@ fun HomeScreen(homeSignal: HomeSignal) {
                         isVisible = onAppList,
                         // Settled, so the keyboard doesn't push the list around mid-swipe.
                         focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
+                        blurBehind = blurActive,
                     )
                 }
             }
             // White icons over the wallpaper get a soft shadow behind them; it fades out as the
             // opaque app list slides in. A solid background needs none: the icons follow the theme.
             if (settings.backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
-                StatusBarScrim(alpha = { 1f - (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) })
+                StatusBarScrim(alpha = { 1f - pagerProgress(pagerState) })
             }
         }
     }
 }
+
+/**
+ * How far the pager has moved towards the app list, from 0 (start screen) to 1 (app list), kept
+ * within that range so overshoot from a fling never asks for more.
+ */
+private fun pagerProgress(pagerState: PagerState): Float =
+    (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+
+/**
+ * The blur radius of the app list fully shown: soft enough to keep the wallpaper recognizable,
+ * like Pixel's app drawer.
+ */
+private val APP_LIST_BLUR_RADIUS = 40.dp
 
 /**
  * Remembers the [PageSwipeRelay] that moves [pagerState] for swipes that began on a widget: dragging
