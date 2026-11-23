@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.photos.GalleryInfo
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
@@ -38,6 +39,22 @@ class StartUiStateTest {
     @Test
     fun everythingIsVisibleWhileAppsAreLoading() {
         assertEquals(stored, visibleTiles(stored, emptyMap()))
+    }
+
+    @Test
+    fun shortcutTilesAreHiddenOnceTheyAreNotLaunchableAndLabelledWithTheCurrentName() {
+        val key = ShortcutKey("com.example.browser", "site", 0)
+        val gone = ShortcutKey("com.example.browser", "gone", 0)
+        val shortcuts = listOf(
+            Tile("s", TileKind.Shortcut(key, "Old name")),
+            Tile("g", TileKind.Shortcut(gone, "Gone")),
+        )
+        val all = shortcuts + tile("a")
+        assertEquals(listOf("s", "g", "a"), visibleTiles(all, labels, shortcuts = null).map { it.id })
+        val state = buildStartUiState(all, labels, EditState(), shortcuts = mapOf(key to "New name"))
+        assertEquals(listOf("s", "a"), state.ids())
+        assertEquals("New name", state.tiles.first().appLabel)
+        assertEquals("Old name", buildStartUiState(shortcuts, labels, EditState()).tiles.first().appLabel)
     }
 
     @Test

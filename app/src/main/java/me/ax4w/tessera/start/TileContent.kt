@@ -31,9 +31,10 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
 import me.ax4w.tessera.ui.components.FittedAppIcon
+import me.ax4w.tessera.ui.components.FittedShortcutIcon
 import me.ax4w.tessera.weather.formatTemperature
 
-/** The name of [tile]: the app's label, or the own tile's name. Empty while apps load. */
+/** The name of [tile]: the app's or shortcut's label, or the own tile's name. Empty while apps load. */
 @Composable
 @ReadOnlyComposable
 internal fun tileLabel(tile: StartTileUi): String =
@@ -140,6 +141,13 @@ private fun FrontFace(
         is TileKind.App -> StaticFace(size, label, labelLines, frame) { iconModifier ->
             FittedAppIcon(
                 key = kind.app,
+                tint = LocalContentColor.current,
+                modifier = iconModifier,
+            )
+        }
+        is TileKind.Shortcut -> StaticFace(size, label, labelLines, frame) { iconModifier ->
+            FittedShortcutIcon(
+                key = kind.shortcut,
                 tint = LocalContentColor.current,
                 modifier = iconModifier,
             )

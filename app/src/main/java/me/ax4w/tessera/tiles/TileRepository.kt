@@ -57,10 +57,13 @@ class TileRepository(context: Context) {
     /**
      * Adds an empty widget slot at the end of the start screen. Unlike [pin] this can be done any
      * number of times: every slot gets its own id.
+     *
+     * @return the new tile's id, for callers that fill the slot right away.
      */
-    suspend fun pinWidgetSlot(size: TileSize = TileSize.Medium) = edit { tiles ->
+    suspend fun pinWidgetSlot(size: TileSize = TileSize.Medium): String {
         val id = newId()
-        tiles + Tile(id, TileKind.Widget(slotId = id), size)
+        edit { tiles -> tiles + Tile(id, TileKind.Widget(slotId = id), size) }
+        return id
     }
 
     /** Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. */

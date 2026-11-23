@@ -6,6 +6,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.UserHandle
 import android.os.UserManager
@@ -16,6 +17,9 @@ import androidx.core.graphics.drawable.toBitmap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.ax4w.tessera.tiles.ShortcutFacts
+import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.launchableShortcuts
 
 /**
  * An app shortcut ready to show, such as "New message" or "Navigate home".
@@ -66,12 +70,61 @@ class AppShortcuts internal constructor(
      * @param options activity options, e.g. a launch animation.
      * @return false if it could not be started (removed, disabled, no permission, profile locked).
      */
-    fun launch(key: AppKey, shortcutId: String, sourceBounds: Rect? = null, options: Bundle? = null): Boolean {
-        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return false
-        return runCatching { launcherApps.startShortcut(key.packageName, shortcutId, sourceBounds, options, user) }
-            .onFailure { Log.w(TAG, "Could not start shortcut $shortcutId of ${key.packageName}", it) }
+    fun launch(key: AppKey, shortcutId: String, sourceBounds: Rect? = null, options: Bundle? = null): Boolean =
+        launch(ShortcutKey(key.packageName, shortcutId, key.userSerial), sourceBounds, options)
+
+    /** Starts the (pinned) shortcut [shortcut]; see the other overload for the parameters and result. */
+    fun launch(shortcut: ShortcutKey, sourceBounds: Rect? = null, options: Bundle? = null): Boolean {
+        val user = userManager.getUserForSerialNumber(shortcut.userSerial) ?: return false
+        return runCatching {
+            launcherApps.startShortcut(shortcut.packageName, shortcut.shortcutId, sourceBounds, options, user)
+        }
+            .onFailure { Log.w(TAG, "Could not start shortcut ${shortcut.shortcutId} of ${shortcut.packageName}", it) }
             .isSuccess
     }
+
+    /**
+     * Answers which of the pinned shortcut [tiles] can be launched and what they are called now
+     * (see [launchableShortcuts]). Where the platform cannot be asked (not the default home, locked
+     * or paused profile) the tiles count as launchable under their stored label, so they do not
+     * vanish for a reason that may pass. Runs on an IO thread.
+     */
+    suspend fun resolve(tiles: Collection<TileKind.Shortcut>): Map<ShortcutKey, String> = withContext(Dispatchers.IO) {
+        val answered = mutableListOf<ShortcutFacts>()
+        val unknown = mutableListOf<TileKind.Shortcut>()
+        tiles.groupBy { it.shortcut.packageName to it.shortcut.userSerial }.forEach { (owner, group) ->
+            val (packageName, userSerial) = owner
+            val infos = userManager.getUserForSerialNumber(userSerial)
+                ?.let { user -> queryPinned(packageName, group.map { it.shortcut.shortcutId }, user) }
+            if (infos == null) {
+                unknown += group
+            } else {
+                answered += infos.map { it.toFacts(userSerial) }
+            }
+        }
+        launchableShortcuts(tiles.filter { it !in unknown }, answered) + unknown.associate { it.shortcut to it.label }
+    }
+
+    /** The icon drawable of the pinned shortcut [key] at [densityDpi], or null if it is gone or has none. */
+    fun iconDrawable(key: ShortcutKey, densityDpi: Int): Drawable? {
+        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return null
+        val info = queryPinned(key.packageName, listOf(key.shortcutId), user)?.firstOrNull() ?: return null
+        return runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }
+            .onFailure { Log.w(TAG, "Could not load the icon of shortcut ${key.shortcutId}", it) }
+            .getOrNull()
+    }
+
+    /** Queries the pinned shortcuts [ids] of [packageName]; null if the platform cannot be asked. */
+    private fun queryPinned(packageName: String, ids: List<String>, user: UserHandle): List<ShortcutInfo>? =
+        queryShortcuts(
+            ShortcutQuery()
+                .setPackage(packageName)
+                .setShortcutIds(ids)
+                .setQueryFlags(
+                    ShortcutQuery.FLAG_MATCH_PINNED or ShortcutQuery.FLAG_MATCH_MANIFEST or ShortcutQuery.FLAG_MATCH_DYNAMIC,
+                ),
+            user,
+        )
 
     /** Queries the manifest and dynamic shortcuts of [key]'s activity; empty if not permitted. */
     private fun query(key: AppKey, user: UserHandle): List<ShortcutInfo> {
@@ -79,17 +132,20 @@ class AppShortcuts internal constructor(
             .setPackage(key.packageName)
             .setActivity(key.component)
             .setQueryFlags(ShortcutQuery.FLAG_MATCH_MANIFEST or ShortcutQuery.FLAG_MATCH_DYNAMIC)
-        return try {
-            if (!launcherApps.hasShortcutHostPermission()) return emptyList()
-            launcherApps.getShortcuts(query, user).orEmpty()
-        } catch (e: SecurityException) {
-            Log.w(TAG, "No access to shortcuts of ${key.packageName}", e)
-            emptyList()
-        } catch (e: IllegalStateException) {
-            Log.w(TAG, "Shortcuts of ${key.packageName} unavailable (profile locked?)", e)
-            emptyList()
-        }
+        return queryShortcuts(query, user).orEmpty()
     }
+
+    /** Runs [query]; null (not empty) if the platform cannot be asked: not the default home, or the profile is locked. */
+    private fun queryShortcuts(query: ShortcutQuery, user: UserHandle): List<ShortcutInfo>? =
+        try {
+            if (!launcherApps.hasShortcutHostPermission()) null else launcherApps.getShortcuts(query, user).orEmpty()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "No access to shortcuts", e)
+            null
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Shortcuts unavailable (profile locked?)", e)
+            null
+        }
 
     /** Renders [info]'s icon to a small bitmap, or null if it has none or rendering fails. */
     private fun renderIcon(info: ShortcutInfo): ImageBitmap? =
@@ -115,4 +171,11 @@ private fun ShortcutInfo.toCandidate() = ShortcutCandidate(
     isManifest = isDeclaredInManifest,
     rank = rank,
     isEnabled = isEnabled,
+)
+
+/** Maps the platform shortcut of the profile [userSerial] to the Android-free form [launchableShortcuts] works on. */
+private fun ShortcutInfo.toFacts(userSerial: Long) = ShortcutFacts(
+    key = ShortcutKey(getPackage(), id, userSerial),
+    label = shortLabel?.toString() ?: longLabel?.toString(),
+    enabled = isEnabled,
 )

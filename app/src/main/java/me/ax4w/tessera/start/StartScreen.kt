@@ -592,6 +592,7 @@ private class StartScreenActions(
             // A gallery tile waiting for photo access asks for it instead of opening the app.
             is TileKind.App ->
                 if (tile.prompt == TilePrompt.ShowPhotos) requestPhotoAccess() else viewModel.launch(kind.app, source.bounds, source.options)
+            is TileKind.Shortcut -> viewModel.launchShortcut(kind.shortcut, source.bounds, source.options)
             // The weather tile opens its settings page, where the location is chosen (and, while
             // it waits for one, is the way to set it).
             TileKind.Weather -> openSettings(SettingsTarget.Weather)

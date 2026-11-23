@@ -33,8 +33,25 @@ import me.ax4w.tessera.iconpacks.IconStyleConfig
  */
 data class AppIcons(val image: ImageBitmap, val tintable: Boolean)
 
-/** Cache identity of a rendering: the app, the [IconSizeBucket] (in dp) and how icons are styled. */
-private data class IconCacheKey(val app: AppKey, val bucketDp: Int, val style: IconStyleConfig)
+/** What an icon is drawn for: an installed app or a pinned shortcut. */
+sealed interface IconSubject {
+
+    /** The package the icon comes from; changes to it evict the icon. */
+    val packageName: String
+
+    /** The icon of an installed app. */
+    data class App(val key: AppKey) : IconSubject {
+        override val packageName: String get() = key.packageName
+    }
+
+    /** The icon of a pinned app shortcut. */
+    data class Shortcut(val key: ShortcutKey) : IconSubject {
+        override val packageName: String get() = key.packageName
+    }
+}
+
+/** Cache identity of a rendering: the subject, the [IconSizeBucket] (in dp) and how icons are styled. */
+private data class IconCacheKey(val subject: IconSubject, val bucketDp: Int, val style: IconStyleConfig)
 
 /**
  * Renders app icons to bitmaps and keeps them in a memory cache bounded by bytes.
@@ -47,12 +64,16 @@ private data class IconCacheKey(val app: AppKey, val bucketDp: Int, val style: I
  * What an icon looks like follows [style] (see [IconSource] for the order: pack icon, the app's own
  * glyph, duotone or colored icon); changing it empties the cache and makes watching composables
  * reload.
+ *
+ * Pinned shortcuts go through the same rules: a pack never covers them and they have no own glyph,
+ * so they are a duotone mask while themed and in full color otherwise.
  */
 class AppIconLoader internal constructor(
     context: Context,
     private val launcherApps: LauncherApps,
     private val userManager: UserManager,
     private val iconPacks: IconPackRepository,
+    private val shortcuts: AppShortcuts,
 ) {
     private val density = context.resources.displayMetrics.densityDpi
     private val scale = context.resources.displayMetrics.density
@@ -83,14 +104,17 @@ class AppIconLoader internal constructor(
      * Returns the cached icons for [key] for an icon drawn [sizeDp] wide without loading, or null
      * on a cache miss.
      */
-    fun cached(key: AppKey, sizeDp: Float): AppIcons? = cache.get(cacheKey(key, sizeDp))
+    fun cached(subject: IconSubject, sizeDp: Float): AppIcons? = cache.get(cacheKey(subject, sizeDp))
 
-    /** Returns icons for [key] drawn [sizeDp] wide, rendering them off the main thread on a miss. */
-    suspend fun load(key: AppKey, sizeDp: Float): AppIcons? {
-        val cacheKey = cacheKey(key, sizeDp)
+    /** Returns icons for [subject] drawn [sizeDp] wide, rendering them off the main thread on a miss. */
+    suspend fun load(subject: IconSubject, sizeDp: Float): AppIcons? {
+        val cacheKey = cacheKey(subject, sizeDp)
         return cache.get(cacheKey) ?: withContext(Dispatchers.IO) {
-            render(key, sizePx = (cacheKey.bucketDp * scale).toInt(), cacheKey.style)
-                ?.also { cache.put(cacheKey, it) }
+            val sizePx = (cacheKey.bucketDp * scale).toInt()
+            when (subject) {
+                is IconSubject.App -> renderApp(subject.key, sizePx, cacheKey.style)
+                is IconSubject.Shortcut -> renderShortcut(subject.key, sizePx, cacheKey.style)
+            }?.also { cache.put(cacheKey, it) }
         }
     }
 
@@ -99,12 +123,13 @@ class AppIconLoader internal constructor(
         iconPacks.invalidate(packageName)
         // An updated or removed icon pack changes every icon, not just its own package's.
         if (packageName == _style.value.packPackage) updateStyle { it.copy(revision = it.revision + 1) }
-        cache.snapshot().keys.filter { it.app.packageName == packageName }.forEach(cache::remove)
+        cache.snapshot().keys.filter { it.subject.packageName == packageName }.forEach(cache::remove)
     }
 
-    private fun cacheKey(key: AppKey, sizeDp: Float) = IconCacheKey(key, IconSizeBucket.forDp(sizeDp), _style.value)
+    private fun cacheKey(subject: IconSubject, sizeDp: Float) =
+        IconCacheKey(subject, IconSizeBucket.forDp(sizeDp), _style.value)
 
-    private fun render(key: AppKey, sizePx: Int, style: IconStyleConfig): AppIcons? {
+    private fun renderApp(key: AppKey, sizePx: Int, style: IconStyleConfig): AppIcons? {
         val user = userManager.getUserForSerialNumber(key.userSerial) ?: return null
         val intent = Intent(Intent.ACTION_MAIN).setComponent(key.component)
         val info = runCatching { launcherApps.resolveActivity(intent, user) }.getOrNull() ?: return null
@@ -117,6 +142,33 @@ class AppIconLoader internal constructor(
         }
         val packIcon = style.packPackage?.let { iconPacks.drawable(it, key.component) }
         val source = IconSource.resolve(packIcon != null, hasMonochrome = monochrome != null, themed = style.themed)
+        return styled(source, icon, monochrome, packIcon, sizePx) { info.getBadgedIcon(density) }
+    }
+
+    /**
+     * Renders the pinned shortcut [key]'s icon: the duotone mask of its artwork while themed, else
+     * the icon as the app published it (the platform already badges work profile shortcuts).
+     */
+    private fun renderShortcut(key: ShortcutKey, sizePx: Int, style: IconStyleConfig): AppIcons? {
+        val icon = shortcuts.iconDrawable(key, density) ?: return null
+        val source = IconSource.resolve(hasPackIcon = false, hasMonochrome = false, themed = style.themed)
+        return styled(source, icon, monochrome = null, packIcon = null, sizePx) { icon }
+    }
+
+    /**
+     * Turns the drawables of an icon into the bitmap [source] asks for: a tintable mask from the
+     * pack's icon, the app's [monochrome] glyph or a duotone of [icon], or the [packIcon] or
+     * [colored] full-color icon, which is only requested when needed. A duotone that comes out
+     * empty falls back to the full-color icon.
+     */
+    private fun styled(
+        source: IconSource,
+        icon: Drawable,
+        monochrome: Drawable?,
+        packIcon: Drawable?,
+        sizePx: Int,
+        colored: () -> Drawable,
+    ): AppIcons {
         val mask = when (source) {
             IconSource.PackGlyph -> packIcon?.let { renderDuotone(it, sizePx) }
             IconSource.OwnGlyph -> monochrome?.let { renderGlyph(it, sizePx) }
@@ -124,8 +176,8 @@ class AppIconLoader internal constructor(
             IconSource.PackColored, IconSource.Colored -> null
         }
         if (mask != null) return AppIcons(mask.asImageBitmap(), tintable = true)
-        val colored = if (source == IconSource.PackColored) packIcon else null
-        val full = (colored ?: info.getBadgedIcon(density)).toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val full = (packIcon.takeIf { source == IconSource.PackColored } ?: colored())
+            .toBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         return AppIcons(full.asImageBitmap(), tintable = false)
     }
 

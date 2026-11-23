@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
@@ -20,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
  * Source of truth for installed, launchable apps.
@@ -48,11 +51,19 @@ class AppRepository(
     /** Installed icon packs and their icons; read through [icons], listed by the icon pack picker. */
     val iconPacks = IconPackRepository(context)
 
-    /** Loads and caches app icons; evicted automatically when a package changes. */
-    val icons = AppIconLoader(context, launcherApps, userManager, iconPacks)
-
-    /** Reads and launches the shortcuts apps publish (the long-press actions). */
+    /** Reads and launches the shortcuts apps publish (the long-press actions) and the ones pinned as tiles. */
     val shortcuts = AppShortcuts(context, launcherApps, userManager)
+
+    /** Loads and caches app and shortcut icons; evicted automatically when a package changes. */
+    val icons = AppIconLoader(context, launcherApps, userManager, iconPacks, shortcuts)
+
+    private val _shortcutRevision = MutableStateFlow(0)
+
+    /**
+     * Counts the changes that may affect pinned shortcuts (package changes and shortcut updates), so
+     * a collector can look them up again. Only runs while [apps] is collected, which is always.
+     */
+    val shortcutRevision: StateFlow<Int> = _shortcutRevision
 
     /** All launchable apps across profiles, sorted by label. Tessera itself is excluded. */
     val apps: StateFlow<List<AppEntry>> = packageChanges()
@@ -132,6 +143,7 @@ class AppRepository(
     private fun packageChanges(): Flow<Unit> = callbackFlow {
         fun changed(vararg packages: String) {
             packages.forEach(icons::evict)
+            _shortcutRevision.update { it + 1 }
             trySend(Unit)
         }
 
@@ -145,6 +157,12 @@ class AppRepository(
                 changed(*packages)
             override fun onPackagesSuspended(packages: Array<String>, user: UserHandle) = changed(*packages)
             override fun onPackagesUnsuspended(packages: Array<String>, user: UserHandle) = changed(*packages)
+
+            // Shortcut changes do not change the app list, so only the pinned shortcuts hear of them.
+            override fun onShortcutsChanged(packageName: String, shortcuts: List<ShortcutInfo>, user: UserHandle) {
+                icons.evict(packageName)
+                _shortcutRevision.update { it + 1 }
+            }
         }
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
         send(Unit)

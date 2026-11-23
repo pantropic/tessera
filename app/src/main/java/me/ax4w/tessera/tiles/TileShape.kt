@@ -110,7 +110,7 @@ fun allowedShapes(size: TileSize): List<TileShape> = if (size.isSquare) SQUARE_S
  */
 fun defaultShape(kind: TileKind, size: TileSize): TileShape {
     val squareDefault = when (kind) {
-        is TileKind.App, is TileKind.Widget, is TileKind.Folder -> TileShape.Squircle
+        is TileKind.App, is TileKind.Shortcut, is TileKind.Widget, is TileKind.Folder -> TileShape.Squircle
         TileKind.Weather -> TileShape.Sunny
     }
     return when {

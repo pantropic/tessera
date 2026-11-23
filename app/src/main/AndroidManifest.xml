@@ -137,6 +137,28 @@
         </activity>
 
         <!--
+            "Add to home screen" requests from other apps (a browser's page shortcut, a widget's
+            "add" button). The system sends them to the default home app only; the activity asks
+            the user and finishes right away if it is not in charge.
+        -->
+        <activity
+            android:name=".pinning.PinRequestActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tessera.PinRequest"
+            android:configChanges="keyboard|keyboardHidden|navigation|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!--
             Reads notifications for the counts and previews on app tiles, and lets the media
             session manager show the cover of what's playing. Bound by the system only after the
             user grants notification access; nothing is stored.

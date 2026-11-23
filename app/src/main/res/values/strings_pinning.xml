@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Confirmation when an app asks to add a shortcut or widget to the start screen. -->
+    <string name="pin_shortcut_title">Add “%1$s” to your start screen?</string>
+    <string name="pin_widget_title">Add the “%1$s” widget to your start screen?</string>
+    <string name="pin_add">Add</string>
+    <string name="pin_cancel">Cancel</string>
+</resources>
