@@ -52,7 +52,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.Main -> SettingsMainScreen(onBack = onExit, onOpen = { page = it })
             SettingsPage.Appearance -> AppearanceSettingsScreen(onBack = back)
             SettingsPage.Tiles -> TileSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
-            SettingsPage.AppList -> AppListSettingsScreen(onBack = back)
+            SettingsPage.AppList -> AppListSettingsScreen(onBack = back, onOpenHiddenApps = { page = SettingsPage.HiddenApps })
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
             SettingsPage.About -> AboutSettingsScreen(onBack = back, onOpenLibraries = { page = SettingsPage.Libraries })
@@ -60,6 +60,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPicked = back)
             SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPicked = back)
             SettingsPage.Libraries -> LibrariesScreen(onBack = back)
+            SettingsPage.HiddenApps -> HiddenAppsScreen(onBack = back)
         }
     }
 }

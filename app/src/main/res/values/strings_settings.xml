@@ -34,7 +34,16 @@
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
 
     <string name="settings_section_app_list">App list</string>
-    <string name="settings_app_list_summary">Search, web search and blur</string>
+    <string name="settings_app_list_summary">Search, web search, blur and hidden apps</string>
+    <string name="settings_hidden_apps">Hidden apps</string>
+    <string name="settings_hidden_apps_none">None</string>
+    <plurals name="settings_hidden_apps_count">
+        <item quantity="one">%1$d app hidden</item>
+        <item quantity="other">%1$d apps hidden</item>
+    </plurals>
+    <string name="settings_hidden_apps_empty">No hidden apps. Long-press an app in the list and choose Hide to tuck it away.</string>
+    <string name="settings_hidden_apps_unhide">Unhide</string>
+    <string name="settings_hidden_apps_unhide_app">Unhide %1$s</string>
     <string name="settings_search_on_open">Open keyboard for search</string>
     <string name="settings_search_on_open_summary">The search field is ready to type in when you swipe to the app list</string>
     <string name="settings_web_search">Search the web</string>

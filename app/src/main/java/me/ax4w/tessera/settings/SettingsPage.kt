@@ -20,6 +20,7 @@ internal enum class SettingsPage {
     PhotoFolders,
     CitySearch,
     Libraries,
+    HiddenApps,
     ;
 
     /** The page back leads to, or null for the main list, where back leaves settings. */
@@ -31,6 +32,7 @@ internal enum class SettingsPage {
             PhotoFolders -> LiveTiles
             CitySearch -> Weather
             Libraries -> About
+            HiddenApps -> AppList
         }
 
     /** Steps below the main list; a deeper page slides in from the end, a shallower one from the start. */

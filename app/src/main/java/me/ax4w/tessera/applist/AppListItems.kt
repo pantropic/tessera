@@ -113,6 +113,7 @@ private val HEADER_CORNER = CARD_CORNER - CARD_INSET
  * @property onTogglePin pins or unpins the entry's start tile.
  * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
+ * @property onHide hides the app from the list (the start screen is untouched).
  * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
  * @property onOpenSettings opens the given part of the settings, for own tiles that have settings.
  * @property onRemoveFromFolder takes an app out of its folder, back onto the start screen.
@@ -126,6 +127,7 @@ class EntryRowActions(
     val onTogglePin: (ListEntry) -> Unit,
     val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
+    val onHide: (AppEntry) -> Unit,
     val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
     val onOpenSettings: (SettingsTarget) -> Unit,
     val onRemoveFromFolder: (ListEntry) -> Unit,
@@ -277,6 +279,7 @@ private fun CardBody(
                 AppCardActions(
                     onInfo = { source -> actions.onInfo(appEntry, source) },
                     onUninstall = { actions.onUninstall(appEntry) },
+                    onHide = { actions.onHide(appEntry) },
                 )
             },
             settingsAction = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { settings ->
@@ -435,7 +438,7 @@ fun WebSearchRow(query: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /**
  * The card's actions as accessibility actions of the closed row: pin/unpin (or "Remove from folder"
- * for an app inside a folder), plus app info and uninstall for apps, or the settings action of an
+ * for an app inside a folder), plus app info, uninstall and hide for apps, or the settings action of an
  * own tile that has one.
  */
 @Composable
@@ -457,8 +460,9 @@ private fun rowAccessibilityActions(
     val removeLabel = stringResource(R.string.folder_action_remove)
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
+    val hideLabel = stringResource(R.string.applist_hide)
     val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }
-    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, settingsLabel) {
+    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, settingsLabel) {
         val pin = if (folder != null) {
             CustomAccessibilityAction(removeLabel) {
                 actions.onRemoveFromFolder(entry)
@@ -488,6 +492,10 @@ private fun rowAccessibilityActions(
                 },
                 CustomAccessibilityAction(uninstallLabel) {
                     actions.onUninstall(entry.app)
+                    true
+                },
+                CustomAccessibilityAction(hideLabel) {
+                    actions.onHide(entry.app)
                     true
                 },
             )

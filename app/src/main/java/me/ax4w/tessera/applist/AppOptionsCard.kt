@@ -100,10 +100,12 @@ private fun ShortcutRow(shortcut: AppShortcut, onShortcut: (AppShortcut, LaunchS
  *
  * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
+ * @property onHide hides the app from the list.
  */
 class AppCardActions(
     val onInfo: (LaunchSource) -> Unit,
     val onUninstall: () -> Unit,
+    val onHide: () -> Unit,
 )
 
 /**
@@ -123,8 +125,8 @@ class FolderCardAction(val folderName: String, val onRemove: () -> Unit)
 class TileSettingsAction(@param:StringRes val label: Int, val onClick: () -> Unit)
 
 /**
- * The action buttons of an open card: pin/unpin (emphasised), then for apps app info and
- * uninstall, or for an own tile its settings button. These stay neutral: uninstall because Android
+ * The action buttons of an open card: pin/unpin (emphasised), then for apps app info,
+ * uninstall and hide, or for an own tile its settings button. These stay neutral: uninstall because Android
  * asks for confirmation itself, settings because it only navigates.
  *
  * @param pinned whether the entry already has a start tile, which flips the first button.
@@ -193,6 +195,7 @@ fun CardActions(
                     modifier = Modifier.launchAnchor(infoAnchor),
                 )
                 CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall)
+                CardButton(R.string.applist_hide, R.drawable.ic_applist_hide, neutral, appActions.onHide)
             }
             if (settingsAction != null) {
                 CardButton(settingsAction.label, R.drawable.ic_tile_settings, neutral, settingsAction.onClick)

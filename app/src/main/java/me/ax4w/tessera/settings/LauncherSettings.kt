@@ -45,6 +45,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property glassTiles whether start tiles are see-through over the wallpaper, like glass (frosted
  *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
  * @property tileSpacing the gap between tiles on the start screen.
+ * @property hiddenApps the apps hidden from the app list, as serialized keys (see
+ *   [me.ax4w.tessera.apps.HiddenApps]). Hiding never touches the start screen.
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
  *   start screen already existed).
  */
@@ -68,5 +70,6 @@ data class LauncherSettings(
     val startBlur: Boolean = false,
     val glassTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val hiddenApps: Set<String> = emptySet(),
     val onboardingCompleted: Boolean = false,
 )

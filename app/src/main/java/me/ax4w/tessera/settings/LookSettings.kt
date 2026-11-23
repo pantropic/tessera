@@ -4,9 +4,12 @@ package me.ax4w.tessera.settings
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
+import me.ax4w.tessera.apps.HiddenApps
 
 /** Granularity of the wallpaper dim slider, in percent. */
 private const val WALLPAPER_DIM_STEP_PERCENT = 5
@@ -104,9 +107,10 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
  * The App list page: the keyboard on opening, web search, and the blurred wallpaper behind the list.
  *
  * @param onBack called when the back arrow is tapped.
+ * @param onOpenHiddenApps opens the list of hidden apps.
  */
 @Composable
-internal fun AppListSettingsScreen(onBack: () -> Unit) {
+internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsTopicScreen(SettingsPage.AppList, onBack) {
@@ -127,6 +131,16 @@ internal fun AppListSettingsScreen(onBack: () -> Unit) {
             supportingText = stringResource(R.string.settings_app_list_blur_summary),
             checked = settings.appListBlur,
             onCheckedChange = viewModel::setAppListBlur,
+        )
+        val hiddenCount = remember(settings.hiddenApps) { HiddenApps.decodeAll(settings.hiddenApps).size }
+        NavigationSettingItem(
+            title = stringResource(R.string.settings_hidden_apps),
+            supportingText = if (hiddenCount == 0) {
+                stringResource(R.string.settings_hidden_apps_none)
+            } else {
+                pluralStringResource(R.plurals.settings_hidden_apps_count, hiddenCount, hiddenCount)
+            },
+            onClick = onOpenHiddenApps,
         )
     }
 }
