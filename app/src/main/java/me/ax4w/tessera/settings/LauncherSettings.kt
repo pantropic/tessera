@@ -18,7 +18,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property appListBlur whether the app list lets the wallpaper show through, blurred by the
  *   system, instead of covering it with a solid surface. Honoured only where the system allows
  *   cross-window blur.
- * @property webSearch whether app search offers to search the web for the query in the default
+ * @property webSearch whether app search offers to search DuckDuckGo for the query in the default
  *   browser. Nothing is sent until the user picks that row.
  * @property themeAllAppIcons whether app icons are themed: tinted glyphs (the app's own themed icon,
  *   else one Tessera generates) instead of the app's full-color icon. The stored key keeps its

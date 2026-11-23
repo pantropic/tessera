@@ -38,7 +38,7 @@
     <string name="settings_search_on_open">Open keyboard for search</string>
     <string name="settings_search_on_open_summary">The search field is ready to type in when you swipe to the app list</string>
     <string name="settings_web_search">Search the web</string>
-    <string name="settings_web_search_summary">Offer a web search in your browser below the results</string>
+    <string name="settings_web_search_summary">Search with DuckDuckGo in your browser below the results</string>
     <string name="settings_app_list_blur">Blur wallpaper</string>
     <string name="settings_app_list_blur_summary">Show your wallpaper blurred behind the app list</string>
 

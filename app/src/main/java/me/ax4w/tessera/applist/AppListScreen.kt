@@ -44,9 +44,7 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.home.APP_LIST_BLUR_SURFACE_ALPHA
@@ -85,8 +83,8 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   once the user has swiped here with the "open keyboard for search" setting on.
  * @param blurBehind whether the wallpaper shows blurred behind the list (the system is blurring
  *   the window's background); the surface then turns translucent so the blur can be seen.
- * @param webSearch whether search offers a web search in the default browser: a row below the
- *   results, and the keyboard's "Go" when no app matches.
+ * @param webSearch whether search offers a web search ([webSearchUrl]) in the default browser: a
+ *   row below the results, and the keyboard's "Go" when no app matches.
  */
 @Composable
 fun AppListScreen(
@@ -133,13 +131,7 @@ fun AppListScreen(
         )
     }
 
-    val searchWeb: () -> Unit = {
-        val query = state.query
-        scope.launch {
-            val intent = withContext(Dispatchers.Default) { webSearchIntent(context.packageManager, query) }
-            context.startActivitySafely(intent)
-        }
-    }
+    val searchWeb: () -> Unit = { context.startActivitySafely(webSearchIntent(state.query)) }
 
     HomeSignalEffect(homeSignal) { _ ->
         viewModel.clearQuery()

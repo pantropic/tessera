@@ -16,7 +16,7 @@ private val RESOLVER_PACKAGES = setOf("android", "com.android.intentresolver")
 
 /**
  * Finds which apps handle an intent: the one the system would open without asking (the user's
- * default), and all that could. Shared by the starter layout, the photo slideshow and web search.
+ * default), and all that could. Shared by the starter layout and the photo slideshow.
  *
  * @param packageManager used to resolve intents; call from a background thread.
  */
