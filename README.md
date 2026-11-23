@@ -47,7 +47,7 @@ colors come from your wallpaper, and the look follows Android's own design.
 
 Tessera needs Android 12 or newer. Google Play services are not required.
 
-- **Obtainium:** add `https://gitlab.com/ax4w/tessera` as a source. It installs and updates from
+- **Obtainium:** add `https://gitlab.com/tessera-foss/tessera` as a source. It installs and updates from
   the GitLab releases.
 - **IzzyOnDroid** and **F-Droid:** coming soon.
 
@@ -84,7 +84,7 @@ Run the unit tests with `./gradlew test`.
 ## About this project
 
 Built with AI assistance (Claude Code), directed, reviewed and tested by the maintainer. Found a
-bug? [Open an issue](https://gitlab.com/ax4w/tessera/-/issues/new).
+bug? [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new).
 
 ## License
 

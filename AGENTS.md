@@ -133,7 +133,7 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   commit messages with the attribution lines the harness asks for.
 - **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag
   publishes a release automatically, so tags need the owner's go too. The remote is
-  `git@gitlab.com:ax4w/tessera.git`.
+  `git@gitlab.com:tessera-foss/tessera.git`.
 - Release signing material (the keystore and its Gradle properties) lives outside the repo in the
   owner's home directory. **Never read, print, copy or commit it.** Without it, release builds are
   unsigned on purpose (F-Droid). CI signs tagged releases with the same key from protected CI/CD

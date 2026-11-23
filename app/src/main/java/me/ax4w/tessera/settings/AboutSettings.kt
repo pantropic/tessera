@@ -18,7 +18,7 @@ private object SettingsLinks {
     const val OPEN_METEO = "https://open-meteo.com/"
 
     /** Public repository on GitLab; the other project links derive from it. */
-    const val REPOSITORY = "https://gitlab.com/ax4w/tessera"
+    const val REPOSITORY = "https://gitlab.com/tessera-foss/tessera"
 
     /** Where users report problems. */
     const val NEW_ISSUE = "$REPOSITORY/-/issues/new"
