@@ -19,8 +19,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,13 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -69,13 +69,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 import me.ax4w.tessera.live.TileFace
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
-import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.components.LocalGlassBackdrop
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
+import me.ax4w.tessera.widgets.GridDp
 
 /** How a tile is presented in the current mode. */
 internal enum class TileEmphasis {
@@ -481,6 +482,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     clickLabel = stringResource(
         when (emphasis) {
             TileEmphasis.Normal -> when {
+                tile.tile.kind == TileKind.Weather -> R.string.weather_settings_button
                 tile.folder == null -> R.string.start_action_open
                 tile.isOpen -> R.string.folder_action_close
                 else -> R.string.folder_action_open
