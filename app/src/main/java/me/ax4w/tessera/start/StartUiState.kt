@@ -3,6 +3,7 @@ package me.ax4w.tessera.start
 
 import androidx.compose.runtime.Immutable
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
@@ -16,6 +17,7 @@ import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.assignColorRoles
+import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.packTiles
@@ -32,8 +34,8 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  *
  * @property placement the tile and its grid position.
  * @property colorRole which tonal palette the tile uses.
- * @property appLabel the app's name for app tiles, or null for Tessera's own tiles and while the
- *   app list is still loading.
+ * @property appLabel the app's name for app tiles and the current label of a pinned shortcut, or
+ *   null for Tessera's own tiles and while the app list is still loading.
  * @property prompt what the tile asks the user to do instead of showing its name, or null.
  * @property slideshowChoice for an app tile that can show photos, whether its photo slideshow is
  *   switched on (the edit-mode switch's state); null if the tile has no such switch.
@@ -158,17 +160,24 @@ internal data class EditState(
 )
 
 /**
- * Tiles that should be shown: everything except app tiles whose app is not installed. Folders lose
+ * Tiles that should be shown: everything except app tiles whose app is not installed and shortcut
+ * tiles that are not in [shortcuts] (removed, disabled, their app gone). Folders lose
  * their uninstalled apps the same way, and disappear if none is left. While [appLabels] is empty
- * (the app list has not loaded yet) every tile counts as visible, so tiles don't flash away during
- * startup. Hidden tiles and apps stay in storage and return if the app does.
+ * (the app list has not loaded yet) every app tile counts as visible, and while [shortcuts] is null
+ * every shortcut tile does, so tiles don't flash away during startup. Hidden tiles and apps stay in
+ * storage and return if the app or shortcut does.
  */
-internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): List<Tile> =
-    if (appLabels.isEmpty()) stored else stored.mapNotNull { tile ->
+internal fun visibleTiles(
+    stored: List<Tile>,
+    appLabels: Map<AppKey, String>,
+    shortcuts: Map<ShortcutKey, String>? = null,
+): List<Tile> =
+    if (appLabels.isEmpty() && shortcuts == null) stored else stored.mapNotNull { tile ->
         when (val kind = tile.kind) {
-            is TileKind.App -> tile.takeIf { kind.app in appLabels }
+            is TileKind.App -> tile.takeIf { appLabels.isEmpty() || kind.app in appLabels }
+            is TileKind.Shortcut -> tile.takeIf { isShortcutVisible(kind.shortcut, shortcuts) }
             is TileKind.Folder -> {
-                val installed = kind.apps.filter { it.app in appLabels }
+                val installed = kind.apps.filter { appLabels.isEmpty() || it.app in appLabels }
                 tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
             }
             else -> tile
@@ -181,6 +190,7 @@ internal fun visibleTiles(stored: List<Tile>, appLabels: Map<AppKey, String>): L
  * to [photos]. [widgets] describes the widget in a filled slot (null if its provider is gone) and
  * [grid] turns tile sizes into the dp a widget gets, which decides the sizes it allows.
  * [openFolderId] names the folder tile whose panel is open; if it is not a visible folder, none is.
+ * [shortcuts] holds the launchable pinned shortcuts and their current labels (null while unknown).
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag. An app in the open folder's panel can be the selected
@@ -197,8 +207,9 @@ internal fun buildStartUiState(
     widgets: (TileKind.Widget) -> WidgetFacts? = { null },
     columns: Int = START_GRID_COLUMNS,
     openFolderId: String? = null,
+    shortcuts: Map<ShortcutKey, String>? = null,
 ): StartUiState {
-    val visible = visibleTiles(stored, appLabels)
+    val visible = visibleTiles(stored, appLabels, shortcuts)
     val openFolderTile = visible.firstOrNull { it.id == openFolderId && it.kind is TileKind.Folder }
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
@@ -217,7 +228,11 @@ internal fun buildStartUiState(
         return StartTileUi(
             placement = placement,
             colorRole = colorRole,
-            appLabel = (placement.tile.kind as? TileKind.App)?.let { appLabels[it.app] },
+            appLabel = when (val kind = placement.tile.kind) {
+                is TileKind.App -> appLabels[kind.app]
+                is TileKind.Shortcut -> shortcuts?.get(kind.shortcut) ?: kind.label
+                else -> null
+            },
             prompt = if (placement.tile.kind == TileKind.Weather) {
                 weather.prompt()
             } else if (widget?.isEmpty == true) {

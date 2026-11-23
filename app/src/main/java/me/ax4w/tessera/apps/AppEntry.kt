@@ -26,6 +26,21 @@ data class AppKey(
 }
 
 /**
+ * Stable identity of a pinned app shortcut ("Add to home screen" from Chrome, a chat contact, ...),
+ * safe to persist. A shortcut belongs to a package and a profile and is found again by its id.
+ *
+ * @property packageName the package that published the shortcut.
+ * @property shortcutId the shortcut's id, unique within its package and profile.
+ * @property userSerial serial number of the user profile, from `UserManager.getSerialNumberForUser`.
+ */
+@Serializable
+data class ShortcutKey(
+    val packageName: String,
+    val shortcutId: String,
+    val userSerial: Long,
+)
+
+/**
  * A launchable app as shown in the app list.
  *
  * @property key persistent identity of the app.

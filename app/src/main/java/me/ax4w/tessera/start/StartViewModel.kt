@@ -6,16 +6,19 @@ import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -24,6 +27,7 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.photos.GalleryApps
@@ -85,6 +89,19 @@ class StartViewModel(
     /** Latest stored tiles, including optimistic local edits; null until first loaded. */
     private val storedTiles = MutableStateFlow<List<Tile>?>(null)
 
+    /**
+     * The launchable pinned shortcuts and their current labels; null until first looked up. It is
+     * looked up again when the shortcut tiles or the installed packages and shortcuts change.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val launchableShortcuts: StateFlow<Map<ShortcutKey, String>?> = combine(
+        storedTiles.filterNotNull().map { tiles -> tiles.mapNotNullTo(linkedSetOf()) { it.kind as? TileKind.Shortcut } },
+        appRepository.shortcutRevision,
+    ) { shortcutTiles, _ -> shortcutTiles }
+        .distinctUntilChanged()
+        .mapLatest { shortcutTiles -> appRepository.shortcuts.resolve(shortcutTiles) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /** Selection and drag state; see [EditState]. */
     private val edit = MutableStateFlow(EditState())
 
@@ -120,12 +137,13 @@ class StartViewModel(
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-        combine(weatherRepository.state, photoState, grid, openFolderId, ::ScreenInputs),
+        combine(weatherRepository.state, photoState, grid, openFolderId, launchableShortcuts, ::ScreenInputs),
     ) { tiles, labels, edit, settings, inputs ->
         buildStartUiState(
             tiles, labels, edit, settings, inputs.weather, inputs.photos, inputs.grid,
             widgets = { widget -> widget.appWidgetId?.let(widgetHost::factsOf) },
             openFolderId = inputs.openFolderId,
+            shortcuts = inputs.shortcuts,
         )
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
@@ -158,6 +176,12 @@ class StartViewModel(
     fun launch(app: AppKey, sourceBounds: Rect?, options: Bundle?) {
         closeFolder()
         appRepository.launch(app, sourceBounds, options)
+    }
+
+    /** Launches the pinned [shortcut], animating from [sourceBounds] with [options]; an open folder closes. */
+    fun launchShortcut(shortcut: ShortcutKey, sourceBounds: Rect?, options: Bundle?) {
+        closeFolder()
+        appRepository.shortcuts.launch(shortcut, sourceBounds, options)
     }
 
     /** Opens the panel of the folder tile [id], or closes it if it is the open one. Only one folder is open at a time. */
@@ -338,7 +362,7 @@ class StartViewModel(
      * else the visible grid tiles.
      */
     private fun visibleSiblings(stored: List<Tile>, id: String): List<Tile> {
-        val visible = visibleTiles(stored, currentLabels())
+        val visible = visibleTiles(stored, currentLabels(), launchableShortcuts.value)
         val folderId = stored.findFolderChild(id)?.first?.id ?: return visible
         return visible.firstOrNull { it.id == folderId }?.folderChildTiles().orEmpty()
     }
@@ -429,4 +453,5 @@ private data class ScreenInputs(
     val photos: PhotoTileState,
     val grid: GridDp,
     val openFolderId: String?,
+    val shortcuts: Map<ShortcutKey, String>?,
 )

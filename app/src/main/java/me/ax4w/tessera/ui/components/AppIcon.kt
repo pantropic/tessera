@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.apps.AppIcons
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.IconSubject
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.apps.SolidTint
 import me.ax4w.tessera.ui.appContainer
 
@@ -33,19 +35,20 @@ import me.ax4w.tessera.ui.appContainer
 val LocalGlassBackdrop = compositionLocalOf<Color?> { null }
 
 /**
- * Loads an app's icons asynchronously, returning cached icons immediately when available.
+ * Loads the icons of an app or a pinned shortcut ([subject]) asynchronously, returning cached icons
+ * immediately when available.
  *
  * @param size the size the icons will be drawn at; they are rendered at least that large, so the
  *   result stays sharp on dense screens.
- * @return the icons, or null while loading or if the app can't be resolved.
+ * @return the icons, or null while loading or if the subject can't be resolved.
  */
 @Composable
-fun rememberAppIcons(key: AppKey, size: Dp): AppIcons? {
+fun rememberIcons(subject: IconSubject, size: Dp): AppIcons? {
     val loader = appContainer().appRepository.icons
     // A change of icon settings (theme, pack) reloads every visible icon.
     val style by loader.style.collectAsState()
-    val icons by produceState(initialValue = loader.cached(key, size.value), key, size, style) {
-        value = loader.load(key, size.value)
+    val icons by produceState(initialValue = loader.cached(subject, size.value), subject, size, style) {
+        value = loader.load(subject, size.value)
     }
     return icons
 }
@@ -65,7 +68,7 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
 ) {
-    AppIconImage(key, size, modifier.size(size), tint)
+    IconImage(IconSubject.App(key), size, modifier.size(size), tint)
 }
 
 /**
@@ -78,18 +81,34 @@ fun FittedAppIcon(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
+    FittedIcon(IconSubject.App(key), tint, modifier)
+}
+
+/** Like [FittedAppIcon], for the icon of the pinned shortcut [key]. */
+@Composable
+fun FittedShortcutIcon(
+    key: ShortcutKey,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    FittedIcon(IconSubject.Shortcut(key), tint, modifier)
+}
+
+/** An icon of [subject] that fills the size its parent gives it, rendered at that size. */
+@Composable
+private fun FittedIcon(subject: IconSubject, tint: Color, modifier: Modifier) {
     BoxWithConstraints(modifier) {
-        AppIconImage(key, maxWidth, Modifier.fillMaxSize(), tint)
+        IconImage(subject, maxWidth, Modifier.fillMaxSize(), tint)
     }
 }
 
 /**
- * Draws [key]'s icon at [size] into [modifier]'s bounds, with filtering. A glyph is tinted with
+ * Draws [subject]'s icon at [size] into [modifier]'s bounds, with filtering. A glyph is tinted with
  * [tint], solid over the [LocalGlassBackdrop] on a glass tile.
  */
 @Composable
-private fun AppIconImage(key: AppKey, size: Dp, modifier: Modifier, tint: Color) {
-    val icons = rememberAppIcons(key, size)
+private fun IconImage(subject: IconSubject, size: Dp, modifier: Modifier, tint: Color) {
+    val icons = rememberIcons(subject, size)
     val backdrop = LocalGlassBackdrop.current
     val glyphFilter = remember(tint, backdrop) {
         if (backdrop == null) {

@@ -54,6 +54,7 @@ app/src/main/java/me/ax4w/tessera/
   media/       media sessions → cover on the playing app's tile
   photos/      MediaStore slideshow, photo source setting, permission handling
   widgets/     AppWidgetHost, widget slots, sizing, binding, cleanup, touch-stealing host view
+  pinning/     "Add to home screen" requests (pin shortcut / pin widget): confirmation activity, handler
   settings/    DataStore settings, settings screens
   onboarding/  first-run flow (home role, optional permissions)
   ui/          theme, system bars/scrim, shared permission UI, helpers
@@ -179,4 +180,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   drag is clamped to the panel, never leaves it; Move earlier/later actions work too). A folder emptied by removals disappears,
   uninstalled apps are hidden (not deleted) like app tiles. The options card of an app inside a
   folder shows "In folder X" and "Remove from folder".
+- Pin requests from other apps (`ACTION_CONFIRM_PIN_SHORTCUT` / `_APPWIDGET`, `pinning/`): a pinned
+  shortcut becomes a `TileKind.Shortcut` (serial name `"shortcut"`: package, shortcut id, user serial,
+  label at pin time) appended like a pinned app; it has no live faces, never goes into folders, and is
+  hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
+  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
+  widget fills a new widget slot, bound to an id from Tessera's own host.
 - Units °C/°F (default °C), no "follow system".

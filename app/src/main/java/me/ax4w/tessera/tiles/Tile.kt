@@ -4,6 +4,7 @@ package me.ax4w.tessera.tiles
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.ShortcutKey
 
 /** Number of unit columns on the start screen. A medium tile spans two, so three fit per row. */
 const val START_GRID_COLUMNS = 6
@@ -93,7 +94,7 @@ data class FolderApp(
 /**
  * What a tile shows and what tapping it does.
  *
- * App tiles open their app and folders open inline; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
+ * App tiles open their app, shortcut tiles their pinned shortcut and folders open inline; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
  * stable [SerialName] because the name is written to disk. Removed kinds (`"music"`, `"clock"`,
  * `"photos"`) are skipped when an old layout is loaded; never reuse their names.
  */
@@ -104,6 +105,18 @@ sealed interface TileKind {
     @Serializable
     @SerialName("app")
     data class App(val app: AppKey) : TileKind
+
+    /**
+     * A shortcut another app asked the launcher to pin (Chrome's "Add to home screen"). It opens
+     * through the launcher shortcut API, has no live faces and cannot go into folders.
+     *
+     * @property shortcut which shortcut it is.
+     * @property label the shortcut's name when it was pinned; shown only until the current one can
+     *   be read, and kept as the fallback if the shortcut's app does not answer.
+     */
+    @Serializable
+    @SerialName("shortcut")
+    data class Shortcut(val shortcut: ShortcutKey, val label: String) : TileKind
 
     /** Current conditions and forecast from Open-Meteo. */
     @Serializable
