@@ -12,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +28,31 @@ import me.ax4w.tessera.weather.WeatherLocation
 import me.ax4w.tessera.weather.rememberLocationAccessRequest
 
 /**
- * The weather part of the settings: where the weather is for, the unit, and the Open-Meteo credit.
+ * The Weather page: the [WeatherSettingsSection] with the user's current choices.
+ *
+ * @param onBack called when the back arrow is tapped.
+ * @param onChooseCity opens the city search.
+ */
+@Composable
+internal fun WeatherSettingsScreen(onBack: () -> Unit, onChooseCity: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val detectedPlace by viewModel.detectedPlace.collectAsStateWithLifecycle()
+    SettingsScaffold(title = stringResource(SettingsPage.Weather.titleRes()), onBack = onBack) {
+        WeatherSettingsSection(
+            location = settings.weatherLocation,
+            detectedPlace = detectedPlace,
+            unit = settings.temperatureUnit,
+            onSetLocation = viewModel::setWeatherLocation,
+            onSetUnit = viewModel::setTemperatureUnit,
+            onChooseCity = onChooseCity,
+        )
+    }
+}
+
+/**
+ * The weather settings: where the weather is for, and the unit. The Open-Meteo credit is on the
+ * About page.
  *
  * Choosing "current location" asks for the approximate location permission first and only saves the
  * choice once it is granted (see [rememberLocationAccessRequest], which also covers a permission the
@@ -53,7 +78,7 @@ fun WeatherSettingsSection(
     var choosing by rememberSaveable { mutableStateOf(false) }
     val useCurrentLocation = rememberLocationAccessRequest { onSetLocation(WeatherLocation.Automatic) }
 
-    SettingsSection(stringResource(R.string.weather_settings_section), modifier) {
+    SettingsSection(title = null, modifier = modifier) {
         SettingsItem(
             title = stringResource(R.string.weather_location),
             supportingText = location.summary(detectedPlace),

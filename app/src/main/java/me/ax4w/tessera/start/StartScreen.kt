@@ -592,9 +592,9 @@ private class StartScreenActions(
             // A gallery tile waiting for photo access asks for it instead of opening the app.
             is TileKind.App ->
                 if (tile.prompt == TilePrompt.ShowPhotos) requestPhotoAccess() else viewModel.launch(kind.app, source.bounds, source.options)
-            // The weather tile is a widget: tapping it opens nothing, unless it is waiting for a
-            // location, which the weather settings provide.
-            TileKind.Weather -> if (tile.prompt != null) openSettings(SettingsTarget.Weather)
+            // The weather tile opens its settings page, where the location is chosen (and, while
+            // it waits for one, is the way to set it).
+            TileKind.Weather -> openSettings(SettingsTarget.Weather)
             // A widget slot only reacts to being held (edit mode); an empty one gives press feedback.
             is TileKind.Widget -> Unit
             is TileKind.Folder -> viewModel.toggleFolder(tile.tile.id)
