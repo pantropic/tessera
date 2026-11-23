@@ -1,0 +1,5 @@
+- Glass tiles: tiles let your wallpaper shine through (optional)
+- Blur your wallpaper on the start screen or behind the app list (optional)
+- Web search: search DuckDuckGo right from the app list (optional)
+- Settings are split into one page per topic
+- Tapping the weather tile opens its settings
