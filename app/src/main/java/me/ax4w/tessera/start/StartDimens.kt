@@ -130,10 +130,12 @@ internal object StartDimens {
     const val FOLDER_ICON_FRACTION = 0.6f
 
     /**
-     * Opacity of a glass tile's color (the "Glass tiles" setting): enough of the tile's tone to keep
-     * its role color and its text readable while the wallpaper shines through.
+     * Opacity of a glass tile's color (the "Glass tiles" setting). Tile text keeps its full color, so
+     * its contrast depends on how much wallpaper comes through: at 0.8 even a near-white wallpaper
+     * under a dark-theme tile leaves about 4.5:1 (0.6 left under 3:1), while the wallpaper still
+     * tints the tile.
      */
-    const val GLASS_TILE_ALPHA = 0.6f
+    const val GLASS_TILE_ALPHA = 0.8f
 
     /** Scale of a pressed tile. */
     const val PRESSED_SCALE = 0.96f

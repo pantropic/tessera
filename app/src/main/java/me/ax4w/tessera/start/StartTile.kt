@@ -73,6 +73,7 @@ import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.components.LocalGlassBackdrop
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 
@@ -156,7 +157,8 @@ internal interface StartTileActions {
  * @param faces the tile's live faces; they cycle outside edit mode.
  * @param grid the grid's cell size in dp, from which a widget gets its real size.
  * @param glass whether the tile's color is see-through ([StartDimens.GLASS_TILE_ALPHA]) over the
- *   wallpaper. Photos, covers and widgets draw over it unchanged, and a lifted tile casts no shadow,
+ *   wallpaper. Text stays solid, icons draw as over the solid tile ([LocalGlassBackdrop]), photos,
+ *   covers and widgets draw over it unchanged, and a lifted tile casts no shadow,
  *   which would show through as a dark smudge.
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
@@ -278,7 +280,11 @@ internal fun StartTile(
                     actions = actions,
                 )
             } else {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                CompositionLocalProvider(
+                    LocalContentColor provides contentColor,
+                    // On glass, icons draw their tones as over the solid tile (see LocalGlassBackdrop).
+                    LocalGlassBackdrop provides if (glass) containerColor.copy(alpha = 1f) else null,
+                ) {
                     // The tile's own semantics describe it; its visible text must not be read twice.
                     TileContent(
                         tile = tile,
