@@ -79,8 +79,7 @@ Every permission is optional. A tile that's missing its permission says so and l
 
 3. Press the home button and choose **Tessera** as your home app.
 
-Run the unit tests with `./gradlew test`. How releases are built and signed is in
-[RELEASING.md](RELEASING.md).
+Run the unit tests with `./gradlew test`.
 
 ## About this project
 

@@ -43,7 +43,7 @@ internal fun HiddenAppsScreen(onBack: () -> Unit) {
                     val unhideLabel = stringResource(R.string.settings_hidden_apps_unhide_app, app.label)
                     SettingsItem(
                         title = app.label,
-                        leading = { AppIcon(app.key, tint = MaterialTheme.colorScheme.onSurface) },
+                        leading = { AppIcon(app.key, tint = MaterialTheme.colorScheme.primary) },
                         trailing = {
                             TextButton(onClick = { viewModel.unhideApp(app.key) }) {
                                 // The visible word is short; screen readers hear which app it unhides.

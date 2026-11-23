@@ -21,3 +21,6 @@ local.properties
 
 # Local session handoff notes
 /HANDOFF.md
+
+# The maintainer's release notes (kept locally; only the owner releases)
+/RELEASING.md

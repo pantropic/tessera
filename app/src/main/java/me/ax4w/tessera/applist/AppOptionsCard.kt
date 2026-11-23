@@ -126,7 +126,8 @@ class TileSettingsAction(@param:StringRes val label: Int, val onClick: () -> Uni
 
 /**
  * The action buttons of an open card: pin/unpin (emphasised), then for apps app info,
- * uninstall and hide, or for an own tile its settings button. These stay neutral: uninstall because Android
+ * uninstall and hide, or for an own tile its settings button. Four buttons wrap into two rows
+ * ([cardButtonsPerRow]). These stay neutral: uninstall because Android
  * asks for confirmation itself, settings because it only navigates.
  *
  * @param pinned whether the entry already has a start tile, which flips the first button.
@@ -168,41 +169,58 @@ fun CardActions(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = BUTTON_GAP),
-            horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP),
-        ) {
+        val buttons = buildList<@Composable RowScope.() -> Unit> {
             if (folderAction != null) {
-                CardButton(R.string.folder_action_remove, R.drawable.ic_tile_folder_remove, emphasised, folderAction.onRemove)
+                add { CardButton(R.string.folder_action_remove, R.drawable.ic_tile_folder_remove, emphasised, folderAction.onRemove) }
             } else {
-                CardButton(
-                    label = when {
-                        pinned -> R.string.applist_unpin
-                        addToStart -> R.string.applist_add_to_start
-                        else -> R.string.applist_pin
-                    },
-                    icon = if (pinned) R.drawable.ic_applist_pin_off else R.drawable.ic_applist_pin,
-                    colors = emphasised,
-                    onClick = onTogglePin,
-                )
+                add {
+                    CardButton(
+                        label = when {
+                            pinned -> R.string.applist_unpin
+                            addToStart -> R.string.applist_add_to_start
+                            else -> R.string.applist_pin
+                        },
+                        icon = if (pinned) R.drawable.ic_applist_pin_off else R.drawable.ic_applist_pin,
+                        colors = emphasised,
+                        onClick = onTogglePin,
+                    )
+                }
             }
             if (appActions != null) {
-                CardButton(
-                    label = R.string.applist_app_info,
-                    icon = R.drawable.ic_applist_info,
-                    colors = neutral,
-                    onClick = { appActions.onInfo(infoAnchor.launchSource(view)) },
-                    modifier = Modifier.launchAnchor(infoAnchor),
-                )
-                CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall)
-                CardButton(R.string.applist_hide, R.drawable.ic_applist_hide, neutral, appActions.onHide)
+                add {
+                    CardButton(
+                        label = R.string.applist_app_info,
+                        icon = R.drawable.ic_applist_info,
+                        colors = neutral,
+                        onClick = { appActions.onInfo(infoAnchor.launchSource(view)) },
+                        modifier = Modifier.launchAnchor(infoAnchor),
+                    )
+                }
+                add { CardButton(R.string.applist_uninstall, R.drawable.ic_applist_delete, neutral, appActions.onUninstall) }
+                add { CardButton(R.string.applist_hide, R.drawable.ic_applist_hide, neutral, appActions.onHide) }
             }
             if (settingsAction != null) {
-                CardButton(settingsAction.label, R.drawable.ic_tile_settings, neutral, settingsAction.onClick)
+                add { CardButton(settingsAction.label, R.drawable.ic_tile_settings, neutral, settingsAction.onClick) }
+            }
+        }
+        Column(Modifier.padding(horizontal = BUTTON_GAP), verticalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
+            for (row in buttons.chunked(cardButtonsPerRow(buttons.size))) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP)) {
+                    row.forEach { button -> button() }
+                }
             }
         }
     }
 }
+
+/** Most buttons that share one row of a card; more would squeeze labels like "Uninstall" mid-word. */
+private const val MAX_CARD_BUTTONS_PER_ROW = 3
+
+/**
+ * How many of a card's [count] buttons go in each row: all in one row up to
+ * [MAX_CARD_BUTTONS_PER_ROW], else rows of two (four buttons make a 2×2 block).
+ */
+internal fun cardButtonsPerRow(count: Int): Int = if (count > MAX_CARD_BUTTONS_PER_ROW) 2 else count.coerceAtLeast(1)
 
 /** One equally wide, icon-led tonal button of [CardActions]. */
 @Composable
