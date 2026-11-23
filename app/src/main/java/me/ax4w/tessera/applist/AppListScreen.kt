@@ -83,9 +83,17 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   once the user has swiped here with the "open keyboard for search" setting on.
  * @param blurBehind whether the wallpaper shows blurred behind the list (the system is blurring
  *   the window's background); the surface then turns translucent so the blur can be seen.
+ * @param webSearch whether search offers a web search ([webSearchUrl]) in the default browser: a
+ *   row below the results, and the keyboard's "Go" when no app matches.
  */
 @Composable
-fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boolean = false, blurBehind: Boolean = false) {
+fun AppListScreen(
+    homeSignal: HomeSignal,
+    isVisible: Boolean,
+    focusSearch: Boolean = false,
+    blurBehind: Boolean = false,
+    webSearch: Boolean = false,
+) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
         // The application context, so the long-lived view model never holds on to the activity.
@@ -122,6 +130,8 @@ fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boole
             onToggleSelected = viewModel::toggleSelected,
         )
     }
+
+    val searchWeb: () -> Unit = { context.startActivitySafely(webSearchIntent(state.query)) }
 
     HomeSignalEffect(homeSignal) { _ ->
         viewModel.clearQuery()
@@ -186,7 +196,8 @@ fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boole
                     query = state.query,
                     onQueryChange = viewModel::onQueryChange,
                     onClear = viewModel::clearQuery,
-                    onGo = viewModel::openTopResult,
+                    // With nothing to open, "Go" searches the web instead, if that is on.
+                    onGo = { if (webSearch && state.results.isEmpty()) searchWeb() else viewModel.openTopResult() },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
                 )
                 AppListContent(
@@ -197,6 +208,7 @@ fun AppListScreen(homeSignal: HomeSignal, isVisible: Boolean, focusSearch: Boole
                         dismissKeyboard(focusManager, keyboard)
                         overlayOpen = true
                     },
+                    onSearchWeb = searchWeb.takeIf { webSearch },
                     contentPadding = PaddingValues(
                         bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
                             SELECTION_BOTTOM_CLEARANCE,

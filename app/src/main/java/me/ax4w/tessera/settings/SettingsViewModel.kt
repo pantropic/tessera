@@ -110,6 +110,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setAppListBlur(enabled) }
     }
 
+    /** Turns the web search row below app search results on or off. */
+    fun setWebSearch(enabled: Boolean) {
+        viewModelScope.launch { repository.setWebSearch(enabled) }
+    }
+
     /** Sets what app tiles show of their notifications. */
     fun setNotificationDisplay(display: NotificationDisplay) {
         viewModelScope.launch { repository.setNotificationDisplay(display) }

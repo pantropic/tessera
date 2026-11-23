@@ -35,6 +35,8 @@ import me.ax4w.tessera.R
  * @param onHeaderClick opens the jump grid.
  * @param contentPadding insets to keep the last row clear of the system bars and keyboard.
  * @param headerBand the band behind the sticky section headers; see [SectionHeader].
+ * @param onSearchWeb searches the web for the query; null while web search is off. When set, a
+ *   [WebSearchRow] ends the search results (and stands in for "no apps found").
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -46,6 +48,7 @@ fun AppListContent(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     headerBand: Color = MaterialTheme.colorScheme.surface,
+    onSearchWeb: (() -> Unit)? = null,
 ) {
     val cardTracker = remember { OpenCardTracker() }
     val isCardOpen by rememberUpdatedState(state.expanded != null)
@@ -70,7 +73,8 @@ fun AppListContent(
         )
     }
 
-    if (state.isSearching && state.results.isEmpty()) {
+    val webSearchRow = onSearchWeb.takeIf { state.isSearching && !state.isSelecting }
+    if (state.isSearching && state.results.isEmpty() && webSearchRow == null) {
         Box(modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
             Text(
                 text = stringResource(R.string.applist_no_results),
@@ -90,6 +94,7 @@ fun AppListContent(
     ) {
         if (state.isSearching) {
             entryRows(state.results)
+            webSearchRow?.let { onClick -> item(key = "web-search") { WebSearchRow(state.query, onClick) } }
         } else {
             state.sections.forEach { section ->
                 stickyHeader(key = "header-${section.id}") { SectionHeader(section.id, onHeaderClick, band = headerBand) }

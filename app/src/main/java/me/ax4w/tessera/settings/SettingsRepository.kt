@@ -41,6 +41,7 @@ class SettingsRepository(context: Context) {
             iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
             appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
+            webSearch = prefs[Keys.WEB_SEARCH] ?: defaults.webSearch,
             notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
@@ -111,6 +112,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.APP_LIST_BLUR] = enabled }
     }
 
+    /** Turns the web search row below app search results on or off. */
+    suspend fun setWebSearch(enabled: Boolean) {
+        store.edit { it[Keys.WEB_SEARCH] = enabled }
+    }
+
     /** Sets what app tiles show of their notifications. */
     suspend fun setNotificationDisplay(display: NotificationDisplay) {
         store.edit { it[Keys.NOTIFICATION_DISPLAY] = display.name }
@@ -177,6 +183,7 @@ class SettingsRepository(context: Context) {
         val ICON_PACK = stringPreferencesKey("icon_pack")
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
         val APP_LIST_BLUR = booleanPreferencesKey("app_list_blur")
+        val WEB_SEARCH = booleanPreferencesKey("web_search")
         val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val PHOTO_SOURCE = stringPreferencesKey("photo_source")

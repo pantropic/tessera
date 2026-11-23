@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
 import android.provider.MediaStore
+import androidx.core.net.toUri
 
 /**
  * Packages that host the system's disambiguation dialog. A default-only resolve returns one of
@@ -46,6 +47,9 @@ class DefaultHandlers(private val packageManager: PackageManager) {
     }.getOrDefault(emptySet())
 
     companion object {
+
+        /** Intent for opening a web page, whose default handler is the browser. */
+        fun browserIntent(): Intent = Intent(Intent.ACTION_VIEW, "https://".toUri())
 
         /** Intent for viewing an image, whose default handler is the gallery app. */
         fun imageViewIntent(): Intent =

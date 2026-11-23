@@ -23,6 +23,7 @@ class LauncherSettingsTest {
         assertFalse(defaults.startBlur)
         assertFalse(defaults.glassTiles)
         assertFalse(defaults.appListBlur)
+        assertFalse(defaults.webSearch)
         assertEquals(null, defaults.iconPack)
         assertEquals(ThemeMode.System, defaults.themeMode)
         assertEquals(PhotoSource.Recent, defaults.photoSource)
