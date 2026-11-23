@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.settings
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.ax4w.tessera.R
+
+/** Granularity of the wallpaper dim slider, in percent. */
+private const val WALLPAPER_DIM_STEP_PERCENT = 5
+
+/**
+ * The Appearance page: light or dark theme, and what is behind the start screen's tiles. The
+ * wallpaper's dim, blur and glass tiles only show with the wallpaper background, as a solid one
+ * hides the wallpaper.
+ *
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsTopicScreen(SettingsPage.Appearance, onBack) {
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_theme),
+            options = ThemeMode.entries,
+            selected = settings.themeMode,
+            onSelect = viewModel::setThemeMode,
+            label = { stringResource(it.labelRes()) },
+        )
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_background),
+            options = BackgroundMode.entries,
+            selected = settings.backgroundMode,
+            onSelect = viewModel::setBackgroundMode,
+            label = { stringResource(it.labelRes()) },
+        )
+        if (settings.backgroundMode == BackgroundMode.Wallpaper) {
+            SliderSettingItem(
+                title = stringResource(R.string.settings_wallpaper_dim),
+                value = settings.wallpaperDimPercent,
+                valueRange = 0..MAX_WALLPAPER_DIM_PERCENT,
+                step = WALLPAPER_DIM_STEP_PERCENT,
+                valueLabel = { stringResource(R.string.settings_percent, it) },
+                onValueChangeFinished = viewModel::setWallpaperDimPercent,
+            )
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_start_blur),
+                supportingText = stringResource(R.string.settings_start_blur_summary),
+                checked = settings.startBlur,
+                onCheckedChange = viewModel::setStartBlur,
+            )
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_glass_tiles),
+                supportingText = stringResource(R.string.settings_glass_tiles_summary),
+                checked = settings.glassTiles,
+                onCheckedChange = viewModel::setGlassTiles,
+            )
+        }
+    }
+}
+
+/**
+ * The Tiles page: spacing, icon style and pack, and names on tiles.
+ *
+ * @param onBack called when the back arrow is tapped.
+ * @param onChooseIconPack opens the icon pack picker.
+ */
+@Composable
+internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsTopicScreen(SettingsPage.Tiles, onBack) {
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_tile_spacing),
+            options = TileSpacing.entries,
+            selected = settings.tileSpacing,
+            onSelect = viewModel::setTileSpacing,
+            label = { stringResource(it.labelRes()) },
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_theme_all_icons),
+            supportingText = stringResource(R.string.settings_theme_all_icons_summary),
+            checked = settings.themeAllAppIcons,
+            onCheckedChange = viewModel::setThemeAllAppIcons,
+        )
+        NavigationSettingItem(
+            title = stringResource(R.string.settings_icon_pack),
+            supportingText = stringResource(R.string.settings_icon_pack_summary),
+            onClick = onChooseIconPack,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_tile_labels),
+            supportingText = stringResource(R.string.settings_show_tile_labels_summary),
+            checked = settings.showTileLabels,
+            onCheckedChange = viewModel::setShowTileLabels,
+        )
+    }
+}
+
+/**
+ * The App list page: the keyboard on opening, and the blurred wallpaper behind the list.
+ *
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun AppListSettingsScreen(onBack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsTopicScreen(SettingsPage.AppList, onBack) {
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_search_on_open),
+            supportingText = stringResource(R.string.settings_search_on_open_summary),
+            checked = settings.searchOnOpen,
+            onCheckedChange = viewModel::setSearchOnOpen,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_app_list_blur),
+            supportingText = stringResource(R.string.settings_app_list_blur_summary),
+            checked = settings.appListBlur,
+            onCheckedChange = viewModel::setAppListBlur,
+        )
+    }
+}
+
+/** Short name of this mode in the "Theme" choice. */
+@StringRes
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.System -> R.string.settings_theme_system
+    ThemeMode.Light -> R.string.settings_theme_light
+    ThemeMode.Dark -> R.string.settings_theme_dark
+}
+
+/** Short name of this background in the "Start screen background" choice. */
+@StringRes
+private fun BackgroundMode.labelRes(): Int = when (this) {
+    BackgroundMode.Wallpaper -> R.string.settings_background_wallpaper
+    BackgroundMode.SolidColor -> R.string.settings_background_solid
+}
+
+/** Short name of this spacing in the "Tile spacing" choice. */
+@StringRes
+private fun TileSpacing.labelRes(): Int = when (this) {
+    TileSpacing.Compact -> R.string.settings_tile_spacing_compact
+    TileSpacing.Normal -> R.string.settings_tile_spacing_normal
+    TileSpacing.Roomy -> R.string.settings_tile_spacing_roomy
+}

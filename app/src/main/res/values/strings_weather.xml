@@ -24,6 +24,7 @@
 
     <!-- Weather section of the settings. -->
     <string name="weather_settings_section">Weather</string>
+    <string name="weather_settings_summary">Location and units</string>
     <string name="weather_location">Location</string>
     <string name="weather_location_not_set">Not set</string>
     <!-- Location summary in settings: %1$s is the detected town, or "Finding…" while it isn't known yet. -->

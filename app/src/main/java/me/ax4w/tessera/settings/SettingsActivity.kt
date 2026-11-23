@@ -29,11 +29,11 @@ class SettingsActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Extra holding the [SettingsTarget] to scroll to, by name. */
+        /** Extra holding the [SettingsTarget] to open, by name. */
         private const val EXTRA_TARGET = "me.ax4w.tessera.extra.SETTINGS_TARGET"
 
         /**
-         * Intent that opens the settings screen from any context, scrolled to [target] if given.
+         * Intent that opens the settings from any context, on [target]'s page if given.
          *
          * Settings runs in its own task (empty `taskAffinity` in the manifest) so the home
          * gesture is an ordinary app-to-home transition instead of the launcher's task finishing

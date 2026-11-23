@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import android.content.Context
-import android.content.Intent
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -12,357 +9,112 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
-import me.ax4w.tessera.notifications.RestrictedSettingsHint
-import me.ax4w.tessera.notifications.rememberMayHaveRestrictedSettings
-import me.ax4w.tessera.photos.PhotoSource
-import me.ax4w.tessera.ui.startActivitySafely
-import kotlin.math.roundToInt
 
-/** External addresses linked from the About section. */
-private object SettingsLinks {
-    /** Required attribution target for Open-Meteo weather data (CC BY 4.0). */
-    const val OPEN_METEO = "https://open-meteo.com/"
-
-    /** Public repository on GitLab; the other project links derive from it. */
-    const val REPOSITORY = "https://gitlab.com/ax4w/tessera"
-
-    /** Where users report problems. */
-    const val NEW_ISSUE = "$REPOSITORY/-/issues/new"
-}
-
-/** Fraction (1/n) of the width a page travels while sliding between the two screens. */
+/** Fraction (1/n) of the width a page travels while sliding between two pages. */
 private const val SLIDE_DIVISOR = 8
 
-/** The pages of the settings UI: the main list and the screens it leads to. */
-private enum class SettingsPage { Main, Libraries, CitySearch, PhotoFolders, IconPacks }
-
 /**
- * Root of the settings UI: the main list, and the libraries list, icon pack picker, city search and photo folder
- * picker as second screens that slide in. Back from a second screen returns to the main list; back from the main list
- * calls [onExit].
+ * Root of the settings UI: a short main list of topics, each opening its own page, and the
+ * pickers and lists some topics lead on to (see [SettingsPage] for the tree). Pages slide in from
+ * the end when going deeper and from the start when going back. Back, from a page or its arrow,
+ * returns to the page's parent; on the main list it calls [onExit].
  *
  * @param onExit called when the user leaves settings.
- * @param initialTarget the section the main list scrolls to when it first appears, if any. It
- *   scrolls there again when coming back from the city search and the photo folder picker, which
- *   belong to the weather and live tiles sections.
+ * @param initialTarget the topic a link from elsewhere in Tessera opens directly, if any.
  */
 @Composable
 fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
-    var page by rememberSaveable { mutableStateOf(SettingsPage.Main) }
-    var scrollTarget by rememberSaveable { mutableStateOf(initialTarget) }
-    BackHandler(enabled = page != SettingsPage.Main) { page = SettingsPage.Main }
+    var page by rememberSaveable { mutableStateOf(SettingsPage.forTarget(initialTarget)) }
+    val back = { page.parent?.let { page = it } ?: onExit() }
+    BackHandler(enabled = page != SettingsPage.Main) { back() }
 
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            val direction = if (targetState == SettingsPage.Main) -1 else 1
+            val direction = if (targetState.depth < initialState.depth) -1 else 1
             (slideInHorizontally { direction * it / SLIDE_DIVISOR } + fadeIn()) togetherWith
                 (slideOutHorizontally { -direction * it / SLIDE_DIVISOR } + fadeOut())
         },
         label = "settings-page",
     ) { current ->
         when (current) {
-            SettingsPage.IconPacks -> IconPackScreen(onBack = { page = SettingsPage.Main })
-            SettingsPage.Libraries -> LibrariesScreen(onBack = { page = SettingsPage.Main })
-            SettingsPage.CitySearch -> CitySearchScreen(
-                onBack = { page = SettingsPage.Main },
-                onPicked = { page = SettingsPage.Main },
-            )
-            SettingsPage.PhotoFolders -> PhotoFolderScreen(
-                onBack = { page = SettingsPage.Main },
-                onPicked = { page = SettingsPage.Main },
-            )
-            SettingsPage.Main -> SettingsScreen(
-                onBack = onExit,
-                onOpenLibraries = { page = SettingsPage.Libraries },
-                onChooseIconPack = { page = SettingsPage.IconPacks },
-                onChooseCity = {
-                    scrollTarget = SettingsTarget.Weather
-                    page = SettingsPage.CitySearch
-                },
-                onChoosePhotoFolder = {
-                    scrollTarget = SettingsTarget.LiveTiles
-                    page = SettingsPage.PhotoFolders
-                },
-                scrollTarget = scrollTarget,
-            )
+            SettingsPage.Main -> SettingsMainScreen(onBack = onExit, onOpen = { page = it })
+            SettingsPage.Appearance -> AppearanceSettingsScreen(onBack = back)
+            SettingsPage.Tiles -> TileSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
+            SettingsPage.AppList -> AppListSettingsScreen(onBack = back)
+            SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
+            SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
+            SettingsPage.About -> AboutSettingsScreen(onBack = back, onOpenLibraries = { page = SettingsPage.Libraries })
+            SettingsPage.IconPacks -> IconPackScreen(onBack = back)
+            SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPicked = back)
+            SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPicked = back)
+            SettingsPage.Libraries -> LibrariesScreen(onBack = back)
         }
     }
 }
 
 /**
- * The main settings list.
+ * The main settings list: one row per topic, each with a short line of what it holds.
  *
  * @param onBack called when the back arrow is tapped.
- * @param onOpenLibraries opens the open-source libraries list.
- * @param onChooseIconPack opens the icon pack picker.
- * @param onChooseCity opens the city search for the weather location.
- * @param onChoosePhotoFolder opens the folder picker for the photo slideshow.
- * @param scrollTarget the section to scroll to once it has been laid out, or null to stay at the top.
+ * @param onOpen opens a topic page.
  */
 @Composable
-private fun SettingsScreen(
-    onBack: () -> Unit,
-    onOpenLibraries: () -> Unit,
-    onChooseIconPack: () -> Unit,
-    onChooseCity: () -> Unit,
-    onChoosePhotoFolder: () -> Unit,
-    scrollTarget: SettingsTarget?,
-) {
-    val viewModel = settingsViewModel()
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val detectedPlace by viewModel.detectedPlace.collectAsStateWithLifecycle()
-    val accessGranted by viewModel.notificationAccessGranted.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    // The user grants access on a system screen; check again when they come back.
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshNotificationAccess()
-        onPauseOrDispose {}
-    }
-    val mayHaveRestrictedSettings = rememberMayHaveRestrictedSettings()
-    val versionName = remember(context) { context.versionName() }
-    val scrollState = rememberScrollState()
-    var weatherTop by remember { mutableIntStateOf(-1) }
-    var liveTilesTop by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(scrollTarget, weatherTop, liveTilesTop) {
-        val top = when (scrollTarget) {
-            SettingsTarget.Weather -> weatherTop
-            SettingsTarget.LiveTiles -> liveTilesTop
-            null -> -1
-        }
-        if (top >= 0) scrollState.animateScrollTo(top)
-    }
-
-    SettingsScaffold(
-        title = stringResource(R.string.settings_screen_title),
-        onBack = onBack,
-        scrollState = scrollState,
-    ) {
-        SettingsSection(stringResource(R.string.settings_section_appearance)) {
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_theme),
-                options = ThemeMode.entries,
-                selected = settings.themeMode,
-                onSelect = viewModel::setThemeMode,
-                label = { stringResource(it.labelRes()) },
-            )
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_background),
-                options = BackgroundMode.entries,
-                selected = settings.backgroundMode,
-                onSelect = viewModel::setBackgroundMode,
-                label = { stringResource(it.labelRes()) },
-            )
-            if (settings.backgroundMode == BackgroundMode.Wallpaper) {
-                SliderSettingItem(
-                    title = stringResource(R.string.settings_wallpaper_dim),
-                    value = settings.wallpaperDimPercent,
-                    valueRange = 0..MAX_WALLPAPER_DIM_PERCENT,
-                    step = WALLPAPER_DIM_STEP_PERCENT,
-                    valueLabel = { stringResource(R.string.settings_percent, it) },
-                    onValueChangeFinished = viewModel::setWallpaperDimPercent,
-                )
-                SwitchSettingItem(
-                    title = stringResource(R.string.settings_start_blur),
-                    supportingText = stringResource(R.string.settings_start_blur_summary),
-                    checked = settings.startBlur,
-                    onCheckedChange = viewModel::setStartBlur,
-                )
-                SwitchSettingItem(
-                    title = stringResource(R.string.settings_glass_tiles),
-                    supportingText = stringResource(R.string.settings_glass_tiles_summary),
-                    checked = settings.glassTiles,
-                    onCheckedChange = viewModel::setGlassTiles,
-                )
-            }
-        }
-        SettingsSection(stringResource(R.string.settings_section_tiles)) {
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_tile_spacing),
-                options = TileSpacing.entries,
-                selected = settings.tileSpacing,
-                onSelect = viewModel::setTileSpacing,
-                label = { stringResource(it.labelRes()) },
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_theme_all_icons),
-                supportingText = stringResource(R.string.settings_theme_all_icons_summary),
-                checked = settings.themeAllAppIcons,
-                onCheckedChange = viewModel::setThemeAllAppIcons,
-            )
-            NavigationSettingItem(
-                title = stringResource(R.string.settings_icon_pack),
-                supportingText = stringResource(R.string.settings_icon_pack_summary),
-                onClick = onChooseIconPack,
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_show_tile_labels),
-                supportingText = stringResource(R.string.settings_show_tile_labels_summary),
-                checked = settings.showTileLabels,
-                onCheckedChange = viewModel::setShowTileLabels,
-            )
-        }
-        SettingsSection(stringResource(R.string.settings_section_app_list)) {
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_search_on_open),
-                supportingText = stringResource(R.string.settings_search_on_open_summary),
-                checked = settings.searchOnOpen,
-                onCheckedChange = viewModel::setSearchOnOpen,
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_app_list_blur),
-                supportingText = stringResource(R.string.settings_app_list_blur_summary),
-                checked = settings.appListBlur,
-                onCheckedChange = viewModel::setAppListBlur,
-            )
-        }
-        SettingsSection(
-            stringResource(R.string.settings_section_live_tiles),
-            Modifier.onGloballyPositioned { liveTilesTop = it.positionInParent().y.roundToInt() },
-        ) {
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_notifications),
-                options = NotificationDisplay.entries,
-                selected = settings.notificationDisplay,
-                onSelect = viewModel::setNotificationDisplay,
-                label = { stringResource(it.labelRes()) },
-            )
-            if (!accessGranted && (settings.notificationDisplay != NotificationDisplay.Off || settings.liveMedia)) {
+private fun SettingsMainScreen(onBack: () -> Unit, onOpen: (SettingsPage) -> Unit) {
+    SettingsScaffold(title = stringResource(R.string.settings_screen_title), onBack = onBack) {
+        SettingsSection(title = null) {
+            for (topic in SettingsPage.topics) {
                 NavigationSettingItem(
-                    title = stringResource(R.string.settings_notification_access),
-                    supportingText = stringResource(R.string.settings_notification_access_summary),
-                    trailingIcon = R.drawable.ic_settings_open_in_new,
-                    onClick = { context.startActivitySafely(viewModel.notificationAccessIntent()) },
-                )
-                if (mayHaveRestrictedSettings) {
-                    SettingsItem(
-                        title = stringResource(R.string.restricted_settings_title),
-                        belowContent = { RestrictedSettingsHint() },
-                    )
-                }
-            }
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_live_photos),
-                supportingText = stringResource(R.string.settings_live_photos_summary),
-                checked = settings.livePhotos,
-                onCheckedChange = viewModel::setLivePhotos,
-            )
-            if (settings.livePhotos) {
-                PhotoSourceSettingItem(
-                    source = settings.photoSource,
-                    onUseRecent = { viewModel.setPhotoSource(PhotoSource.Recent) },
-                    onChooseFolder = onChoosePhotoFolder,
+                    title = stringResource(topic.titleRes()),
+                    supportingText = stringResource(topic.summaryRes()),
+                    onClick = { onOpen(topic) },
                 )
             }
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_live_media),
-                supportingText = stringResource(R.string.settings_live_media_summary),
-                checked = settings.liveMedia,
-                onCheckedChange = viewModel::setLiveMedia,
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_live_weather),
-                supportingText = stringResource(R.string.settings_live_weather_summary),
-                checked = settings.liveWeather,
-                onCheckedChange = viewModel::setLiveWeather,
-            )
-        }
-        WeatherSettingsSection(
-            location = settings.weatherLocation,
-            detectedPlace = detectedPlace,
-            unit = settings.temperatureUnit,
-            onSetLocation = viewModel::setWeatherLocation,
-            onSetUnit = viewModel::setTemperatureUnit,
-            onChooseCity = onChooseCity,
-            modifier = Modifier.onGloballyPositioned { weatherTop = it.positionInParent().y.roundToInt() },
-        )
-        SettingsSection(stringResource(R.string.settings_section_about)) {
-            SettingsItem(title = stringResource(R.string.settings_version), supportingText = versionName)
-            SettingsItem(
-                title = stringResource(R.string.settings_license),
-                supportingText = stringResource(R.string.settings_license_summary),
-            )
-            NavigationSettingItem(
-                title = stringResource(R.string.settings_libraries),
-                supportingText = stringResource(R.string.settings_libraries_summary),
-                onClick = onOpenLibraries,
-            )
-            OpenMeteoCreditItem(onClick = { context.openUrl(SettingsLinks.OPEN_METEO) })
-            NavigationSettingItem(
-                title = stringResource(R.string.settings_source_code),
-                supportingText = stringResource(R.string.settings_source_code_summary),
-                trailingIcon = R.drawable.ic_settings_open_in_new,
-                onClick = { context.openUrl(SettingsLinks.REPOSITORY) },
-            )
-            NavigationSettingItem(
-                title = stringResource(R.string.settings_report_problem),
-                // Shown so users can paste the versions into their report.
-                supportingText = stringResource(R.string.settings_report_problem_summary, versionName, Build.VERSION.RELEASE),
-                trailingIcon = R.drawable.ic_settings_open_in_new,
-                onClick = { context.openUrl(SettingsLinks.NEW_ISSUE) },
-            )
         }
     }
 }
 
-/** Short name of this mode in the "Theme" choice. */
+/**
+ * The frame of a topic page: the topic's title in the app bar and its settings as one group.
+ *
+ * @param topic the page, for its title.
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun SettingsTopicScreen(topic: SettingsPage, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    SettingsScaffold(title = stringResource(topic.titleRes()), onBack = onBack) {
+        SettingsSection(title = null, content = content)
+    }
+}
+
+/** The title of a topic page, also its row on the main list. */
 @StringRes
-private fun ThemeMode.labelRes(): Int = when (this) {
-    ThemeMode.System -> R.string.settings_theme_system
-    ThemeMode.Light -> R.string.settings_theme_light
-    ThemeMode.Dark -> R.string.settings_theme_dark
+internal fun SettingsPage.titleRes(): Int = when (this) {
+    SettingsPage.Appearance -> R.string.settings_section_appearance
+    SettingsPage.Tiles -> R.string.settings_section_tiles
+    SettingsPage.AppList -> R.string.settings_section_app_list
+    SettingsPage.LiveTiles -> R.string.settings_section_live_tiles
+    SettingsPage.Weather -> R.string.weather_settings_section
+    SettingsPage.About -> R.string.settings_section_about
+    else -> R.string.settings_screen_title
 }
 
-/** Short name of this background in the "Start screen background" choice. */
+/** What a topic holds, as shown under its row on the main list. */
 @StringRes
-private fun BackgroundMode.labelRes(): Int = when (this) {
-    BackgroundMode.Wallpaper -> R.string.settings_background_wallpaper
-    BackgroundMode.SolidColor -> R.string.settings_background_solid
+private fun SettingsPage.summaryRes(): Int = when (this) {
+    SettingsPage.Appearance -> R.string.settings_appearance_summary
+    SettingsPage.Tiles -> R.string.settings_tiles_summary
+    SettingsPage.AppList -> R.string.settings_app_list_summary
+    SettingsPage.LiveTiles -> R.string.settings_live_tiles_summary
+    SettingsPage.Weather -> R.string.weather_settings_summary
+    SettingsPage.About -> R.string.settings_about_summary
+    else -> R.string.settings_screen_title
 }
-
-/** Short name of this spacing in the "Tile spacing" choice. */
-@StringRes
-private fun TileSpacing.labelRes(): Int = when (this) {
-    TileSpacing.Compact -> R.string.settings_tile_spacing_compact
-    TileSpacing.Normal -> R.string.settings_tile_spacing_normal
-    TileSpacing.Roomy -> R.string.settings_tile_spacing_roomy
-}
-
-/** Granularity of the wallpaper dim slider, in percent. */
-private const val WALLPAPER_DIM_STEP_PERCENT = 5
-
-/** Short name of this display in the "Notifications" choice. */
-@StringRes
-private fun NotificationDisplay.labelRes(): Int = when (this) {
-    NotificationDisplay.Previews -> R.string.settings_notifications_previews
-    NotificationDisplay.CountOnly -> R.string.settings_notifications_count_only
-    NotificationDisplay.Off -> R.string.settings_notifications_off
-}
-
-/** Opens [url] in the user's browser. */
-private fun Context.openUrl(url: String) {
-    startActivitySafely(Intent(Intent.ACTION_VIEW, url.toUri()))
-}
-
-/** The app's version name as declared in the build, or an empty string if unavailable. */
-@Suppress("DEPRECATION") // The flags overload needs API 33; the int overload works from API 31.
-private fun Context.versionName(): String =
-    runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()

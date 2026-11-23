@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.settings
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tests the settings page tree: where back leads and which page a link opens. */
+class SettingsPageTest {
+
+    /** The main list is the root; back from it leaves settings. */
+    @Test
+    fun mainIsTheRoot() {
+        assertNull(SettingsPage.Main.parent)
+        assertEquals(0, SettingsPage.Main.depth)
+    }
+
+    /** Every topic hangs directly off the main list, and every page is a topic or below one. */
+    @Test
+    fun topicsHangOffTheMainList() {
+        for (topic in SettingsPage.topics) {
+            assertEquals(SettingsPage.Main, topic.parent)
+            assertEquals(1, topic.depth)
+        }
+        for (page in SettingsPage.entries - SettingsPage.Main) {
+            assertTrue("$page is not reachable from a topic", generateSequence(page) { it.parent }.any { it in SettingsPage.topics })
+        }
+    }
+
+    /** A picker returns to the topic it was opened from. */
+    @Test
+    fun pickersReturnToTheirTopic() {
+        assertEquals(SettingsPage.Tiles, SettingsPage.IconPacks.parent)
+        assertEquals(SettingsPage.LiveTiles, SettingsPage.PhotoFolders.parent)
+        assertEquals(SettingsPage.Weather, SettingsPage.CitySearch.parent)
+        assertEquals(SettingsPage.About, SettingsPage.Libraries.parent)
+        assertEquals(2, SettingsPage.CitySearch.depth)
+    }
+
+    /** A link from elsewhere opens the target's topic page; no target opens the main list. */
+    @Test
+    fun targetsOpenTheirTopic() {
+        assertEquals(SettingsPage.Weather, SettingsPage.forTarget(SettingsTarget.Weather))
+        assertEquals(SettingsPage.LiveTiles, SettingsPage.forTarget(SettingsTarget.LiveTiles))
+        assertEquals(SettingsPage.Main, SettingsPage.forTarget(null))
+    }
+}
