@@ -40,6 +40,7 @@ class SettingsRepository(context: Context) {
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
+            appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
             notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
@@ -91,6 +92,11 @@ class SettingsRepository(context: Context) {
     /** Turns focusing the app list's search field when the list is opened on or off. */
     suspend fun setSearchOnOpen(enabled: Boolean) {
         store.edit { it[Keys.SEARCH_ON_OPEN] = enabled }
+    }
+
+    /** Turns showing the wallpaper blurred behind the app list on or off. */
+    suspend fun setAppListBlur(enabled: Boolean) {
+        store.edit { it[Keys.APP_LIST_BLUR] = enabled }
     }
 
     /** Sets what app tiles show of their notifications. */
@@ -158,6 +164,7 @@ class SettingsRepository(context: Context) {
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val ICON_PACK = stringPreferencesKey("icon_pack")
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
+        val APP_LIST_BLUR = booleanPreferencesKey("app_list_blur")
         val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val PHOTO_SOURCE = stringPreferencesKey("photo_source")

@@ -15,6 +15,9 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
  * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
  *   keyboard, so typing can start right away.
+ * @property appListBlur whether the app list lets the wallpaper show through, blurred by the
+ *   system, instead of covering it with a solid surface. Honoured only where the system allows
+ *   cross-window blur.
  * @property themeAllAppIcons whether app icons are themed: tinted glyphs (the app's own themed icon,
  *   else one Tessera generates) instead of the app's full-color icon. The stored key keeps its
  *   old name; the setting is called "Theme app icons".
@@ -44,6 +47,7 @@ data class LauncherSettings(
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,
+    val appListBlur: Boolean = false,
     val iconPack: String? = null,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,

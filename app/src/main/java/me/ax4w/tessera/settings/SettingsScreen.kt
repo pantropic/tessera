@@ -215,6 +215,12 @@ private fun SettingsScreen(
                 checked = settings.searchOnOpen,
                 onCheckedChange = viewModel::setSearchOnOpen,
             )
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_app_list_blur),
+                supportingText = stringResource(R.string.settings_app_list_blur_summary),
+                checked = settings.appListBlur,
+                onCheckedChange = viewModel::setAppListBlur,
+            )
         }
         SettingsSection(
             stringResource(R.string.settings_section_live_tiles),

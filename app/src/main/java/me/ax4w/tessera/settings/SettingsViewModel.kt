@@ -95,6 +95,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setSearchOnOpen(enabled) }
     }
 
+    /** Turns showing the wallpaper blurred behind the app list on or off. */
+    fun setAppListBlur(enabled: Boolean) {
+        viewModelScope.launch { repository.setAppListBlur(enabled) }
+    }
+
     /** Sets what app tiles show of their notifications. */
     fun setNotificationDisplay(display: NotificationDisplay) {
         viewModelScope.launch { repository.setNotificationDisplay(display) }
