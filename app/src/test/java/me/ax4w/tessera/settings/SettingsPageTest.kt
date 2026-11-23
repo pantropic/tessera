@@ -38,6 +38,16 @@ class SettingsPageTest {
         assertEquals(2, SettingsPage.CitySearch.depth)
     }
 
+    /** Opened from a link, back from the linked page leaves settings; deeper pages still go back to it. */
+    @Test
+    fun backFromTheLinkedPageLeavesSettings() {
+        assertNull(SettingsPage.backFrom(SettingsPage.Weather, entry = SettingsPage.Weather))
+        assertEquals(SettingsPage.Weather, SettingsPage.backFrom(SettingsPage.CitySearch, entry = SettingsPage.Weather))
+        // Opened normally, back from a topic shows the main list, and back from that leaves.
+        assertEquals(SettingsPage.Main, SettingsPage.backFrom(SettingsPage.Weather, entry = SettingsPage.Main))
+        assertNull(SettingsPage.backFrom(SettingsPage.Main, entry = SettingsPage.Main))
+    }
+
     /** A link from elsewhere opens the target's topic page; no target opens the main list. */
     @Test
     fun targetsOpenTheirTopic() {

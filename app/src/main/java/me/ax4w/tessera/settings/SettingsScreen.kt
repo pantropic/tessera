@@ -25,16 +25,19 @@ private const val SLIDE_DIVISOR = 8
  * Root of the settings UI: a short main list of topics, each opening its own page, and the
  * pickers and lists some topics lead on to (see [SettingsPage] for the tree). Pages slide in from
  * the end when going deeper and from the start when going back. Back, from a page or its arrow,
- * returns to the page's parent; on the main list it calls [onExit].
+ * returns to the page's parent; on the page settings opened on it calls [onExit]
+ * ([SettingsPage.backFrom]).
  *
  * @param onExit called when the user leaves settings.
- * @param initialTarget the topic a link from elsewhere in Tessera opens directly, if any.
+ * @param initialTarget the topic a link from elsewhere in Tessera opens directly, if any; back
+ *   from that topic leaves settings instead of showing the main list.
  */
 @Composable
 fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
-    var page by rememberSaveable { mutableStateOf(SettingsPage.forTarget(initialTarget)) }
-    val back = { page.parent?.let { page = it } ?: onExit() }
-    BackHandler(enabled = page != SettingsPage.Main) { back() }
+    val entry = SettingsPage.forTarget(initialTarget)
+    var page by rememberSaveable { mutableStateOf(entry) }
+    val back = { SettingsPage.backFrom(page, entry)?.let { page = it } ?: onExit() }
+    BackHandler(enabled = page != entry) { back() }
 
     AnimatedContent(
         targetState = page,

@@ -3,8 +3,8 @@ package me.ax4w.tessera.settings
 
 /**
  * The pages of the settings UI, as a tree: the main list leads to one page per topic, and some
- * topics lead on to a picker or list of their own. Back always returns to [parent], so a picker
- * opened from a topic page goes back to that page, not to the main list.
+ * topics lead on to a picker or list of their own. Back returns to [parent], so a picker opened
+ * from a topic page goes back to that page, not to the main list (see [backFrom] for links).
  *
  * Pure, so the navigation rules are unit-tested; [SettingsApp] draws the pages.
  */
@@ -39,6 +39,13 @@ internal enum class SettingsPage {
     companion object {
         /** The topic pages the main list leads to, in order. */
         val topics: List<SettingsPage> = listOf(Appearance, Tiles, AppList, LiveTiles, Weather, About)
+
+        /**
+         * Where back leads from [page] when settings was opened on [entry]: nowhere (leave
+         * settings) from the entry page itself, else the page's [parent]. A link from a tile opens
+         * its topic as the entry, so back returns to the tile rather than to the main list.
+         */
+        fun backFrom(page: SettingsPage, entry: SettingsPage): SettingsPage? = if (page == entry) null else page.parent
 
         /** The page a link from elsewhere in Tessera opens: the target's topic, else the main list. */
         fun forTarget(target: SettingsTarget?): SettingsPage = when (target) {
