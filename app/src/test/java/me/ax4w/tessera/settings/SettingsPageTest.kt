@@ -28,6 +28,13 @@ class SettingsPageTest {
         }
     }
 
+    /** Backup is a topic of its own, listed right before About. */
+    @Test
+    fun backupComesBeforeAbout() {
+        assertEquals(SettingsPage.Main, SettingsPage.Backup.parent)
+        assertEquals(SettingsPage.topics.indexOf(SettingsPage.About) - 1, SettingsPage.topics.indexOf(SettingsPage.Backup))
+    }
+
     /** A picker returns to the topic it was opened from. */
     @Test
     fun pickersReturnToTheirTopic() {

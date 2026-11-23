@@ -89,6 +89,23 @@ class TileRepository(context: Context) {
     }
 
     /**
+     * Replaces the whole layout with [layout] from a backup and frees every widget id the host holds:
+     * [layout] must come from [me.ax4w.tessera.backup.withWidgetsEmptied], so nothing references an id
+     * and all of them are leftovers of this install.
+     *
+     * @return the widget ids the caller must free in the widget host.
+     */
+    suspend fun replaceLayout(layout: TileLayout, hostIds: Collection<Int>): List<Int> {
+        var idsToDelete = emptyList<Int>()
+        store.updateData {
+            val cleanup = cleanUpWidgetSlots(layout.tiles, hostIds, emptySet()) { true }
+            idsToDelete = cleanup.idsToDelete
+            layout.copy(tiles = cleanup.tiles)
+        }
+        return idsToDelete
+    }
+
+    /**
      * Creates a folder called [name] (stored as given: callers pass it through [sanitizeFolderName]) at the end of the start screen,
      * holding [apps]; apps that are pinned as tiles move into it.
      */
@@ -203,11 +220,17 @@ internal object TileLayoutSerializer : Serializer<TileLayout> {
         } catch (e: SerializationException) {
             throw CorruptionException("Unreadable tile layout", e)
         }
-        return TileLayout(
-            tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull),
-            seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
-        )
+        return fromJson(root)
     }
+
+    /** Decodes a layout from its JSON object tile by tile, dropping the tiles that cannot be decoded. Shared with the backup document. */
+    fun fromJson(root: JsonObject): TileLayout = TileLayout(
+        tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull),
+        seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+    )
+
+    /** Encodes [layout] as the JSON object that is stored on disk; the backup document embeds it unchanged. */
+    fun toJson(layout: TileLayout): JsonElement = json.encodeToJsonElement(TileLayout.serializer(), layout)
 
     /** Decodes one stored tile, or returns null if it is unknown or malformed. */
     private fun decodeTileOrNull(element: JsonElement): Tile? = try {
