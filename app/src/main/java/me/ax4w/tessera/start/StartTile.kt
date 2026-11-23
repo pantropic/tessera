@@ -73,6 +73,7 @@ import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.components.LocalGlassBackdrop
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 
@@ -155,6 +156,10 @@ internal interface StartTileActions {
  * @param showLabel whether the user wants names on tiles.
  * @param faces the tile's live faces; they cycle outside edit mode.
  * @param grid the grid's cell size in dp, from which a widget gets its real size.
+ * @param glass whether the tile's color is see-through ([StartDimens.GLASS_TILE_ALPHA]) over the
+ *   wallpaper. Text stays solid, icons draw as over the solid tile ([LocalGlassBackdrop]), photos,
+ *   covers and widgets draw over it unchanged, and a lifted tile casts no shadow,
+ *   which would show through as a dark smudge.
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
@@ -172,12 +177,17 @@ internal fun StartTile(
     actions: StartTileActions,
     grid: GridDp,
     modifier: Modifier = Modifier,
+    glass: Boolean = false,
 ) {
     val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
     val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
     val motion = MaterialTheme.motionScheme
     val colors = tile.colorRole.colors()
-    val containerColor by animateColorAsState(colors.container, motion.defaultEffectsSpec(), label = "container")
+    val containerColor by animateColorAsState(
+        targetValue = if (glass) colors.container.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else colors.container,
+        animationSpec = motion.defaultEffectsSpec(),
+        label = "container",
+    )
     val contentColor by animateColorAsState(colors.content, motion.defaultEffectsSpec(), label = "content")
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -250,7 +260,7 @@ internal fun StartTile(
                     val lift = elevation.value.toPx()
                     radius = lift * SHADOW_RADIUS_PER_ELEVATION
                     offset = Offset(0f, lift * SHADOW_OFFSET_PER_ELEVATION)
-                    alpha = if (lift > 0f) SHADOW_ALPHA else 0f
+                    alpha = if (lift > 0f && !glass) SHADOW_ALPHA else 0f
                 }
                 .graphicsLayer {
                     shape = surfaceShape
@@ -270,7 +280,11 @@ internal fun StartTile(
                     actions = actions,
                 )
             } else {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                CompositionLocalProvider(
+                    LocalContentColor provides contentColor,
+                    // On glass, icons draw their tones as over the solid tile (see LocalGlassBackdrop).
+                    LocalGlassBackdrop provides if (glass) containerColor.copy(alpha = 1f) else null,
+                ) {
                     // The tile's own semantics describe it; its visible text must not be read twice.
                     TileContent(
                         tile = tile,

@@ -105,6 +105,9 @@ data class OpenFolderUi(
  * @property tileSpacing the gap between tiles (a user setting).
  * @property backgroundMode what is drawn behind the tiles (a user setting).
  * @property wallpaperDimPercent how much the wallpaper is darkened behind the tiles (a user setting).
+ * @property glassTiles whether grid tiles and an open folder's panel are see-through over the wallpaper
+ *   (the "Glass tiles" setting). Only over the wallpaper: on a solid background they would merely
+ *   look paler.
  */
 @Immutable
 data class StartUiState(
@@ -120,9 +123,16 @@ data class StartUiState(
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
+    val glassTiles: Boolean = false,
 ) {
     /** Whether the grid is in edit mode. */
     val inEditMode: Boolean get() = selectedTileId != null
+
+    /**
+     * Whether [tile] is drawn as glass. Only grid tiles are: an open folder's panel is the glass
+     * there, and its apps sit on it as solid tiles (glass on glass would only shift their colors).
+     */
+    fun isGlass(tile: StartTileUi): Boolean = glassTiles && tile.parentFolderId == null
 
     /** The tile being edited, or null outside edit mode. */
     val selectedTile: StartTileUi?
@@ -254,5 +264,6 @@ internal fun buildStartUiState(
         tileSpacing = settings.tileSpacing,
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,
+        glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,
     )
 }

@@ -4,6 +4,7 @@ package me.ax4w.tessera.start
 import me.ax4w.tessera.photos.GalleryInfo
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
+import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
@@ -87,6 +88,23 @@ class StartUiStateTest {
     fun labelSettingIsPassedThrough() {
         assertTrue(buildStartUiState(stored, labels, EditState()).showTileLabels)
         assertFalse(buildStartUiState(stored, labels, EditState(), LauncherSettings(showTileLabels = false)).showTileLabels)
+    }
+
+    @Test
+    fun glassTilesNeedTheWallpaperButNotTheBlur() {
+        fun glass(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).glassTiles
+        assertFalse(glass(LauncherSettings()))
+        assertTrue(glass(LauncherSettings(glassTiles = true)))
+        assertTrue(glass(LauncherSettings(glassTiles = true, startBlur = true)))
+        assertFalse(glass(LauncherSettings(glassTiles = true, backgroundMode = BackgroundMode.SolidColor)))
+    }
+
+    @Test
+    fun appsInAnOpenFolderStaySolidOnGlass() {
+        val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")))))
+        val state = buildStartUiState(listOf(folder, tile("c")), labels, EditState(), LauncherSettings(glassTiles = true), openFolderId = "f")
+        assertTrue(state.tiles.all(state::isGlass))
+        assertFalse(state.openFolder!!.children.any(state::isGlass))
     }
 
     @Test

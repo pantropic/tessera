@@ -40,6 +40,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   [MAX_WALLPAPER_DIM_PERCENT]; only used with [BackgroundMode.Wallpaper].
  * @property startBlur whether the wallpaper behind the start screen is blurred by the system; only
  *   used with [BackgroundMode.Wallpaper] and where the system allows cross-window blur.
+ * @property glassTiles whether start tiles are see-through over the wallpaper, like glass (frosted
+ *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
  * @property tileSpacing the gap between tiles on the start screen.
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
  *   start screen already existed).
@@ -61,6 +63,7 @@ data class LauncherSettings(
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
     val startBlur: Boolean = false,
+    val glassTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val onboardingCompleted: Boolean = false,
 )

@@ -21,6 +21,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.liveWeather)
         assertFalse(defaults.searchOnOpen)
         assertFalse(defaults.startBlur)
+        assertFalse(defaults.glassTiles)
         assertFalse(defaults.appListBlur)
         assertEquals(null, defaults.iconPack)
         assertEquals(ThemeMode.System, defaults.themeMode)

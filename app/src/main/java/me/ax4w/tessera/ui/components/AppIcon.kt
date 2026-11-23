@@ -8,17 +8,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.apps.AppIcons
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.SolidTint
 import me.ax4w.tessera.ui.appContainer
+
+/**
+ * The opaque color of the see-through ("glass") tile an icon sits on, or null on a solid surface.
+ * Set by the tile, so every icon on it (the app's own, a folder's mini grid) draws its glyph as on a
+ * solid tile instead of letting the wallpaper through its half-transparent tones (see [SolidTint]).
+ */
+val LocalGlassBackdrop = compositionLocalOf<Color?> { null }
 
 /**
  * Loads an app's icons asynchronously, returning cached icons immediately when available.
@@ -71,10 +83,21 @@ fun FittedAppIcon(
     }
 }
 
-/** Draws [key]'s icon at [size] into [modifier]'s bounds, with filtering. */
+/**
+ * Draws [key]'s icon at [size] into [modifier]'s bounds, with filtering. A glyph is tinted with
+ * [tint], solid over the [LocalGlassBackdrop] on a glass tile.
+ */
 @Composable
 private fun AppIconImage(key: AppKey, size: Dp, modifier: Modifier, tint: Color) {
     val icons = rememberAppIcons(key, size)
+    val backdrop = LocalGlassBackdrop.current
+    val glyphFilter = remember(tint, backdrop) {
+        if (backdrop == null) {
+            ColorFilter.tint(tint)
+        } else {
+            ColorFilter.colorMatrix(ColorMatrix(SolidTint.matrix(tint.toArgb(), backdrop.toArgb())))
+        }
+    }
     if (icons == null) {
         Box(modifier)
     } else {
@@ -82,7 +105,7 @@ private fun AppIconImage(key: AppKey, size: Dp, modifier: Modifier, tint: Color)
             bitmap = icons.image,
             contentDescription = null,
             modifier = modifier,
-            colorFilter = if (icons.tintable) ColorFilter.tint(tint) else null,
+            colorFilter = if (icons.tintable) glyphFilter else null,
             filterQuality = FilterQuality.Medium,
         )
     }
