@@ -39,6 +39,18 @@ class HomeBlurTest {
         assertTrue(listOnly.any)
     }
 
+    /** Glass tiles need the start screen blur: with it they follow their switch, without it they stay solid. */
+    @Test
+    fun glassTilesNeedTheStartBlur() {
+        fun glass(startBlur: Boolean, mode: BackgroundMode = BackgroundMode.Wallpaper, system: Boolean = true) =
+            homeBlur(startBlur, appListBlur = false, mode, crossWindowBlurEnabled = system, glassTiles = true).glassTiles
+        assertTrue(glass(startBlur = true))
+        assertFalse(glass(startBlur = false))
+        assertFalse(glass(startBlur = true, mode = BackgroundMode.SolidColor))
+        assertFalse(glass(startBlur = true, system = false))
+        assertFalse(homeBlur(startBlur = true, appListBlur = false, BackgroundMode.Wallpaper, crossWindowBlurEnabled = true).glassTiles)
+    }
+
     /** App list only: no blur on the start screen, the full radius once the app list is in place. */
     @Test
     fun appListRadiusFollowsThePagerProgress() {

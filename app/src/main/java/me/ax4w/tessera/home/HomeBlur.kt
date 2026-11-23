@@ -22,19 +22,28 @@ const val APP_LIST_BLUR_SURFACE_ALPHA = 0.6f
 const val APP_LIST_BLUR_STEPS = 4
 
 /**
+ * Opacity of a glass tile's color over the blurred wallpaper (see [HomeBlur.glassTiles]): enough
+ * of the tile's tone to keep its role color and its text readable, while the blur shines through.
+ */
+const val GLASS_TILE_ALPHA = 0.6f
+
+/**
  * Which home pages show the wallpaper blurred, once the settings, the start screen background and
  * the system have had their say.
  *
  * @property start the start screen shows the wallpaper blurred.
  * @property appList the app list is see-through over the blurred wallpaper (otherwise it is opaque).
+ * @property glassTiles start tiles (and an open folder's panel) are see-through over the blurred
+ *   wallpaper, like frosted glass. Only together with [start]: over a sharp wallpaper see-through
+ *   tiles would turn busy and hard to read.
  */
-data class HomeBlur(val start: Boolean, val appList: Boolean) {
+data class HomeBlur(val start: Boolean, val appList: Boolean, val glassTiles: Boolean = false) {
     /** Whether anything is blurred at all. */
     val any: Boolean get() = start || appList
 }
 
 /**
- * Decides [HomeBlur] from the user's two switches.
+ * Decides [HomeBlur] from the user's switches.
  *
  * The start screen blur only means something over the wallpaper: a solid background hides it, and
  * blurring there would only cost GPU time. Neither page blurs while the system disallows
@@ -43,6 +52,7 @@ data class HomeBlur(val start: Boolean, val appList: Boolean) {
  *
  * @param startBlur the "blur wallpaper" switch of the start screen.
  * @param appListBlur the "blur wallpaper" switch of the app list.
+ * @param glassTiles the "glass tiles" switch of the start screen; needs the start screen blur.
  * @param backgroundMode what is behind the start screen's tiles.
  * @param crossWindowBlurEnabled whether the system currently allows windows to blur what is behind them.
  */
@@ -51,10 +61,11 @@ fun homeBlur(
     appListBlur: Boolean,
     backgroundMode: BackgroundMode,
     crossWindowBlurEnabled: Boolean,
-): HomeBlur = HomeBlur(
-    start = crossWindowBlurEnabled && startBlur && backgroundMode == BackgroundMode.Wallpaper,
-    appList = crossWindowBlurEnabled && appListBlur,
-)
+    glassTiles: Boolean = false,
+): HomeBlur {
+    val start = crossWindowBlurEnabled && startBlur && backgroundMode == BackgroundMode.Wallpaper
+    return HomeBlur(start = start, appList = crossWindowBlurEnabled && appListBlur, glassTiles = start && glassTiles)
+}
 
 /**
  * The window's blur-behind radius for a pager [progress], in pixels.

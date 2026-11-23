@@ -76,6 +76,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
         appListBlur = settings.appListBlur,
         backgroundMode = settings.backgroundMode,
         crossWindowBlurEnabled = rememberCrossWindowBlurEnabled(),
+        glassTiles = settings.glassTiles,
     )
     val blurMaxRadiusPx = with(LocalDensity.current) { HOME_BLUR_RADIUS.toPx().roundToInt() }
     WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
@@ -106,6 +107,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                         homeSignal = homeSignal,
                         onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
                         onEditModeChange = { startEditing = it },
+                        glassTiles = blur.glassTiles,
                     )
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,

@@ -51,6 +51,7 @@ class SettingsRepository(context: Context) {
             backgroundMode = BackgroundMode.fromName(prefs[Keys.BACKGROUND_MODE], defaults.backgroundMode),
             wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
+            glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
@@ -98,6 +99,11 @@ class SettingsRepository(context: Context) {
     /** Turns blurring the wallpaper behind the start screen on or off. */
     suspend fun setStartBlur(enabled: Boolean) {
         store.edit { it[Keys.START_BLUR] = enabled }
+    }
+
+    /** Turns see-through glass tiles over the blurred wallpaper on or off. */
+    suspend fun setGlassTiles(enabled: Boolean) {
+        store.edit { it[Keys.GLASS_TILES] = enabled }
     }
 
     /** Turns showing the wallpaper blurred behind the app list on or off. */
@@ -181,6 +187,7 @@ class SettingsRepository(context: Context) {
         val BACKGROUND_MODE = stringPreferencesKey("background_mode")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val START_BLUR = booleanPreferencesKey("start_blur")
+        val GLASS_TILES = booleanPreferencesKey("glass_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }

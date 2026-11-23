@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.ax4w.tessera.home.GLASS_TILE_ALPHA
 
 /**
  * The inline panel of an open folder: a rounded card holding the folder's name and its apps as tiles
@@ -38,6 +39,7 @@ import kotlinx.coroutines.delay
  * @param folder what to show.
  * @param metrics the start grid's metrics; the panel's children use the same cell size and gap.
  * @param selectedTileId the selected tile, drawn above its neighbors.
+ * @param glass whether the panel card is see-through over the blurred wallpaper, like the tiles.
  * @param tileContent draws one app of the folder.
  */
 @Composable
@@ -47,6 +49,7 @@ internal fun FolderPanel(
     dragState: TileDragState,
     selectedTileId: String?,
     modifier: Modifier = Modifier,
+    glass: Boolean = false,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
     Box(modifier.fillMaxSize()) {
@@ -54,7 +57,10 @@ internal fun FolderPanel(
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = StartDimens.PanelCardInset)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(StartDimens.PanelCornerRadius))
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerHigh.let { if (glass) it.copy(alpha = GLASS_TILE_ALPHA) else it },
+                    RoundedCornerShape(StartDimens.PanelCornerRadius),
+                )
                 .pointerInput(Unit) { detectTapGestures { } },
         )
         Box(

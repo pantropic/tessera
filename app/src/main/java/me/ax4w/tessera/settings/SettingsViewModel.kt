@@ -100,6 +100,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setStartBlur(enabled) }
     }
 
+    /** Turns see-through glass tiles over the blurred wallpaper on or off. */
+    fun setGlassTiles(enabled: Boolean) {
+        viewModelScope.launch { repository.setGlassTiles(enabled) }
+    }
+
     /** Turns showing the wallpaper blurred behind the app list on or off. */
     fun setAppListBlur(enabled: Boolean) {
         viewModelScope.launch { repository.setAppListBlur(enabled) }
