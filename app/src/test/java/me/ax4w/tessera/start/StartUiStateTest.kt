@@ -100,6 +100,14 @@ class StartUiStateTest {
     }
 
     @Test
+    fun appsInAnOpenFolderStaySolidOnGlass() {
+        val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")))))
+        val state = buildStartUiState(listOf(folder, tile("c")), labels, EditState(), LauncherSettings(glassTiles = true), openFolderId = "f")
+        assertTrue(state.tiles.all(state::isGlass))
+        assertFalse(state.openFolder!!.children.any(state::isGlass))
+    }
+
+    @Test
     fun tilesCarryTheirEffectiveShape() {
         val gem = TileShape.Gem
         val shaped = listOf(weather, tile("a").copy(shape = gem), tile("b", TileSize.Wide).copy(shape = gem))

@@ -321,7 +321,7 @@ private fun GridTile(
         faces = faces,
         actions = actions,
         grid = grid,
-        glass = state.glassTiles,
+        glass = state.isGlass(tile),
         modifier = slot.body,
     )
     TileBadge(tile, emphasis, faces, slot.overlay)
