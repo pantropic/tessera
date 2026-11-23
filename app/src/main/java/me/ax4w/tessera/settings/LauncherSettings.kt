@@ -38,6 +38,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property backgroundMode what is behind the start screen's tiles: the wallpaper or a solid color.
  * @property wallpaperDimPercent how much the wallpaper behind the start screen is darkened, 0 to
  *   [MAX_WALLPAPER_DIM_PERCENT]; only used with [BackgroundMode.Wallpaper].
+ * @property startBlur whether the wallpaper behind the start screen is blurred by the system; only
+ *   used with [BackgroundMode.Wallpaper] and where the system allows cross-window blur.
  * @property tileSpacing the gap between tiles on the start screen.
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
  *   start screen already existed).
@@ -58,6 +60,7 @@ data class LauncherSettings(
     val temperatureUnit: TemperatureScale = TemperatureScale.Celsius,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
+    val startBlur: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val onboardingCompleted: Boolean = false,
 )

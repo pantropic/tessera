@@ -50,6 +50,7 @@ class SettingsRepository(context: Context) {
             temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
             backgroundMode = BackgroundMode.fromName(prefs[Keys.BACKGROUND_MODE], defaults.backgroundMode),
             wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
+            startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
@@ -92,6 +93,11 @@ class SettingsRepository(context: Context) {
     /** Turns focusing the app list's search field when the list is opened on or off. */
     suspend fun setSearchOnOpen(enabled: Boolean) {
         store.edit { it[Keys.SEARCH_ON_OPEN] = enabled }
+    }
+
+    /** Turns blurring the wallpaper behind the start screen on or off. */
+    suspend fun setStartBlur(enabled: Boolean) {
+        store.edit { it[Keys.START_BLUR] = enabled }
     }
 
     /** Turns showing the wallpaper blurred behind the app list on or off. */
@@ -174,6 +180,7 @@ class SettingsRepository(context: Context) {
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
         val BACKGROUND_MODE = stringPreferencesKey("background_mode")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
+        val START_BLUR = booleanPreferencesKey("start_blur")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }

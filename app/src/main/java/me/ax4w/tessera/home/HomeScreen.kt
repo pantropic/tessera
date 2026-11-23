@@ -69,17 +69,16 @@ fun HomeScreen(homeSignal: HomeSignal) {
     )
     SystemBarIconsEffect(darkIcons = if (onAppList) !darkTheme else startDarkIcons)
 
-    // The app list can let the wallpaper show through, blurred by the system. The blur covers the
-    // whole window, so its radius follows the pager: none on the start screen, full on the list.
-    val crossWindowBlurEnabled = rememberCrossWindowBlurEnabled()
-    val blurActive = appListBlurActive(enabled = settings.appListBlur, crossWindowBlurEnabled = crossWindowBlurEnabled)
-    val blurMaxRadiusPx = with(LocalDensity.current) { APP_LIST_BLUR_RADIUS.toPx().roundToInt() }
-    WindowBlurBehindEffect(
-        radiusPx = {
-            if (!blurActive) 0
-            else appListBlurRadius(pagerProgress(pagerState), blurMaxRadiusPx)
-        },
+    // The start screen and the app list can show the wallpaper blurred by the system. The blur
+    // covers the whole window, so with only the app list blurred its radius follows the pager.
+    val blur = homeBlur(
+        startBlur = settings.startBlur,
+        appListBlur = settings.appListBlur,
+        backgroundMode = settings.backgroundMode,
+        crossWindowBlurEnabled = rememberCrossWindowBlurEnabled(),
     )
+    val blurMaxRadiusPx = with(LocalDensity.current) { HOME_BLUR_RADIUS.toPx().roundToInt() }
+    WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
 
     HomeSignalEffect(homeSignal) { animate ->
         if (animate) pagerState.animateScrollToPage(HomePage.Start.ordinal)
@@ -113,7 +112,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                         isVisible = onAppList,
                         // Settled, so the keyboard doesn't push the list around mid-swipe.
                         focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
-                        blurBehind = blurActive,
+                        blurBehind = blur.appList,
                     )
                 }
             }
@@ -134,10 +133,10 @@ private fun pagerProgress(pagerState: PagerState): Float =
     (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
 
 /**
- * The blur radius of the app list fully shown: soft enough to keep the wallpaper recognizable,
- * like Pixel's app drawer.
+ * The radius of the wallpaper blur at full strength: soft enough to keep the wallpaper
+ * recognizable, like Pixel's app drawer.
  */
-private val APP_LIST_BLUR_RADIUS = 40.dp
+private val HOME_BLUR_RADIUS = 40.dp
 
 /**
  * Remembers the [PageSwipeRelay] that moves [pagerState] for swipes that began on a widget: dragging

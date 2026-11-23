@@ -95,6 +95,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setSearchOnOpen(enabled) }
     }
 
+    /** Turns blurring the wallpaper behind the start screen on or off. */
+    fun setStartBlur(enabled: Boolean) {
+        viewModelScope.launch { repository.setStartBlur(enabled) }
+    }
+
     /** Turns showing the wallpaper blurred behind the app list on or off. */
     fun setAppListBlur(enabled: Boolean) {
         viewModelScope.launch { repository.setAppListBlur(enabled) }

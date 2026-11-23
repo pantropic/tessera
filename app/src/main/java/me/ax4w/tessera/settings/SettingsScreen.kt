@@ -180,6 +180,12 @@ private fun SettingsScreen(
                     valueLabel = { stringResource(R.string.settings_percent, it) },
                     onValueChangeFinished = viewModel::setWallpaperDimPercent,
                 )
+                SwitchSettingItem(
+                    title = stringResource(R.string.settings_start_blur),
+                    supportingText = stringResource(R.string.settings_start_blur_summary),
+                    checked = settings.startBlur,
+                    onCheckedChange = viewModel::setStartBlur,
+                )
             }
         }
         SettingsSection(stringResource(R.string.settings_section_tiles)) {
