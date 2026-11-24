@@ -147,9 +147,9 @@ fun HomeScreen(homeSignal: HomeSignal) {
                 pageSize = if (spreadGap != null) HalfPageSize else PageSize.Fill,
                 pageSpacing = spreadGap ?: 0.dp,
                 beyondViewportPageCount = 1,
+                // Not keyed: the pager keeps its position by index, which means the same in both
+                // layouts (see HOME_POSITION). Keys would keep the start screen first in view instead.
                 userScrollEnabled = !startEditing,
-                // Keyed, so the start screen keeps its state when it moves to another index on (un)folding.
-                key = { pages[it] },
             ) { index ->
                 val page = pages[index]
                 Box(Modifier.unfoldMotion(page, { unfold.value }, rtl)) {
