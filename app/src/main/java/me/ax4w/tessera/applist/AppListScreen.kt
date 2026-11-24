@@ -197,11 +197,12 @@ fun AppListScreen(
         }
         viewModel.hideMessageShown(message)
     }
+    val openSearch: () -> Unit = {
+        searchFocus.requestFocus()
+        keyboard?.show()
+    }
     LaunchedEffect(focusSearch) {
-        if (focusSearch) {
-            searchFocus.requestFocus()
-            keyboard?.show()
-        }
+        if (focusSearch) openSearch()
     }
     LaunchedEffect(state.query) { listState.scrollToItem(0) }
     // Only the user's drags count, so the card's own scroll into view doesn't close it and the
@@ -253,6 +254,8 @@ fun AppListScreen(
                             SELECTION_BOTTOM_CLEARANCE,
                     ),
                     headerBand = if (blurBehind) Color.Transparent else surfaceColor,
+                    // Pulling down at the top of the list opens search, like the search field just above.
+                    modifier = Modifier.pullToSearch(openSearch),
                 )
             }
             if (state.isSelecting) {

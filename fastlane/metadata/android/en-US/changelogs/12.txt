@@ -1,0 +1,2 @@
+- New tiles get a random shape (change it any time in edit mode)
+- The home screen always stays upright on phones
