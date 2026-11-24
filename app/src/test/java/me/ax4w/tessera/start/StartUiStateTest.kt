@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import me.ax4w.tessera.tiles.TilePane
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.photos.GalleryInfo
 import me.ax4w.tessera.photos.PhotoAccess
@@ -279,5 +280,33 @@ class StartUiStateTest {
         val off = buildStartUiState(stored, labels, EditState(), LauncherSettings(livePhotos = false), photos = photoState)
         assertNull(off.tiles.single { it.tile.id == "a" }.prompt)
         assertNull(off.tiles.single { it.tile.id == "a" }.slideshowChoice)
+    }
+
+    @Test
+    fun eachGridIsPackedOnItsOwn() {
+        val tiles = listOf(tile("a"), tile("x").copy(pane = TilePane.Extra), tile("b"), tile("y").copy(pane = TilePane.Extra))
+        val state = buildStartUiState(tiles, labels + mapOf(appKey("x") to "X", appKey("y") to "Y"), EditState())
+        assertEquals(listOf("a", "b"), state.ids())
+        assertEquals(listOf("x", "y"), state.extraTiles.map { it.tile.id })
+        assertEquals(listOf(0, 2), state.extraTiles.map { it.placement.column })
+        assertEquals(2, state.extraRowCount)
+        assertEquals(state.tiles, state.tilesOf(TilePane.Main))
+        assertEquals(state.extraTiles, state.tilesOf(TilePane.Extra))
+    }
+
+    @Test
+    fun aTileDraggedOverTheOtherGridJoinsItInThePreviewAndKeepsItsColor() {
+        val tiles = listOf(tile("a"), tile("b"), tile("x").copy(pane = TilePane.Extra))
+        val allLabels = labels + mapOf(appKey("x") to "X")
+        val resting = buildStartUiState(tiles, allLabels, EditState())
+        val dragging = buildStartUiState(
+            tiles, allLabels, EditState(selectedTileId = "b", dragTargetIndex = 0, dragTargetPane = TilePane.Extra),
+        )
+        assertEquals(listOf("a"), dragging.ids())
+        assertEquals(listOf("b", "x"), dragging.extraTiles.map { it.tile.id })
+        assertEquals(TilePane.Extra, dragging.extraTiles.first().tile.pane)
+        assertEquals(resting.tiles.first { it.tile.id == "b" }.colorRole, dragging.extraTiles.first().colorRole)
+        assertTrue(dragging.isDragging)
+        assertEquals("b", dragging.selectedTile?.tile?.id)
     }
 }

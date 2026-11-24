@@ -168,8 +168,11 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(photoSlideshow = enabled) }
     }
 
-    /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
-    suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex) }
+    /**
+     * Moves the tile with [id] to [toIndex] in the display order (clamped to the list), and onto
+     * [pane] if given.
+     */
+    suspend fun move(id: String, toIndex: Int, pane: TilePane? = null) = edit { tiles -> tiles.withTileMoved(id, toIndex, pane) }
 
     /**
      * Creates the starter layout on first run. Returns without changes if the layout was

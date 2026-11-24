@@ -252,4 +252,31 @@ class TileLayoutSerializerTest {
         )
         assertNull((old.tiles.single().kind as TileKind.Folder).apps.single().origin)
     }
+
+    @Test
+    fun panesSurviveARoundTripAndOlderTilesAndOriginsAreOnTheMainGrid() = runTest {
+        val layout = TileLayout(
+            tiles = listOf(
+                tile("main"),
+                tile("extra").copy(pane = TilePane.Extra),
+                Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = GridOrigin(1, pane = TilePane.Extra))))),
+            ),
+            seeded = true,
+        )
+        val output = ByteArrayOutputStream()
+        TileLayoutSerializer.writeTo(layout, output)
+        assertEquals(layout, decode(output.toByteArray().decodeToString()))
+        val old = decode(
+            """{"tiles":[{"id":"w","kind":{"type":"weather"}},{"id":"f","kind":{"type":"folder","folderId":"f","name":"Old",
+              "apps":[{"app":{"packageName":"p","className":"c","userSerial":0},"origin":{"index":0}}]}}]}""",
+        )
+        assertEquals(listOf(TilePane.Main, TilePane.Main), old.tiles.map { it.pane })
+        assertEquals(TilePane.Main, (old.tiles.last().kind as TileKind.Folder).apps.single().origin?.pane)
+    }
+
+    @Test
+    fun unknownPaneFromANewerBuildFallsBackToTheMainGrid() = runTest {
+        val layout = decode("""{"tiles":[{"id":"w","kind":{"type":"weather"},"pane":"Third"}]}""")
+        assertEquals(TilePane.Main, layout.tiles.single().pane)
+    }
 }

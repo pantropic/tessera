@@ -143,6 +143,12 @@ internal interface StartTileActions {
 
     /** Take the app [tile] out of the open folder, back onto the grid. */
     fun onRemoveFromFolder(tile: StartTileUi)
+
+    /** Whether a second grid is shown beside this one (an unfolded screen), so tiles can move over. */
+    val canMoveToOtherSide: Boolean
+
+    /** Move the grid tile [tile] to the end of the other grid of an unfolded screen. */
+    fun onMoveToOtherSide(tile: StartTileUi)
 }
 
 /**
@@ -470,6 +476,7 @@ private class TileSemanticsText(
     val photoSlideshow: String,
     val moveEarlier: String,
     val moveLater: String,
+    val moveToOtherSide: String,
     val rename: String,
     val ungroup: String,
     val removeFromFolder: String,
@@ -511,6 +518,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     ),
     moveEarlier = stringResource(R.string.start_action_move_earlier),
     moveLater = stringResource(R.string.start_action_move_later),
+    moveToOtherSide = stringResource(R.string.start_action_move_to_other_side),
     rename = stringResource(R.string.folder_action_rename),
     ungroup = stringResource(R.string.folder_action_ungroup),
     removeFromFolder = stringResource(R.string.folder_action_remove),
@@ -519,7 +527,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
 /**
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
- * tile. A folder offers rename and ungroup all the time (open and close is its click action); an
+ * tile (on an unfolded screen also "move to other side" for grid tiles). A folder offers rename and ungroup all the time (open and close is its click action); an
  * app in an open folder swaps change-shape for "remove from folder" (it reorders within its folder).
  */
 private fun Modifier.tileSemantics(
@@ -563,6 +571,8 @@ private fun Modifier.tileSemantics(
             accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
             accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
         ) + listOfNotNull(
+            accessibilityAction(text.moveToOtherSide) { actions.onMoveToOtherSide(tile) }
+                .takeIf { actions.canMoveToOtherSide && !inFolder },
             accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
         ) + folderActions
     }

@@ -37,6 +37,7 @@ import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TilePane
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.findFolderChild
@@ -359,11 +360,12 @@ class StartViewModel(
 
     /**
      * The visible tiles [id] is ordered among: the visible apps of its folder for a folder child,
-     * else the visible grid tiles.
+     * else the visible tiles of [pane] (by default the grid the tile is on).
      */
-    private fun visibleSiblings(stored: List<Tile>, id: String): List<Tile> {
+    private fun visibleSiblings(stored: List<Tile>, id: String, pane: TilePane? = null): List<Tile> {
         val visible = visibleTiles(stored, currentLabels(), launchableShortcuts.value)
-        val folderId = stored.findFolderChild(id)?.first?.id ?: return visible
+        val folderId = stored.findFolderChild(id)?.first?.id
+            ?: return visible.filter { it.pane == (pane ?: stored.firstOrNull { tile -> tile.id == id }?.pane) }
         return visible.firstOrNull { it.id == folderId }?.folderChildTiles().orEmpty()
     }
 
@@ -372,6 +374,16 @@ class StartViewModel(
         val visible = visibleSiblings(storedTiles.value ?: return, id)
         val from = visible.indexOfFirst { it.id == id }
         if (from >= 0) moveVisible(id, (from + delta).coerceIn(0, visible.lastIndex))
+    }
+
+    /**
+     * Moves the grid tile [id] to the end of the other grid of an unfolded screen (for
+     * accessibility; dragging it across the crease does the same with a chosen position).
+     */
+    fun moveToOtherPane(id: String) {
+        val tile = storedTiles.value?.firstOrNull { it.id == id } ?: return
+        val other = if (tile.pane == TilePane.Main) TilePane.Extra else TilePane.Main
+        moveVisible(id, Int.MAX_VALUE, other)
     }
 
     /** Starts dragging [id]; selects it and enters edit mode if needed. */
@@ -385,9 +397,14 @@ class StartViewModel(
         if (index >= 0) edit.value = EditState(selectedTileId = id, dragTargetIndex = index)
     }
 
-    /** Updates where the dragged tile would land, as an index among the visible tiles. */
-    fun updateDragTarget(index: Int) {
-        edit.update { if (it.dragTargetIndex == null) it else it.copy(dragTargetIndex = index) }
+    /**
+     * Updates where the dragged tile would land: an index among the visible tiles of [pane] (the
+     * grid it is over), or of the grid it was last over if [pane] is null.
+     */
+    fun updateDragTarget(index: Int, pane: TilePane? = null) {
+        edit.update {
+            if (it.dragTargetIndex == null) it else it.copy(dragTargetIndex = index, dragTargetPane = pane ?: it.dragTargetPane)
+        }
     }
 
     /** Drops the dragged tile at its current target; the tile stays selected. */
@@ -397,16 +414,17 @@ class StartViewModel(
         val index = state.dragTargetIndex ?: return
         // Commit first: re-applying the preview move to the committed order is a no-op, so the
         // grid never shows the old order in between.
-        moveVisible(id, index)
-        edit.value = state.copy(dragTargetIndex = null)
+        moveVisible(id, index, state.dragTargetPane)
+        edit.value = state.copy(dragTargetIndex = null, dragTargetPane = null)
     }
 
     /**
-     * Moves [id] to [visibleIndex] among its visible siblings (grid tiles, or the apps of its
-     * folder), keeping hidden ones in place. Does nothing (and writes nothing) if the tile is
-     * already there.
+     * Moves [id] to [visibleIndex] among its visible siblings (the tiles of its grid, or the apps of
+     * its folder), keeping hidden ones in place. A grid tile given another [pane] moves onto that
+     * grid, [visibleIndex] then counting that grid's tiles. Does nothing (and writes nothing) if the
+     * tile is already there.
      */
-    private fun moveVisible(id: String, visibleIndex: Int) {
+    private fun moveVisible(id: String, visibleIndex: Int, pane: TilePane? = null) {
         val stored = storedTiles.value ?: return
         val folder = stored.findFolderChild(id)?.first
         if (folder != null) {
@@ -416,9 +434,11 @@ class StartViewModel(
             editTiles({ it.withFolderChildMoved(id, target) }) { tileRepository.moveFolderChild(id, target) }
             return
         }
-        val target = storedIndexFor(stored, visibleSiblings(stored, id), id, visibleIndex)
-        if (stored.indexOfFirst { it.id == id } == target) return
-        editTiles({ it.withTileMoved(id, target) }) { tileRepository.move(id, target) }
+        val tile = stored.firstOrNull { it.id == id } ?: return
+        val targetPane = pane ?: tile.pane
+        val target = storedIndexFor(stored, visibleSiblings(stored, id, targetPane), id, visibleIndex)
+        if (stored.indexOf(tile) == target && tile.pane == targetPane) return
+        editTiles({ it.withTileMoved(id, target, targetPane) }) { tileRepository.move(id, target, targetPane) }
     }
 
     /** Applies [local] to the in-memory tiles immediately and runs [persist] in the background. */

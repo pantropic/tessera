@@ -33,4 +33,12 @@ class TileOrderingTest {
     fun unknownIdLeavesListUnchanged() {
         assertEquals(abcd, abcd.withTileMoved("x", 1))
     }
+
+    @Test
+    fun aMoveCanChangeTheGrid() {
+        val moved = listOf(tile("a"), tile("b"), tile("c")).withTileMoved("a", 1, TilePane.Extra)
+        assertEquals(listOf("b", "a", "c"), moved.map { it.id })
+        assertEquals(TilePane.Extra, moved[1].pane)
+        assertEquals(TilePane.Main, listOf(tile("a")).withTileMoved("a", 0).single().pane)
+    }
 }

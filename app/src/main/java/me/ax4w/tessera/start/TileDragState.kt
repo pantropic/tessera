@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import me.ax4w.tessera.tiles.TilePane
 
 /**
  * Pixel-level state of a tile drag, updated on every pointer event.
@@ -44,15 +45,37 @@ class TileDragState {
     var grabY: Float = 0f
         private set
 
+    /** The grid whose coordinates [position] is in: the one the tile is over (see [StartSpread]). */
+    var pane: TilePane by mutableStateOf(TilePane.Main)
+        private set
+
     /**
-     * Starts dragging [id], whose top-start corner is at [origin], held [grabY] below its top; the
-     * corner stays inside [bounds] if given.
+     * Whether the tile moved to the other grid during this drag. Its own gesture detector is gone
+     * then, and the parent of both grids carries the drag ([startSpreadDrag]).
      */
-    fun start(id: String, origin: Offset, grabY: Float, bounds: Rect? = null) {
+    var handedOff: Boolean = false
+        private set
+
+    /**
+     * Starts dragging [id] on the [pane] grid, its top-start corner at [origin], held [grabY] below
+     * its top; the corner stays inside [bounds] if given.
+     */
+    fun start(id: String, origin: Offset, grabY: Float, bounds: Rect? = null, pane: TilePane = TilePane.Main) {
         tileId = id
         rawPosition = origin
         this.bounds = bounds
         this.grabY = grabY
+        this.pane = pane
+        handedOff = false
+    }
+
+    /** The dragged tile moved over the [pane] grid, where its top-start corner is at [position]. */
+    fun handOff(pane: TilePane, position: Offset) {
+        if (tileId == null) return
+        this.pane = pane
+        rawPosition = position
+        bounds = null
+        handedOff = true
     }
 
     /** Moves the dragged tile by [delta] grid pixels. */
@@ -63,6 +86,7 @@ class TileDragState {
     /** Ends the drag. */
     fun stop() {
         tileId = null
+        handedOff = false
     }
 }
 

@@ -38,7 +38,9 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -51,10 +53,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -75,7 +81,9 @@ import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TilePane
 import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
@@ -100,16 +108,24 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * closes on a tap on empty space or another tile, on scrolling, on back, on the home signal and when
  * an app launches.
  *
+ * On an unfolded screen there are two of these side by side, one per [TilePane], sharing [spread]:
+ * tiles can be dragged from one grid to the other. The main one also owns what exists once (the
+ * buttons below the grid, dialogs and pickers, back handling, widget binding).
+ *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
  * @param onOpenAppList switches the pager to the app list.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
+ * @param pane which grid this screen shows.
+ * @param spread what the two grids of an unfolded screen share; null on a single grid.
  */
 @Composable
 fun StartScreen(
     homeSignal: HomeSignal,
     onOpenAppList: () -> Unit,
     onEditModeChange: (Boolean) -> Unit = {},
+    pane: TilePane = TilePane.Main,
+    spread: StartSpread? = null,
 ) {
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
@@ -128,24 +144,52 @@ fun StartScreen(
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
-    val dragState = rememberTileDragState()
+    val ownDragState = rememberTileDragState()
+    val dragState = spread?.dragState ?: ownDragState
     var renamingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
-    WidgetRequestsEffect(viewModel)
-
-    val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
-    LaunchedEffect(state.inEditMode) { currentOnEditModeChange(state.inEditMode) }
-    // Declared before the edit-mode handler, which wins: back leaves edit mode first, then closes the folder.
-    BackHandler(enabled = state.openFolder != null) { viewModel.closeFolder() }
-    BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
+    val isMain = pane == TilePane.Main
+    val tiles = state.tilesOf(pane)
+    if (isMain) {
+        WidgetRequestsEffect(viewModel)
+        val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
+        LaunchedEffect(state.inEditMode) { currentOnEditModeChange(state.inEditMode) }
+        // Declared before the edit-mode handler, which wins: back leaves edit mode first, then closes the folder.
+        BackHandler(enabled = state.openFolder != null) { viewModel.closeFolder() }
+        BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
+        // A drag carried by the parent of both grids ends here, where the view model is.
+        if (spread != null) SideEffect { spread.endHandedOffDrag = { dragState.stop(); viewModel.endDrag() } }
+    } else {
+        // Folding hides this grid: nothing on it may stay selected, open or dragged.
+        DisposableEffect(viewModel, dragState) {
+            onDispose {
+                dragState.stop()
+                viewModel.exitEditMode()
+                viewModel.closeFolder()
+            }
+        }
+    }
+    if (spread != null) {
+        DisposableEffect(spread, pane) {
+            onDispose {
+                spread.grids.remove(pane)
+                spread.viewports.remove(pane)
+            }
+        }
+    }
     CloseFolderOnScrollEffect(scrollState, viewModel::closeFolder)
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
     HomeSignalEffect(homeSignal) { animate ->
         viewModel.exitEditMode()
         viewModel.closeFolder()
         if (animate) scrollState.animateScrollTo(0) else scrollState.scrollTo(0)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .startBackground(state.backgroundMode, state.wallpaperDimPercent)
+            .then(if (spread != null) Modifier.onGloballyPositioned { spread.viewports[pane] = it.boundsInRoot() } else Modifier),
+    ) {
         val density = LocalDensity.current
         val metrics = remember(maxWidth, density, state.tileSpacing) {
             with(density) {
@@ -168,9 +212,10 @@ fun StartScreen(
             bottom = StartDimens.ControlsOverflow,
         )
         val chrome = with(density) { (StartDimens.PanelHeaderHeight + StartDimens.PanelBottomPadding).toPx() }
-        val panelPlan = remember(state.tiles, state.openFolder?.tileId, state.openFolder?.rowCount, metrics, chrome) {
+        // Null unless the open folder is on this grid.
+        val panelPlan = remember(tiles, state.openFolder?.tileId, state.openFolder?.rowCount, metrics, chrome) {
             state.openFolder?.let { open ->
-                planPanel(state.tiles.map { it.placement }, open.tileId, metrics, open.rowCount, chrome)
+                planPanel(tiles.map { it.placement }, open.tileId, metrics, open.rowCount, chrome)
             }
         }
         RevealOpenPanelEffect(
@@ -187,6 +232,8 @@ fun StartScreen(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
             onRename = { tile -> renamingFolderId = tile.tile.id },
+            pane = pane,
+            canMoveToOtherSide = spread != null,
         )
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
@@ -202,9 +249,9 @@ fun StartScreen(
             }
         }
 
-        ReorderWhileDragging(viewModel, dragState, metrics)
+        ReorderWhileDragging(viewModel, dragState, metrics, pane, spread)
         // A dragged panel app's coordinates start at the panel's children, below the panel's top and header.
-        val draggingPanelApp = state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
+        val draggingPanelApp = panelPlan != null && state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
         val dragOriginTop = with(density) { gridPadding.calculateTopPadding().toPx() } +
             if (draggingPanelApp && panelPlan != null) {
                 metrics.cellOffset(panelPlan.insertionRow) + with(density) { StartDimens.PanelHeaderHeight.toPx() }
@@ -213,6 +260,7 @@ fun StartScreen(
             }
         AutoScrollWhileDragging(
             dragState = dragState,
+            pane = pane,
             scrollState = scrollState,
             gridTop = dragOriginTop,
             safeTop = with(density) { statusBarTop.toPx() },
@@ -226,13 +274,30 @@ fun StartScreen(
                 .verticalScroll(scrollState),
         ) {
             TileGrid(
-                tiles = state.tiles,
-                rowCount = state.rowCount,
+                tiles = tiles,
+                rowCount = state.rowCountOf(pane),
                 metrics = metrics,
                 selectedTileId = state.selectedTileId,
                 dragState = dragState,
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
+                modifier = if (spread != null) {
+                    Modifier.onGloballyPositioned { coordinates ->
+                        // The start and end paddings are equal, so the cells start one padding in from
+                        // the left in either layout direction.
+                        val origin = coordinates.positionInRoot() + with(density) {
+                            Offset(StartDimens.OuterPadding.toPx(), gridPadding.calculateTopPadding().toPx())
+                        }
+                        spread.grids[pane] = Rect(
+                            left = origin.x,
+                            top = origin.y,
+                            right = origin.x + metrics.spanExtent(START_GRID_COLUMNS),
+                            bottom = origin.y + metrics.gridHeight(state.rowCountOf(pane)),
+                        )
+                    }
+                } else {
+                    Modifier
+                },
                 panel = panelPlan?.let { plan ->
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
@@ -245,26 +310,28 @@ fun StartScreen(
             ) { tile, slot ->
                 GridTile(viewModel, state, tile, dragState, actions, gridDp, slot)
             }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(horizontal = StartDimens.OuterPadding),
-                horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SettingsButton(onClick = openSettings)
-                AllAppsButton(
-                    onClick = {
-                        viewModel.exitEditMode()
-                        onOpenAppList()
-                    },
-                )
+            if (isMain) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(horizontal = StartDimens.OuterPadding),
+                    horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SettingsButton(onClick = openSettings)
+                    AllAppsButton(
+                        onClick = {
+                            viewModel.exitEditMode()
+                            onOpenAppList()
+                        },
+                    )
+                }
             }
             Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
         }
     }
 
-    state.tiles.firstOrNull { it.tile.id == renamingFolderId && it.folder != null }?.let { tile ->
+    tiles.firstOrNull { it.tile.id == renamingFolderId && it.folder != null }?.let { tile ->
         FolderNameDialog(
             title = R.string.folder_dialog_rename_title,
             confirmLabel = R.string.folder_dialog_save,
@@ -276,6 +343,7 @@ fun StartScreen(
             onDismiss = { renamingFolderId = null },
         )
     }
+    if (!isMain) return
     state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
         TileShapePicker(
             tile = tile,
@@ -405,20 +473,46 @@ private fun Modifier.emptySpaceGestures(
     }
 }
 
-/** Feeds the dragged tile's position into the reorder math and the result to [viewModel]. */
+/**
+ * Feeds the dragged tile's position into the reorder math and the result to [viewModel], while the
+ * drag is over this screen's [pane]. On an unfolded screen ([spread]), a grid tile whose center
+ * crosses into the other grid is handed over to it (see [StartSpread]).
+ */
 @Composable
-private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragState, metrics: GridMetrics) {
-    LaunchedEffect(viewModel, dragState, metrics) {
-        snapshotFlow { dragState.tileId?.let { id -> id to dragState.position } }
+private fun ReorderWhileDragging(
+    viewModel: StartViewModel,
+    dragState: TileDragState,
+    metrics: GridMetrics,
+    pane: TilePane,
+    spread: StartSpread?,
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    LaunchedEffect(viewModel, dragState, metrics, pane, spread, rtl) {
+        snapshotFlow { dragState.tileId?.takeIf { dragState.pane == pane }?.let { id -> id to dragState.position } }
             .filterNotNull()
             .collect { (id, position) ->
                 val ui = viewModel.uiState.value
                 // The dragged tile is ordered among the grid's tiles, or among its folder's apps.
-                val tiles = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } } ?: ui.tiles
+                val panelApps = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } }
+                val tiles = panelApps ?: ui.tilesOf(pane)
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
-                val center = position + metrics.boundsOf(dragged.placement).size.center
+                val size = metrics.boundsOf(dragged.placement).size
+                val center = position + size.center
+                if (panelApps == null && spread != null) {
+                    val grid = spread.grids[pane]
+                    val over = grid?.let { paneAt(gridToRoot(center, it, rtl), spread.viewports) }
+                    val overGrid = over?.takeIf { it != pane }?.let { spread.grids[it] }
+                    if (grid != null && over != null && overGrid != null) {
+                        val corner = rootToGrid(gridToRoot(position, grid, rtl), overGrid, rtl)
+                        val others = ui.tilesOf(over).map { it.tile } + dragged.tile
+                        val target = reorderTarget(others, id, corner + size.center, metrics)
+                        dragState.handOff(over, corner)
+                        viewModel.updateDragTarget(target.coerceAtLeast(0), over)
+                        return@collect
+                    }
+                }
                 val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)
-                if (target >= 0) viewModel.updateDragTarget(target)
+                if (target >= 0) viewModel.updateDragTarget(target, pane.takeIf { panelApps == null })
             }
     }
 }
@@ -427,6 +521,8 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
  * Scrolls the grid while a tile is held near the top or bottom of the visible area, moving the
  * tile along so it stays under the finger.
  *
+ * Only a drag over this screen's [pane] scrolls it.
+ *
  * @param gridTop distance from the top of the scrolling content to the first row, in pixels.
  * @param safeTop height covered by the status bar, in pixels; the edge zone starts below it.
  * @param safeBottom height covered by the navigation bar, in pixels.
@@ -434,13 +530,14 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
 @Composable
 private fun AutoScrollWhileDragging(
     dragState: TileDragState,
+    pane: TilePane,
     scrollState: ScrollState,
     gridTop: Float,
     safeTop: Float,
     safeBottom: Float,
 ) {
     val density = LocalDensity.current
-    val dragging = dragState.tileId != null
+    val dragging = dragState.tileId != null && dragState.pane == pane
     LaunchedEffect(dragging, gridTop, safeTop, safeBottom, density) {
         if (!dragging) return@LaunchedEffect
         val edge = with(density) { StartDimens.AutoScrollEdge.toPx() }
@@ -478,15 +575,21 @@ private fun rememberStartTileActions(
     requestPhotoAccess: () -> Unit,
     panelShift: (StartTileUi) -> Float,
     onRename: (StartTileUi) -> Unit,
+    pane: TilePane,
+    canMoveToOtherSide: Boolean,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
-    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift, onRename) {
+    return remember(
+        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift,
+        onRename, pane, canMoveToOtherSide,
+    ) {
         StartScreenActions(
-            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift, onRename,
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift,
+            onRename, pane, canMoveToOtherSide,
         )
     }
 }
@@ -502,6 +605,8 @@ private fun rememberStartTileActions(
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
  * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
  * @param onRename asks the user for a new name for a folder tile.
+ * @param pane the grid these actions belong to; drags start in its coordinates.
+ * @param canMoveToOtherSide whether a second grid is shown beside this one (an unfolded screen).
  */
 private class StartScreenActions(
     private val viewModel: StartViewModel,
@@ -516,6 +621,8 @@ private class StartScreenActions(
     private val requestPhotoAccess: () -> Unit,
     private val panelShift: (StartTileUi) -> Float,
     private val onRename: (StartTileUi) -> Unit,
+    private val pane: TilePane,
+    override val canMoveToOtherSide: Boolean,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
@@ -531,22 +638,27 @@ private class StartScreenActions(
             // An app in an open panel reorders within it: its coordinates are the panel grid's, and
             // it cannot be dragged out of the panel.
             val rows = viewModel.uiState.value.openFolder?.rowCount ?: return
-            dragState.start(tile.tile.id, tileBounds.topLeft, grabY, panelDragBounds(metrics, rows, tileBounds.size))
+            dragState.start(tile.tile.id, tileBounds.topLeft, grabY, panelDragBounds(metrics, rows, tileBounds.size), pane)
         } else {
-            dragState.start(tile.tile.id, tileBounds.topLeft + Offset(0f, panelShift(tile)), grabY)
+            dragState.start(tile.tile.id, tileBounds.topLeft + Offset(0f, panelShift(tile)), grabY, pane = pane)
         }
         viewModel.startDrag(tile.tile.id)
     }
 
+    // Once the tile moved to the other grid, the parent of both grids carries the drag (see
+    // StartSpread); the tile's own detector may still report until it is gone, and is ignored.
     override fun onDrag(delta: Offset) {
-        if (dragState.tileId == null) return
+        if (dragState.tileId == null || dragState.handedOff) return
         dragState.moveBy(if (layoutDirection == LayoutDirection.Rtl) delta.copy(x = -delta.x) else delta)
     }
 
     override fun onDragEnd() {
+        if (dragState.handedOff) return
         dragState.stop()
         viewModel.endDrag()
     }
+
+    override fun onMoveToOtherSide(tile: StartTileUi) = viewModel.moveToOtherPane(tile.tile.id)
 
     override fun onUnpin(tile: StartTileUi) = viewModel.unpin(tile.tile.id)
 

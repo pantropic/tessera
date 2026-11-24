@@ -216,4 +216,22 @@ class FolderOpsTest {
         assertNull(tiles.findFolderChild("nope"))
         assertTrue(tile("x").folderChildTiles().isEmpty())
     }
+
+    @Test
+    fun anAppTakenFromTheExtraGridGoesBackThere() {
+        val tiles = listOf(tile("x"), tile("b").copy(pane = TilePane.Extra))
+        val withFolder = tiles.withFolderCreated("f", "F", listOf(a, b))
+        val origin = (withFolder.last().kind as TileKind.Folder).apps.first { it.app == b }.origin
+        assertEquals(TilePane.Extra, origin?.pane)
+        val back = withFolder.withFolderChildRemoved(FolderApp(b).tileId("f"))
+        assertEquals(TilePane.Extra, back.single { it.kind == TileKind.App(b) }.pane)
+    }
+
+    @Test
+    fun ungroupingPutsTheAppsOnTheFoldersGrid() {
+        val withFolder = listOf(tile("a"), tile("x")).withFolderCreated("f", "F", listOf(a, c))
+        val onExtra = withFolder.withTileUpdated("f") { it.copy(pane = TilePane.Extra) }
+        val ungrouped = onExtra.withFolderUngrouped("f")
+        assertEquals(listOf(TilePane.Main, TilePane.Extra, TilePane.Extra), ungrouped.map { it.pane })
+    }
 }

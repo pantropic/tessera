@@ -42,6 +42,20 @@ enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = f
 }
 
 /**
+ * Which grid a tile is on. Unfolded, a foldable's inner screen shows two grids side by side: the
+ * [Main] grid (the one the cover screen and every other phone show) and the [Extra] grid on the
+ * other half, which exists only while unfolded. Folded, [Extra] tiles are simply not shown.
+ */
+@Serializable
+enum class TilePane {
+    /** The start screen's grid on every screen; new tiles always land here. */
+    Main,
+
+    /** The second grid beside [Main] on an unfolded inner screen. */
+    Extra,
+}
+
+/**
  * Identity of an installed widget provider, safe to persist: the receiver component plus the
  * profile it is installed in (the same two parts an app key has).
  *
@@ -64,12 +78,14 @@ data class WidgetProvider(
  *   the list when it comes back.
  * @property size the tile's size on the grid (children themselves are only small or medium).
  * @property shape the tile's shape choice, see [Tile.shape].
+ * @property pane the grid the tile was on.
  */
 @Serializable
 data class GridOrigin(
     val index: Int,
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
+    val pane: TilePane = TilePane.Main,
 )
 
 /**
@@ -176,6 +192,7 @@ sealed interface TileKind {
  * @property photoSlideshow whether an app tile shows a photo slideshow: the user's choice, or null
  *   for automatic (on for the default gallery app, off for other apps). Ignored by other kinds and
  *   overridden by the global "Photo slideshow" setting.
+ * @property pane the grid the tile is on. Each grid's order is the order of its tiles in the list.
  */
 @Serializable
 data class Tile(
@@ -184,6 +201,7 @@ data class Tile(
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
     val photoSlideshow: Boolean? = null,
+    val pane: TilePane = TilePane.Main,
 )
 
 /**

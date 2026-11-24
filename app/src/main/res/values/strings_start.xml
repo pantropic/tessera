@@ -20,6 +20,7 @@
     <string name="start_action_change_shape">Change shape</string>
     <string name="start_action_move_earlier">Move earlier</string>
     <string name="start_action_move_later">Move later</string>
+    <string name="start_action_move_to_other_side">Move to other side</string>
 
     <!-- Tile sizes, announced as the tile's state while customizing. -->
     <string name="start_tile_size_small">Small</string>

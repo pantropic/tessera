@@ -6,15 +6,20 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -29,6 +34,9 @@ import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
 import me.ax4w.tessera.start.StartScreen
+import me.ax4w.tessera.start.rememberStartSpread
+import me.ax4w.tessera.start.startSpreadDrag
+import me.ax4w.tessera.tiles.TilePane
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LocalPageSwipeRelay
 import me.ax4w.tessera.ui.PageSwipeRelay
@@ -38,11 +46,36 @@ import me.ax4w.tessera.ui.WindowBlurBehindEffect
 import me.ax4w.tessera.ui.rememberCrossWindowBlurEnabled
 import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
 
-/** Pages of the home pager, left to right. */
-private enum class HomePage { Start, AppList }
+/** Pages of the home pager. */
+internal enum class HomePage {
+    /** The extra grid of an unfolded screen, left of the start screen. */
+    ExtraStart,
+
+    /** The start screen's main grid. */
+    Start,
+
+    /** The A–Z app list. */
+    AppList,
+}
+
+/**
+ * The pager position (first fully visible page) of the start screen, the launcher's home position.
+ * Unfolded, two half-width pages are visible at once, so position 0 shows the extra grid and the
+ * main grid, and position 1 the main grid and the app list; folded, the pages are the start
+ * screen and the app list. Either way these two positions mean the same, which keeps the page when
+ * the phone folds or unfolds.
+ */
+private const val HOME_POSITION = 0
+
+/** The pager position that shows the app list; see [HOME_POSITION]. */
+private const val APP_LIST_POSITION = 1
 
 /**
  * Root of the launcher UI: the start screen with the app list one swipe to the right.
+ *
+ * On an unfolded foldable the pages are half as wide, two at a time: the extra grid and the start
+ * screen side by side, and one swipe moves both over by half, so the start screen sits beside the
+ * app list. A tile can be dragged from one grid to the other across the crease.
  *
  * @param homeSignal changes every time the user goes home (button or gesture), whether Tessera
  *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to the top of the start screen; the child screens
@@ -50,9 +83,22 @@ private enum class HomePage { Start, AppList }
  */
 @Composable
 fun HomeScreen(homeSignal: HomeSignal) {
-    val pagerState = rememberPagerState { HomePage.entries.size }
+    val spreadGap = rememberSpreadGap()
+    val pages = if (spreadGap != null) HomePage.entries else listOf(HomePage.Start, HomePage.AppList)
+    val currentPages by rememberUpdatedState(pages)
+    val pagerState = rememberPagerState { currentPages.size }
     val scope = rememberCoroutineScope()
-    val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
+    val onAppList = pagerState.currentPage >= APP_LIST_POSITION
+    val startSpread = rememberStartSpread()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val unfold = remember { Animatable(1f) }
+    val unfoldSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    LaunchedEffect(spreadGap != null) {
+        if (spreadGap != null) {
+            unfold.snapTo(0f)
+            unfold.animateTo(1f, unfoldSpec)
+        }
+    }
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
 
@@ -81,40 +127,54 @@ fun HomeScreen(homeSignal: HomeSignal) {
     WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
 
     HomeSignalEffect(homeSignal) { animate ->
-        if (animate) pagerState.animateScrollToPage(HomePage.Start.ordinal)
-        else pagerState.scrollToPage(HomePage.Start.ordinal)
+        if (animate) pagerState.animateScrollToPage(HOME_POSITION)
+        else pagerState.scrollToPage(HOME_POSITION)
     }
 
     // Back from the app list returns to the start screen. On the start screen, back is
     // consumed so the home activity never finishes.
     BackHandler {
-        if (onAppList) scope.launch { pagerState.animateScrollToPage(HomePage.Start.ordinal) }
+        if (onAppList) scope.launch { pagerState.animateScrollToPage(HOME_POSITION) }
     }
 
     val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
 
     CompositionLocalProvider(LocalPageSwipeRelay provides pageSwipeRelay) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().then(if (spreadGap != null) Modifier.startSpreadDrag(startSpread, rtl) else Modifier)) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
+                pageSize = if (spreadGap != null) HalfPageSize else PageSize.Fill,
+                pageSpacing = spreadGap ?: 0.dp,
                 beyondViewportPageCount = 1,
                 userScrollEnabled = !startEditing,
-            ) { page ->
-                when (HomePage.entries[page]) {
-                    HomePage.Start -> StartScreen(
-                        homeSignal = homeSignal,
-                        onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
-                        onEditModeChange = { startEditing = it },
-                    )
-                    HomePage.AppList -> AppListScreen(
-                        homeSignal = homeSignal,
-                        isVisible = onAppList,
-                        // Settled, so the keyboard doesn't push the list around mid-swipe.
-                        focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
-                        blurBehind = blur.appList,
-                        webSearch = settings.webSearch,
-                    )
+                // Keyed, so the start screen keeps its state when it moves to another index on (un)folding.
+                key = { pages[it] },
+            ) { index ->
+                val page = pages[index]
+                Box(Modifier.unfoldMotion(page, { unfold.value }, rtl)) {
+                    when (page) {
+                        HomePage.ExtraStart -> StartScreen(
+                            homeSignal = homeSignal,
+                            onOpenAppList = {},
+                            pane = TilePane.Extra,
+                            spread = startSpread,
+                        )
+                        HomePage.Start -> StartScreen(
+                            homeSignal = homeSignal,
+                            onOpenAppList = { scope.launch { pagerState.animateScrollToPage(APP_LIST_POSITION) } },
+                            onEditModeChange = { startEditing = it },
+                            spread = startSpread.takeIf { spreadGap != null },
+                        )
+                        HomePage.AppList -> AppListScreen(
+                            homeSignal = homeSignal,
+                            isVisible = onAppList,
+                            // Settled, so the keyboard doesn't push the list around mid-swipe.
+                            focusSearch = settings.searchOnOpen && pagerState.settledPage >= APP_LIST_POSITION,
+                            blurBehind = blur.appList,
+                            webSearch = settings.webSearch,
+                        )
+                    }
                 }
             }
             // White icons over the wallpaper get a soft shadow behind them; it fades out as the

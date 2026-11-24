@@ -56,11 +56,12 @@ internal class TileMotion(bounds: Rect) {
 /**
  * Remembers a [TileMotion] that springs to [target] whenever it changes. While [dragPosition] is
  * non-null the tile follows it exactly instead; when it becomes null again the tile springs from
- * wherever it was dropped into [target].
+ * wherever it was dropped into [target]. A tile that joins the grid while dragged (carried over
+ * from the other grid of an unfolded screen) starts under the finger.
  */
 @Composable
 private fun rememberTileMotion(target: Rect, dragPosition: (() -> Offset)?): TileMotion {
-    val motion = remember { TileMotion(target) }
+    val motion = remember { TileMotion(dragPosition?.let { Rect(it(), target.size) } ?: target) }
     val positionSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Offset>()
     val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Size>()
     val currentDragPosition by rememberUpdatedState(dragPosition)
