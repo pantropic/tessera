@@ -186,6 +186,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
   follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
+- Every tile the user adds (pinned app, shortcut, Weather, widget slot, new folder) gets a random shape
+  among those its size allows (`randomShape`); starter tiles keep their defaults. The shape is stored
+  like a picked one and can be changed in edit mode. Folder children have no shape of their own.
 - Units °C/°F (default °C), no "follow system".
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow

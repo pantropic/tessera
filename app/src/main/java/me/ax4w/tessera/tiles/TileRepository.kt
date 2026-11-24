@@ -51,7 +51,7 @@ class TileRepository(context: Context) {
      * Does nothing if an identical [TileKind] is already pinned, so each kind has at most one tile.
      */
     suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
-        if (tiles.any { it.kind == kind }) tiles else tiles + Tile(newId(), kind, size)
+        if (tiles.any { it.kind == kind }) tiles else tiles + newTile(newId(), kind, size)
     }
 
     /**
@@ -62,7 +62,7 @@ class TileRepository(context: Context) {
      */
     suspend fun pinWidgetSlot(size: TileSize = TileSize.Medium): String {
         val id = newId()
-        edit { tiles -> tiles + Tile(id, TileKind.Widget(slotId = id), size) }
+        edit { tiles -> tiles + newTile(id, TileKind.Widget(slotId = id), size) }
         return id
     }
 
@@ -113,7 +113,7 @@ class TileRepository(context: Context) {
      * holding [apps]; apps that are pinned as tiles move into it.
      */
     suspend fun createFolder(name: String, apps: List<AppKey>) = edit { tiles ->
-        tiles.withFolderCreated(newId(), name, apps)
+        tiles.withFolderCreated(newId(), name, apps, randomShape(TileSize.Medium))
     }
 
     /** Adds [apps] to the folder tile [folderTileId]; apps pinned as tiles move into it. */
@@ -195,6 +195,12 @@ class TileRepository(context: Context) {
     }
 
     private fun newId(): String = UUID.randomUUID().toString()
+
+    /**
+     * A tile the user adds, with a [randomShape]. Starter tiles ([seedIfNeeded]) keep their kind's
+     * default shape instead, so the first start screen looks as designed.
+     */
+    private fun newTile(id: String, kind: TileKind, size: TileSize): Tile = Tile(id, kind, size, randomShape(size))
 }
 
 /**

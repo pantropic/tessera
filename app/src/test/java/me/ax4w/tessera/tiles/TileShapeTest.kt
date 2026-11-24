@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlin.random.Random
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import me.ax4w.tessera.tiles.TileSize.Large
@@ -12,7 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Tests for the tile shape rules: [defaultShape], [allowedShapes] and [effectiveShape]. */
+/** Tests for the tile shape rules: [defaultShape], [allowedShapes], [randomShape] and [effectiveShape]. */
 class TileShapeTest {
 
     private val squareSizes = listOf(Small, Medium, Large)
@@ -31,6 +32,16 @@ class TileShapeTest {
         )
         for ((kind, shape) in expected) {
             for (size in squareSizes) assertEquals("$kind at $size", shape, defaultShape(kind, size))
+        }
+    }
+
+    @Test
+    fun randomShapesFitTheSizeAndVary() {
+        val random = Random(42)
+        for (size in TileSize.entries) {
+            val picked = List(200) { randomShape(size, random) }.toSet()
+            assertTrue("$size: $picked", allowedShapes(size).containsAll(picked))
+            assertEquals("$size uses every allowed shape", allowedShapes(size).toSet(), picked)
         }
     }
 

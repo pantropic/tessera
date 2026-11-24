@@ -24,10 +24,11 @@ class FolderOpsTest {
     @Test
     fun creatingAFolderMovesPinnedTilesInAndKeepsTheirOrderAndSettings() {
         val tiles = listOf(tile("a", TileSize.Large).copy(photoSlideshow = true), tile("x"), tile("b", TileSize.Small))
-        val result = tiles.withFolderCreated("f", "Work", listOf(b, a, d))
+        val result = tiles.withFolderCreated("f", "Work", listOf(b, a, d), TileShape.Flower)
         assertEquals(listOf("x", "f"), result.ids())
         val folder = result.last()
         assertEquals(TileSize.Medium, folder.size)
+        assertEquals(TileShape.Flower, folder.shape)
         val kind = folder.kind as TileKind.Folder
         assertEquals("f", kind.folderId)
         assertEquals("Work", kind.name)
