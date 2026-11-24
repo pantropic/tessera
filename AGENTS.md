@@ -189,6 +189,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 - Every tile the user adds (pinned app, shortcut, Weather, widget slot, new folder) gets a random shape
   among those its size allows (`randomShape`); starter tiles keep their defaults. The shape is stored
   like a picked one and can be changed in edit mode. Folder children have no shape of their own.
+- App list: pulling the list down while it is already at the top focuses search and opens the keyboard
+  (`applist/PullToSearch.kt`; drags only, once per gesture, never flings).
 - Units °C/°F (default °C), no "follow system".
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
