@@ -43,6 +43,14 @@ fun innerBlurFront(degrees: Float): Float? {
 }
 
 /**
+ * Whether the status bar is hidden with the hinge opened [degrees]: while the phone is part-way
+ * open, from the first degree of the cover's blur until the extra grid is sharp. The system draws
+ * the status bar above the app, so it can't be blurred along; hidden, its icons don't sit sharp on
+ * top of the blur.
+ */
+fun hidesStatusBar(degrees: Float): Boolean = degrees > 0f && degrees < INNER_END_DEGREES
+
+/**
  * How blurred (0 sharp, 1 full) the point at [position] is behind [front]; positions as fractions of
  * the width from the strong edge. The blur shader computes the same per pixel (`HingeBlur.kt`).
  */

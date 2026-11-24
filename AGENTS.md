@@ -206,7 +206,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   grid). Tiles drag across the crease. Only there, a long-pressed list row (app, Weather, Widget)
   drags onto the grid beside it: an app or Weather already on a grid moves, an app in a folder leaves
   it, a widget entry adds a new slot; dropped back over the list, nothing changes. Opening and
-  closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`).
+  closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`). The
+  status bar can't be blurred (the system draws it), so it hides while the phone is part-way open
+  (`hidesStatusBar`); layouts measure it with `statusBarsIgnoringVisibility` so nothing moves.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

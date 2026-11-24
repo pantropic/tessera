@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +65,14 @@ import me.ax4w.tessera.ui.tesseraViewModel
 
 /** Edges the search field respects; the list handles the bottom itself so it can scroll under bars. */
 private val TOP_AND_SIDES = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+
+/**
+ * The insets the list keeps clear at its top and sides: the safe drawing area, with the status bar
+ * counted even while it is hidden (it hides while a foldable opens), so the list doesn't move then.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+private val listInsets: WindowInsets
+    @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility).only(TOP_AND_SIDES)
 
 /** Drops text focus and hides the keyboard. */
 private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboardController?) {
@@ -230,7 +241,7 @@ fun AppListScreen(
         color = if (blurBehind) surfaceColor.copy(alpha = APP_LIST_BLUR_SURFACE_ALPHA) else surfaceColor,
     ) {
         Box(Modifier.fillMaxSize().dragOutOfList(dragOut, dragToStart.takeUnless { state.isSelecting })) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(listInsets)) {
                 state.selection?.let { SelectionTopBar(count = it.size, onClose = viewModel::stopSelection) }
                 AppSearchField(
                     query = state.query,

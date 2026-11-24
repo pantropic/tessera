@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import me.ax4w.tessera.tiles.TilePane
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LocalPageSwipeRelay
 import me.ax4w.tessera.ui.PageSwipeRelay
+import me.ax4w.tessera.ui.StatusBarHiddenEffect
 import me.ax4w.tessera.ui.StatusBarScrim
 import me.ax4w.tessera.ui.SystemBarIconsEffect
 import me.ax4w.tessera.ui.WindowBlurBehindEffect
@@ -95,6 +97,8 @@ fun HomeScreen(homeSignal: HomeSignal) {
     // While a foldable opens, the cover screen blurs away and the extra grid comes into focus with
     // the hinge (see HingeSweep.kt). The two are never on screen together, so one blur serves both.
     val hingeAngle = rememberHingeAngle()
+    val statusBarHidden by remember { derivedStateOf { hingeAngle.value?.let(::hidesStatusBar) == true } }
+    StatusBarHiddenEffect(statusBarHidden)
     val hingeBlur = rememberHingeBlur()
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }

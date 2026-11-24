@@ -8,11 +8,12 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -27,6 +28,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
  * Whether the home screen wallpaper is light enough for dark text and icons on top of it, as the
@@ -62,9 +65,11 @@ private fun WallpaperColors?.supportsDarkText(): Boolean =
  * @param alpha visibility from 0 to 1, read during drawing so it can follow a pager swipe
  *   without recomposing.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatusBarScrim(alpha: () -> Float, modifier: Modifier = Modifier) {
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Measured as if the bar were showing, so the scrim stays put while it is hidden (StatusBarHiddenEffect).
+    val statusBarHeight = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     Box(
         modifier
             .fillMaxWidth()
@@ -95,5 +100,25 @@ fun SystemBarIconsEffect(darkIcons: Boolean) {
             isAppearanceLightStatusBars = darkIcons
             isAppearanceLightNavigationBars = darkIcons
         }
+    }
+}
+
+/**
+ * Hides the status bar while [hidden] is true and shows it again afterwards (also when this leaves
+ * the composition). A swipe from the top edge still shows it for a moment. Layouts that should not
+ * move meanwhile measure the bar with `statusBarsIgnoringVisibility`.
+ */
+@Composable
+fun StatusBarHiddenEffect(hidden: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    DisposableEffect(view, hidden) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (hidden) {
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        onDispose { if (hidden) controller?.show(WindowInsetsCompat.Type.statusBars()) }
     }
 }
