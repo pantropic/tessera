@@ -1,0 +1,1 @@
+- Faster start and smoother scrolling: the startup profile now covers the newest screens
