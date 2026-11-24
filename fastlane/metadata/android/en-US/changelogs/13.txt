@@ -1,0 +1,1 @@
+- Pull the app list down at the top to search: the keyboard opens right away
