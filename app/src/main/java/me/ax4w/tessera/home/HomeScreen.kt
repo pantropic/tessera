@@ -6,13 +6,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -22,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -91,14 +89,10 @@ fun HomeScreen(homeSignal: HomeSignal) {
     val onAppList = pagerState.currentPage >= APP_LIST_POSITION
     val startSpread = rememberStartSpread()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val unfold = remember { Animatable(1f) }
-    val unfoldSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(spreadGap != null) {
-        if (spreadGap != null) {
-            unfold.snapTo(0f)
-            unfold.animateTo(1f, unfoldSpec)
-        }
-    }
+    // While a foldable opens, the cover screen blurs away and the extra grid comes into focus with
+    // the hinge (see HingeSweep.kt). The two are never on screen together, so one blur serves both.
+    val hingeAngle = rememberHingeAngle()
+    val hingeBlur = rememberHingeBlur()
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
 
@@ -140,7 +134,17 @@ fun HomeScreen(homeSignal: HomeSignal) {
     val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
 
     CompositionLocalProvider(LocalPageSwipeRelay provides pageSwipeRelay) {
-        Box(Modifier.fillMaxSize().then(if (spreadGap != null) Modifier.startSpreadDrag(startSpread, rtl) else Modifier)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(if (spreadGap != null) Modifier.startSpreadDrag(startSpread, rtl) else Modifier)
+                .graphicsLayer {
+                    // The cover screen's outer edge is on the right as you look at it (left in RTL,
+                    // where the extra grid is on the right, too).
+                    val front = hingeAngle.value?.takeIf { spreadGap == null }?.let(::coverBlurFront)
+                    hingeBlur.applyTo(this, front, fromRight = !rtl)
+                },
+        ) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -152,7 +156,14 @@ fun HomeScreen(homeSignal: HomeSignal) {
                 userScrollEnabled = !startEditing,
             ) { index ->
                 val page = pages[index]
-                Box(Modifier.unfoldMotion(page, { unfold.value }, rtl)) {
+                Box(
+                    if (page == HomePage.ExtraStart) {
+                        // Strongest at the extra grid's outer edge, fading towards the crease.
+                        Modifier.graphicsLayer { hingeBlur.applyTo(this, hingeAngle.value?.let(::innerBlurFront), fromRight = rtl) }
+                    } else {
+                        Modifier
+                    },
+                ) {
                     when (page) {
                         HomePage.ExtraStart -> StartScreen(
                             homeSignal = homeSignal,

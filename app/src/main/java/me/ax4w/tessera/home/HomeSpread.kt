@@ -6,9 +6,6 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
@@ -71,34 +68,3 @@ internal object HalfPageSize : PageSize {
     override fun Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int): Int =
         (availableSpace - pageSpacing) / 2
 }
-
-/** How far the extra grid starts towards the crease when it opens, as a fraction of its width. */
-private const val EXTRA_OPEN_SHIFT = 0.25f
-
-/** How small the extra grid starts when it opens. */
-private const val EXTRA_OPEN_SCALE = 0.9f
-
-/**
- * The unfold motion of a home page while [progress] runs from 0 (just unfolded) to 1: the main grid
- * slides over from where it filled the screen into its half, and the extra grid opens out from the
- * crease behind it, growing and fading in. Other pages do not move.
- *
- * @param rtl whether the layout is right-to-left, where the extra grid is on the right.
- */
-internal fun Modifier.unfoldMotion(page: HomePage, progress: () -> Float, rtl: Boolean): Modifier =
-    if (page == HomePage.AppList) this else graphicsLayer {
-        val p = progress().coerceIn(0f, 1f)
-        if (p == 1f) return@graphicsLayer
-        // Towards the main grid, i.e. towards the crease as seen from the extra grid.
-        val towardsMain = if (rtl) -1f else 1f
-        if (page == HomePage.ExtraStart) {
-            alpha = p
-            translationX = towardsMain * (1f - p) * size.width * EXTRA_OPEN_SHIFT
-            val scale = EXTRA_OPEN_SCALE + (1f - EXTRA_OPEN_SCALE) * p
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(if (rtl) 0f else 1f, 0.5f)
-        } else {
-            translationX = -towardsMain * (1f - p) * size.width
-        }
-    }
