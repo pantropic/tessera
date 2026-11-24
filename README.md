@@ -12,13 +12,14 @@ colors come from your wallpaper, and the look follows Android's own design.
 
 - **Live tiles:** notification previews and counts, the cover of what's playing on your music
   app's tile, a photo slideshow on your gallery's tile, and a weather tile
-- **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more),
-  and Android widgets right between the tiles
+- **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more;
+  new tiles get a random one), and Android widgets right between the tiles
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
   notifications of its apps
 - **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
   colors
-- **A–Z app list** with search, letter jump and app shortcuts
+- **A–Z app list** with search, letter jump and app shortcuts. Pull the list down at the top to start
+  typing.
 - **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
 
 <p align="center">
@@ -30,6 +31,8 @@ colors come from your wallpaper, and the look follows Android's own design.
 ## How to use
 
 - **Pin an app:** swipe left to the app list, long-press the app, then tap **Pin**.
+- **Search:** swipe left to the app list and type. When the list is at the top, pull it down to open
+  the keyboard.
 - **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the buttons on
   the selected tile to unpin, resize or change its shape. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
@@ -40,8 +43,8 @@ colors come from your wallpaper, and the look follows Android's own design.
   removed app goes back to its old spot if it was on the start screen before.
 - **Add a widget:** pin **Widget** from the Tessera section at the top of the app list, then
   long-press the empty slot and tap **Choose widget**.
-- **Settings:** the gear button next to **All apps**, for weather location, icons, tile spacing,
-  background and more.
+- **Settings:** the gear button next to **All apps**. Settings are grouped by topic: appearance,
+  tiles, app list, live tiles, weather and backup.
 
 ## Install
 
