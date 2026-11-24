@@ -19,9 +19,15 @@ class HomeSpreadTest {
     }
 
     @Test
-    fun noFoldAHorizontalFoldOrTooNarrowHalvesKeepOnePage() {
+    fun aSidewaysCreaseSplitsTheWindowDownTheMiddle() {
+        assertEquals(0, spreadGap(2000, listOf(FoldLine(0, 2000, vertical = false)), minPaneWidth = 800))
+        assertNull(spreadGap(1400, listOf(FoldLine(0, 1400, vertical = false)), minPaneWidth = 800))
+    }
+
+    @Test
+    fun noFoldASidewaysHingeOrTooNarrowHalvesKeepOnePage() {
         assertNull(spreadGap(2000, emptyList(), minPaneWidth = 800))
-        assertNull(spreadGap(2000, listOf(FoldLine(0, 2000, vertical = false)), minPaneWidth = 800))
+        assertNull(spreadGap(2000, listOf(FoldLine(0, 2000, vertical = false, occludes = true)), minPaneWidth = 800))
         assertNull(spreadGap(2000, listOf(FoldLine(600, 600, vertical = true)), minPaneWidth = 800))
     }
 }
