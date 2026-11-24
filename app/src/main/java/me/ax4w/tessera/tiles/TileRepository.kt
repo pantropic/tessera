@@ -51,7 +51,7 @@ class TileRepository(context: Context) {
      * Does nothing if an identical [TileKind] is already pinned, so each kind has at most one tile.
      */
     suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
-        if (tiles.any { it.kind == kind }) tiles else tiles + Tile(newId(), kind, size)
+        if (tiles.any { it.kind == kind }) tiles else tiles + newTile(kind, size)
     }
 
     /**
@@ -67,14 +67,16 @@ class TileRepository(context: Context) {
     }
 
     /**
-     * A new tile for [kind] with its own id, not stored yet (see [add]). A widget kind becomes a new
-     * empty slot, as widget slots are always pinned empty.
+     * A tile the user adds for [kind], with its own id and a [randomShape], not stored yet (see [add]).
+     * A widget kind becomes a new empty slot, as widget slots are always pinned empty. Starter tiles
+     * ([seedIfNeeded]) keep their kind's default shape instead, so the first start screen looks as designed.
      */
     fun newTile(kind: TileKind, size: TileSize = TileSize.Medium): Tile =
-        if (kind is TileKind.Widget) newWidgetSlot(size) else Tile(newId(), kind, size)
+        if (kind is TileKind.Widget) newWidgetSlot(size) else Tile(newId(), kind, size, randomShape(size))
 
-    /** An empty widget slot of [size] with a new id, which is also its slot id. */
-    private fun newWidgetSlot(size: TileSize): Tile = newId().let { id -> Tile(id, TileKind.Widget(slotId = id), size) }
+    /** An empty widget slot of [size] with a new id (also its slot id) and a [randomShape]. */
+    private fun newWidgetSlot(size: TileSize): Tile =
+        newId().let { id -> Tile(id, TileKind.Widget(slotId = id), size, randomShape(size)) }
 
     /**
      * Stores [tile] (made by [newTile]) at [toIndex] in the display order (see [withTileAdded]); an app
@@ -129,7 +131,7 @@ class TileRepository(context: Context) {
      * holding [apps]; apps that are pinned as tiles move into it.
      */
     suspend fun createFolder(name: String, apps: List<AppKey>) = edit { tiles ->
-        tiles.withFolderCreated(newId(), name, apps)
+        tiles.withFolderCreated(newId(), name, apps, randomShape(TileSize.Medium))
     }
 
     /** Adds [apps] to the folder tile [folderTileId]; apps pinned as tiles move into it. */

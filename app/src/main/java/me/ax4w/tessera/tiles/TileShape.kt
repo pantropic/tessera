@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlin.random.Random
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -119,6 +120,13 @@ fun defaultShape(kind: TileKind, size: TileSize): TileShape {
         else -> TileShape.Pill
     }
 }
+
+/**
+ * A shape for a tile being added at [size], picked at random among [allowedShapes] so a fresh start
+ * screen gets the mix of Material shapes without the user picking each one. Stored like a picked
+ * shape, so it stays and can be changed in edit mode.
+ */
+fun randomShape(size: TileSize, random: Random = Random.Default): TileShape = allowedShapes(size).random(random)
 
 /**
  * The shape [tile] is drawn with: its stored shape if that is allowed for its current size,

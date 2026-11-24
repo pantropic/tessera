@@ -187,8 +187,9 @@ sealed interface TileKind {
  * @property id unique, stable identifier; also seeds the tile's color role.
  * @property kind what the tile shows.
  * @property size footprint on the grid.
- * @property shape the shape the user picked, or null for the default of its kind and size. Read it
- *   through [effectiveShape], which also handles shapes that do not fit the current size.
+ * @property shape the tile's shape: picked at random when it was added ([randomShape]) or by the user,
+ *   or null for the default of its kind and size (starter tiles, layouts from before random shapes).
+ *   Read it through [effectiveShape], which also handles shapes that do not fit the current size.
  * @property photoSlideshow whether an app tile shows a photo slideshow: the user's choice, or null
  *   for automatic (on for the default gallery app, off for other apps). Ignored by other kinds and
  *   overridden by the global "Photo slideshow" setting.

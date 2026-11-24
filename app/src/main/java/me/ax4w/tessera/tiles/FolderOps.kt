@@ -103,14 +103,19 @@ private fun List<Tile>.extractApps(apps: List<AppKey>): Pair<List<Tile>, List<Fo
 
 /**
  * Creates a folder called [name] holding [apps] (in that order, without duplicates), at the end of
- * the list as a medium tile with the id [folderTileId]. Apps pinned as tiles move into the
- * folder, apps in other folders move over. No apps means no folder.
+ * the list as a medium tile with the id [folderTileId] and the [shape]. Apps pinned as tiles move
+ * into the folder, apps in other folders move over. No apps means no folder.
  */
-fun List<Tile>.withFolderCreated(folderTileId: String, name: String, apps: List<AppKey>): List<Tile> {
+fun List<Tile>.withFolderCreated(
+    folderTileId: String,
+    name: String,
+    apps: List<AppKey>,
+    shape: TileShape? = null,
+): List<Tile> {
     if (apps.isEmpty()) return this
     val (remaining, children) = extractApps(apps)
     val folder = TileKind.Folder(folderId = folderTileId, name = name, apps = children)
-    return remaining + Tile(folderTileId, folder, TileSize.Medium)
+    return remaining + Tile(folderTileId, folder, TileSize.Medium, shape)
 }
 
 /**
