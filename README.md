@@ -22,9 +22,9 @@ colors come from your wallpaper, and the look follows Android's own design.
 - **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
 
 <p align="center">
-  <img src="assets/2_folder.png" alt="An open folder" width="200">
-  <img src="assets/3_applist.png" alt="The app list" width="200">
-  <img src="assets/5_edit.png" alt="Editing a tile" width="200">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_folder.png" alt="An open folder" width="200">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_applist.png" alt="The app list" width="200">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_edit.png" alt="Editing a tile" width="200">
 </p>
 
 ## How to use
