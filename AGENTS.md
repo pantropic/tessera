@@ -187,3 +187,7 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
 - Units °C/°F (default °C), no "follow system".
+- The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
+  portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
+  the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the
+  system's per-app "App default" aspect ratio only letterboxes the launcher.
