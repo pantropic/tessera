@@ -61,10 +61,26 @@ class TileRepository(context: Context) {
      * @return the new tile's id, for callers that fill the slot right away.
      */
     suspend fun pinWidgetSlot(size: TileSize = TileSize.Medium): String {
-        val id = newId()
-        edit { tiles -> tiles + Tile(id, TileKind.Widget(slotId = id), size) }
-        return id
+        val slot = newWidgetSlot(size)
+        edit { tiles -> tiles + slot }
+        return slot.id
     }
+
+    /**
+     * A new tile for [kind] with its own id, not stored yet (see [add]). A widget kind becomes a new
+     * empty slot, as widget slots are always pinned empty.
+     */
+    fun newTile(kind: TileKind, size: TileSize = TileSize.Medium): Tile =
+        if (kind is TileKind.Widget) newWidgetSlot(size) else Tile(newId(), kind, size)
+
+    /** An empty widget slot of [size] with a new id, which is also its slot id. */
+    private fun newWidgetSlot(size: TileSize): Tile = newId().let { id -> Tile(id, TileKind.Widget(slotId = id), size) }
+
+    /**
+     * Stores [tile] (made by [newTile]) at [toIndex] in the display order (see [withTileAdded]); an app
+     * that sits in a folder moves out of it.
+     */
+    suspend fun add(tile: Tile, toIndex: Int) = edit { tiles -> tiles.withTileAdded(tile, toIndex) }
 
     /** Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. */
     suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize) = edit { tiles ->

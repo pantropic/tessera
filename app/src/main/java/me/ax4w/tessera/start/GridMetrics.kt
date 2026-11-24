@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TilePlacement
+import me.ax4w.tessera.tiles.TileSize
 
 /**
  * Converts grid units to pixels. Shared by the grid layout and the drag/reorder math so both
@@ -27,8 +28,11 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
     /** Pixel bounds of [placement]. */
     fun boundsOf(placement: TilePlacement): Rect = Rect(
         offset = Offset(cellOffset(placement.column), cellOffset(placement.row)),
-        size = Size(spanExtent(placement.columnSpan), spanExtent(placement.rowSpan)),
+        size = sizeOf(placement.tile.size),
     )
+
+    /** Pixel size of a tile of [size], also before it has a place on the grid. */
+    fun sizeOf(size: TileSize): Size = Size(spanExtent(size.columns), spanExtent(size.rows))
 
     /** Height of a grid with [rows] rows. */
     fun gridHeight(rows: Int): Float = spanExtent(rows)

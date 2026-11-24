@@ -41,4 +41,20 @@ class TileOrderingTest {
         assertEquals(TilePane.Extra, moved[1].pane)
         assertEquals(TilePane.Main, listOf(tile("a")).withTileMoved("a", 0).single().pane)
     }
+
+    @Test
+    fun anAddedTileIsInsertedAtItsIndexOnItsGrid() {
+        val added = listOf(tile("a"), tile("b")).withTileAdded(tile("n").copy(pane = TilePane.Extra), 1)
+        assertEquals(listOf("a", "n", "b"), added.map { it.id })
+        assertEquals(TilePane.Extra, added[1].pane)
+        assertEquals(listOf("a", "n"), listOf(tile("a")).withTileAdded(tile("n"), 9).map { it.id })
+    }
+
+    @Test
+    fun addingAnAppThatIsInAFolderTakesItOutOfTheFolder() {
+        val tiles = listOf(tile("a"), tile("b"), tile("c")).withFolderCreated("f", "Work", listOf(appKey("b"), appKey("c")))
+        val added = tiles.withTileAdded(tile("b"), 0)
+        assertEquals(listOf("b", "a", "f"), added.map { it.id })
+        assertEquals(listOf(appKey("c")), (added.last().kind as TileKind.Folder).apps.map { it.app })
+    }
 }

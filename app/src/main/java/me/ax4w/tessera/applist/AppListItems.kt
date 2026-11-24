@@ -118,6 +118,8 @@ private val HEADER_CORNER = CARD_CORNER - CARD_INSET
  * @property onOpenSettings opens the given part of the settings, for own tiles that have settings.
  * @property onRemoveFromFolder takes an app out of its folder, back onto the start screen.
  * @property onToggleSelected toggles an entry while choosing apps for a folder.
+ * @property onLongPress the entry's row was long-pressed (its card opens through [onExpand]); on an
+ *   unfolded screen the row can then be dragged onto the start grid (see [ListDragOut]).
  */
 @Stable
 class EntryRowActions(
@@ -132,6 +134,7 @@ class EntryRowActions(
     val onOpenSettings: (SettingsTarget) -> Unit,
     val onRemoveFromFolder: (ListEntry) -> Unit,
     val onToggleSelected: (ListEntry) -> Unit,
+    val onLongPress: (ListEntry) -> Unit = {},
 )
 
 /**
@@ -322,6 +325,7 @@ private fun EntryRowHeader(
     } else {
         {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            actions.onLongPress(entry)
             actions.onExpand(entry)
         }
     }

@@ -17,6 +17,14 @@ fun List<Tile>.withTileMoved(id: String, toIndex: Int, pane: TilePane? = null): 
 }
 
 /**
+ * Returns a copy of this list with [tile], which is not in it yet, added at [toIndex] (clamped, and
+ * counted like [withTileMoved]). An app has one place, so an app that sits in a folder is taken out
+ * of it first ([withAppTakenOutOfFolders]); [toIndex] counts the list after that.
+ */
+fun List<Tile>.withTileAdded(tile: Tile, toIndex: Int): List<Tile> =
+    withAppTakenOutOfFolders(tile.kind).toMutableList().apply { add(toIndex.coerceIn(0, size), tile) }
+
+/**
  * Returns a copy of this list with the tile [id] replaced by [transform] applied to it.
  * An unknown [id] returns an equal list.
  */

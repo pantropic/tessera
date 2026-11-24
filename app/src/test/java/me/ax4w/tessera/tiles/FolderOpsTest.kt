@@ -234,4 +234,14 @@ class FolderOpsTest {
         val ungrouped = onExtra.withFolderUngrouped("f")
         assertEquals(listOf(TilePane.Main, TilePane.Extra, TilePane.Extra), ungrouped.map { it.pane })
     }
+
+    @Test
+    fun anAppIsTakenOutOfItsFolderAndAnEmptiedFolderIsDropped() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "Work", listOf(a, b))
+        assertEquals(listOf(b), tiles.withAppTakenOutOfFolders(TileKind.App(a)).childApps("f"))
+        val emptied = tiles.withAppTakenOutOfFolders(TileKind.App(a)).withAppTakenOutOfFolders(TileKind.App(b))
+        assertEquals(listOf("x"), emptied.ids())
+        assertEquals(tiles, tiles.withAppTakenOutOfFolders(TileKind.App(c)))
+        assertEquals(tiles, tiles.withAppTakenOutOfFolders(TileKind.Weather))
+    }
 }

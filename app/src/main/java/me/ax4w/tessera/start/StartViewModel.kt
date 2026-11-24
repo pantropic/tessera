@@ -47,7 +47,9 @@ import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated
 import me.ax4w.tessera.tiles.withFolderRenamed
+import me.ax4w.tessera.tiles.withAppTakenOutOfFolders
 import me.ax4w.tessera.tiles.withFolderUngrouped
+import me.ax4w.tessera.tiles.withTileAdded
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
 import me.ax4w.tessera.weather.WeatherRepository
@@ -398,18 +400,51 @@ class StartViewModel(
     }
 
     /**
+     * Starts dragging a tile for [kind] in from the app list beside the grid (an unfolded screen; see
+     * [EditState.incoming]): an app's or Weather's grid tile if it has one, else a new tile, which a
+     * widget entry always gets. It is not over the grid yet, so it has no target until
+     * [updateDragTarget].
+     *
+     * @return the dragged tile, or null while the layout is still loading.
+     */
+    fun startDragIn(kind: TileKind): Tile? {
+        val stored = storedTiles.value ?: return null
+        closeFolder()
+        val tile = stored.firstOrNull { it.kind == kind && kind !is TileKind.Widget } ?: tileRepository.newTile(kind)
+        edit.value = EditState(selectedTileId = tile.id, incoming = tile)
+        return tile
+    }
+
+    /**
      * Updates where the dragged tile would land: an index among the visible tiles of [pane] (the
      * grid it is over), or of the grid it was last over if [pane] is null.
      */
     fun updateDragTarget(index: Int, pane: TilePane? = null) {
         edit.update {
-            if (it.dragTargetIndex == null) it else it.copy(dragTargetIndex = index, dragTargetPane = pane ?: it.dragTargetPane)
+            if (it.dragTargetIndex == null && it.incoming == null) {
+                it
+            } else {
+                it.copy(dragTargetIndex = index, dragTargetPane = pane ?: it.dragTargetPane)
+            }
         }
     }
 
-    /** Drops the dragged tile at its current target; the tile stays selected. */
+    /** The tile dragged in from the app list left the grid again: it would land nowhere for now. */
+    fun clearDragTarget() {
+        edit.update { if (it.incoming == null) it else it.copy(dragTargetIndex = null, dragTargetPane = null) }
+    }
+
+    /**
+     * Drops the dragged tile at its current target; the tile stays selected. A tile dragged in from
+     * the app list lands there too and leaves edit mode, or changes nothing if it was not over a grid.
+     */
     fun endDrag() {
         val state = edit.value
+        state.incoming?.let { incoming ->
+            state.dragTargetIndex?.let { index -> dropIn(incoming, index, state.dragTargetPane ?: incoming.pane) }
+            edit.value = EditState()
+            return
+        }
         val id = state.selectedTileId ?: return
         val index = state.dragTargetIndex ?: return
         // Commit first: re-applying the preview move to the committed order is a no-op, so the
@@ -439,6 +474,20 @@ class StartViewModel(
         val target = storedIndexFor(stored, visibleSiblings(stored, id, targetPane), id, visibleIndex)
         if (stored.indexOf(tile) == target && tile.pane == targetPane) return
         editTiles({ it.withTileMoved(id, target, targetPane) }) { tileRepository.move(id, target, targetPane) }
+    }
+
+    /**
+     * Puts the tile dragged in from the app list at [visibleIndex] among the visible tiles of [pane]:
+     * a tile that is already on a grid moves there, a new one is added (its app leaving any folder).
+     */
+    private fun dropIn(tile: Tile, visibleIndex: Int, pane: TilePane) {
+        val stored = storedTiles.value ?: return
+        if (stored.any { it.id == tile.id }) return moveVisible(tile.id, visibleIndex, pane)
+        val placed = tile.copy(pane = pane)
+        val base = stored.withAppTakenOutOfFolders(tile.kind)
+        val siblings = visibleTiles(base, currentLabels(), launchableShortcuts.value).filter { it.pane == pane }
+        val target = storedIndexFor(base, siblings, tile.id, visibleIndex)
+        editTiles({ it.withTileAdded(placed, target) }) { tileRepository.add(placed, target) }
     }
 
     /** Applies [local] to the in-memory tiles immediately and runs [persist] in the background. */

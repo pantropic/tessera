@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePane
 
 /**
@@ -21,6 +22,9 @@ import me.ax4w.tessera.tiles.TilePane
  * A tile dragged across the crease moves to the other grid's list while the finger is still down.
  * Its old composable leaves the first grid and with it the gesture detector that held the finger,
  * so from then on [startSpreadDrag] on the common parent carries the drag ([TileDragState.handedOff]).
+ *
+ * The app list, which opens beside the start grid, can drag a tile in the same way ([dragIn]): the
+ * drag starts carried, as no grid gesture holds the finger.
  */
 @Stable
 class StartSpread internal constructor() {
@@ -39,6 +43,17 @@ class StartSpread internal constructor() {
 
     /** Drops a drag that [startSpreadDrag] carries; set by the main grid, which owns the view model. */
     internal var endHandedOffDrag: () -> Unit = {}
+
+    /** What [dragIn] does; set by the main grid, which owns the view model. */
+    internal var dragInHandler: (TileKind, Offset) -> Boolean = { _, _ -> false }
+
+    /**
+     * Starts dragging a tile for [kind] in from the app list, centered under the [finger] (root
+     * pixels); [startSpreadDrag] carries it from then on.
+     *
+     * @return whether the drag started.
+     */
+    fun dragIn(kind: TileKind, finger: Offset): Boolean = dragInHandler(kind, finger)
 }
 
 /** Remembers the [StartSpread] of an unfolded screen. */

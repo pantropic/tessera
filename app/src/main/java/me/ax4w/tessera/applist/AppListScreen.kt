@@ -7,19 +7,19 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,11 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -52,6 +54,7 @@ import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.home.APP_LIST_BLUR_SURFACE_ALPHA
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.settings.SettingsActivity
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.startActivitySafely
@@ -87,6 +90,10 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   the window's background); the surface then turns translucent so the blur can be seen.
  * @param webSearch whether search offers a web search ([webSearchUrl]) in the default browser: a
  *   row below the results, and the keyboard's "Go" when no app matches.
+ * @param onDragToStart on an unfolded screen, where the start grid is beside the list: starts dragging
+ *   a tile of the given kind onto the grid, the finger at the given root position, and returns
+ *   whether it did. A long-pressed row is dragged out by moving the finger on (see [ListDragOut]).
+ *   Null where the grid is not beside the list.
  */
 @Composable
 fun AppListScreen(
@@ -95,6 +102,7 @@ fun AppListScreen(
     focusSearch: Boolean = false,
     blurBehind: Boolean = false,
     webSearch: Boolean = false,
+    onDragToStart: ((TileKind, Offset) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
@@ -112,8 +120,9 @@ fun AppListScreen(
     val snackbar = remember { SnackbarHostState() }
     var namingFolder by rememberSaveable { mutableStateOf(false) }
     var addingToFolder by rememberSaveable { mutableStateOf(false) }
+    val dragOut = remember { ListDragOut() }
 
-    val actions = remember(viewModel, context) {
+    val actions = remember(viewModel, context, dragOut) {
         EntryRowActions(
             onLaunch = { entry, source -> viewModel.launch(entry.key, source.bounds, source.options) },
             onExpand = viewModel::expand,
@@ -131,7 +140,22 @@ fun AppListScreen(
             },
             onRemoveFromFolder = viewModel::removeFromFolder,
             onToggleSelected = viewModel::toggleSelected,
+            onLongPress = dragOut::arm,
         )
+    }
+    // Dragging a row out closes its card, as the row is now on its way to the grid. Kept stable
+    // while a grid is beside the list, as a new one would cancel the gesture in progress.
+    val currentOnDragToStart by rememberUpdatedState(onDragToStart)
+    val dragToStart: ((TileKind, Offset) -> Boolean)? = remember(viewModel, onDragToStart != null) {
+        if (onDragToStart == null) {
+            null
+        } else {
+            { kind, finger ->
+                val started = currentOnDragToStart?.invoke(kind, finger) == true
+                if (started) viewModel.collapse()
+                started
+            }
+        }
     }
 
     val searchWeb: () -> Unit = { context.startActivitySafely(webSearchIntent(state.query)) }
@@ -204,7 +228,7 @@ fun AppListScreen(
         Modifier.fillMaxSize(),
         color = if (blurBehind) surfaceColor.copy(alpha = APP_LIST_BLUR_SURFACE_ALPHA) else surfaceColor,
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().dragOutOfList(dragOut, dragToStart.takeUnless { state.isSelecting })) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
                 state.selection?.let { SelectionTopBar(count = it.size, onClose = viewModel::stopSelection) }
                 AppSearchField(
@@ -264,6 +288,7 @@ fun AppListScreen(
                 },
                 onDismiss = { overlayOpen = false },
             )
+            DraggedRowIcon(dragOut)
         }
     }
     if (namingFolder) {

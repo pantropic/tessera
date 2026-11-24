@@ -104,6 +104,8 @@ data class OpenFolderUi(
  * @property selectedTileId the tile being edited (a grid tile or an app in the open panel);
  *   non-null exactly while in edit mode.
  * @property isDragging whether the selected tile is currently being dragged.
+ * @property incoming the tile being dragged in from the app list beside the grid (see
+ *   [EditState.incoming]), also while it is not over the grid; null otherwise.
  * @property isPickingShape whether the shape picker is open for the selected tile.
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
@@ -124,6 +126,7 @@ data class StartUiState(
     val openFolder: OpenFolderUi? = null,
     val selectedTileId: String? = null,
     val isDragging: Boolean = false,
+    val incoming: Tile? = null,
     val isPickingShape: Boolean = false,
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
@@ -165,6 +168,10 @@ data class StartUiState(
  *   not dragging.
  * @property dragTargetPane while dragging a grid tile, the grid it would land on; null for the
  *   tile's own grid.
+ * @property incoming a tile dragged in from the app list beside the grid (an unfolded screen): the
+ *   app's or Weather's grid tile if it has one, else a new tile that joins the layout only when
+ *   dropped. It is [selectedTileId] meanwhile, and [dragTargetIndex] is null while it is not over
+ *   the grid.
  * @property pickingShape whether the shape picker is open for the selected tile.
  * @property pickingWidget whether the widget picker is open for the selected widget slot.
  */
@@ -172,6 +179,7 @@ internal data class EditState(
     val selectedTileId: String? = null,
     val dragTargetIndex: Int? = null,
     val dragTargetPane: TilePane? = null,
+    val incoming: Tile? = null,
     val pickingShape: Boolean = false,
     val pickingWidget: Boolean = false,
 )
@@ -213,6 +221,8 @@ internal fun visibleTiles(
  * tile may already sit on the other grid ([EditState.dragTargetPane]); color roles follow the
  * committed order so tiles keep their colors while others reflow around a drag. An app in the open
  * folder's panel can be the selected and the dragged tile too; it reorders within the panel only.
+ * A tile dragged in from the app list ([EditState.incoming]) joins the preview while it is over a
+ * grid; a new one borrows a color until it is dropped.
  */
 internal fun buildStartUiState(
     stored: List<Tile>,
@@ -230,14 +240,20 @@ internal fun buildStartUiState(
     val visible = visibleTiles(stored, appLabels, shortcuts)
     val openFolderTile = visible.firstOrNull { it.id == openFolderId && it.kind is TileKind.Folder }
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
-    val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
-    val dragged = visible.firstOrNull { it.id == selectedId }?.takeIf { edit.dragTargetIndex != null }
+    val incoming = edit.incoming?.takeIf { it.id == edit.selectedTileId }
+    val selectedId = edit.selectedTileId?.takeIf { id ->
+        id == incoming?.id || visible.any { it.id == id } || childTiles.any { it.id == id }
+    }
+    val dragged = (incoming ?: visible.firstOrNull { it.id == selectedId })?.takeIf { edit.dragTargetIndex != null }
     val dragPane = edit.dragTargetPane ?: dragged?.pane
     val childDragIndex = edit.dragTargetIndex.takeIf { selectedId != null && childTiles.any { it.id == selectedId } }
     val committed = TilePane.entries.associateWith { pane -> visible.filter { it.pane == pane } }
     val roles = committed.values.fold(emptyMap<String, TileColorRole>()) { roles, tiles ->
         roles + assignColorRoles(packTiles(tiles, columns), columns)
     }
+
+    /** The color role of the grid tile [id]; a new tile dragged in has none yet and borrows one. */
+    fun roleOf(id: String): TileColorRole = roles[id] ?: TileColorRole.Primary
 
     /** [pane]'s tiles packed in preview order: the dragged tile leaves its grid and joins [dragPane]'s at its target. */
     fun placementsOf(pane: TilePane): List<TilePlacement> {
@@ -290,9 +306,9 @@ internal fun buildStartUiState(
     )
     val childRoles = assignColorRoles(packTiles(childTiles, columns), columns)
     return StartUiState(
-        tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
+        tiles = placements.map { uiOf(it, roleOf(it.tile.id)) },
         rowCount = placements.rowCount(),
-        extraTiles = extraPlacements.map { uiOf(it, roles.getValue(it.tile.id)) },
+        extraTiles = extraPlacements.map { uiOf(it, roleOf(it.tile.id)) },
         extraRowCount = extraPlacements.rowCount(),
         openFolder = (openFolderTile?.kind as? TileKind.Folder)?.let { folder ->
             OpenFolderUi(
@@ -303,7 +319,8 @@ internal fun buildStartUiState(
             )
         },
         selectedTileId = selectedId,
-        isDragging = dragged != null || childDragIndex != null,
+        isDragging = dragged != null || childDragIndex != null || incoming != null,
+        incoming = incoming,
         isPickingShape = edit.pickingShape && selectedId != null,
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,

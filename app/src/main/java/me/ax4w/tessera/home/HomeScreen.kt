@@ -186,6 +186,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                             focusSearch = settings.searchOnOpen && pagerState.settledPage >= APP_LIST_POSITION,
                             blurBehind = blur.appList,
                             webSearch = settings.webSearch,
+                            onDragToStart = if (spreadGap != null) startSpread::dragIn else null,
                         )
                     }
                 }

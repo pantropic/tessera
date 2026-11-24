@@ -259,6 +259,12 @@ fun StartScreen(
             }
         }
 
+        if (isMain && spread != null) {
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            SideEffect {
+                spread.dragInHandler = { kind, finger -> startDragIn(viewModel, dragState, spread, metrics, kind, finger, rtl) }
+            }
+        }
         ReorderWhileDragging(viewModel, dragState, metrics, pane, spread)
         // A dragged panel app's coordinates start at the panel's children, below the panel's top and header.
         val draggingPanelApp = panelPlan != null && state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
@@ -485,9 +491,35 @@ private fun Modifier.emptySpaceGestures(
 }
 
 /**
+ * Starts dragging a tile for [kind] in from the app list beside the main grid (see
+ * [StartSpread.dragIn]): centered under the [finger] (root pixels), in the main grid's coordinates,
+ * and carried by the parent of both halves from the start.
+ *
+ * @return whether the drag started; not before the grid has been laid out and the layout loaded.
+ */
+private fun startDragIn(
+    viewModel: StartViewModel,
+    dragState: TileDragState,
+    spread: StartSpread,
+    metrics: GridMetrics,
+    kind: TileKind,
+    finger: Offset,
+    rtl: Boolean,
+): Boolean {
+    val grid = spread.grids[TilePane.Main] ?: return false
+    val tile = viewModel.startDragIn(kind) ?: return false
+    val size = metrics.sizeOf(tile.size)
+    val corner = rootToGrid(finger, grid, rtl) - size.center
+    dragState.start(tile.id, corner, grabY = size.height / 2, pane = TilePane.Main)
+    dragState.handOff(TilePane.Main, corner)
+    return true
+}
+
+/**
  * Feeds the dragged tile's position into the reorder math and the result to [viewModel], while the
  * drag is over this screen's [pane]. On an unfolded screen ([spread]), a grid tile whose center
- * crosses into the other grid is handed over to it (see [StartSpread]).
+ * crosses into the other grid is handed over to it (see [StartSpread]), and a tile dragged in from
+ * the app list only has a target while its center is over the grid.
  */
 @Composable
 private fun ReorderWhileDragging(
@@ -506,6 +538,19 @@ private fun ReorderWhileDragging(
                 // The dragged tile is ordered among the grid's tiles, or among its folder's apps.
                 val panelApps = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } }
                 val tiles = panelApps ?: ui.tilesOf(pane)
+                val incoming = ui.incoming?.takeIf { it.id == id }
+                if (incoming != null && spread != null) {
+                    val center = position + metrics.sizeOf(incoming.size).center
+                    val grid = spread.grids[pane] ?: return@collect
+                    if (paneAt(gridToRoot(center, grid, rtl), spread.viewports) != pane) {
+                        viewModel.clearDragTarget()
+                        return@collect
+                    }
+                    val onGrid = tiles.map { it.tile }
+                    val withIncoming = if (onGrid.any { it.id == id }) onGrid else onGrid + incoming
+                    viewModel.updateDragTarget(reorderTarget(withIncoming, id, center, metrics).coerceAtLeast(0), pane)
+                    return@collect
+                }
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
                 val size = metrics.boundsOf(dragged.placement).size
                 val center = position + size.center

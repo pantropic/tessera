@@ -39,7 +39,7 @@ or tilt).
 app/src/main/java/me/ax4w/tessera/
   TesseraApp.kt, AppContainer.kt   manual DI: one AppContainer with lazy repositories (no Hilt)
   MainActivity.kt                  HOME activity; onboarding gate; pager Start | App list
-  home/        pager, page-swipe relay
+  home/        pager, page-swipe relay, foldable spread (two pages side by side) and hinge blur
   start/       start screen: grid, tiles, edit mode, faces (weather/notification/media/photo), pickers,
                folder face and inline folder panel
   tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
@@ -123,6 +123,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   (`isAlreadyOnHome`, Launcher3 style); never animate under the system's own home transition. Settings
   has its own task (`taskAffinity=""`, started with NEW_TASK|CLEAR_TASK) so going home from it is a
   normal app-to-home transition.
+- Foldable spread (`home/HomeSpread.kt`, `start/StartSpread.kt`): the home pager is not keyed, so a
+  position means the same with one page or two in view (home = 0, app list = 1). A drag that leaves its
+  grid's composable (across the crease, or in from the app list) is carried by `startSpreadDrag` on the
+  home screen's root (`TileDragState.handedOff`); the main grid drops it (`endHandedOffDrag`).
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
   older than 30 minutes; location only while visible.
@@ -187,6 +191,14 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
 - Units °C/°F (default °C), no "follow system".
+- Foldables: the unfolded inner screen shows two grids side by side, also when turned sideways (split
+  down the middle): `TilePane.Extra` on the left, only there, and `TilePane.Main` on the right, the
+  same grid the cover screen and phones show. The app list stays one swipe to the right and never
+  shows unless the user swiped (or tapped "All apps", which closes it again while it is beside the
+  grid). Tiles drag across the crease. Only there, a long-pressed list row (app, Weather, Widget)
+  drags onto the grid beside it: an app or Weather already on a grid moves, an app in a folder leaves
+  it, a widget entry adds a new slot; dropped back over the list, nothing changes. Opening and
+  closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`).
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

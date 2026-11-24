@@ -174,6 +174,19 @@ fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean =
 }
 
 /**
+ * This list with the app of [kind] taken out of the folder it is in, if any (a folder left empty is
+ * dropped). Unchanged for other kinds and for apps in no folder.
+ */
+fun List<Tile>.withAppTakenOutOfFolders(kind: TileKind): List<Tile> {
+    val app = (kind as? TileKind.App)?.app ?: return this
+    for (tile in this) {
+        val child = (tile.kind as? TileKind.Folder)?.apps?.firstOrNull { it.app == app } ?: continue
+        return withFolderChildRemoved(child.tileId(tile.id), backToGrid = false)
+    }
+    return this
+}
+
+/**
  * Dissolves the folder tile [folderTileId]: its children become app tiles in its place (and on its
  * grid), in order, so nothing vanishes; children that came from the grid get their old size and
  * shape back. A child

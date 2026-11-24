@@ -309,4 +309,29 @@ class StartUiStateTest {
         assertTrue(dragging.isDragging)
         assertEquals("b", dragging.selectedTile?.tile?.id)
     }
+
+    @Test
+    fun aTileDraggedInFromTheListJoinsTheGridOnlyWhileOverIt() {
+        val tiles = listOf(tile("a"), tile("b"))
+        val incoming = Tile("n", TileKind.Weather)
+        val offGrid = buildStartUiState(tiles, labels, EditState(selectedTileId = "n", incoming = incoming))
+        assertEquals(listOf("a", "b"), offGrid.ids())
+        assertEquals(incoming, offGrid.incoming)
+        assertTrue(offGrid.inEditMode)
+        assertTrue(offGrid.isDragging)
+        val overGrid = buildStartUiState(
+            tiles, labels, EditState(selectedTileId = "n", dragTargetIndex = 1, dragTargetPane = TilePane.Main, incoming = incoming),
+        )
+        assertEquals(listOf("a", "n", "b"), overGrid.ids())
+    }
+
+    @Test
+    fun aPinnedTileDraggedInFromTheListStaysInPlaceUntilItIsOverTheGrid() {
+        val tiles = listOf(tile("a"), tile("b"), tile("c"))
+        val allLabels = labels + mapOf(appKey("c") to "App C")
+        val offGrid = buildStartUiState(tiles, allLabels, EditState(selectedTileId = "a", incoming = tiles[0]))
+        assertEquals(listOf("a", "b", "c"), offGrid.ids())
+        val overGrid = buildStartUiState(tiles, allLabels, EditState(selectedTileId = "a", dragTargetIndex = 2, incoming = tiles[0]))
+        assertEquals(listOf("b", "c", "a"), overGrid.ids())
+    }
 }
