@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,6 +85,8 @@ fun HomeScreen(homeSignal: HomeSignal) {
     val spreadGap = rememberSpreadGap()
     val pages = if (spreadGap != null) HomePage.entries else listOf(HomePage.Start, HomePage.AppList)
     val currentPages by rememberUpdatedState(pages)
+    val currentHomeSignal by rememberUpdatedState(homeSignal)
+    val currentSpreadGap by rememberUpdatedState(spreadGap)
     val pagerState = rememberPagerState { currentPages.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage >= APP_LIST_POSITION
@@ -145,6 +148,23 @@ fun HomeScreen(homeSignal: HomeSignal) {
                     hingeBlur.applyTo(this, front, fromRight = !rtl)
                 },
         ) {
+            // The main grid is the first page folded and the second unfolded. As movable content it
+            // moves to its new page when the phone folds or unfolds instead of being built anew, so
+            // its state and its widgets' views stay (a fresh widget view can pick up the other
+            // screen's layout values while the configuration catches up).
+            val mainStart = remember(pagerState, scope, startSpread) {
+                movableContentOf {
+                    val spread = currentSpreadGap != null
+                    StartScreen(
+                        homeSignal = currentHomeSignal,
+                        onOpenAppList = { scope.launch { pagerState.animateScrollToPage(APP_LIST_POSITION) } },
+                        onEditModeChange = { startEditing = it },
+                        appListBeside = spread && pagerState.currentPage >= APP_LIST_POSITION,
+                        onCloseAppList = { scope.launch { pagerState.animateScrollToPage(HOME_POSITION) } },
+                        spread = startSpread.takeIf { spread },
+                    )
+                }
+            }
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -171,14 +191,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                             pane = TilePane.Extra,
                             spread = startSpread,
                         )
-                        HomePage.Start -> StartScreen(
-                            homeSignal = homeSignal,
-                            onOpenAppList = { scope.launch { pagerState.animateScrollToPage(APP_LIST_POSITION) } },
-                            onEditModeChange = { startEditing = it },
-                            appListBeside = spreadGap != null && onAppList,
-                            onCloseAppList = { scope.launch { pagerState.animateScrollToPage(HOME_POSITION) } },
-                            spread = startSpread.takeIf { spreadGap != null },
-                        )
+                        HomePage.Start -> mainStart()
                         HomePage.AppList -> AppListScreen(
                             homeSignal = homeSignal,
                             isVisible = onAppList,

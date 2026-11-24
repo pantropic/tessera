@@ -126,7 +126,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 - Foldable spread (`home/HomeSpread.kt`, `start/StartSpread.kt`): the home pager is not keyed, so a
   position means the same with one page or two in view (home = 0, app list = 1). A drag that leaves its
   grid's composable (across the crease, or in from the app list) is carried by `startSpreadDrag` on the
-  home screen's root (`TileDragState.handedOff`); the main grid drops it (`endHandedOffDrag`).
+  home screen's root (`TileDragState.handedOff`); the main grid drops it (`endHandedOffDrag`). The main
+  grid is movable content (`movableContentOf` in `HomeScreen`): folding moves it between pages instead
+  of rebuilding it. Keep it that way; a rebuilt widget view can keep the other screen's layout values
+  (the Clock stopwatch came out cut off on the cover screen).
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
   older than 30 minutes; location only while visible.
