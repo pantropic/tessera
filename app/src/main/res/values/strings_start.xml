@@ -7,6 +7,8 @@
 
     <!-- Button below the tiles that opens the alphabetical app list. -->
     <string name="start_all_apps">All apps</string>
+    <!-- Accessibility: what the "All apps" button does while the app list is open beside the grid. -->
+    <string name="start_close_app_list">Close app list</string>
     <!-- Accessibility label of the round button next to "All apps" that opens the launcher settings. -->
     <string name="start_settings">Launcher settings</string>
 

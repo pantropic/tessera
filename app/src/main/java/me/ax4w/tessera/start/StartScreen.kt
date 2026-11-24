@@ -9,6 +9,7 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -36,22 +37,24 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
@@ -68,6 +71,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -78,6 +83,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.DefaultHandlers
+import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
@@ -85,11 +91,10 @@ import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePane
 import me.ax4w.tessera.ui.FolderNameDialog
-import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
-import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.appContainer
+import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WidgetHost
@@ -114,6 +119,9 @@ import me.ax4w.tessera.widgets.WidgetRequest
  *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
  * @param onOpenAppList switches the pager to the app list.
+ * @param appListBeside whether the app list is open beside this grid (an unfolded screen, where the
+ *   start screen stays in view). The "All apps" button then closes it again, its arrow turned back.
+ * @param onCloseAppList switches the pager back from the app list.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
  * @param pane which grid this screen shows.
@@ -124,6 +132,8 @@ fun StartScreen(
     homeSignal: HomeSignal,
     onOpenAppList: () -> Unit,
     onEditModeChange: (Boolean) -> Unit = {},
+    appListBeside: Boolean = false,
+    onCloseAppList: () -> Unit = {},
     pane: TilePane = TilePane.Main,
     spread: StartSpread? = null,
 ) {
@@ -320,9 +330,10 @@ fun StartScreen(
                 ) {
                     SettingsButton(onClick = openSettings)
                     AllAppsButton(
+                        closes = appListBeside,
                         onClick = {
                             viewModel.exitEditMode()
-                            onOpenAppList()
+                            if (appListBeside) onCloseAppList() else onOpenAppList()
                         },
                     )
                 }
@@ -726,16 +737,28 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** The "All apps" button below the grid, with a trailing arrow towards the app list. */
+/**
+ * The "All apps" button below the grid, with a trailing arrow towards the app list. With [closes]
+ * (the app list open beside the grid) it closes the list instead, and the arrow turns to point back.
+ */
 @Composable
-private fun AllAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalButton(onClick = onClick, modifier = modifier) {
+private fun AllAppsButton(closes: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val closeLabel = stringResource(R.string.start_close_app_list)
+    val arrowTurn by animateFloatAsState(
+        targetValue = if (closes) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "allAppsArrow",
+    )
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.semantics { if (closes) onClick(label = closeLabel, action = null) },
+    ) {
         Text(stringResource(R.string.start_all_apps))
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Icon(
             painter = painterResource(R.drawable.ic_tile_arrow_forward),
             contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
+            modifier = Modifier.size(ButtonDefaults.IconSize).rotate(arrowTurn),
         )
     }
 }

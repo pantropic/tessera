@@ -175,6 +175,8 @@ fun HomeScreen(homeSignal: HomeSignal) {
                             homeSignal = homeSignal,
                             onOpenAppList = { scope.launch { pagerState.animateScrollToPage(APP_LIST_POSITION) } },
                             onEditModeChange = { startEditing = it },
+                            appListBeside = spreadGap != null && onAppList,
+                            onCloseAppList = { scope.launch { pagerState.animateScrollToPage(HOME_POSITION) } },
                             spread = startSpread.takeIf { spreadGap != null },
                         )
                         HomePage.AppList -> AppListScreen(
