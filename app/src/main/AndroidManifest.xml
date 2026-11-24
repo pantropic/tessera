@@ -99,6 +99,9 @@
             singleTask + clearTaskOnLaunch keep exactly one instance; pressing home while it is
             open delivers onNewIntent instead of stacking a new copy.
             LAUNCHER is kept so Android Studio's Run button can start it during development.
+            Always upright on phones (and a foldable's cover screen): a home screen that turns with
+            the phone only shuffles the tiles. Android ignores this on large screens (tablets, a
+            foldable's inner screen), which rotate as the system decides.
         -->
         <activity
             android:name=".MainActivity"
@@ -109,8 +112,9 @@
             android:excludeFromRecents="true"
             android:resumeWhilePausing="true"
             android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="portrait"
             android:configChanges="keyboard|keyboardHidden|navigation|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density"
-            tools:ignore="DiscouragedApi">
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
