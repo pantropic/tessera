@@ -15,6 +15,9 @@ import androidx.core.view.isVisible
 import kotlin.math.abs
 import kotlin.math.sign
 
+/** How long a widget's size must hold before the widget is told about it (see [TesseraWidgetHostView.setSizeDp]). */
+private const val SIZE_SETTLE_MS = 150L
+
 /**
  * What a [TesseraWidgetHostView] reports to the start screen. All distances are in pixels of the
  * screen (x grows to the right).
@@ -95,6 +98,9 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
     /** The size last handed to the widget, so an unchanged size is not sent again. */
     private var lastSize: SizeF? = null
 
+    /** Hands [lastSize] to the widget; posted by [scheduleSizeUpdate]. */
+    private val sendSize = Runnable { lastSize?.let { updateAppWidgetSize(Bundle(), listOf(it)) } }
+
     /** Where a gesture on this view stands. */
     private enum class Phase {
         /** No finger down. */
@@ -128,20 +134,36 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
         return true
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        scheduleSizeUpdate()
+    }
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        removeCallbacks(sendSize)
         reset()
     }
 
     /**
      * Tells the widget it is [widthDp] by [heightDp] dp large, so it can pick a responsive layout.
      * Does nothing if that is already the size it knows.
+     *
+     * The size goes out once this view is on screen and the size has held for [SIZE_SETTLE_MS]. Folding
+     * or unfolding resizes the window in steps, so the grid passes through sizes it never rests at;
+     * the widget's app may answer those after the final one and keep a layout for the wrong size.
      */
     fun setSizeDp(widthDp: Float, heightDp: Float) {
         val size = SizeF(widthDp, heightDp)
         if (size == lastSize) return
         lastSize = size
-        updateAppWidgetSize(Bundle(), listOf(size))
+        scheduleSizeUpdate()
+    }
+
+    /** Sends [lastSize] to the widget once it has held for [SIZE_SETTLE_MS], if this view is on screen. */
+    private fun scheduleSizeUpdate() {
+        removeCallbacks(sendSize)
+        if (isAttachedToWindow && lastSize != null) postDelayed(sendSize, SIZE_SETTLE_MS)
     }
 
     /** Advances the gesture state machine with [ev]. */

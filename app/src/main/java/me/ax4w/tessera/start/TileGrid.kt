@@ -58,17 +58,21 @@ internal class TileMotion(bounds: Rect) {
  * non-null the tile follows it exactly instead; when it becomes null again the tile springs from
  * wherever it was dropped into [target]. A tile that joins the grid while dragged (carried over
  * from the other grid of an unfolded screen) starts under the finger.
+ *
+ * Only edits spring. New [metrics] (folding, turning, another tile spacing) start the motion over at
+ * the new target: every tile would move at once, and a widget would be laid out for the sizes it
+ * passes through and could keep a layout for one of them.
  */
 @Composable
-private fun rememberTileMotion(target: Rect, dragPosition: (() -> Offset)?): TileMotion {
-    val motion = remember { TileMotion(dragPosition?.let { Rect(it(), target.size) } ?: target) }
+private fun rememberTileMotion(target: Rect, dragPosition: (() -> Offset)?, metrics: GridMetrics): TileMotion {
+    val motion = remember(metrics) { TileMotion(dragPosition?.let { Rect(it(), target.size) } ?: target) }
     val positionSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Offset>()
     val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Size>()
     val currentDragPosition by rememberUpdatedState(dragPosition)
     val isDragged = dragPosition != null
 
-    LaunchedEffect(target.size) { motion.size.animateTo(target.size, sizeSpec) }
-    LaunchedEffect(target.topLeft, isDragged) {
+    LaunchedEffect(motion, target.size) { motion.size.animateTo(target.size, sizeSpec) }
+    LaunchedEffect(motion, target.topLeft, isDragged) {
         if (isDragged) {
             snapshotFlow { currentDragPosition?.invoke() }.collect { it?.let { motion.position.snapTo(it) } }
         } else {
@@ -178,6 +182,7 @@ internal fun TileGrid(
                     val motion = rememberTileMotion(
                         target = metrics.boundsOf(tile.placement).translate(0f, panel?.plan?.shiftOf(tile.placement) ?: 0f),
                         dragPosition = if (dragged) ({ dragState.position }) else null,
+                        metrics = metrics,
                     )
                     val elevation = when {
                         dragged -> 2f
