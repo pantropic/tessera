@@ -128,8 +128,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   grid's composable (across the crease, or in from the app list) is carried by `startSpreadDrag` on the
   home screen's root (`TileDragState.handedOff`); the main grid drops it (`endHandedOffDrag`). The main
   grid is movable content (`movableContentOf` in `HomeScreen`): folding moves it between pages instead
-  of rebuilding it. Keep it that way; a rebuilt widget view can keep the other screen's layout values
-  (the Clock stopwatch came out cut off on the cover screen).
+  of rebuilding it. Keep it that way: a widget view built mid-fold can pick up the other screen's
+  layout values. Widget views never re-inflate on their own (the activity handles configuration
+  changes), so `WidgetContent` replaces each one once a new configuration has held for
+  `CONFIG_SETTLE_MS` (the Clock stopwatch came out cut off on the cover screen without either).
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
   older than 30 minutes; location only while visible.
