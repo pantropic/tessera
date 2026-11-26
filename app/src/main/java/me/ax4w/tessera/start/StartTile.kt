@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,6 +70,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 import me.ax4w.tessera.live.TileFace
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.liveTileScale
+import me.ax4w.tessera.motion.pressedTileScale
+import me.ax4w.tessera.motion.springOr
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.colors
@@ -192,10 +198,21 @@ internal fun StartTile(
     val contentColor by animateColorAsState(colors.content, motion.defaultEffectsSpec(), label = "content")
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    // Expressive motion squishes a pressed tile deeper and lets it bounce back.
+    val tileBounce = expressiveIntensity(ExpressiveEffect.Tiles)
+    val pressedScale = tileBounce?.let(::pressedTileScale) ?: StartDimens.PRESSED_SCALE
     val scale = animateFloatAsState(
-        targetValue = emphasis.scale * if (pressed) StartDimens.PRESSED_SCALE else 1f,
-        animationSpec = motion.fastSpatialSpec(),
+        targetValue = emphasis.scale * if (pressed) pressedScale else 1f,
+        animationSpec = tileBounce.springOr(motion.fastSpatialSpec(), Spring.StiffnessMedium),
         label = "scale",
+    )
+    // While a live face shows, expressive live tiles grow a little (see liveTileScale): 0 rests, 1 grown.
+    var showingLiveFace by remember { mutableStateOf(false) }
+    val liveBounce = expressiveIntensity(ExpressiveEffect.LiveTiles)
+    val liveGrowth = animateFloatAsState(
+        targetValue = if (showingLiveFace && liveBounce != null) 1f else 0f,
+        animationSpec = liveBounce.springOr(motion.defaultSpatialSpec(), Spring.StiffnessLow),
+        label = "liveGrowth",
     )
     val tileAlpha = animateFloatAsState(
         targetValue = emphasis.alpha,
@@ -204,13 +221,13 @@ internal fun StartTile(
     )
     val elevation = animateDpAsState(emphasis.elevation, motion.defaultEffectsSpec(), label = "elevation")
     val geometry = TileShapeGeometry.of(tile.shape, tile.tile.size)
-    val outline = rememberTileShapeMorph(geometry)
+    val outline = rememberTileShapeMorph(geometry, tileBounce)
     // Widgets are never shaped: a plain rounded rectangle with the system widget radius.
     val surfaceShape: Shape = if (widget != null) widgetShape else outline.shape
     val faceFrame = animateValueAsState(
         targetValue = geometry.faceFrame,
         typeConverter = TileFaceFrameConverter,
-        animationSpec = motion.defaultSpatialSpec(),
+        animationSpec = tileBounce.springOr(motion.defaultSpatialSpec()),
         label = "faceFrame",
     )
     val anchor = rememberLaunchAnchor()
@@ -250,8 +267,12 @@ internal fun StartTile(
                 )
                 .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor)
                 .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
+                    val grown = liveBounce?.let {
+                        val full = liveTileScale(it, size.minDimension, grid.gap.dp.toPx() / 2f)
+                        1f + (full - 1f) * liveGrowth.value
+                    } ?: 1f
+                    scaleX = scale.value * grown
+                    scaleY = scale.value * grown
                     alpha = tileAlpha.value
                 }
                 // A blurred drop shadow rather than layer elevation: the platform's elevation
@@ -293,6 +314,7 @@ internal fun StartTile(
                         faces = faces,
                         paused = emphasis != TileEmphasis.Normal,
                         frame = { faceFrame.value },
+                        onShowingLiveFace = { showingLiveFace = it },
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -15,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -36,6 +38,10 @@ import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
 import me.ax4w.tessera.live.faceStartDelayMillis
 import me.ax4w.tessera.live.nextFaceSlot
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.faceEnterScale
+import me.ax4w.tessera.motion.spring
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.ui.rememberReducedMotion
 
@@ -59,9 +65,13 @@ private data class FaceSlot(val frontKey: String?, val index: Int)
  * derived from [tileId], so tiles don't flip in sync. With animations turned off nothing cycles and
  * the front face stays up. Without live faces only [front] shows.
  *
+ * Under expressive motion ([ExpressiveEffect.LiveTiles]) an incoming face pops in, growing from a
+ * little smaller on a bouncy spring, and [onShowingLiveFace] lets the tile grow while it is up.
+ *
  * @param tileId the tile's stable id, which seeds the timing.
  * @param stack the tile's live faces, arranged by [FaceStack.of].
  * @param paused whether cycling is suspended and the front face shown.
+ * @param onShowingLiveFace told whether a cycling face is up (true) or the front or resting face (false).
  * @param front draws the icon face, shown when the stack has no resting face.
  * @param face draws one live face, resting or cycling.
  */
@@ -71,10 +81,12 @@ internal fun CyclingFaces(
     stack: FaceStack,
     paused: Boolean,
     modifier: Modifier = Modifier,
+    onShowingLiveFace: (Boolean) -> Unit = {},
     front: @Composable () -> Unit,
     face: @Composable (TileFace) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
+    val bounce = expressiveIntensity(ExpressiveEffect.LiveTiles)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reducedMotion = rememberReducedMotion()
     val faceCount = stack.cycling.size
@@ -95,11 +107,21 @@ internal fun CyclingFaces(
 
     // The list may shrink between a recomposition and the effect above resetting the slot.
     val shown = if (slot > faceCount) 0 else slot
+    val showingLive = shown > 0
+    val currentOnShowingLiveFace by rememberUpdatedState(onShowingLiveFace)
+    LaunchedEffect(showingLive) { currentOnShowingLiveFace(showingLive) }
     AnimatedContent(
         targetState = FaceSlot(stack.resting?.key, shown),
         modifier = modifier.fillMaxSize(),
         transitionSpec = {
-            (fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / SLIDE_FRACTION }) togetherWith
+            val enter = if (bounce == null) {
+                fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / SLIDE_FRACTION }
+            } else {
+                fadeIn(motion.defaultEffectsSpec()) +
+                    slideInVertically(bounce.spring()) { it / SLIDE_FRACTION } +
+                    scaleIn(bounce.spring(), initialScale = faceEnterScale(bounce))
+            }
+            enter togetherWith
                 (fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { -it / SLIDE_FRACTION }) using
                 SizeTransform(clip = false)
         },

@@ -6,7 +6,7 @@
     <string name="settings_back">Back</string>
 
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_appearance_summary">Theme, background, blur and glass</string>
+    <string name="settings_appearance_summary">Theme, background, glass and motion</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow device</string>
     <string name="settings_theme_light">Light</string>

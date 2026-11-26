@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
+import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
@@ -93,7 +94,10 @@ fun HomeScreen(homeSignal: HomeSignal) {
 
     val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
 
-    CompositionLocalProvider(LocalPageSwipeRelay provides pageSwipeRelay) {
+    CompositionLocalProvider(
+        LocalPageSwipeRelay provides pageSwipeRelay,
+        LocalExpressiveMotion provides settings.expressiveMotion,
+    ) {
         Box(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,

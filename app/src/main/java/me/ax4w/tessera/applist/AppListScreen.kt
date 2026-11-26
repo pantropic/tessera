@@ -3,23 +3,24 @@ package me.ax4w.tessera.applist
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -37,10 +38,11 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -51,6 +53,10 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.home.APP_LIST_BLUR_SURFACE_ALPHA
 import me.ax4w.tessera.home.HomeSignal
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.pop
+import me.ax4w.tessera.motion.searchBarStretch
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
@@ -177,6 +183,14 @@ fun AppListScreen(
         searchFocus.requestFocus()
         keyboard?.show()
     }
+    // Expressive motion: the list stretches under a pull, and search pops when the pull opens it.
+    val pullBounce = expressiveIntensity(ExpressiveEffect.PullToSearch)
+    val searchPop = remember { Animatable(1f) }
+    val pullStretch = remember { PullStretch() }
+    val openSearchByPull: () -> Unit = {
+        openSearch()
+        pullBounce?.let { scope.launch { searchPop.pop(it) } }
+    }
     LaunchedEffect(focusSearch) {
         if (focusSearch) openSearch()
     }
@@ -214,7 +228,15 @@ fun AppListScreen(
                     onClear = viewModel::clearQuery,
                     // With nothing to open, "Go" searches the web instead, if that is on.
                     onGo = { if (webSearch && state.results.isEmpty()) searchWeb() else viewModel.openTopResult() },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .graphicsLayer {
+                            scaleX = searchPop.value
+                            scaleY = searchPop.value
+                        }
+                        .focusRequester(searchFocus),
+                    // Stretches down with a pull, into the room the list leaves as it moves away.
+                    stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
                 )
                 AppListContent(
                     state = state,
@@ -231,7 +253,7 @@ fun AppListScreen(
                     ),
                     headerBand = if (blurBehind) Color.Transparent else surfaceColor,
                     // Pulling down at the top of the list opens search, like the search field just above.
-                    modifier = Modifier.pullToSearch(openSearch),
+                    modifier = Modifier.pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
                 )
             }
             if (state.isSelecting) {

@@ -45,6 +45,7 @@ app/src/main/java/me/ax4w/tessera/
   tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
                folder operations (FolderOps: pure create/add/remove/ungroup/rename)
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
+  motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
   apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
@@ -109,8 +110,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 - Folder children are tiles with derived ids (`FolderApp.tileId`: folder tile id + app key). They
   appear only in the open panel's `StartUiState.openFolder`, never in `StartUiState.tiles`; the view
   model resolves such ids with `findFolderChild` before treating an id as a grid tile.
-- An open panel is a pass after packing (`start/PanelLayout.kt`): tiles from the insertion row down
-  shift by the panel height in `TileGrid`. Anything that maps pixels to grid tiles while a panel is
+- An open panel is a pass after packing (`start/PanelLayout.kt`): every tile not entirely above the
+  insertion row shifts by `PanelPlan.shift` in `TileGrid` (the panel height, plus `lift` when a taller
+  neighbour starts above the row). Anything that maps pixels to grid tiles while a panel is
   open (drag start) must add `PanelPlan.shiftOf`; dragging a grid tile closes the panel, while dragging an app
   inside the panel keeps it open (its drag coordinates are the panel grid's, see `panelDragBounds`).
 - Widgets swallow touches: `TesseraWidgetHostView` steals vertical drags (→ grid scroll) and clear
@@ -173,8 +175,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   Face: mini grid of the children's icons (2x2 on medium/wide, 3x3 on large, first icon plus count
   on small); label is the folder name; the badge is the sum of the children's notification counts.
   Message previews and media covers of children are deliberately not shown on the folder.
-  Tapping opens an inline panel below the folder's row (waiting for taller neighbours to end) that
-  pushes later rows down; it closes on outside tap, scroll drag, back, home and launch, one at a time.
+  Tapping opens an inline panel right below the folder's row that pushes everything below it down;
+  a taller neighbour reaching past that row (a large tile or widget beside the folder) moves down
+  with the rest, as one piece, leaving a gap beside the folder while it is open. It closes on outside tap, scroll drag, back, home and launch, one at a time.
   Edit mode: a folder has Rename and Ungroup in an overflow menu (top-start corner); an app in the
   open panel can be unpinned or removed from the folder, and reordered by dragging within the panel (the
   drag is clamped to the panel, never leaves it; Move earlier/later actions work too). A folder emptied by removals disappears,
@@ -191,6 +194,13 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   like a picked one and can be changed in edit mode. Folder children have no shape of their own.
 - App list: pulling the list down while it is already at the top focuses search and opens the keyboard
   (`applist/PullToSearch.kt`; drags only, once per gesture, never flings).
+- Expressive motion (Appearance → "Expressive motion", off by default): springier, bouncier animations
+  on top of the standard Material motion scheme. One "Bounciness" slider (Gentle, Lively, Bouncy, Wild:
+  `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:
+  live tiles grow a little while a live face is up and faces pop in; folders spring open and their apps
+  pop in; the app list stretches under a pull to search, which pops the search field; tiles squish on
+  press and bounce into place). Effects read `expressiveIntensity(effect)` (null = standard motion, also
+  when system animations are off). New effects go into that enum, never as separate settings.
 - Units °C/°F (default °C), no "follow system".
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow

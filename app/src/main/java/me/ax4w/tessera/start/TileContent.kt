@@ -90,6 +90,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
  * @param paused whether cycling is suspended (edit mode), which shows the front face.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
  *   moves the face without recomposing it.
+ * @param onShowingLiveFace told whether a cycling live face (rather than the front face) is up.
  */
 @Composable
 internal fun TileContent(
@@ -99,6 +100,7 @@ internal fun TileContent(
     paused: Boolean,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
+    onShowingLiveFace: (Boolean) -> Unit = {},
 ) {
     val size = tile.tile.size
     val prompt = tile.prompt?.let { stringResource(it.label) }
@@ -114,6 +116,7 @@ internal fun TileContent(
         stack = stack,
         paused = paused,
         modifier = modifier,
+        onShowingLiveFace = onShowingLiveFace,
         front = { FrontFace(tile, label, labelLines, frame) },
         face = { LiveFaceContent(it, size, frame, photoCursor) },
     )

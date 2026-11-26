@@ -24,6 +24,7 @@ class LauncherSettingsTest {
         assertFalse(defaults.glassTiles)
         assertFalse(defaults.appListBlur)
         assertFalse(defaults.webSearch)
+        assertFalse(defaults.expressiveMotion.enabled)
         assertEquals(null, defaults.iconPack)
         assertTrue(defaults.hiddenApps.isEmpty())
         assertEquals(ThemeMode.System, defaults.themeMode)

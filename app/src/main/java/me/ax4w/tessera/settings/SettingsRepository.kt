@@ -20,6 +20,9 @@ import me.ax4w.tessera.backup.BackupSetting
 import me.ax4w.tessera.backup.applyTo
 import me.ax4w.tessera.backup.toBackupSettings
 import me.ax4w.tessera.iconpacks.IconPackInfo
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.ExpressiveMotion
+import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -60,6 +63,11 @@ class SettingsRepository(context: Context) {
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
+            expressiveMotion = ExpressiveMotion(
+                enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
+                intensity = MotionIntensity.fromName(prefs[Keys.EXPRESSIVE_MOTION_INTENSITY]),
+                turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
+            ),
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
@@ -177,6 +185,24 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.TILE_SPACING] = spacing.name }
     }
 
+    /** Turns expressive (springier, bouncier) motion on or off. */
+    suspend fun setExpressiveMotion(enabled: Boolean) {
+        store.edit { it[Keys.EXPRESSIVE_MOTION] = enabled }
+    }
+
+    /** Sets how bouncy expressive motion is. */
+    suspend fun setMotionIntensity(intensity: MotionIntensity) {
+        store.edit { it[Keys.EXPRESSIVE_MOTION_INTENSITY] = intensity.name }
+    }
+
+    /** Turns one expressive [effect] on or off; the set of turned-off effects is edited in one transaction. */
+    suspend fun setExpressiveEffect(effect: ExpressiveEffect, enabled: Boolean) {
+        store.edit {
+            val off = ExpressiveEffect.decodeAll(it[Keys.EXPRESSIVE_MOTION_OFF].orEmpty())
+            it[Keys.EXPRESSIVE_MOTION_OFF] = ExpressiveEffect.encodeAll(if (enabled) off - effect else off + effect)
+        }
+    }
+
     /** Hides [key] from the app list, or shows it again; the set is edited in one transaction. */
     suspend fun setAppHidden(key: AppKey, hidden: Boolean) {
         val stored = HiddenApps.encode(key)
@@ -229,6 +255,9 @@ class SettingsRepository(context: Context) {
         val START_BLUR = booleanPreferencesKey("start_blur")
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
+        val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
+        val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")
+        val EXPRESSIVE_MOTION_OFF = stringSetPreferencesKey("expressive_motion_off")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }

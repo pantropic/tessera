@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of expressive motion: the switch on the Appearance page and its own page. -->
+<resources>
+    <string name="motion_expressive">Expressive motion</string>
+    <string name="motion_expressive_summary">Springy, bouncy animations that make the launcher feel alive</string>
+    <string name="motion_page_title">Expressive motion</string>
+    <!-- Row leading to the expressive motion page. %1$s is the bounciness (e.g. "Lively"), %2$d how many effects are on. -->
+    <plurals name="motion_customize_summary">
+        <item quantity="one">%1$s, %2$d effect on</item>
+        <item quantity="other">%1$s, %2$d effects on</item>
+    </plurals>
+    <string name="motion_customize">Customize motion</string>
+
+    <string name="motion_bounciness">Bounciness</string>
+    <string name="motion_intensity_gentle">Gentle</string>
+    <string name="motion_intensity_lively">Lively</string>
+    <string name="motion_intensity_bouncy">Bouncy</string>
+    <string name="motion_intensity_wild">Wild</string>
+
+    <string name="motion_preview_hint">Tap to try</string>
+    <!-- Screen reader description of the bouncing preview shape. -->
+    <string name="motion_preview_description">Preview of the bounciness</string>
+
+    <string name="motion_effects">Effects</string>
+    <string name="motion_effect_live_tiles">Live tiles</string>
+    <string name="motion_effect_live_tiles_summary">Tiles grow a little while they show live content, like weather or messages</string>
+    <string name="motion_effect_folders">Folders</string>
+    <string name="motion_effect_folders_summary">Folders spring open and their apps pop in</string>
+    <string name="motion_effect_pull_to_search">Pull to search</string>
+    <string name="motion_effect_pull_to_search_summary">The search bar and app list stretch as you pull, and search pops open</string>
+    <string name="motion_effect_tiles">Tiles</string>
+    <string name="motion_effect_tiles_summary">Tiles squish when pressed and bounce into place</string>
+</resources>

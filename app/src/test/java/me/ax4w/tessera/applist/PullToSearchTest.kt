@@ -39,4 +39,23 @@ class PullToSearchTest {
         pull.onGestureEnd()
         assertEquals(0, opens(pull, 80f))
     }
+
+    @Test
+    fun pushingBackShrinksThePullFirst() {
+        val pull = PullToSearch(thresholdPx = 100f)
+        opens(pull, 60f)
+        assertEquals(40f, pull.onPushBack(40f), 0f)
+        assertEquals(20f, pull.pulled, 0f)
+        // More than is left: only the rest is taken, the remainder scrolls the list.
+        assertEquals(20f, pull.onPushBack(50f), 0f)
+        assertEquals(0f, pull.pulled, 0f)
+    }
+
+    @Test
+    fun searchOpensOnceEvenAfterPushingBack() {
+        val pull = PullToSearch(thresholdPx = 100f)
+        assertEquals(1, opens(pull, 120f))
+        pull.onPushBack(100f)
+        assertEquals(0, opens(pull, 120f))
+    }
 }
