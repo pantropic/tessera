@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
@@ -114,6 +116,21 @@ class SettingsViewModel(
     /** Turns the web search row below app search results on or off. */
     fun setWebSearch(enabled: Boolean) {
         viewModelScope.launch { repository.setWebSearch(enabled) }
+    }
+
+    /** Turns expressive (springier, bouncier) motion on or off. */
+    fun setExpressiveMotion(enabled: Boolean) {
+        viewModelScope.launch { repository.setExpressiveMotion(enabled) }
+    }
+
+    /** Sets how bouncy expressive motion is. */
+    fun setMotionIntensity(intensity: MotionIntensity) {
+        viewModelScope.launch { repository.setMotionIntensity(intensity) }
+    }
+
+    /** Turns one expressive [effect] on or off. */
+    fun setExpressiveEffect(effect: ExpressiveEffect, enabled: Boolean) {
+        viewModelScope.launch { repository.setExpressiveEffect(effect, enabled) }
     }
 
     /** Sets what app tiles show of their notifications. */

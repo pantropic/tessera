@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -45,6 +46,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property glassTiles whether start tiles are see-through over the wallpaper, like glass (frosted
  *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
  * @property tileSpacing the gap between tiles on the start screen.
+ * @property expressiveMotion whether animations are springier and bouncier than the standard
+ *   Material motion, how much so, and where (see [ExpressiveMotion]). Off by default.
  * @property hiddenApps the apps hidden from the app list, as serialized keys (see
  *   [me.ax4w.tessera.apps.HiddenApps]). Hiding never touches the start screen.
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
@@ -70,6 +73,7 @@ data class LauncherSettings(
     val startBlur: Boolean = false,
     val glassTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val expressiveMotion: ExpressiveMotion = ExpressiveMotion(),
     val hiddenApps: Set<String> = emptySet(),
     val onboardingCompleted: Boolean = false,
 )

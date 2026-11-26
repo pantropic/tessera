@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Shape
 import androidx.graphics.shapes.Morph
+import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.springOr
 
 /**
  * A tile outline that morphs between [TileShapeGeometry]s.
@@ -69,12 +71,12 @@ internal class TileShapeMorph(initial: TileShapeGeometry) {
 
 /**
  * Remembers a [TileShapeMorph] that morphs to [target] whenever it changes, with the theme's
- * default spatial spring.
+ * default spatial spring, or [bounce]'s bouncier one under expressive motion.
  */
 @Composable
-internal fun rememberTileShapeMorph(target: TileShapeGeometry): TileShapeMorph {
+internal fun rememberTileShapeMorph(target: TileShapeGeometry, bounce: MotionIntensity? = null): TileShapeMorph {
     val morph = remember { TileShapeMorph(target) }
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val spec = bounce.springOr(MaterialTheme.motionScheme.defaultSpatialSpec<Float>())
     LaunchedEffect(target) { morph.animateTo(target, spec) }
     return morph
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,8 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
@@ -23,6 +26,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.folderAppEnterDelayMillis
+import me.ax4w.tessera.motion.folderAppEnterScale
+import me.ax4w.tessera.motion.spring
 
 /**
  * The inline panel of an open folder: a rounded card holding the folder's name and its apps as tiles
@@ -34,6 +44,9 @@ import kotlinx.coroutines.delay
  * do not count as "outside" taps that would close the panel.
  *
  * Fills the slot [TileGrid] gives it: the full grid width, [PanelPlan.height] tall.
+ *
+ * Under expressive motion ([ExpressiveEffect.Folders]) the apps pop in one after the other as the
+ * panel opens (see [popIn]).
  *
  * @param folder what to show.
  * @param metrics the start grid's metrics; the panel's children use the same cell size and gap.
@@ -51,6 +64,7 @@ internal fun FolderPanel(
     glass: Boolean = false,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
+    val bounce = expressiveIntensity(ExpressiveEffect.Folders)
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -90,8 +104,39 @@ internal fun FolderPanel(
                 bottom = StartDimens.PanelBottomPadding,
             ),
             slotOverflow = StartDimens.ControlsOverflow,
-            tileContent = tileContent,
+            tileContent = if (bounce == null) {
+                tileContent
+            } else {
+                { child, slot ->
+                    val pop = Modifier.popIn(bounce, folderAppEnterDelayMillis(folder.children.indexOf(child)))
+                    tileContent(child, SlotModifiers(body = slot.body.then(pop), overlay = slot.overlay.then(pop)))
+                }
+            },
         )
+    }
+}
+
+/**
+ * Pops what it is applied to in once, when first composed: after [delayMillis] it grows from
+ * [folderAppEnterScale] to full size on [intensity]'s spring while it fades in. Called per app inside
+ * the grid's key, so each app pops when the panel opens (or when it joins an open panel), never on a
+ * reorder.
+ */
+@Composable
+private fun Modifier.popIn(intensity: MotionIntensity, delayMillis: Long): Modifier {
+    val start = folderAppEnterScale(intensity)
+    val scale = remember { Animatable(start) }
+    val alpha = remember { Animatable(0f) }
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(Unit) {
+        delay(delayMillis)
+        launch { alpha.animateTo(1f, motion.fastEffectsSpec()) }
+        scale.animateTo(1f, intensity.spring())
+    }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+        this.alpha = alpha.value
     }
 }
 
