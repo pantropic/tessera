@@ -236,7 +236,7 @@ fun StartScreen(
                 panel = panelPlan?.let { plan ->
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
-                            FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
+                            FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles, floating = plan.overlay) { child, slot ->
                                 GridTile(viewModel, state, child, dragState, actions, gridDp, slot)
                             }
                         }

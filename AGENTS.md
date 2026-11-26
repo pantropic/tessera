@@ -111,7 +111,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   appear only in the open panel's `StartUiState.openFolder`, never in `StartUiState.tiles`; the view
   model resolves such ids with `findFolderChild` before treating an id as a grid tile.
 - An open panel is a pass after packing (`start/PanelLayout.kt`): tiles from the insertion row down
-  shift by the panel height in `TileGrid`. Anything that maps pixels to grid tiles while a panel is
+  shift by the panel height in `TileGrid` (nothing shifts for a floating `PanelPlan.overlay` panel,
+  which is drawn above the tiles and only grows the grid by what hangs past its end). Anything that maps pixels to grid tiles while a panel is
   open (drag start) must add `PanelPlan.shiftOf`; dragging a grid tile closes the panel, while dragging an app
   inside the panel keeps it open (its drag coordinates are the panel grid's, see `panelDragBounds`).
 - Widgets swallow touches: `TesseraWidgetHostView` steals vertical drags (→ grid scroll) and clear
@@ -174,8 +175,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   Face: mini grid of the children's icons (2x2 on medium/wide, 3x3 on large, first icon plus count
   on small); label is the folder name; the badge is the sum of the children's notification counts.
   Message previews and media covers of children are deliberately not shown on the folder.
-  Tapping opens an inline panel below the folder's row (waiting for taller neighbours to end) that
-  pushes later rows down; it closes on outside tap, scroll drag, back, home and launch, one at a time.
+  Tapping opens an inline panel below the folder's row that pushes later rows down; when a taller
+  neighbour reaches past that row (a large tile or widget beside the folder), the panel floats over
+  the tiles below instead (opaque card with a shadow, pushes nothing), so it stays right under its
+  folder. It closes on outside tap, scroll drag, back, home and launch, one at a time.
   Edit mode: a folder has Rename and Ungroup in an overflow menu (top-start corner); an app in the
   open panel can be unpinned or removed from the folder, and reordered by dragging within the panel (the
   drag is clamped to the panel, never leaves it; Move earlier/later actions work too). A folder emptied by removals disappears,

@@ -18,12 +18,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,6 +55,8 @@ import me.ax4w.tessera.motion.folderSpring
  * @param metrics the start grid's metrics; the panel's children use the same cell size and gap.
  * @param selectedTileId the selected tile, drawn above its neighbors.
  * @param glass whether the panel card is see-through over the wallpaper, like the tiles.
+ * @param floating whether the panel floats over tiles ([PanelPlan.overlay]): it then casts a shadow
+ *   to lift it off them, and is never see-through, as the tiles below would show through.
  * @param tileContent draws one app of the folder.
  */
 @Composable
@@ -62,17 +67,31 @@ internal fun FolderPanel(
     selectedTileId: String?,
     modifier: Modifier = Modifier,
     glass: Boolean = false,
+    floating: Boolean = false,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
     val bounce = expressiveIntensity(ExpressiveEffect.Folders)
+    val cardShape = RoundedCornerShape(StartDimens.PanelCornerRadius)
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = StartDimens.PanelCardInset)
+                .then(
+                    if (floating) {
+                        // A rounded rectangle, so Compose's drop shadow is safe (see StartTile).
+                        Modifier.dropShadow(cardShape) {
+                            radius = FLOATING_SHADOW_RADIUS.toPx()
+                            offset = Offset(0f, FLOATING_SHADOW_OFFSET.toPx())
+                            alpha = FLOATING_SHADOW_ALPHA
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .background(
-                    MaterialTheme.colorScheme.surfaceContainerHigh.let { if (glass) it.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else it },
-                    RoundedCornerShape(StartDimens.PanelCornerRadius),
+                    MaterialTheme.colorScheme.surfaceContainerHigh.let { if (glass && !floating) it.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else it },
+                    cardShape,
                 )
                 .pointerInput(Unit) { detectTapGestures { } },
         )
@@ -176,6 +195,15 @@ internal fun RevealOpenPanelEffect(
         if (by > 0f) scrollState.animateScrollTo((scrollState.value + by).roundToInt())
     }
 }
+
+/** Blur of a floating panel's shadow. */
+private val FLOATING_SHADOW_RADIUS = 24.dp
+
+/** How far a floating panel's shadow falls below it. */
+private val FLOATING_SHADOW_OFFSET = 6.dp
+
+/** Opacity of a floating panel's shadow. */
+private const val FLOATING_SHADOW_ALPHA = 0.45f
 
 /** How long to wait for the grid to grow before scrolling the opened panel into view. */
 private const val REVEAL_DELAY_MILLIS = 80L

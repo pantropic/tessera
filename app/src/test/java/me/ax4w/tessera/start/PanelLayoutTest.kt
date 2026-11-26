@@ -17,49 +17,66 @@ class PanelLayoutTest {
 
     private val metrics = GridMetrics(cellSize = 100f, gap = 10f)
 
+    private fun inline(row: Int) = PanelSpot(row, overlay = false)
+
+    private fun floating(row: Int) = PanelSpot(row, overlay = true)
+
     @Test
     fun thePanelFollowsTheRowAfterTheFolder() {
         // Three medium tiles fill row 0-1; the fourth starts a new band at row 2.
         val placements = packTiles(tiles(TileSize.Medium, TileSize.Medium, TileSize.Medium, TileSize.Medium))
-        assertEquals(2, panelInsertionRow(placements, "t1"))
-        assertEquals(4, panelInsertionRow(placements, "t3"))
+        assertEquals(inline(2), panelSpot(placements, "t1"))
+        assertEquals(inline(4), panelSpot(placements, "t3"))
     }
 
     @Test
-    fun aTallNeighbourPushesThePanelBelowIt() {
-        // A large tile (rows 0-3) beside a medium one (rows 0-1): the panel waits until row 4.
+    fun aTallNeighbourMakesThePanelFloatRightUnderTheFolder() {
+        // A large tile (rows 0-3) beside a medium one (rows 0-1): the panel can't go between rows 1
+        // and 2 without cutting the large tile, so it floats over it from row 2.
         val placements = packTiles(listOf(tile("big", TileSize.Large), tile("small", TileSize.Medium)))
-        assertEquals(4, panelInsertionRow(placements, "small"))
+        assertEquals(floating(2), panelSpot(placements, "small"))
     }
 
     @Test
-    fun aTallNeighbourInALaterBandIsSkippedToo() {
+    fun aTallNeighbourInALaterBandFloatsToo() {
         val placements = packTiles(
             listOf(tile("a", TileSize.Wide), tile("b", TileSize.Medium), tile("c", TileSize.Large), tile("d", TileSize.Medium)),
         )
         // a: rows 0-1 cols 0-3, b: rows 0-1 cols 4-5, c: rows 2-5 cols 0-3, d: rows 2-3 cols 4-5 beside c.
-        assertEquals(6, panelInsertionRow(placements, "d"))
+        assertEquals(floating(4), panelSpot(placements, "d"))
+        assertEquals(inline(2), panelSpot(placements, "b"))
     }
 
     @Test
     fun aSmallFolderNeverLetsThePanelSplitItsBlock() {
         // The folder is the first small of a block spanning rows 0-1; the panel goes below row 1.
         val placements = packTiles(tiles(TileSize.Small, TileSize.Small, TileSize.Medium))
-        assertEquals(2, panelInsertionRow(placements, "t0"))
-        assertEquals(2, panelInsertionRow(placements, "t2"))
+        assertEquals(inline(2), panelSpot(placements, "t0"))
+        assertEquals(inline(2), panelSpot(placements, "t2"))
     }
 
     @Test
     fun aFolderBelowASixByThreeWidgetOpensRightUnderItsBlock() {
         // The widget ends at row 3, so blocks below it span rows 3-4 and the panel goes to row 5.
         val placements = packTiles(tiles(TileSize.FullWidthTall, TileSize.Small, TileSize.Medium))
-        assertEquals(5, panelInsertionRow(placements, "t1"))
-        assertEquals(5, panelInsertionRow(placements, "t2"))
+        assertEquals(inline(5), panelSpot(placements, "t1"))
+        assertEquals(inline(5), panelSpot(placements, "t2"))
+    }
+
+    @Test
+    fun aFloatingPanelPushesNothingAndOnlyGrowsTheGridPastItsEnd() {
+        val placements = packTiles(listOf(tile("big", TileSize.Large), tile("small", TileSize.Medium), tile("next", TileSize.Medium)))
+        val plan = planPanel(placements, "small", metrics, childRows = 2, chrome = 60f)!!
+        assertEquals(true, plan.overlay)
+        assertEquals(listOf(0f, 0f, 0f), placements.map { plan.shiftOf(it) })
+        // Top at 220, 270 tall: ends at 490, past a grid 430 tall by 60; inside a taller grid it adds nothing.
+        assertEquals(60f, plan.extraHeight(gridHeight = 430f, panelTop = 220f), 0.001f)
+        assertEquals(0f, plan.extraHeight(gridHeight = 1_000f, panelTop = 220f), 0f)
     }
 
     @Test
     fun anUnknownFolderHasNoPanel() {
-        assertNull(panelInsertionRow(packTiles(tiles(TileSize.Medium)), "nope"))
+        assertNull(panelSpot(packTiles(tiles(TileSize.Medium)), "nope"))
         assertNull(planPanel(packTiles(tiles(TileSize.Medium)), "nope", metrics, 2, 50f))
     }
 
@@ -72,6 +89,7 @@ class PanelLayoutTest {
         assertEquals(280f, plan.shift, 0f)
         assertEquals(2, plan.insertionRow)
         assertEquals(listOf(0f, 0f, 0f, 280f, 280f), placements.map { plan.shiftOf(it) })
+        assertEquals(280f, plan.extraHeight(gridHeight = 430f, panelTop = 220f), 0f)
     }
 
     @Test
