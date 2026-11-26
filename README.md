@@ -5,8 +5,10 @@ folders, and keep an alphabetical app list one swipe away. Everything is styled 
 colors come from your wallpaper, and the look follows Android's own design.
 
 <p align="center">
-  <img src="assets/mockup_home.png" alt="Tessera's start screen in a phone frame" width="360">
+  <img src="assets/tessera.gif" alt="Tessera in action: live tiles cycle through weather, photos and messages, a folder opens in place, pulling the app list down opens search, and tiles are dragged and resized" width="360">
 </p>
+
+<p align="center"><a href="assets/tessera-keynote.mp4">Watch the 27-second tour (video)</a></p>
 
 ## Features
 
@@ -20,6 +22,8 @@ colors come from your wallpaper, and the look follows Android's own design.
   colors
 - **A–Z app list** with search, letter jump and app shortcuts. Pull the list down at the top to start
   typing.
+- **Expressive motion** (optional): springy, bouncy animations for live tiles, folders, pull to search
+  and tiles, with one bounciness slider and a switch for each effect
 - **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
 
 <p align="center">
