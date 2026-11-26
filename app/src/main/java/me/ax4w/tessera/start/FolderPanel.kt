@@ -32,7 +32,7 @@ import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.folderAppEnterDelayMillis
 import me.ax4w.tessera.motion.folderAppEnterScale
-import me.ax4w.tessera.motion.spring
+import me.ax4w.tessera.motion.folderSpring
 
 /**
  * The inline panel of an open folder: a rounded card holding the folder's name and its apps as tiles
@@ -118,7 +118,7 @@ internal fun FolderPanel(
 
 /**
  * Pops what it is applied to in once, when first composed: after [delayMillis] it grows from
- * [folderAppEnterScale] to full size on [intensity]'s spring while it fades in. Called per app inside
+ * [folderAppEnterScale] to full size on the folder's spring ([folderSpring]) while it fades in. Called per app inside
  * the grid's key, so each app pops when the panel opens (or when it joins an open panel), never on a
  * reorder.
  */
@@ -131,7 +131,7 @@ private fun Modifier.popIn(intensity: MotionIntensity, delayMillis: Long): Modif
     LaunchedEffect(Unit) {
         delay(delayMillis)
         launch { alpha.animateTo(1f, motion.fastEffectsSpec()) }
-        scale.animateTo(1f, intensity.spring())
+        scale.animateTo(1f, intensity.folderSpring())
     }
     return graphicsLayer {
         scaleX = scale.value

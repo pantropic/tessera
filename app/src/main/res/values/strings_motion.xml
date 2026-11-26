@@ -28,7 +28,7 @@
     <string name="motion_effect_folders">Folders</string>
     <string name="motion_effect_folders_summary">Folders spring open and their apps pop in</string>
     <string name="motion_effect_pull_to_search">Pull to search</string>
-    <string name="motion_effect_pull_to_search_summary">The app list stretches as you pull it, and search pops open</string>
+    <string name="motion_effect_pull_to_search_summary">The search bar and app list stretch as you pull, and search pops open</string>
     <string name="motion_effect_tiles">Tiles</string>
     <string name="motion_effect_tiles_summary">Tiles squish when pressed and bounce into place</string>
 </resources>

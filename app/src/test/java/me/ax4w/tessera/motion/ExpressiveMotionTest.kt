@@ -115,4 +115,24 @@ class ExpressiveMotionTest {
         assertTrue(far < 100f && far > 99f)
         assertTrue(rubberBand(200f, 100f) - rubberBand(100f, 100f) < rubberBand(100f, 100f) - rubberBand(0f, 100f))
     }
+
+    /** Folders bounce once and settle: never as loose as the other effects at Wild, still bouncier with more intensity. */
+    @Test
+    fun foldersBounceOnceAndSettle() {
+        MotionIntensity.entries.zipWithNext().forEach { (lower, higher) ->
+            assertTrue(folderDampingRatio(higher) < folderDampingRatio(lower))
+        }
+        assertTrue(folderDampingRatio(MotionIntensity.Wild) > MotionIntensity.Wild.dampingRatio)
+        assertTrue(folderDampingRatio(MotionIntensity.Bouncy) > MotionIntensity.Bouncy.dampingRatio)
+        for (intensity in MotionIntensity.entries) assertTrue(folderDampingRatio(intensity) in 0.4f..0.7f)
+    }
+
+    /** The search bar stretches by part of the pull, and squashes only a little on a rebound. */
+    @Test
+    fun searchBarStretchesWithThePullAndSquashesALittle() {
+        assertEquals(0f, searchBarStretch(0f, barHeightPx = 150f), 0f)
+        assertEquals(60f, searchBarStretch(100f, barHeightPx = 150f), 0.001f)
+        assertEquals(-6f, searchBarStretch(-10f, barHeightPx = 150f), 0.001f)
+        assertEquals(-22.5f, searchBarStretch(-500f, barHeightPx = 150f), 0.001f)
+    }
 }

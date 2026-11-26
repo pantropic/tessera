@@ -56,6 +56,7 @@ import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.pop
+import me.ax4w.tessera.motion.searchBarStretch
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.FolderNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
@@ -185,6 +186,7 @@ fun AppListScreen(
     // Expressive motion: the list stretches under a pull, and search pops when the pull opens it.
     val pullBounce = expressiveIntensity(ExpressiveEffect.PullToSearch)
     val searchPop = remember { Animatable(1f) }
+    val pullStretch = remember { PullStretch() }
     val openSearchByPull: () -> Unit = {
         openSearch()
         pullBounce?.let { scope.launch { searchPop.pop(it) } }
@@ -233,6 +235,8 @@ fun AppListScreen(
                             scaleY = searchPop.value
                         }
                         .focusRequester(searchFocus),
+                    // Stretches down with a pull, into the room the list leaves as it moves away.
+                    stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
                 )
                 AppListContent(
                     state = state,
@@ -249,7 +253,7 @@ fun AppListScreen(
                     ),
                     headerBand = if (blurBehind) Color.Transparent else surfaceColor,
                     // Pulling down at the top of the list opens search, like the search field just above.
-                    modifier = Modifier.pullToSearch(openSearchByPull, bounce = pullBounce),
+                    modifier = Modifier.pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
                 )
             }
             if (state.isSelecting) {

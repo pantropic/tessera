@@ -39,6 +39,16 @@ fun <T> MotionIntensity.spring(stiffness: Float = Spring.StiffnessMediumLow, vis
 fun <T> MotionIntensity?.springOr(standard: FiniteAnimationSpec<T>, stiffness: Float = Spring.StiffnessMediumLow): FiniteAnimationSpec<T> =
     this?.spring(stiffness) ?: standard
 
+/** Stiffness of a folder's spring: quicker than the standard spatial spring, so opening feels snappy. */
+private const val FOLDER_STIFFNESS = 900f
+
+/**
+ * The spring of an opening folder at this intensity: fast, one overshoot and back (see
+ * [folderDampingRatio]). Shared by the panel, the tiles it pushes down and its apps popping in, so
+ * they move as one.
+ */
+fun <T> MotionIntensity.folderSpring(): SpringSpec<T> = spring(dampingRatio = folderDampingRatio(this), stiffness = FOLDER_STIFFNESS)
+
 /** Speed of a [pop] at [MotionIntensity.Lively], in scale units per second. */
 private const val POP_VELOCITY = 1.6f
 

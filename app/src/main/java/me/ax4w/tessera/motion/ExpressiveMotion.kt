@@ -130,13 +130,40 @@ private const val FOLDER_POP_DEPTH = 0.35f
 fun folderAppEnterScale(intensity: MotionIntensity): Float = (1f - FOLDER_POP_DEPTH * intensity.amplitude).coerceAtLeast(0.2f)
 
 /** Delay between two apps popping in, so an opening folder fills like a wave. */
-private const val FOLDER_POP_STAGGER_MS = 30L
+private const val FOLDER_POP_STAGGER_MS = 15L
 
 /** The most apps that wait for the one before them; the rest pop in together, so big folders don't drag on. */
 private const val FOLDER_POP_MAX_STAGGERED = 8
 
 /** How long the app at [index] in an opening folder waits before it pops in, in milliseconds. */
 fun folderAppEnterDelayMillis(index: Int): Long = index.coerceIn(0, FOLDER_POP_MAX_STAGGERED) * FOLDER_POP_STAGGER_MS
+
+/** Least damping of a folder's spring, where it still settles after one clear overshoot. */
+private const val FOLDER_MIN_DAMPING = 0.3f
+
+/** How much of an intensity's damping a folder's spring adds to [FOLDER_MIN_DAMPING]. */
+private const val FOLDER_DAMPING_SHARE = 0.5f
+
+/**
+ * Damping of an opening folder's spring: it opens past its size and settles back in one bounce
+ * rather than wobbling, so even [MotionIntensity.Wild] stays brisk (0.45, about 20 % overshoot;
+ * [MotionIntensity.Gentle] 0.65, about 7 %).
+ */
+fun folderDampingRatio(intensity: MotionIntensity): Float = FOLDER_MIN_DAMPING + FOLDER_DAMPING_SHARE * intensity.dampingRatio
+
+/** Share of the list's pull the search bar stretches by. */
+private const val SEARCH_STRETCH_SHARE = 0.6f
+
+/** The most the search bar squashes on a rebound, as a share of its height. */
+private const val SEARCH_SQUASH_LIMIT = 0.15f
+
+/**
+ * How much taller the search bar is drawn while the list below it is [stretchPx] away from its
+ * place: it grows with a pull, and shrinks a little (at most [SEARCH_SQUASH_LIMIT] of [barHeightPx])
+ * while a bouncy release overshoots upwards.
+ */
+fun searchBarStretch(stretchPx: Float, barHeightPx: Float): Float =
+    (stretchPx * SEARCH_STRETCH_SHARE).coerceAtLeast(-SEARCH_SQUASH_LIMIT * barHeightPx.coerceAtLeast(0f))
 
 /**
  * How far the app list follows a finger that pulled [pulledPx] past the list's top: one to one at

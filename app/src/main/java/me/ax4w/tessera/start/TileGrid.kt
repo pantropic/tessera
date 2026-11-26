@@ -2,6 +2,7 @@
 package me.ax4w.tessera.start
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,8 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import me.ax4w.tessera.motion.ExpressiveEffect
-import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.folderSpring
 import me.ax4w.tessera.motion.springOr
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 
@@ -59,21 +60,18 @@ internal class TileMotion(bounds: Rect) {
 }
 
 /**
- * Remembers a [TileMotion] that springs to [target] whenever it changes. While [dragPosition] is
- * non-null the tile follows it exactly instead; when it becomes null again the tile springs from
- * wherever it was dropped into [target]. [moveBounce] makes moves overshoot (expressive motion), and
- * [resizeBounce] size changes; null keeps the theme's default spatial spring.
+ * Remembers a [TileMotion] that springs to [target] whenever it changes, moving with [positionSpec]
+ * and resizing with [sizeSpec]. While [dragPosition] is non-null the tile follows it exactly instead;
+ * when it becomes null again the tile springs from wherever it was dropped into [target].
  */
 @Composable
 private fun rememberTileMotion(
     target: Rect,
     dragPosition: (() -> Offset)?,
-    moveBounce: MotionIntensity?,
-    resizeBounce: MotionIntensity?,
+    positionSpec: FiniteAnimationSpec<Offset>,
+    sizeSpec: FiniteAnimationSpec<Size>,
 ): TileMotion {
     val motion = remember { TileMotion(target) }
-    val positionSpec = moveBounce.springOr(MaterialTheme.motionScheme.defaultSpatialSpec<Offset>())
-    val sizeSpec = resizeBounce.springOr(MaterialTheme.motionScheme.defaultSpatialSpec<Size>())
     val currentDragPosition by rememberUpdatedState(dragPosition)
     val isDragged = dragPosition != null
 
@@ -170,20 +168,24 @@ internal fun TileGrid(
     val progress = remember { Animatable(if (panel != null) 1f else 0f) }
     val retainer = remember { PanelRetainer() }
     if (panel != null) retainer.slot = panel
-    val panelSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    // Expressive motion: a panel springs open past its height and settles back, and the tiles it
-    // pushes down bounce along; closing stays quick and calm. Other moves bounce with the Tiles effect.
+    val scheme = MaterialTheme.motionScheme
+    val panelSpec = scheme.defaultSpatialSpec<Float>()
+    // Expressive motion: a panel springs open past its height and settles back in one quick bounce,
+    // and the tiles it pushes down move with it; closing stays calm. Other moves bounce with the
+    // Tiles effect.
     val folderBounce = expressiveIntensity(ExpressiveEffect.Folders)
     val tileBounce = expressiveIntensity(ExpressiveEffect.Tiles)
     val panelKey = panel?.plan?.anchorTileId
     val lastPanelKey = remember { arrayOfNulls<String>(1) }
     val opening = panelKey != null && panelKey != lastPanelKey[0]
     SideEffect { lastPanelKey[0] = panelKey }
-    val moveBounce = if (opening) folderBounce else tileBounce
+    val tileMoveSpec = tileBounce.springOr(scheme.defaultSpatialSpec<Offset>())
+    val moveSpec = folderBounce?.takeIf { opening }?.folderSpring() ?: tileMoveSpec
+    val sizeSpec = tileBounce.springOr(scheme.defaultSpatialSpec<Size>())
     LaunchedEffect(panel != null) {
         if (panel != null) {
             retainer.alive = true
-            progress.animateTo(1f, folderBounce.springOr(panelSpec))
+            progress.animateTo(1f, folderBounce?.folderSpring() ?: panelSpec)
         } else {
             progress.animateTo(0f, panelSpec)
             retainer.alive = false
@@ -200,8 +202,8 @@ internal fun TileGrid(
                     val motion = rememberTileMotion(
                         target = metrics.boundsOf(tile.placement).translate(0f, panel?.plan?.shiftOf(tile.placement) ?: 0f),
                         dragPosition = if (dragged) ({ dragState.position }) else null,
-                        moveBounce = moveBounce,
-                        resizeBounce = tileBounce,
+                        positionSpec = moveSpec,
+                        sizeSpec = sizeSpec,
                     )
                     val elevation = when {
                         dragged -> 2f

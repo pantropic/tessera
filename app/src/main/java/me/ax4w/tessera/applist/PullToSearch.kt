@@ -85,10 +85,11 @@ internal class PullToSearch(private val thresholdPx: Float) {
 
 /**
  * How far the list is drawn below its place while stretched by a pull. Follows the finger during the
- * gesture and springs back to 0 when it lifts.
+ * gesture and springs back to 0 when it lifts. Hoisted, so the search bar above the list can stretch
+ * along (see [searchBarStretch]).
  */
 @Stable
-private class PullStretch {
+internal class PullStretch {
 
     /** Current displacement of the list, in pixels; may dip below 0 while a bouncy release overshoots. */
     var offset by mutableFloatStateOf(0f)
@@ -98,14 +99,14 @@ private class PullStretch {
     private var release: Job? = null
 
     /** Moves the list to [px] under the finger, stopping a running release. */
-    fun follow(px: Float) {
+    internal fun follow(px: Float) {
         release?.cancel()
         release = null
         offset = px
     }
 
     /** Springs the list back to its place on [intensity]'s bouncy spring. */
-    fun release(scope: CoroutineScope, intensity: MotionIntensity) {
+    internal fun release(scope: CoroutineScope, intensity: MotionIntensity) {
         if (offset == 0f) return
         release?.cancel()
         release = scope.launch {
@@ -119,19 +120,22 @@ private class PullStretch {
  * top (see [PullToSearch]). Only drags count, not flings.
  *
  * Without [bounce] the list's own overscroll effect shows. With it (expressive motion), the list
- * itself follows the finger like a rubber band ([rubberBand]) instead and springs back with a bounce
- * when the finger lifts; pushing back up shrinks the stretch before the list scrolls.
+ * itself follows the finger like a rubber band ([rubberBand]) instead, by [stretch], and springs back
+ * with a bounce when the finger lifts; pushing back up shrinks the stretch before the list scrolls.
  */
 @Composable
-internal fun Modifier.pullToSearch(onOpenSearch: () -> Unit, bounce: MotionIntensity? = null): Modifier {
+internal fun Modifier.pullToSearch(
+    onOpenSearch: () -> Unit,
+    bounce: MotionIntensity? = null,
+    stretch: PullStretch = remember { PullStretch() },
+): Modifier {
     val density = LocalDensity.current
     val thresholdPx = with(density) { PULL_TO_SEARCH_DISTANCE.toPx() }
     val limitPx = with(density) { PULL_STRETCH_LIMIT.toPx() }
     val currentOnOpenSearch by rememberUpdatedState(onOpenSearch)
     val currentBounce by rememberUpdatedState(bounce)
     val scope = rememberCoroutineScope()
-    val stretch = remember { PullStretch() }
-    val connection = remember(thresholdPx, limitPx) {
+    val connection = remember(thresholdPx, limitPx, stretch) {
         val pull = PullToSearch(thresholdPx)
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
