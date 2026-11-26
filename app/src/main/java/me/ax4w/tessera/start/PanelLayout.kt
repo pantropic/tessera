@@ -10,64 +10,48 @@ import me.ax4w.tessera.tiles.alignToBlockRow
 /**
  * Where an open folder's panel goes and how far it pushes the tiles below it, in pixels.
  *
- * Inline, the panel is inserted into the packed grid between two rows: every tile that starts at or
- * below [insertionRow] slides down by [shift], everything above stays. As an [overlay] it floats over
- * the tiles from [insertionRow] down instead and pushes nothing. This is a pass after packing, so
- * packing itself never knows about panels.
+ * The panel opens right below its folder, between two rows: every tile that is not entirely above
+ * [insertionRow] slides down by [shift], everything above stays. A taller tile beside the folder that
+ * reaches across that row moves along (it can't be cut in two), so the tiles that move go down as one
+ * piece by enough to clear the panel with that tile too: [lift] is how far above the row the highest
+ * of them starts. This is a pass after packing, so packing itself never knows about panels.
  *
  * @property anchorTileId the folder tile the panel belongs to.
- * @property insertionRow the row the panel's top sits at: inline, the first row below the panel.
+ * @property insertionRow the row the panel's top sits at, right below the folder.
  * @property height the panel's own height.
  * @property gap the gap between tiles; the tiles below keep it to the panel's bottom edge.
- * @property overlay whether the panel floats over the tiles below it rather than pushing them down
- *   (see [panelSpot]).
+ * @property lift how far above [insertionRow] the highest moving tile starts (0 without a taller
+ *   neighbour).
  */
 internal data class PanelPlan(
     val anchorTileId: String,
     val insertionRow: Int,
     val height: Float,
     val gap: Float,
-    val overlay: Boolean = false,
+    val lift: Float = 0f,
 ) {
-    /** How far tiles below an inline panel move down: the panel and the gap that follows it. */
-    val shift: Float get() = height + gap
+    /** How far the tiles that move go down: past the panel and the gap after it, plus [lift]. */
+    val shift: Float get() = height + gap + lift
 
-    /** How far a tile whose top is in [row] moves down; nothing moves for an overlay. */
-    fun shiftOfRow(row: Int): Float = if (!overlay && row >= insertionRow) shift else 0f
-
-    /** How far [placement] moves down. */
-    fun shiftOf(placement: TilePlacement): Float = shiftOfRow(placement.row)
-
-    /**
-     * How much taller the grid gets with the panel fully open: inline by [shift]; as an overlay only
-     * by as much as the panel hangs past the grid's [gridHeight] from its top at [panelTop], so the
-     * whole panel can still be scrolled into view.
-     */
-    fun extraHeight(gridHeight: Float, panelTop: Float): Float =
-        if (overlay) (panelTop + height - gridHeight).coerceAtLeast(0f) else shift
+    /** How far [placement] moves down: [shift] unless it ends at or above [insertionRow]. */
+    fun shiftOf(placement: TilePlacement): Float = if (placement.endRow > insertionRow) shift else 0f
 }
 
 /**
- * Where the panel of a folder tile opens: at [row], inline or as an [overlay].
+ * The row the panel of the folder tile [anchorTileId] opens at: the row after the folder tile, rounded
+ * up to the block alignment (even distance from the end of the last full-width tile above, see
+ * `alignToBlockRow`), so a small folder tile never lets the panel split its 2×2 block. Null if
+ * [anchorTileId] is not placed.
  */
-internal data class PanelSpot(val row: Int, val overlay: Boolean)
+internal fun panelInsertionRow(placements: List<TilePlacement>, anchorTileId: String): Int? =
+    placements.firstOrNull { it.tile.id == anchorTileId }?.endRow?.let { placements.alignToBlockRow(it) }
 
 /**
- * Where the panel of the folder tile [anchorTileId] opens: right below the folder's row. The line is
- * rounded up to the block alignment (even distance from the end of the last full-width tile above,
- * see `alignToBlockRow`), so a small folder tile never lets the panel split its 2×2 block.
- *
- * A panel must never cut a tile in two, so when a taller tile beside the folder reaches across that
- * line (a large tile or widget next to a medium folder), the panel opens there as an overlay that
- * floats over the tiles below instead of being inserted between rows: it stays right under its
- * folder rather than appearing after unrelated tiles. Null if [anchorTileId] is not placed.
+ * The first row of the tiles that move for a panel at [insertionRow]: the row itself, or the top of a
+ * taller tile that reaches across it from above (the highest one, if several do).
  */
-internal fun panelSpot(placements: List<TilePlacement>, anchorTileId: String): PanelSpot? {
-    val line = placements.firstOrNull { it.tile.id == anchorTileId }
-        ?.endRow?.let { placements.alignToBlockRow(it) } ?: return null
-    val blocked = placements.any { it.row < line && it.endRow > line }
-    return PanelSpot(line, overlay = blocked)
-}
+internal fun panelMovingTop(placements: List<TilePlacement>, insertionRow: Int): Int =
+    placements.filter { it.row < insertionRow && it.endRow > insertionRow }.minOfOrNull { it.row } ?: insertionRow
 
 /**
  * The height of an open folder's panel: [chrome] (the name above the tiles and the padding around
@@ -88,8 +72,9 @@ internal fun planPanel(
     childRows: Int,
     chrome: Float,
 ): PanelPlan? {
-    val spot = panelSpot(placements, anchorTileId) ?: return null
-    return PanelPlan(anchorTileId, spot.row, panelHeight(metrics, childRows, chrome), metrics.gap, spot.overlay)
+    val row = panelInsertionRow(placements, anchorTileId) ?: return null
+    val lift = metrics.cellOffset(row) - metrics.cellOffset(panelMovingTop(placements, row))
+    return PanelPlan(anchorTileId, row, panelHeight(metrics, childRows, chrome), metrics.gap, lift)
 }
 
 /**

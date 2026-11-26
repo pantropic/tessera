@@ -113,9 +113,6 @@ internal class SlotModifiers(val body: Modifier, val overlay: Modifier)
 /** Stacking order of the tiles' overlays: above plain and selected tiles, below the dragged one. */
 private const val OVERLAY_Z = 1.5f
 
-/** Stacking order of a panel that floats over the tiles ([PanelPlan.overlay]): above everything in the grid. */
-private const val OVERLAY_PANEL_Z = 3f
-
 /**
  * Keeps the last panel while it animates away: the grid learns that a panel closed in the same
  * frame, but the panel should still be drawn (and shrink) until the spring settles.
@@ -136,10 +133,9 @@ private class PanelRetainer {
  * (resize, reorder, pin, unpin); the dragged tile follows [dragState] instead. The layout reports
  * the full grid height, so it is meant to sit inside a vertical scroll container.
  *
- * An open folder's [panel] is inserted below the folder's row: tiles from [PanelPlan.insertionRow]
- * on spring down by the panel's height, and the panel itself grows in (and out again after it
- * closes) with the same kind of spring. A [PanelPlan.overlay] panel floats over those tiles instead,
- * drawn above them, and the grid only grows by what it hangs past its end.
+ * An open folder's [panel] is inserted below the folder's row: tiles not entirely above
+ * [PanelPlan.insertionRow] spring down by [PanelPlan.shift], and the panel itself grows in (and out again after it
+ * closes) with the same kind of spring.
  *
  * Under expressive motion the springs bounce: moves and resizes with [ExpressiveEffect.Tiles], an
  * opening panel and the tiles it pushes down with [ExpressiveEffect.Folders].
@@ -228,8 +224,6 @@ internal fun TileGrid(
                 Box(
                     Modifier
                         .layoutId(PanelPart)
-                        // A floating panel covers the tiles (and their badges) below it, also for touches.
-                        .zIndex(if (shownPanel.plan.overlay) OVERLAY_PANEL_Z else 0f)
                         .graphicsLayer {
                             alpha = progress.value.coerceIn(0f, 1f)
                             // Past 1 while a bouncy opening overshoots: the card stretches a little taller.
@@ -245,9 +239,8 @@ internal fun TileGrid(
         val top = contentPadding.calculateTopPadding().roundToPx()
         val width = start + metrics.spanExtent(START_GRID_COLUMNS).roundToInt() +
             contentPadding.calculateEndPadding(layoutDirection).roundToPx()
-        val gridHeight = metrics.gridHeight(rowCount)
-        val panelExtra = shownPanel?.plan?.let { it.extraHeight(gridHeight, metrics.cellOffset(it.insertionRow)) } ?: 0f
-        val height = top + (gridHeight + panelExtra * progress.value).roundToInt() +
+        val panelShift = (shownPanel?.plan?.shift ?: 0f) * progress.value
+        val height = top + (metrics.gridHeight(rowCount) + panelShift).roundToInt() +
             contentPadding.calculateBottomPadding().roundToPx()
         val panelMeasurable = measurables.firstOrNull { it.layoutId === PanelPart }
         val panelPlaceable = panelMeasurable?.let { measurable ->
