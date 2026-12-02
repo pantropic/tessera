@@ -45,6 +45,7 @@ app/src/main/java/me/ax4w/tessera/
   tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
                folder operations (FolderOps: pure create/add/remove/ungroup/rename)
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
+  colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
@@ -201,6 +202,14 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   pop in; the app list stretches under a pull to search, which pops the search field; tiles squish on
   press and bounce into place). Effects read `expressiveIntensity(effect)` (null = standard motion, also
   when system animations are off). New effects go into that enum, never as separate settings.
+- Color themes (Appearance → "Use wallpaper colors", on by default): off draws a `colorthemes/` theme
+  instead of the dynamic scheme, in `TesseraTheme` only. Built-ins (`BuiltInColorTheme`, ids persisted)
+  are MIT palettes with a light and a dark flavor that follow the Theme setting; users can copy any
+  theme into a custom one (both variants) and edit its seven colors in the editor's HSV/hex picker.
+  Every Material role is derived from those seven (`deriveScheme`), with on-colors nudged to 4.5:1, so
+  any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per
+  color). A color theme can't reach the system, other apps or their widgets; the theme list's info
+  tooltip says so. No new third-party dependency: the color math is our own.
 - Units °C/°F (default °C), no "follow system".
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow

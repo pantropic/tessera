@@ -36,6 +36,8 @@ private const val SLIDE_DIVISOR = 8
 fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
     val entry = SettingsPage.forTarget(initialTarget)
     var page by rememberSaveable { mutableStateOf(entry) }
+    // The custom theme the editor page shows; set when the editor is opened.
+    var editingTheme by rememberSaveable { mutableStateOf<String?>(null) }
     val back = { SettingsPage.backFrom(page, entry)?.let { page = it } ?: onExit() }
     BackHandler(enabled = page != entry) { back() }
 
@@ -50,7 +52,11 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
     ) { current ->
         when (current) {
             SettingsPage.Main -> SettingsMainScreen(onBack = onExit, onOpen = { page = it })
-            SettingsPage.Appearance -> AppearanceSettingsScreen(onBack = back, onCustomizeMotion = { page = SettingsPage.Motion })
+            SettingsPage.Appearance -> AppearanceSettingsScreen(
+                onBack = back,
+                onChooseColorTheme = { page = SettingsPage.ColorThemes },
+                onCustomizeMotion = { page = SettingsPage.Motion },
+            )
             SettingsPage.Tiles -> TileSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
             SettingsPage.AppList -> AppListSettingsScreen(onBack = back, onOpenHiddenApps = { page = SettingsPage.HiddenApps })
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
@@ -63,6 +69,14 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.Libraries -> LibrariesScreen(onBack = back)
             SettingsPage.HiddenApps -> HiddenAppsScreen(onBack = back)
             SettingsPage.Motion -> MotionSettingsScreen(onBack = back)
+            SettingsPage.ColorThemes -> ColorThemesScreen(
+                onBack = back,
+                onEdit = {
+                    editingTheme = it
+                    page = SettingsPage.ColorThemeEditor
+                },
+            )
+            SettingsPage.ColorThemeEditor -> ColorThemeEditorScreen(themeId = editingTheme, onBack = back)
         }
     }
 }

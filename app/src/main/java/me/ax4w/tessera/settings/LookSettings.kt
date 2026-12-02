@@ -15,15 +15,16 @@ import me.ax4w.tessera.apps.HiddenApps
 private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
 /**
- * The Appearance page: light or dark theme, what is behind the start screen's tiles, and expressive
- * motion. The wallpaper's dim, blur and glass tiles only show with the wallpaper background, as a
+ * The Appearance page: light or dark theme, wallpaper colors or a color theme, what is behind the
+ * start screen's tiles, and expressive motion. The wallpaper's dim, blur and glass tiles only show with the wallpaper background, as a
  * solid one hides the wallpaper; the way to customize motion only shows while it is on.
  *
  * @param onBack called when the back arrow is tapped.
+ * @param onChooseColorTheme opens the color theme list.
  * @param onCustomizeMotion opens the expressive motion page.
  */
 @Composable
-internal fun AppearanceSettingsScreen(onBack: () -> Unit, onCustomizeMotion: () -> Unit) {
+internal fun AppearanceSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> Unit, onCustomizeMotion: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsTopicScreen(SettingsPage.Appearance, onBack) {
@@ -34,6 +35,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onCustomizeMotion: () 
             onSelect = viewModel::setThemeMode,
             label = { stringResource(it.labelRes()) },
         )
+        ColorThemeSettingItems(settings, onChooseTheme = onChooseColorTheme)
         SingleChoiceSettingItem(
             title = stringResource(R.string.settings_background),
             options = BackgroundMode.entries,

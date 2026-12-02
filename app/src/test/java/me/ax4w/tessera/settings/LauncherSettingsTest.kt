@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.colorthemes.BuiltInColorTheme
 import me.ax4w.tessera.photos.PhotoSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,7 +11,7 @@ import org.junit.Test
 /** Tests for the defaults of [LauncherSettings]. */
 class LauncherSettingsTest {
 
-    /** A fresh install shows labels, keeps the keyboard closed in the app list, themes every app icon and has live photos and media on. */
+    /** A fresh install shows labels, keeps the keyboard closed in the app list, themes every app icon, uses wallpaper colors and has live photos and media on. */
     @Test
     fun `defaults show labels theme all icons and are live`() {
         val defaults = LauncherSettings()
@@ -28,6 +29,9 @@ class LauncherSettingsTest {
         assertEquals(null, defaults.iconPack)
         assertTrue(defaults.hiddenApps.isEmpty())
         assertEquals(ThemeMode.System, defaults.themeMode)
+        assertTrue(defaults.useWallpaperColors)
+        assertEquals(BuiltInColorTheme.Default.id, defaults.colorTheme)
+        assertTrue(defaults.customColorThemes.isEmpty())
         assertEquals(PhotoSource.Recent, defaults.photoSource)
     }
 

@@ -19,6 +19,8 @@ import me.ax4w.tessera.apps.HiddenApps
 import me.ax4w.tessera.backup.BackupSetting
 import me.ax4w.tessera.backup.applyTo
 import me.ax4w.tessera.backup.toBackupSettings
+import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.ExpressiveMotion
@@ -45,6 +47,9 @@ class SettingsRepository(context: Context) {
         val defaults = LauncherSettings()
         LauncherSettings(
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
+            useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: defaults.useWallpaperColors,
+            colorTheme = prefs[Keys.COLOR_THEME] ?: defaults.colorTheme,
+            customColorThemes = CustomColorThemes.decode(prefs[Keys.CUSTOM_COLOR_THEMES]),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
@@ -90,6 +95,37 @@ class SettingsRepository(context: Context) {
      */
     suspend fun applyStoredThemeMode() {
         uiModeManager.setApplicationNightMode(settings.first().themeMode.nightMode)
+    }
+
+    /** Turns taking Tessera's colors from the wallpaper on or off; off draws the chosen color theme. */
+    suspend fun setUseWallpaperColors(enabled: Boolean) {
+        store.edit { it[Keys.USE_WALLPAPER_COLORS] = enabled }
+    }
+
+    /** Chooses the color theme drawn while wallpaper colors are off, by its id. */
+    suspend fun setColorTheme(id: String) {
+        store.edit { it[Keys.COLOR_THEME] = id }
+    }
+
+    /**
+     * Stores [theme], replacing the custom theme with its id or adding it after the others, and
+     * chooses it too if [select]. One transaction, so concurrent edits never lose a theme.
+     */
+    suspend fun saveCustomColorTheme(theme: CustomColorTheme, select: Boolean = false) {
+        store.edit {
+            val themes = CustomColorThemes.decode(it[Keys.CUSTOM_COLOR_THEMES])
+            it[Keys.CUSTOM_COLOR_THEMES] = CustomColorThemes.encode(CustomColorThemes.upsert(themes, theme))
+            if (select) it[Keys.COLOR_THEME] = theme.id
+        }
+    }
+
+    /** Deletes the custom theme with [id]; if it was chosen, the choice goes back to the default theme. */
+    suspend fun deleteCustomColorTheme(id: String) {
+        store.edit {
+            val themes = CustomColorThemes.decode(it[Keys.CUSTOM_COLOR_THEMES])
+            it[Keys.CUSTOM_COLOR_THEMES] = CustomColorThemes.encode(themes.filterNot { theme -> theme.id == id })
+            if (it[Keys.COLOR_THEME] == id) it.remove(Keys.COLOR_THEME)
+        }
     }
 
     /** Shows or hides the name on every tile. */
@@ -237,6 +273,9 @@ class SettingsRepository(context: Context) {
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val USE_WALLPAPER_COLORS = booleanPreferencesKey("use_wallpaper_colors")
+        val COLOR_THEME = stringPreferencesKey("color_theme")
+        val CUSTOM_COLOR_THEMES = stringPreferencesKey("custom_color_themes")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val ICON_PACK = stringPreferencesKey("icon_pack")

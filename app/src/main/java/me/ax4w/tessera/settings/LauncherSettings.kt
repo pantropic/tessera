@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.colorthemes.BuiltInColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
@@ -13,6 +15,12 @@ import me.ax4w.tessera.weather.WeatherLocation
  * DataStore key.
  *
  * @property themeMode light, dark, or following the device.
+ * @property useWallpaperColors whether Tessera takes its colors from the wallpaper (Material You); off
+ *   draws [colorTheme] instead. On by default.
+ * @property colorTheme id of the chosen color theme, built-in or custom; only used with
+ *   [useWallpaperColors] off. An id that no longer exists shows the default theme
+ *   ([me.ax4w.tessera.colorthemes.resolveColorTheme]).
+ * @property customColorThemes the color themes the user made, in the order they were created.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
  * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
  *   keyboard, so typing can start right away.
@@ -55,6 +63,9 @@ import me.ax4w.tessera.weather.WeatherLocation
  */
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.System,
+    val useWallpaperColors: Boolean = true,
+    val colorTheme: String = BuiltInColorTheme.Default.id,
+    val customColorThemes: List<CustomColorTheme> = emptyList(),
     val showTileLabels: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,

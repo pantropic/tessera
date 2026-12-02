@@ -44,6 +44,9 @@ class SettingsPageTest {
         assertEquals(SettingsPage.About, SettingsPage.Libraries.parent)
         assertEquals(SettingsPage.AppList, SettingsPage.HiddenApps.parent)
         assertEquals(SettingsPage.Appearance, SettingsPage.Motion.parent)
+        assertEquals(SettingsPage.Appearance, SettingsPage.ColorThemes.parent)
+        assertEquals(SettingsPage.ColorThemes, SettingsPage.ColorThemeEditor.parent)
+        assertEquals(3, SettingsPage.ColorThemeEditor.depth)
         assertEquals(2, SettingsPage.CitySearch.depth)
     }
 

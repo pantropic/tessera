@@ -10,7 +10,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.UUID
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.colorthemes.ColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
@@ -61,6 +65,37 @@ class SettingsViewModel(
     /** Sets light, dark or follow-device. */
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { repository.setThemeMode(mode) }
+    }
+
+    /** Turns taking Tessera's colors from the wallpaper on or off. */
+    fun setUseWallpaperColors(enabled: Boolean) {
+        viewModelScope.launch { repository.setUseWallpaperColors(enabled) }
+    }
+
+    /** Chooses the color theme drawn while wallpaper colors are off. */
+    fun setColorTheme(id: String) {
+        viewModelScope.launch { repository.setColorTheme(id) }
+    }
+
+    /**
+     * Makes a custom theme called [name] as a copy of [base] and chooses it, so the whole settings UI
+     * previews it while it is edited. Returns its id at once, before it is stored, so the editor can
+     * open right away; the editor waits for the theme to appear.
+     */
+    fun createColorTheme(base: ColorTheme, name: String): String {
+        val theme = CustomColorThemes.create(id = CustomColorThemes.ID_PREFIX + UUID.randomUUID(), name = name, base = base)
+        viewModelScope.launch { repository.saveCustomColorTheme(theme, select = true) }
+        return theme.id
+    }
+
+    /** Stores the edited custom [theme]. */
+    fun saveColorTheme(theme: CustomColorTheme) {
+        viewModelScope.launch { repository.saveCustomColorTheme(theme) }
+    }
+
+    /** Deletes the custom theme with [id]. */
+    fun deleteColorTheme(id: String) {
+        viewModelScope.launch { repository.deleteCustomColorTheme(id) }
     }
 
     /** Sets whether the start screen shows the wallpaper or a solid color. */

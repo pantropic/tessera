@@ -23,6 +23,8 @@ internal enum class SettingsPage {
     Libraries,
     HiddenApps,
     Motion,
+    ColorThemes,
+    ColorThemeEditor,
     ;
 
     /** The page back leads to, or null for the main list, where back leaves settings. */
@@ -31,7 +33,8 @@ internal enum class SettingsPage {
             Main -> null
             Appearance, Tiles, AppList, LiveTiles, Weather, Backup, About -> Main
             IconPacks -> Tiles
-            Motion -> Appearance
+            Motion, ColorThemes -> Appearance
+            ColorThemeEditor -> ColorThemes
             PhotoFolders -> LiveTiles
             CitySearch -> Weather
             Libraries -> About
