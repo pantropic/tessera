@@ -11,11 +11,13 @@ import org.junit.Test
 /** Tests for the defaults of [LauncherSettings]. */
 class LauncherSettingsTest {
 
-    /** A fresh install shows labels, keeps the keyboard closed in the app list, themes every app icon, uses wallpaper colors and has live photos and media on. */
+    /** A fresh install shows both buttons below the tiles, shows labels, keeps the keyboard closed in the app list, themes every app icon, uses wallpaper colors and has live photos and media on. */
     @Test
     fun `defaults show labels theme all icons and are live`() {
         val defaults = LauncherSettings()
         assertTrue(defaults.showTileLabels)
+        assertTrue(defaults.showSettingsButton)
+        assertTrue(defaults.showAllAppsButton)
         assertTrue(defaults.themeAllAppIcons)
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)

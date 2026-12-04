@@ -27,11 +27,15 @@
     <string name="settings_tile_spacing_roomy">Roomy</string>
 
     <string name="settings_section_tiles">Tiles</string>
-    <string name="settings_tiles_summary">Spacing, icons and labels</string>
+    <string name="settings_tiles_summary">Spacing, icons, labels and buttons</string>
     <string name="settings_theme_all_icons">Theme app icons</string>
     <string name="settings_theme_all_icons_summary">Match icons to your colors. Off shows every app\'s own colorful icon.</string>
     <string name="settings_show_tile_labels">Show labels on tiles</string>
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
+    <string name="settings_show_settings_button">Settings button</string>
+    <string name="settings_show_settings_button_summary">The round button below your tiles. Without it, touch and hold an empty spot to open settings.</string>
+    <string name="settings_show_all_apps_button">All apps button</string>
+    <string name="settings_show_all_apps_button_summary">The button below your tiles. Without it, swipe to reach your apps.</string>
 
     <string name="settings_section_app_list">App list</string>
     <string name="settings_app_list_summary">Search, web search, blur and hidden apps</string>

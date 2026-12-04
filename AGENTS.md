@@ -210,6 +210,12 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per
   color). A color theme can't reach the system, other apps or their widgets; the theme list's info
   tooltip says so. No new third-party dependency: the color math is our own.
+- The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
+  by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
+- App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
+  (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP
+  `Transition.shouldApplyAnimOptionsToTask` needs the hidden `overrideTaskTransition`), so an "opening
+  animation" setting can't work there; the attempt is parked on the local branch `launch-animation-choice`.
 - Units °C/°F (default °C), no "follow system".
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow

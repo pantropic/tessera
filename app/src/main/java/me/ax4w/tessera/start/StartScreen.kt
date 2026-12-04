@@ -252,13 +252,15 @@ fun StartScreen(
                 horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsButton(onClick = openSettings)
-                AllAppsButton(
-                    onClick = {
-                        viewModel.exitEditMode()
-                        onOpenAppList()
-                    },
-                )
+                if (state.showSettingsButton) SettingsButton(onClick = openSettings)
+                if (state.showAllAppsButton) {
+                    AllAppsButton(
+                        onClick = {
+                            viewModel.exitEditMode()
+                            onOpenAppList()
+                        },
+                    )
+                }
             }
             Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
         }

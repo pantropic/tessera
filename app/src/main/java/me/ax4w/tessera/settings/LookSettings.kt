@@ -70,7 +70,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onChooseColorTheme: ()
 }
 
 /**
- * The Tiles page: spacing, icon style and pack, and names on tiles.
+ * The Tiles page: spacing, icon style and pack, names on tiles, and the buttons below them.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseIconPack opens the icon pack picker.
@@ -103,6 +103,18 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             supportingText = stringResource(R.string.settings_show_tile_labels_summary),
             checked = settings.showTileLabels,
             onCheckedChange = viewModel::setShowTileLabels,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_settings_button),
+            supportingText = stringResource(R.string.settings_show_settings_button_summary),
+            checked = settings.showSettingsButton,
+            onCheckedChange = viewModel::setShowSettingsButton,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_all_apps_button),
+            supportingText = stringResource(R.string.settings_show_all_apps_button_summary),
+            checked = settings.showAllAppsButton,
+            onCheckedChange = viewModel::setShowAllAppsButton,
         )
     }
 }

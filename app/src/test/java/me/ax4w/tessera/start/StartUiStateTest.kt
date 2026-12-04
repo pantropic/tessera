@@ -107,6 +107,19 @@ class StartUiStateTest {
         assertFalse(buildStartUiState(stored, labels, EditState(), LauncherSettings(showTileLabels = false)).showTileLabels)
     }
 
+    /** The buttons below the tiles show by default and hide one at a time. */
+    @Test
+    fun buttonSettingsArePassedThrough() {
+        val shown = buildStartUiState(stored, labels, EditState())
+        assertTrue(shown.showSettingsButton && shown.showAllAppsButton)
+        val noSettings = buildStartUiState(stored, labels, EditState(), LauncherSettings(showSettingsButton = false))
+        assertFalse(noSettings.showSettingsButton)
+        assertTrue(noSettings.showAllAppsButton)
+        val noAllApps = buildStartUiState(stored, labels, EditState(), LauncherSettings(showAllAppsButton = false))
+        assertTrue(noAllApps.showSettingsButton)
+        assertFalse(noAllApps.showAllAppsButton)
+    }
+
     @Test
     fun glassTilesNeedTheWallpaperButNotTheBlur() {
         fun glass(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).glassTiles

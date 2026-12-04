@@ -22,6 +22,10 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   ([me.ax4w.tessera.colorthemes.resolveColorTheme]).
  * @property customColorThemes the color themes the user made, in the order they were created.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
+ * @property showSettingsButton whether the start screen shows the round settings button below the tiles.
+ *   Without it, settings open by touching and holding an empty spot.
+ * @property showAllAppsButton whether the start screen shows the "All apps" button below the tiles.
+ *   Without it, the app list is a swipe away.
  * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
  *   keyboard, so typing can start right away.
  * @property appListBlur whether the app list lets the wallpaper show through, blurred by the
@@ -67,6 +71,8 @@ data class LauncherSettings(
     val colorTheme: String = BuiltInColorTheme.Default.id,
     val customColorThemes: List<CustomColorTheme> = emptyList(),
     val showTileLabels: Boolean = true,
+    val showSettingsButton: Boolean = true,
+    val showAllAppsButton: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,
     val appListBlur: Boolean = false,

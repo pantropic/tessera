@@ -118,6 +118,16 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowTileLabels(show) }
     }
 
+    /** Shows or hides the round settings button below the start screen's tiles. */
+    fun setShowSettingsButton(show: Boolean) {
+        viewModelScope.launch { repository.setShowSettingsButton(show) }
+    }
+
+    /** Shows or hides the "All apps" button below the start screen's tiles. */
+    fun setShowAllAppsButton(show: Boolean) {
+        viewModelScope.launch { repository.setShowAllAppsButton(show) }
+    }
+
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
     fun setThemeAllAppIcons(enabled: Boolean) {
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }
