@@ -26,6 +26,7 @@ internal enum class SettingsPage {
     ColorThemes,
     ColorThemeEditor,
     Experimental,
+    Changelog,
     ;
 
     /** The page back leads to, or null for the main list, where back leaves settings. */
@@ -38,7 +39,7 @@ internal enum class SettingsPage {
             ColorThemeEditor -> ColorThemes
             PhotoFolders -> LiveTiles
             CitySearch -> Weather
-            Libraries -> About
+            Libraries, Changelog -> About
             HiddenApps -> AppList
         }
 

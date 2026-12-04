@@ -45,6 +45,7 @@ class SettingsPageTest {
         assertEquals(SettingsPage.LiveTiles, SettingsPage.PhotoFolders.parent)
         assertEquals(SettingsPage.Weather, SettingsPage.CitySearch.parent)
         assertEquals(SettingsPage.About, SettingsPage.Libraries.parent)
+        assertEquals(SettingsPage.About, SettingsPage.Changelog.parent)
         assertEquals(SettingsPage.AppList, SettingsPage.HiddenApps.parent)
         assertEquals(SettingsPage.Appearance, SettingsPage.Motion.parent)
         assertEquals(SettingsPage.Appearance, SettingsPage.ColorThemes.parent)

@@ -63,11 +63,16 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
             SettingsPage.Backup -> BackupSettingsScreen(onBack = back)
             SettingsPage.Experimental -> ExperimentalSettingsScreen(onBack = back)
-            SettingsPage.About -> AboutSettingsScreen(onBack = back, onOpenLibraries = { page = SettingsPage.Libraries })
+            SettingsPage.About -> AboutSettingsScreen(
+                onBack = back,
+                onOpenChangelog = { page = SettingsPage.Changelog },
+                onOpenLibraries = { page = SettingsPage.Libraries },
+            )
             SettingsPage.IconPacks -> IconPackScreen(onBack = back)
             SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPicked = back)
             SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPicked = back)
             SettingsPage.Libraries -> LibrariesScreen(onBack = back)
+            SettingsPage.Changelog -> ChangelogScreen(onBack = back)
             SettingsPage.HiddenApps -> HiddenAppsScreen(onBack = back)
             SettingsPage.Motion -> MotionSettingsScreen(onBack = back)
             SettingsPage.ColorThemes -> ColorThemesScreen(

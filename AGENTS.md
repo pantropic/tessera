@@ -229,6 +229,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP
   `Transition.shouldApplyAnimOptionsToTask` needs the hidden `overrideTaskTransition`), so an "opening
   animation" setting can't work there; the attempt is parked on the local branch `launch-animation-choice`.
+- Settings > About > "What's new" shows the store changelogs (fastlane `changelogs/<versionCode>.txt`),
+  bundled as assets by the `bundleChangelogs` task with `fastlane/changelog-versions.properties` for
+  the version names: one text for the store, the release page and the app. Every release adds both.
 - Units °C/°F (default °C), no "follow system".
 - Settings → "Experimental" holds features that depend on undocumented system behavior, each off by
   default. First: "Close apps into their tiles" (`closeAppsIntoTiles`): Launcher3's recents (Pixel and
