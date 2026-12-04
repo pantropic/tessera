@@ -138,6 +138,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setLargeTileShortcuts(show) }
     }
 
+    /** Themes the icons of large tiles' shortcut buttons, or keeps them in their own colors. */
+    fun setThemeTileShortcuts(themed: Boolean) {
+        viewModelScope.launch { repository.setThemeTileShortcuts(themed) }
+    }
+
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
     fun setThemeAllAppIcons(enabled: Boolean) {
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }

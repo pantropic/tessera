@@ -134,6 +134,9 @@ class StartUiStateTest {
         assertTrue(buildStartUiState(stored, labels, EditState()).largeTileShortcuts)
         val off = buildStartUiState(stored, labels, EditState(), LauncherSettings(largeTileShortcuts = false))
         assertFalse(off.largeTileShortcuts)
+        assertTrue(buildStartUiState(stored, labels, EditState()).themeTileShortcuts)
+        val colored = buildStartUiState(stored, labels, EditState(), LauncherSettings(themeTileShortcuts = false))
+        assertFalse(colored.themeTileShortcuts)
     }
 
     @Test

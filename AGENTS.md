@@ -214,7 +214,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   shows its app's shortcuts (manifest and dynamic, `AppShortcuts.load` without a limit) as round buttons
   along the bottom of its face area (`start/TileShortcuts.kt`, `TileShortcutRow`), as many as fit, in
   the app's order; the face and text live faces reserve `StartDimens.ShortcutReserve` above them, photos
-  and covers still fill the tile. Icons follow "Theme app icons" through `FittedShortcutIcon`. A quick
+  and covers still fill the tile. Icons follow "Theme app icons" through `FittedShortcutIcon`, unless
+  "Theme shortcut icons" (`themeTileShortcuts`, on by default, shown only while both apply) is off, which
+  keeps the buttons in their own colors (`IconSubject.Shortcut.followTheme`) so contacts can be told
+  apart; pinned shortcut tiles always follow "Theme app icons". A quick
   tap launches; a hold falls through to the tile (edit mode, drag), so the buttons never use
   `clickable`. Per tile, edit mode's top-start menu ("Tile options", which also takes a gallery app's
   photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a

@@ -27,6 +27,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property showAllAppsButton whether the start screen shows the "All apps" button below the tiles.
  *   Without it, the app list is a swipe away.
  * @property largeTileShortcuts whether large app tiles show the app's shortcuts ("New message") as buttons.
+ * @property themeTileShortcuts whether those buttons' icons are themed like app icons (while [themeAllAppIcons]
+ *   is on); off keeps them in their own colors, so contacts can be told apart.
  * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
  *   keyboard, so typing can start right away.
  * @property appListBlur whether the app list lets the wallpaper show through, blurred by the
@@ -78,6 +80,7 @@ data class LauncherSettings(
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
     val largeTileShortcuts: Boolean = true,
+    val themeTileShortcuts: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,
     val appListBlur: Boolean = false,
@@ -99,4 +102,7 @@ data class LauncherSettings(
     val closeAppsIntoTiles: Boolean = false,
     val hiddenApps: Set<String> = emptySet(),
     val onboardingCompleted: Boolean = false,
-)
+) {
+    /** Whether the shortcut button theming switch means anything: buttons are on and icons themed. */
+    val offersShortcutTheming: Boolean get() = largeTileShortcuts && themeAllAppIcons
+}

@@ -47,6 +47,7 @@ import me.ax4w.tessera.ui.rememberLaunchAnchor
  * @param visible false in edit mode, where the buttons fade out of the way of the tile's controls.
  * @param buttonColor the buttons' fill, opaque so they stay legible over photos and covers.
  * @param iconTint the tile's content color, for themed shortcut icons.
+ * @param themedIcons whether the icons follow the icon theme; off keeps them in their own colors.
  * @param onShortcut launches a shortcut, animating out of its button.
  */
 @Composable
@@ -57,6 +58,7 @@ internal fun TileShortcutRow(
     visible: Boolean,
     buttonColor: Color,
     iconTint: Color,
+    themedIcons: Boolean,
     onShortcut: (AppShortcut, LaunchAnchor) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,7 +73,7 @@ internal fun TileShortcutRow(
             .clearAndSetSemantics {},
         content = {
             shortcuts.forEach { shortcut ->
-                ShortcutButton(app, shortcut, visible, buttonColor, iconTint, onShortcut)
+                ShortcutButton(app, shortcut, visible, buttonColor, iconTint, themedIcons, onShortcut)
             }
         },
     ) { measurables, constraints ->
@@ -92,7 +94,10 @@ internal fun TileShortcutRow(
     }
 }
 
-/** One shortcut: its icon (following the "Theme app icons" rules) on a round button. */
+/**
+ * One shortcut: its icon on a round button, themed (when [themed]) like app icons or in its own colors,
+ * which then fills more of the button as such icons bring their own round background.
+ */
 @Composable
 private fun ShortcutButton(
     app: AppKey,
@@ -100,6 +105,7 @@ private fun ShortcutButton(
     enabled: Boolean,
     color: Color,
     tint: Color,
+    themed: Boolean,
     onShortcut: (AppShortcut, LaunchAnchor) -> Unit,
 ) {
     val anchor = rememberLaunchAnchor()
@@ -117,7 +123,8 @@ private fun ShortcutButton(
         FittedShortcutIcon(
             key = ShortcutKey(app.packageName, shortcut.id, app.userSerial),
             tint = tint,
-            modifier = Modifier.size(StartDimens.ShortcutIconSize),
+            modifier = Modifier.size(if (themed) StartDimens.ShortcutIconSize else StartDimens.ShortcutColorIconSize),
+            followTheme = themed,
         )
     }
 }

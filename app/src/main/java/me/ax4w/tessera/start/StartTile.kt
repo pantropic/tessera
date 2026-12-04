@@ -182,6 +182,7 @@ internal interface StartTileActions {
  *   ([TileShortcutRow]) and offered to screen readers as actions; empty for every other tile.
  * @param canChooseShortcuts whether the tile offers "Choose shortcuts" in edit mode: a large app tile
  *   whose app has shortcuts, even if the user hid all of them.
+ * @param themedShortcuts whether the shortcut buttons' icons follow the icon theme ("Theme shortcut icons").
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
@@ -205,6 +206,7 @@ internal fun StartTile(
     picture: GraphicsLayer? = null,
     shortcuts: List<AppShortcut> = emptyList(),
     canChooseShortcuts: Boolean = false,
+    themedShortcuts: Boolean = true,
 ) {
     val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
     val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
@@ -346,6 +348,7 @@ internal fun StartTile(
                             visible = emphasis == TileEmphasis.Normal,
                             buttonColor = lerp(colors.container, colors.content, StartDimens.SHORTCUT_BUTTON_TONE),
                             iconTint = contentColor,
+                            themedIcons = themedShortcuts,
                             onShortcut = { shortcut, buttonAnchor -> actions.onShortcut(tile, shortcut, buttonAnchor) },
                             modifier = Modifier.fillMaxSize(),
                         )

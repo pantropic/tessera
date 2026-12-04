@@ -20,6 +20,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.showAllAppsButton)
         assertFalse(defaults.closeAppsIntoTiles)
         assertTrue(defaults.largeTileShortcuts)
+        assertTrue(defaults.themeTileShortcuts)
         assertTrue(defaults.themeAllAppIcons)
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)
@@ -54,5 +55,13 @@ class LauncherSettingsTest {
         for (mode in ThemeMode.entries) assertEquals(mode, ThemeMode.fromName(mode.name))
         assertEquals(ThemeMode.System, ThemeMode.fromName(null))
         assertEquals(ThemeMode.System, ThemeMode.fromName("Sepia"))
+    }
+
+    /** Theming shortcut buttons is only offered while there are buttons and icons are themed at all. */
+    @Test
+    fun shortcutThemingIsOfferedOnlyWhenItMatters() {
+        assertTrue(LauncherSettings().offersShortcutTheming)
+        assertFalse(LauncherSettings(largeTileShortcuts = false).offersShortcutTheming)
+        assertFalse(LauncherSettings(themeAllAppIcons = false).offersShortcutTheming)
     }
 }

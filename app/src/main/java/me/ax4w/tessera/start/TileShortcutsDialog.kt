@@ -47,6 +47,7 @@ private const val DISABLED_ALPHA = 0.38f
  * as a whole (starting at [show]), and a checklist of all shortcuts, in the app's order, starting from the
  * tile's [hidden] ones unchecked. The checklist is dimmed while the switch is off, but keeps its choices.
  *
+ * @param themed whether the icons follow the icon theme, as on the tile's buttons.
  * @param onConfirm called with the switch and the ids the user unchecked; the caller closes the dialog.
  * @param onDismiss called when the dialog is cancelled.
  */
@@ -56,6 +57,7 @@ internal fun TileShortcutsDialog(
     shortcuts: List<AppShortcut>,
     show: Boolean,
     hidden: Set<String>,
+    themed: Boolean,
     onConfirm: (show: Boolean, hidden: Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -105,6 +107,7 @@ internal fun TileShortcutsDialog(
                             key = ShortcutKey(app.packageName, shortcut.id, app.userSerial),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(IconSize),
+                            followTheme = themed,
                         )
                         Text(shortcut.label, style = MaterialTheme.typography.bodyLarge)
                     }

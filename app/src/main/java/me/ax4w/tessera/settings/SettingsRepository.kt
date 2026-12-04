@@ -54,6 +54,7 @@ class SettingsRepository(context: Context) {
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
             largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
+            themeTileShortcuts = prefs[Keys.THEME_TILE_SHORTCUTS] ?: defaults.themeTileShortcuts,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
@@ -155,6 +156,11 @@ class SettingsRepository(context: Context) {
     /** Shows or hides the app's shortcuts on large app tiles. */
     suspend fun setLargeTileShortcuts(show: Boolean) {
         store.edit { it[Keys.LARGE_TILE_SHORTCUTS] = show }
+    }
+
+    /** Themes the icons of large tiles' shortcut buttons, or keeps them in their own colors. */
+    suspend fun setThemeTileShortcuts(themed: Boolean) {
+        store.edit { it[Keys.THEME_TILE_SHORTCUTS] = themed }
     }
 
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
@@ -304,6 +310,7 @@ class SettingsRepository(context: Context) {
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
         val LARGE_TILE_SHORTCUTS = booleanPreferencesKey("large_tile_shortcuts")
+        val THEME_TILE_SHORTCUTS = booleanPreferencesKey("theme_tile_shortcuts")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val ICON_PACK = stringPreferencesKey("icon_pack")
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")

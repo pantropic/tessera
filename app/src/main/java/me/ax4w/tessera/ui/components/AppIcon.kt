@@ -84,14 +84,18 @@ fun FittedAppIcon(
     FittedIcon(IconSubject.App(key), tint, modifier)
 }
 
-/** Like [FittedAppIcon], for the icon of the pinned shortcut [key]. */
+/**
+ * Like [FittedAppIcon], for the icon of the shortcut [key]; with [followTheme] off it keeps its own
+ * colors even while icons are themed.
+ */
 @Composable
 fun FittedShortcutIcon(
     key: ShortcutKey,
     tint: Color,
     modifier: Modifier = Modifier,
+    followTheme: Boolean = true,
 ) {
-    FittedIcon(IconSubject.Shortcut(key), tint, modifier)
+    FittedIcon(IconSubject.Shortcut(key, followTheme), tint, modifier)
 }
 
 /** An icon of [subject] that fills the size its parent gives it, rendered at that size. */

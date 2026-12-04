@@ -301,7 +301,7 @@ fun StartScreen(
         )
     }
     state.tiles.firstOrNull { it.tile.id == choosingShortcutsId }?.let { tile ->
-        ChooseShortcuts(viewModel, tile, onDone = { choosingShortcutsId = null })
+        ChooseShortcuts(viewModel, tile, themed = state.themeTileShortcuts, onDone = { choosingShortcutsId = null })
     }
     state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
         TileShapePicker(
@@ -366,6 +366,7 @@ private fun GridTile(
         picture = picture,
         shortcuts = shortcuts,
         canChooseShortcuts = allShortcuts.isNotEmpty(),
+        themedShortcuts = state.themeTileShortcuts,
     )
     TileBadge(tile, emphasis, faces, slot.overlay)
 }
@@ -688,10 +689,10 @@ private fun AllAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * The "Choose shortcuts" dialog for the large app [tile], once its app's shortcuts are loaded; saves the
- * user's choice through [viewModel]. [onDone] closes it, saved or cancelled.
+ * user's choice through [viewModel]. Icons are [themed] as on the tile. [onDone] closes it, saved or cancelled.
  */
 @Composable
-private fun ChooseShortcuts(viewModel: StartViewModel, tile: StartTileUi, onDone: () -> Unit) {
+private fun ChooseShortcuts(viewModel: StartViewModel, tile: StartTileUi, themed: Boolean, onDone: () -> Unit) {
     val app = (tile.tile.kind as? TileKind.App)?.app ?: return
     val shortcuts by remember(viewModel, tile.tile.kind) { viewModel.shortcuts(tile.tile) }.collectAsStateWithLifecycle(null)
     TileShortcutsDialog(
@@ -699,6 +700,7 @@ private fun ChooseShortcuts(viewModel: StartViewModel, tile: StartTileUi, onDone
         shortcuts = shortcuts ?: return,
         show = tile.tile.showShortcuts,
         hidden = tile.tile.hiddenShortcuts,
+        themed = themed,
         onConfirm = { show, hidden ->
             viewModel.setTileShortcuts(tile.tile.id, show, hidden)
             onDone()
