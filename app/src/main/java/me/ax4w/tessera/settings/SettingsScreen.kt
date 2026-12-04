@@ -62,6 +62,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
             SettingsPage.Backup -> BackupSettingsScreen(onBack = back)
+            SettingsPage.Experimental -> ExperimentalSettingsScreen(onBack = back)
             SettingsPage.About -> AboutSettingsScreen(onBack = back, onOpenLibraries = { page = SettingsPage.Libraries })
             SettingsPage.IconPacks -> IconPackScreen(onBack = back)
             SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPicked = back)
@@ -124,6 +125,7 @@ internal fun SettingsPage.titleRes(): Int = when (this) {
     SettingsPage.LiveTiles -> R.string.settings_section_live_tiles
     SettingsPage.Weather -> R.string.weather_settings_section
     SettingsPage.Backup -> R.string.settings_section_backup
+    SettingsPage.Experimental -> R.string.experimental_section
     SettingsPage.About -> R.string.settings_section_about
     else -> R.string.settings_screen_title
 }
@@ -137,6 +139,7 @@ private fun SettingsPage.summaryRes(): Int = when (this) {
     SettingsPage.LiveTiles -> R.string.settings_live_tiles_summary
     SettingsPage.Weather -> R.string.weather_settings_summary
     SettingsPage.Backup -> R.string.settings_backup_summary
+    SettingsPage.Experimental -> R.string.experimental_summary
     SettingsPage.About -> R.string.settings_about_summary
     else -> R.string.settings_screen_title
 }

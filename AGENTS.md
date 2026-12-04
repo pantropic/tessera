@@ -217,6 +217,17 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   `Transition.shouldApplyAnimOptionsToTask` needs the hidden `overrideTaskTransition`), so an "opening
   animation" setting can't work there; the attempt is parked on the local branch `launch-animation-choice`.
 - Units °C/°F (default °C), no "follow system".
+- Settings → "Experimental" holds features that depend on undocumented system behavior, each off by
+  default. First: "Close apps into their tiles" (`closeAppsIntoTiles`): Launcher3's recents (Pixel and
+  AOSP Quickstep, also when a third-party launcher is home) puts a `GestureNavContract` into the home
+  intent on swipe home; Tessera answers with the app's tile (exact activity, else same package, else the
+  folder holding it; `start/CloseTarget.kt`). Current recents slides the window away and lands only the
+  launcher's *surface*, so the answer includes a `SurfaceView` showing the tile's recorded picture
+  (`start/CloseIntoTile.kt`); the tile hides meanwhile and comes back on the finish callback or after a
+  1.5 s timeout. The answer must be sent synchronously in `onNewIntent` (through `ClosingAppRelay`): an
+  answer a frame later is ignored. Tile bounds are predicted for the home state (pager on the start page,
+  scrolled to the top) and must not be clipped to the window. Not gated by Android version (the contract
+  exists since API 30); on systems whose recents never ask, nothing happens.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

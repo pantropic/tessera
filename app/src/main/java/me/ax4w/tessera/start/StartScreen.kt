@@ -50,6 +50,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -77,9 +79,11 @@ import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.rememberLaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.tesseraViewModel
@@ -101,6 +105,7 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * an app launches.
  *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
+ * @param closingApps where the system asks where an app swiped away should go ("Close apps into their tiles").
  * @param onOpenAppList switches the pager to the app list.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
@@ -108,6 +113,7 @@ import me.ax4w.tessera.widgets.WidgetRequest
 @Composable
 fun StartScreen(
     homeSignal: HomeSignal,
+    closingApps: ClosingAppRelay,
     onOpenAppList: () -> Unit,
     onEditModeChange: (Boolean) -> Unit = {},
 ) {
@@ -144,8 +150,19 @@ fun StartScreen(
         viewModel.closeFolder()
         if (animate) scrollState.animateScrollTo(0) else scrollState.scrollTo(0)
     }
+    val tileAnchors = remember { TileAnchors() }
+    CloseIntoTileHandler(
+        closingApps = closingApps,
+        enabled = state.closeAppsIntoTiles,
+        tiles = state.tiles,
+        folderOpen = state.openFolder != null,
+        scroll = { scrollState.value },
+        anchors = tileAnchors,
+    )
 
-    BoxWithConstraints(Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent)) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
+    ) {
         val density = LocalDensity.current
         val metrics = remember(maxWidth, density, state.tileSpacing) {
             with(density) {
@@ -237,13 +254,13 @@ fun StartScreen(
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
                             FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
-                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot)
+                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot, tileAnchors)
                             }
                         }
                     }
                 },
             ) { tile, slot ->
-                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot)
+                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot, tileAnchors)
             }
             Row(
                 modifier = Modifier
@@ -298,7 +315,8 @@ fun StartScreen(
 
 /**
  * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as
- * the screen is started, in a [StartTile].
+ * the screen is started, in a [StartTile]. Its position (and, while closing apps into tiles is on, its
+ * picture) is kept in [anchors] for closing apps into it.
  */
 @Composable
 private fun GridTile(
@@ -309,6 +327,7 @@ private fun GridTile(
     actions: StartTileActions,
     grid: GridDp,
     slot: SlotModifiers,
+    anchors: TileAnchors,
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
@@ -316,6 +335,10 @@ private fun GridTile(
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
     val emphasis = state.emphasisOf(tile, dragState)
+    val anchor = rememberLaunchAnchor()
+    // Only recorded while closing apps into tiles is on, as that's the only reader.
+    val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
+    RegisterTileAnchor(anchors, tile.tile.id, anchor, picture)
     StartTile(
         tile = tile,
         emphasis = emphasis,
@@ -324,7 +347,10 @@ private fun GridTile(
         actions = actions,
         grid = grid,
         glass = state.isGlass(tile),
-        modifier = slot.body,
+        // Hidden while the system flies the closing app into it as a picture of the tile.
+        modifier = if (anchors.hiddenTileId == tile.tile.id) slot.body.alpha(0f) else slot.body,
+        anchor = anchor,
+        picture = picture,
     )
     TileBadge(tile, emphasis, faces, slot.overlay)
 }

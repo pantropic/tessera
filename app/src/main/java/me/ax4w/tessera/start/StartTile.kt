@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -167,6 +168,8 @@ internal interface StartTileActions {
  *   wallpaper. Text stays solid, icons draw as over the solid tile ([LocalGlassBackdrop]), photos,
  *   covers and widgets draw over it unchanged, and a lifted tile casts no shadow,
  *   which would show through as a dark smudge.
+ * @param anchor tracks where the tile is, for launching out of it and closing apps into it.
+ * @param picture if set, keeps a copy of the tile's every frame, for closing apps into it ([recordInto]).
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
@@ -185,6 +188,8 @@ internal fun StartTile(
     grid: GridDp,
     modifier: Modifier = Modifier,
     glass: Boolean = false,
+    anchor: LaunchAnchor = rememberLaunchAnchor(),
+    picture: GraphicsLayer? = null,
 ) {
     val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
     val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
@@ -230,8 +235,6 @@ internal fun StartTile(
         animationSpec = tileBounce.springOr(motion.defaultSpatialSpec()),
         label = "faceFrame",
     )
-    val anchor = rememberLaunchAnchor()
-
     // The gesture detector is installed once; these keep its callbacks pointing at current values.
     val currentTile by rememberUpdatedState(tile)
     val currentEmphasis by rememberUpdatedState(emphasis)
@@ -243,6 +246,7 @@ internal fun StartTile(
                 .padding(StartDimens.ControlsOverflow)
                 .fillMaxSize()
                 .launchAnchor(anchor)
+                .then(if (picture != null) Modifier.recordInto(picture) else Modifier)
                 .tileGestures(
                     interactionSource = interactionSource,
                     isSelected = { currentEmphasis.isSelected },

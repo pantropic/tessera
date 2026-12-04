@@ -75,6 +75,7 @@ class SettingsRepository(context: Context) {
                 intensity = MotionIntensity.fromName(prefs[Keys.EXPRESSIVE_MOTION_INTENSITY]),
                 turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
             ),
+            closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
@@ -133,6 +134,11 @@ class SettingsRepository(context: Context) {
     /** Shows or hides the name on every tile. */
     suspend fun setShowTileLabels(show: Boolean) {
         store.edit { it[Keys.SHOW_TILE_LABELS] = show }
+    }
+
+    /** Turns closing apps into their tiles (experimental) on or off. */
+    suspend fun setCloseAppsIntoTiles(enabled: Boolean) {
+        store.edit { it[Keys.CLOSE_APPS_INTO_TILES] = enabled }
     }
 
     /** Shows or hides the round settings button below the start screen's tiles. */
@@ -311,6 +317,7 @@ class SettingsRepository(context: Context) {
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
         val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")
         val EXPRESSIVE_MOTION_OFF = stringSetPreferencesKey("expressive_motion_off")
+        val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }

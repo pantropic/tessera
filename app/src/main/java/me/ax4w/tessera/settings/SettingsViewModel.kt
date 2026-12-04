@@ -118,6 +118,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowTileLabels(show) }
     }
 
+    /** Turns closing apps into their tiles (experimental) on or off. */
+    fun setCloseAppsIntoTiles(enabled: Boolean) {
+        viewModelScope.launch { repository.setCloseAppsIntoTiles(enabled) }
+    }
+
     /** Shows or hides the round settings button below the start screen's tiles. */
     fun setShowSettingsButton(show: Boolean) {
         viewModelScope.launch { repository.setShowSettingsButton(show) }

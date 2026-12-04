@@ -48,9 +48,10 @@ private enum class HomePage { Start, AppList }
  * @param homeSignal changes every time the user goes home (button or gesture), whether Tessera
  *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to the top of the start screen; the child screens
  *   receive it too so they can reset their own state (scroll position, search text, edit mode).
+ * @param closingApps where the system asks where an app swiped away should go; the start screen answers.
  */
 @Composable
-fun HomeScreen(homeSignal: HomeSignal) {
+fun HomeScreen(homeSignal: HomeSignal, closingApps: ClosingAppRelay) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
@@ -108,6 +109,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                 when (HomePage.entries[page]) {
                     HomePage.Start -> StartScreen(
                         homeSignal = homeSignal,
+                        closingApps = closingApps,
                         onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
                         onEditModeChange = { startEditing = it },
                     )

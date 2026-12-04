@@ -120,6 +120,14 @@ class StartUiStateTest {
         assertFalse(noAllApps.showAllAppsButton)
     }
 
+    /** "Close apps into their tiles" is experimental: off unless switched on. */
+    @Test
+    fun closeAppsIntoTilesIsPassedThrough() {
+        assertFalse(buildStartUiState(stored, labels, EditState()).closeAppsIntoTiles)
+        val on = buildStartUiState(stored, labels, EditState(), LauncherSettings(closeAppsIntoTiles = true))
+        assertTrue(on.closeAppsIntoTiles)
+    }
+
     @Test
     fun glassTilesNeedTheWallpaperButNotTheBlur() {
         fun glass(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).glassTiles

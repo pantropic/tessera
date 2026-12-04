@@ -60,6 +60,9 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property tileSpacing the gap between tiles on the start screen.
  * @property expressiveMotion whether animations are springier and bouncier than the standard
  *   Material motion, how much so, and where (see [ExpressiveMotion]). Off by default.
+ * @property closeAppsIntoTiles whether swiping home from an app shrinks its window into the app's tile
+ *   (experimental: answers the system's unofficial GestureNavContract, which only some systems ask).
+ *   Off by default.
  * @property hiddenApps the apps hidden from the app list, as serialized keys (see
  *   [me.ax4w.tessera.apps.HiddenApps]). Hiding never touches the start screen.
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
@@ -91,6 +94,7 @@ data class LauncherSettings(
     val glassTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val expressiveMotion: ExpressiveMotion = ExpressiveMotion(),
+    val closeAppsIntoTiles: Boolean = false,
     val hiddenApps: Set<String> = emptySet(),
     val onboardingCompleted: Boolean = false,
 )

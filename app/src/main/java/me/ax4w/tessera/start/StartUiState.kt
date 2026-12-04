@@ -107,6 +107,7 @@ data class OpenFolderUi(
  * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
  * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
  * @property tileSpacing the gap between tiles (a user setting).
+ * @property closeAppsIntoTiles whether apps swiped away land on their tiles (an experimental user setting).
  * @property backgroundMode what is drawn behind the tiles (a user setting).
  * @property wallpaperDimPercent how much the wallpaper is darkened behind the tiles (a user setting).
  * @property glassTiles whether grid tiles and an open folder's panel are see-through over the wallpaper
@@ -127,6 +128,7 @@ data class StartUiState(
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val closeAppsIntoTiles: Boolean = false,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
     val glassTiles: Boolean = false,
@@ -283,6 +285,7 @@ internal fun buildStartUiState(
         showSettingsButton = settings.showSettingsButton,
         showAllAppsButton = settings.showAllAppsButton,
         tileSpacing = settings.tileSpacing,
+        closeAppsIntoTiles = settings.closeAppsIntoTiles,
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,
         glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,
