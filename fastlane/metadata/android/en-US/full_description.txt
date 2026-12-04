@@ -6,6 +6,7 @@ Tessera is an open-source home screen built around tiles. Pin your apps as tiles
 <li>Tiles in a mix of primary, secondary and tertiary tones from your wallpaper</li>
 <li>Tile shapes in Material You style (squircle, circle, flower, clover, cookie and more), chosen per tile</li>
 <li>A-Z app list with search and letter jump, one swipe away</li>
+<li>App shortcuts as buttons on large tiles, chosen per tile</li>
 <li>Live tiles: notification counts and previews, the cover of what is playing, a photo slideshow on the gallery tile, and a weather tile</li>
 <li>Themed icons, with a generated matching icon for apps that do not ship one</li>
 <li>Light and dark theme, wallpaper dimming, tile spacing and labels to taste</li>

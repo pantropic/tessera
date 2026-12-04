@@ -16,6 +16,8 @@ colors come from your wallpaper, and the look follows Android's own design.
   app's tile, a photo slideshow on your gallery's tile, and a weather tile
 - **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more;
   new tiles get a random one), and Android widgets right between the tiles
+- **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent
+  contacts…) as buttons; choose them per tile
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
   notifications of its apps
 - **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
