@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.TileFace
@@ -160,6 +162,18 @@ class StartViewModel(
 
     override fun onCleared() {
         binder.cancel()
+    }
+
+    /**
+     * The shortcuts of the app [tile] for its buttons, all of them (the tile shows as many as fit), in the
+     * app's order; looked up again when the app's shortcuts change. Empty for any other kind of tile.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun shortcuts(tile: Tile): Flow<List<AppShortcut>> {
+        val app = (tile.kind as? TileKind.App)?.app ?: return flowOf(emptyList())
+        return appRepository.shortcutRevision
+            .mapLatest { appRepository.shortcuts.load(app, limit = Int.MAX_VALUE, withIcons = false) }
+            .distinctUntilChanged()
     }
 
     /** The live faces of [tile], in the order they follow its front face; see [LiveSource]. */
@@ -355,6 +369,11 @@ class StartViewModel(
             return
         }
         editTile(id, { it.copy(photoSlideshow = enabled) }) { tileRepository.setPhotoSlideshow(id, enabled) }
+    }
+
+    /** Switches the app tile [id]'s shortcut buttons on or off ([show]) and keeps its shortcuts [hidden] off them. */
+    fun setTileShortcuts(id: String, show: Boolean, hidden: Set<String>) {
+        editTile(id, { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }) { tileRepository.setTileShortcuts(id, show, hidden) }
     }
 
     /**

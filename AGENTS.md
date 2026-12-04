@@ -210,6 +210,16 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per
   color). A color theme can't reach the system, other apps or their widgets; the theme list's info
   tooltip says so. No new third-party dependency: the color math is our own.
+- Shortcuts on large tiles (Tiles page, "Shortcuts on large tiles", on by default): a large app tile
+  shows its app's shortcuts (manifest and dynamic, `AppShortcuts.load` without a limit) as round buttons
+  along the bottom of its face area (`start/TileShortcuts.kt`, `TileShortcutRow`), as many as fit, in
+  the app's order; the face and text live faces reserve `StartDimens.ShortcutReserve` above them, photos
+  and covers still fill the tile. Icons follow "Theme app icons" through `FittedShortcutIcon`. A quick
+  tap launches; a hold falls through to the tile (edit mode, drag), so the buttons never use
+  `clickable`. Per tile, edit mode's top-start menu ("Tile options", which also takes a gallery app's
+  photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a
+  checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
+  (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17

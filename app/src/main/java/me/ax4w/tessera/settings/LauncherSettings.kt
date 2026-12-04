@@ -26,6 +26,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   Without it, settings open by touching and holding an empty spot.
  * @property showAllAppsButton whether the start screen shows the "All apps" button below the tiles.
  *   Without it, the app list is a swipe away.
+ * @property largeTileShortcuts whether large app tiles show the app's shortcuts ("New message") as buttons.
  * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
  *   keyboard, so typing can start right away.
  * @property appListBlur whether the app list lets the wallpaper show through, blurred by the
@@ -76,6 +77,7 @@ data class LauncherSettings(
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
+    val largeTileShortcuts: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,
     val appListBlur: Boolean = false,

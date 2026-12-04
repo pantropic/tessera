@@ -19,6 +19,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.showSettingsButton)
         assertTrue(defaults.showAllAppsButton)
         assertFalse(defaults.closeAppsIntoTiles)
+        assertTrue(defaults.largeTileShortcuts)
         assertTrue(defaults.themeAllAppIcons)
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)

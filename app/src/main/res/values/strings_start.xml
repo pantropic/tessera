@@ -13,6 +13,14 @@
     <!-- Tile actions; also used as accessibility action labels. -->
     <string name="start_action_open">Open</string>
     <string name="start_action_customize">Customize</string>
+    <string name="start_action_tile_options">Tile options</string>
+    <string name="start_action_choose_shortcuts">Choose shortcuts</string>
+    <string name="start_shortcuts_dialog_title">Shortcuts on this tile</string>
+    <string name="start_shortcuts_dialog_switch">Show shortcuts on this tile</string>
+    <string name="start_shortcuts_dialog_text">Shown in the app\'s order, as many as fit.</string>
+    <string name="start_shortcuts_dialog_none">This app has no shortcuts right now.</string>
+    <string name="start_shortcuts_dialog_done">Done</string>
+    <string name="start_shortcuts_dialog_cancel">Cancel</string>
     <string name="start_action_select">Select</string>
     <string name="start_action_done">Done</string>
     <string name="start_action_unpin">Unpin</string>

@@ -168,6 +168,11 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(photoSlideshow = enabled) }
     }
 
+    /** Sets whether the app tile [id] shows shortcut buttons ([show]) and which shortcuts are kept off them. */
+    suspend fun setTileShortcuts(id: String, show: Boolean, hidden: Set<String>) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }
+    }
+
     /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
     suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex) }
 

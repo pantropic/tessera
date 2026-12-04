@@ -105,6 +105,12 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             onCheckedChange = viewModel::setShowTileLabels,
         )
         SwitchSettingItem(
+            title = stringResource(R.string.settings_large_tile_shortcuts),
+            supportingText = stringResource(R.string.settings_large_tile_shortcuts_summary),
+            checked = settings.largeTileShortcuts,
+            onCheckedChange = viewModel::setLargeTileShortcuts,
+        )
+        SwitchSettingItem(
             title = stringResource(R.string.settings_show_settings_button),
             supportingText = stringResource(R.string.settings_show_settings_button_summary),
             checked = settings.showSettingsButton,

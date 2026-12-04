@@ -71,9 +71,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
+import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.DefaultHandlers
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
@@ -136,6 +139,7 @@ fun StartScreen(
     val scrollState = rememberScrollState()
     val dragState = rememberTileDragState()
     var renamingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosingShortcutsId by rememberSaveable { mutableStateOf<String?>(null) }
     WidgetRequestsEffect(viewModel)
 
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
@@ -204,6 +208,7 @@ fun StartScreen(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
             onRename = { tile -> renamingFolderId = tile.tile.id },
+            onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
         )
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
@@ -295,6 +300,9 @@ fun StartScreen(
             onDismiss = { renamingFolderId = null },
         )
     }
+    state.tiles.firstOrNull { it.tile.id == choosingShortcutsId }?.let { tile ->
+        ChooseShortcuts(viewModel, tile, onDone = { choosingShortcutsId = null })
+    }
     state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
         TileShapePicker(
             tile = tile,
@@ -335,6 +343,11 @@ private fun GridTile(
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
     val emphasis = state.emphasisOf(tile, dragState)
+    val showsShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, state.largeTileShortcuts)
+    val allShortcuts by remember(viewModel, tile.tile.kind, showsShortcuts) {
+        if (showsShortcuts) viewModel.shortcuts(tile.tile) else flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    val shortcuts = remember(allShortcuts, tile.tile) { shownShortcuts(allShortcuts, tile.tile) }
     val anchor = rememberLaunchAnchor()
     // Only recorded while closing apps into tiles is on, as that's the only reader.
     val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
@@ -351,6 +364,8 @@ private fun GridTile(
         modifier = if (anchors.hiddenTileId == tile.tile.id) slot.body.alpha(0f) else slot.body,
         anchor = anchor,
         picture = picture,
+        shortcuts = shortcuts,
+        canChooseShortcuts = allShortcuts.isNotEmpty(),
     )
     TileBadge(tile, emphasis, faces, slot.overlay)
 }
@@ -506,15 +521,20 @@ private fun rememberStartTileActions(
     requestPhotoAccess: () -> Unit,
     panelShift: (StartTileUi) -> Float,
     onRename: (StartTileUi) -> Unit,
+    onChooseShortcuts: (StartTileUi) -> Unit,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
-    return remember(viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift, onRename) {
+    return remember(
+        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift, onRename,
+        onChooseShortcuts,
+    ) {
         StartScreenActions(
             viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift, onRename,
+            onChooseShortcuts,
         )
     }
 }
@@ -530,6 +550,7 @@ private fun rememberStartTileActions(
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
  * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
  * @param onRename asks the user for a new name for a folder tile.
+ * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
  */
 private class StartScreenActions(
     private val viewModel: StartViewModel,
@@ -544,10 +565,19 @@ private class StartScreenActions(
     private val requestPhotoAccess: () -> Unit,
     private val panelShift: (StartTileUi) -> Float,
     private val onRename: (StartTileUi) -> Unit,
+    private val onChooseShortcuts: (StartTileUi) -> Unit,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
         if (viewModel.uiState.value.inEditMode) viewModel.toggleSelection(tile.tile.id) else open(tile, anchor)
+    }
+
+    override fun onChooseShortcuts(tile: StartTileUi) = onChooseShortcuts.invoke(tile)
+
+    override fun onShortcut(tile: StartTileUi, shortcut: AppShortcut, anchor: LaunchAnchor) {
+        val app = (tile.tile.kind as? TileKind.App)?.app ?: return
+        val source = anchor.launchSource(view)
+        viewModel.launchShortcut(ShortcutKey(app.packageName, shortcut.id, app.userSerial), source.bounds, source.options)
     }
 
     override fun onCustomize(tile: StartTileUi) = viewModel.select(tile.tile.id)
@@ -654,4 +684,25 @@ private fun AllAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
     }
+}
+
+/**
+ * The "Choose shortcuts" dialog for the large app [tile], once its app's shortcuts are loaded; saves the
+ * user's choice through [viewModel]. [onDone] closes it, saved or cancelled.
+ */
+@Composable
+private fun ChooseShortcuts(viewModel: StartViewModel, tile: StartTileUi, onDone: () -> Unit) {
+    val app = (tile.tile.kind as? TileKind.App)?.app ?: return
+    val shortcuts by remember(viewModel, tile.tile.kind) { viewModel.shortcuts(tile.tile) }.collectAsStateWithLifecycle(null)
+    TileShortcutsDialog(
+        app = app,
+        shortcuts = shortcuts ?: return,
+        show = tile.tile.showShortcuts,
+        hidden = tile.tile.hiddenShortcuts,
+        onConfirm = { show, hidden ->
+            viewModel.setTileShortcuts(tile.tile.id, show, hidden)
+            onDone()
+        },
+        onDismiss = onDone,
+    )
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -141,10 +142,11 @@ internal fun CyclingFaces(
  *
  * @param frame the shape's current [TileFaceFrame].
  * @param padding inset from the tile's edge on rounded squares.
+ * @param bottomReserve height kept free at the bottom, for the tile's shortcut buttons.
  */
-internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp, bottomReserve: Dp = 0.dp): Modifier = layout { measurable, constraints ->
     val tile = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-    val bounds = faceContentBounds(tile, frame(), padding.toPx())
+    val bounds = faceContentBounds(tile, frame(), padding.toPx(), bottomReserve.toPx())
     val placeable = measurable.measure(
         Constraints.fixed(bounds.width.roundToInt().coerceAtLeast(0), bounds.height.roundToInt().coerceAtLeast(0)),
     )
@@ -160,14 +162,15 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modif
  * @param size the tile's size class, which picks the face's arrangement.
  * @param frame the shape's current [TileFaceFrame].
  * @param photoCursor the tile's slideshow position, for a [PhotoFace].
+ * @param bottomReserve height text faces leave free at the bottom, for the tile's shortcut buttons.
  */
 @Composable
-internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame, photoCursor: PhotoCursor) {
+internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame, photoCursor: PhotoCursor, bottomReserve: Dp = 0.dp) {
     when (face) {
         is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
         // Previews never show on small tiles, so they get the same inset as the tile's name.
-        is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding))
+        is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve))
         is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }

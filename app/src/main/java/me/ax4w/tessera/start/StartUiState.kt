@@ -106,6 +106,7 @@ data class OpenFolderUi(
  * @property showTileLabels whether tiles show their names (a user setting).
  * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
  * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
+ * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
  * @property tileSpacing the gap between tiles (a user setting).
  * @property closeAppsIntoTiles whether apps swiped away land on their tiles (an experimental user setting).
  * @property backgroundMode what is drawn behind the tiles (a user setting).
@@ -127,6 +128,7 @@ data class StartUiState(
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
+    val largeTileShortcuts: Boolean = true,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val closeAppsIntoTiles: Boolean = false,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
@@ -284,6 +286,7 @@ internal fun buildStartUiState(
         showTileLabels = settings.showTileLabels,
         showSettingsButton = settings.showSettingsButton,
         showAllAppsButton = settings.showAllAppsButton,
+        largeTileShortcuts = settings.largeTileShortcuts,
         tileSpacing = settings.tileSpacing,
         closeAppsIntoTiles = settings.closeAppsIntoTiles,
         backgroundMode = settings.backgroundMode,

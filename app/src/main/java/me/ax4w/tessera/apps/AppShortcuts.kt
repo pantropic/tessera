@@ -49,19 +49,21 @@ class AppShortcuts internal constructor(
     private val iconPx = (ICON_SIZE_DP * context.resources.displayMetrics.density).roundToInt()
 
     /**
-     * Returns the shortcuts to show for [key]'s activity, chosen by [selectShortcuts], with their
-     * icons rendered. Runs on an IO thread; empty when shortcuts are unavailable.
+     * Returns the shortcuts to show for [key]'s activity, chosen by [selectShortcuts] (at most [limit]),
+     * with their icons rendered unless [withIcons] is off (for callers that draw them through the icon
+     * loader). Runs on an IO thread; empty when shortcuts are unavailable.
      */
-    suspend fun load(key: AppKey): List<AppShortcut> = withContext(Dispatchers.IO) {
-        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext emptyList()
-        val infos = query(key, user)
-        val byId = infos.associateBy { it.id }
-        selectShortcuts(infos.map { it.toCandidate() }).mapNotNull { candidate ->
-            val info = byId[candidate.id] ?: return@mapNotNull null
-            val label = candidate.label ?: return@mapNotNull null
-            AppShortcut(candidate.id, label, renderIcon(info))
+    suspend fun load(key: AppKey, limit: Int = MAX_SHORTCUTS, withIcons: Boolean = true): List<AppShortcut> =
+        withContext(Dispatchers.IO) {
+            val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext emptyList()
+            val infos = query(key, user)
+            val byId = infos.associateBy { it.id }
+            selectShortcuts(infos.map { it.toCandidate() }, limit).mapNotNull { candidate ->
+                val info = byId[candidate.id] ?: return@mapNotNull null
+                val label = candidate.label ?: return@mapNotNull null
+                AppShortcut(candidate.id, label, if (withIcons) renderIcon(info) else null)
+            }
         }
-    }
 
     /**
      * Starts the shortcut [shortcutId] of [key]'s app.

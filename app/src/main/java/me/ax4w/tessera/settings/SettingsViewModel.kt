@@ -133,6 +133,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowAllAppsButton(show) }
     }
 
+    /** Shows or hides the app's shortcuts on large app tiles. */
+    fun setLargeTileShortcuts(show: Boolean) {
+        viewModelScope.launch { repository.setLargeTileShortcuts(show) }
+    }
+
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
     fun setThemeAllAppIcons(enabled: Boolean) {
         viewModelScope.launch { repository.setThemeAllAppIcons(enabled) }

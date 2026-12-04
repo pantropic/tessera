@@ -51,6 +51,30 @@ class TileLayoutSerializerTest {
     }
 
     @Test
+    fun layoutWrittenBeforeTileShortcutsShowsAllShortcuts() = runTest {
+        val layout = decode(
+            """{"tiles":[{"id":"a","kind":{"type":"weather"},"size":"Large","shape":"sunny"}],"seeded":true}""",
+        )
+        assertTrue(layout.tiles.single().showShortcuts)
+        assertTrue(layout.tiles.single().hiddenShortcuts.isEmpty())
+    }
+
+    @Test
+    fun tileShortcutChoicesSurviveARoundTrip() = runTest {
+        val layout = TileLayout(
+            tiles = listOf(
+                tile("off").copy(showShortcuts = false),
+                tile("some").copy(hiddenShortcuts = setOf("compose", "contact-1")),
+                tile("all"),
+            ),
+            seeded = true,
+        )
+        val output = ByteArrayOutputStream()
+        TileLayoutSerializer.writeTo(layout, output)
+        assertEquals(layout, decode(output.toByteArray().decodeToString()))
+    }
+
+    @Test
     fun photoSlideshowChoiceSurvivesARoundTrip() = runTest {
         val layout = TileLayout(
             tiles = listOf(

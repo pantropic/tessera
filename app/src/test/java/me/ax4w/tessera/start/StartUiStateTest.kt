@@ -128,6 +128,14 @@ class StartUiStateTest {
         assertTrue(on.closeAppsIntoTiles)
     }
 
+    /** Shortcuts on large tiles are on by default and follow the setting. */
+    @Test
+    fun largeTileShortcutsArePassedThrough() {
+        assertTrue(buildStartUiState(stored, labels, EditState()).largeTileShortcuts)
+        val off = buildStartUiState(stored, labels, EditState(), LauncherSettings(largeTileShortcuts = false))
+        assertFalse(off.largeTileShortcuts)
+    }
+
     @Test
     fun glassTilesNeedTheWallpaperButNotTheBlur() {
         fun glass(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).glassTiles

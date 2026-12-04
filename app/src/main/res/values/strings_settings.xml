@@ -34,6 +34,8 @@
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
     <string name="settings_show_settings_button">Settings button</string>
     <string name="settings_show_settings_button_summary">The round button below your tiles. Without it, touch and hold an empty spot to open settings.</string>
+    <string name="settings_large_tile_shortcuts">Shortcuts on large tiles</string>
+    <string name="settings_large_tile_shortcuts_summary">Large app tiles show the app\'s shortcuts, like New message, as buttons</string>
     <string name="settings_show_all_apps_button">All apps button</string>
     <string name="settings_show_all_apps_button_summary">The button below your tiles. Without it, swipe to reach your apps.</string>
 

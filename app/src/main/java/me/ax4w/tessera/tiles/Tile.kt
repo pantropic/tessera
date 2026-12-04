@@ -177,6 +177,10 @@ sealed interface TileKind {
  * @property photoSlideshow whether an app tile shows a photo slideshow: the user's choice, or null
  *   for automatic (on for the default gallery app, off for other apps). Ignored by other kinds and
  *   overridden by the global "Photo slideshow" setting.
+ * @property showShortcuts whether a large app tile shows its app's shortcut buttons at all (the user can
+ *   switch them off per tile, under the global "Shortcuts on large tiles" setting).
+ * @property hiddenShortcuts ids of the app's shortcuts the user took off the tile's buttons ("Choose
+ *   shortcuts"); every other shortcut shows, so ones the app adds later appear on their own.
  */
 @Serializable
 data class Tile(
@@ -185,6 +189,8 @@ data class Tile(
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
     val photoSlideshow: Boolean? = null,
+    val showShortcuts: Boolean = true,
+    val hiddenShortcuts: Set<String> = emptySet(),
 )
 
 /**

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.R
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.motion.ExpressiveEffect
@@ -105,6 +107,9 @@ internal interface StartTileActions {
 
     /** The tile was tapped; [anchor] locates it for launch animations. */
     fun onTap(tile: StartTileUi, anchor: LaunchAnchor)
+
+    /** One of the app [tile]'s shortcut buttons was tapped; [anchor] locates it for the launch animation. */
+    fun onShortcut(tile: StartTileUi, shortcut: AppShortcut, anchor: LaunchAnchor)
 
     /** Enter edit mode with [tile] selected (the accessibility long-press action). */
     fun onCustomize(tile: StartTileUi)
@@ -150,6 +155,9 @@ internal interface StartTileActions {
 
     /** Take the app [tile] out of the open folder, back onto the grid. */
     fun onRemoveFromFolder(tile: StartTileUi)
+
+    /** Let the user choose which of the app [tile]'s shortcuts its buttons show. */
+    fun onChooseShortcuts(tile: StartTileUi)
 }
 
 /**
@@ -170,12 +178,17 @@ internal interface StartTileActions {
  *   which would show through as a dark smudge.
  * @param anchor tracks where the tile is, for launching out of it and closing apps into it.
  * @param picture if set, keeps a copy of the tile's every frame, for closing apps into it ([recordInto]).
+ * @param shortcuts the app's shortcuts, shown as buttons along the bottom of a large app tile
+ *   ([TileShortcutRow]) and offered to screen readers as actions; empty for every other tile.
+ * @param canChooseShortcuts whether the tile offers "Choose shortcuts" in edit mode: a large app tile
+ *   whose app has shortcuts, even if the user hid all of them.
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
  *
  * A folder tile has no photo switch, so its top-start corner holds an overflow menu with Rename and
- * Ungroup. An app inside an open folder's panel has no shape of its own: its Shape button gives way
+ * Ungroup. A tile that can choose its shortcuts has a menu there too, with "Choose shortcuts" and,
+ * for a gallery app, the photo switch. An app inside an open folder's panel has no shape of its own: its Shape button gives way
  * to "Remove from folder" (Unpin and Resize, which toggles small and medium, stay).
  */
 @Composable
@@ -190,6 +203,8 @@ internal fun StartTile(
     glass: Boolean = false,
     anchor: LaunchAnchor = rememberLaunchAnchor(),
     picture: GraphicsLayer? = null,
+    shortcuts: List<AppShortcut> = emptyList(),
+    canChooseShortcuts: Boolean = false,
 ) {
     val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
     val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
@@ -269,7 +284,7 @@ internal fun StartTile(
                         )
                     },
                 )
-                .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor)
+                .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor, shortcuts, canChooseShortcuts)
                 .graphicsLayer {
                     val grown = liveBounce?.let {
                         val full = liveTileScale(it, size.minDimension, grid.gap.dp.toPx() / 2f)
@@ -312,6 +327,7 @@ internal fun StartTile(
                     LocalGlassBackdrop provides if (glass) containerColor.copy(alpha = 1f) else null,
                 ) {
                     // The tile's own semantics describe it; its visible text must not be read twice.
+                    val app = (tile.tile.kind as? TileKind.App)?.app?.takeIf { shortcuts.isNotEmpty() }
                     TileContent(
                         tile = tile,
                         showLabel = showLabel,
@@ -320,7 +336,20 @@ internal fun StartTile(
                         frame = { faceFrame.value },
                         onShowingLiveFace = { showingLiveFace = it },
                         modifier = Modifier.clearAndSetSemantics {},
+                        bottomReserve = if (app != null) StartDimens.ShortcutReserve else 0.dp,
                     )
+                    if (app != null) {
+                        TileShortcutRow(
+                            app = app,
+                            shortcuts = shortcuts,
+                            frame = { faceFrame.value },
+                            visible = emphasis == TileEmphasis.Normal,
+                            buttonColor = lerp(colors.container, colors.content, StartDimens.SHORTCUT_BUTTON_TONE),
+                            iconTint = contentColor,
+                            onShortcut = { shortcut, buttonAnchor -> actions.onShortcut(tile, shortcut, buttonAnchor) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -335,7 +364,7 @@ internal fun StartTile(
             onClick = { actions.onUnpin(tile) },
         )
         TileCornerButton(
-            visible = showControls && tile.slideshowChoice != null,
+            visible = showControls && tile.slideshowChoice != null && !canChooseShortcuts,
             corner = Corner.TopStart,
             style = controlStyle,
             icon = R.drawable.ic_tile_photos,
@@ -351,22 +380,18 @@ internal fun StartTile(
             label = stringResource(R.string.start_action_resize),
             onClick = { actions.onResize(tile) },
         )
-        var folderMenuOpen by remember(showControls) { mutableStateOf(false) }
+        val menuItems = tileMenuItems(tile, canChooseShortcuts, actions)
+        var menuOpen by remember(showControls) { mutableStateOf(false) }
         TileCornerButton(
-            visible = showControls && tile.folder != null,
+            visible = showControls && menuItems.isNotEmpty(),
             corner = Corner.TopStart,
             style = controlStyle,
             icon = R.drawable.ic_tile_more,
-            label = stringResource(R.string.folder_action_more),
-            onClick = { folderMenuOpen = true },
+            label = stringResource(if (tile.folder != null) R.string.folder_action_more else R.string.start_action_tile_options),
+            onClick = { menuOpen = true },
         )
-        if (tile.folder != null) {
-            FolderMenu(
-                expanded = folderMenuOpen,
-                onDismiss = { folderMenuOpen = false },
-                onRename = { actions.onRename(tile) },
-                onUngroup = { actions.onUngroup(tile) },
-            )
+        if (menuItems.isNotEmpty()) {
+            TileMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = menuItems)
         }
         // Widgets and apps in a folder are never shaped: a widget slot gets the widget picker and a
         // folder's app "Remove from folder" in the Shape button's place.
@@ -401,28 +426,48 @@ internal fun StartTile(
     }
 }
 
+/** One entry of a tile's overflow menu ([TileMenu]). */
+private class TileMenuItem(val label: String, val onClick: () -> Unit)
+
 /**
- * The overflow menu of a selected folder tile, anchored at its top-start corner button: Rename and
- * Ungroup. Both close the menu first.
+ * What the selected [tile]'s overflow menu offers, or nothing if it has no menu: Rename and Ungroup for
+ * a folder; "Choose shortcuts" (and the photo switch of a gallery app) for a tile with shortcuts.
  */
 @Composable
-private fun BoxScope.FolderMenu(expanded: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onUngroup: () -> Unit) {
+private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, actions: StartTileActions): List<TileMenuItem> =
+    when {
+        tile.folder != null -> listOf(
+            TileMenuItem(stringResource(R.string.folder_action_rename)) { actions.onRename(tile) },
+            TileMenuItem(stringResource(R.string.folder_action_ungroup)) { actions.onUngroup(tile) },
+        )
+        canChooseShortcuts -> listOfNotNull(
+            TileMenuItem(stringResource(R.string.start_action_choose_shortcuts)) { actions.onChooseShortcuts(tile) },
+            tile.slideshowChoice?.let { on ->
+                TileMenuItem(stringResource(if (on) R.string.photos_action_turn_off else R.string.photos_action_turn_on)) {
+                    actions.onTogglePhotos(tile)
+                }
+            },
+        )
+        else -> emptyList()
+    }
+
+/**
+ * The overflow menu of a selected tile, anchored at its top-start corner button. Every item closes the
+ * menu first.
+ */
+@Composable
+private fun BoxScope.TileMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<TileMenuItem>) {
     Box(Modifier.align(Alignment.TopStart).size(StartDimens.ControlTouchSize)) {
         DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.folder_action_rename)) },
-                onClick = {
-                    onDismiss()
-                    onRename()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.folder_action_ungroup)) },
-                onClick = {
-                    onDismiss()
-                    onUngroup()
-                },
-            )
+            items.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(item.label) },
+                    onClick = {
+                        onDismiss()
+                        item.onClick()
+                    },
+                )
+            }
         }
     }
 }
@@ -483,6 +528,7 @@ private val TileEmphasis.elevation: Dp
  * @property rename label of a folder's rename action.
  * @property ungroup label of a folder's ungroup action.
  * @property removeFromFolder label of the action that takes an app out of its open folder.
+ * @property chooseShortcuts label of the action that chooses a large app tile's shortcut buttons.
  */
 private class TileSemanticsText(
     val label: String,
@@ -499,6 +545,7 @@ private class TileSemanticsText(
     val rename: String,
     val ungroup: String,
     val removeFromFolder: String,
+    val chooseShortcuts: String,
 )
 
 /** Resolves the [TileSemanticsText] for [tile] shown with [emphasis] and showing [faces]. */
@@ -540,6 +587,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     rename = stringResource(R.string.folder_action_rename),
     ungroup = stringResource(R.string.folder_action_ungroup),
     removeFromFolder = stringResource(R.string.folder_action_remove),
+    chooseShortcuts = stringResource(R.string.start_action_choose_shortcuts),
 )
 
 /**
@@ -547,6 +595,8 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
  * tile. A folder offers rename and ungroup all the time (open and close is its click action); an
  * app in an open folder swaps change-shape for "remove from folder" (it reorders within its folder).
+ * Outside edit mode, each of the app's [shortcuts] is an action named after it; while selected, a tile
+ * that [canChooseShortcuts] offers "Choose shortcuts".
  */
 private fun Modifier.tileSemantics(
     text: TileSemanticsText,
@@ -554,6 +604,8 @@ private fun Modifier.tileSemantics(
     emphasis: TileEmphasis,
     actions: StartTileActions,
     anchor: LaunchAnchor,
+    shortcuts: List<AppShortcut>,
+    canChooseShortcuts: Boolean,
 ): Modifier = semantics(mergeDescendants = !(tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal)) {
     contentDescription = text.label
     // A widget outside edit mode is not one big button: its own views must stay reachable.
@@ -572,7 +624,8 @@ private fun Modifier.tileSemantics(
             actions.onCustomize(tile)
             true
         }
-        if (folderActions.isNotEmpty()) customActions = folderActions
+        val shortcutActions = shortcuts.map { shortcut -> accessibilityAction(shortcut.label) { actions.onShortcut(tile, shortcut, anchor) } }
+        if (folderActions.isNotEmpty() || shortcutActions.isNotEmpty()) customActions = folderActions + shortcutActions
     }
     if (emphasis == TileEmphasis.Selected) {
         selected = true
@@ -590,6 +643,7 @@ private fun Modifier.tileSemantics(
             accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
         ) + listOfNotNull(
             accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
+            accessibilityAction(text.chooseShortcuts) { actions.onChooseShortcuts(tile) }.takeIf { canChooseShortcuts },
         ) + folderActions
     }
 }
