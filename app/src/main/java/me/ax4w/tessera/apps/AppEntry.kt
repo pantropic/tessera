@@ -44,14 +44,19 @@ data class ShortcutKey(
  * A launchable app as shown in the app list.
  *
  * @property key persistent identity of the app.
- * @property label user-visible name, already resolved for the current locale.
+ * @property label user-visible name: the name the user gave the app ([AppNames]), else [originalLabel].
  * @property user the profile the app belongs to; needed to launch it.
  * @property isSecondaryProfile true when the app lives in another profile than the main one,
  *   such as a work profile or private space.
+ * @property originalLabel the app's own name, already resolved for the current locale.
  */
 data class AppEntry(
     val key: AppKey,
     val label: String,
     val user: UserHandle,
     val isSecondaryProfile: Boolean,
-)
+    val originalLabel: String = label,
+) {
+    /** Whether the user gave the app a name of their own. */
+    val isRenamed: Boolean get() = label != originalLabel
+}

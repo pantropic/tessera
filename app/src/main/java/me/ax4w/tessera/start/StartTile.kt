@@ -147,7 +147,7 @@ internal interface StartTileActions {
     /** Move [tile] [delta] positions earlier (negative) or later (positive) in the order. */
     fun onMove(tile: StartTileUi, delta: Int)
 
-    /** Ask for a new name for the folder [tile]. */
+    /** Ask for a new name for [tile]: a folder's own, or the name of an app tile's app (shown everywhere). */
     fun onRename(tile: StartTileUi)
 
     /** Dissolve the folder [tile]; its apps return to the grid. */
@@ -163,7 +163,7 @@ internal interface StartTileActions {
 /**
  * One start tile: a tonal surface clipped to the tile's shape, with the tile's content, gestures,
  * press feedback, edit-mode styling and, when selected, the unpin, resize and shape buttons on its
- * corners (and, on an app that can show photos, the photo slideshow switch). Shape changes morph with a spring (see [TileShapeMorph]).
+ * corners (and, on a folder or an app, an overflow menu). Shape changes morph with a spring (see [TileShapeMorph]).
  *
  * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
  * so the corner buttons can overhang the tile. The buttons sit outside the clipped surface, so on
@@ -187,9 +187,9 @@ internal interface StartTileActions {
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
  *
- * A folder tile has no photo switch, so its top-start corner holds an overflow menu with Rename and
- * Ungroup. A tile that can choose its shortcuts has a menu there too, with "Choose shortcuts" and,
- * for a gallery app, the photo switch. An app inside an open folder's panel has no shape of its own: its Shape button gives way
+ * The top-start corner holds an overflow menu ([tileMenuItems]): Rename and Ungroup on a folder; on an
+ * app tile "Tile options" with Rename, "Choose shortcuts" if it can choose them, and a gallery app's
+ * photo switch. An app inside an open folder's panel has no shape of its own: its Shape button gives way
  * to "Remove from folder" (Unpin and Resize, which toggles small and medium, stay).
  */
 @Composable
@@ -367,15 +367,6 @@ internal fun StartTile(
             onClick = { actions.onUnpin(tile) },
         )
         TileCornerButton(
-            visible = showControls && tile.slideshowChoice != null && !canChooseShortcuts,
-            corner = Corner.TopStart,
-            style = controlStyle,
-            icon = R.drawable.ic_tile_photos,
-            label = stringResource(R.string.photos_action_slideshow),
-            onClick = { actions.onTogglePhotos(tile) },
-            checked = tile.slideshowChoice,
-        )
-        TileCornerButton(
             visible = showControls && tile.canResize,
             corner = Corner.BottomEnd,
             style = controlStyle,
@@ -434,7 +425,8 @@ private class TileMenuItem(val label: String, val onClick: () -> Unit)
 
 /**
  * What the selected [tile]'s overflow menu offers, or nothing if it has no menu: Rename and Ungroup for
- * a folder; "Choose shortcuts" (and the photo switch of a gallery app) for a tile with shortcuts.
+ * a folder; for an app tile (also inside a folder) Rename, then "Choose shortcuts" if it can, and the
+ * photo switch of a gallery app.
  */
 @Composable
 private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, actions: StartTileActions): List<TileMenuItem> =
@@ -443,8 +435,10 @@ private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, action
             TileMenuItem(stringResource(R.string.folder_action_rename)) { actions.onRename(tile) },
             TileMenuItem(stringResource(R.string.folder_action_ungroup)) { actions.onUngroup(tile) },
         )
-        canChooseShortcuts -> listOfNotNull(
-            TileMenuItem(stringResource(R.string.start_action_choose_shortcuts)) { actions.onChooseShortcuts(tile) },
+        tile.tile.kind is TileKind.App -> listOfNotNull(
+            TileMenuItem(stringResource(R.string.applist_rename)) { actions.onRename(tile) },
+            TileMenuItem(stringResource(R.string.start_action_choose_shortcuts)) { actions.onChooseShortcuts(tile) }
+                .takeIf { canChooseShortcuts },
             tile.slideshowChoice?.let { on ->
                 TileMenuItem(stringResource(if (on) R.string.photos_action_turn_off else R.string.photos_action_turn_on)) {
                     actions.onTogglePhotos(tile)
@@ -528,7 +522,7 @@ private val TileEmphasis.elevation: Dp
  * @property photoSlideshow label of the photo slideshow switch action; includes its new state.
  * @property moveEarlier label of the move-earlier action.
  * @property moveLater label of the move-later action.
- * @property rename label of a folder's rename action.
+ * @property rename label of the rename action of a folder or an app tile.
  * @property ungroup label of a folder's ungroup action.
  * @property removeFromFolder label of the action that takes an app out of its open folder.
  * @property chooseShortcuts label of the action that chooses a large app tile's shortcut buttons.
@@ -596,8 +590,9 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
 /**
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
- * tile. A folder offers rename and ungroup all the time (open and close is its click action); an
- * app in an open folder swaps change-shape for "remove from folder" (it reorders within its folder).
+ * tile. A folder offers rename and ungroup all the time (open and close is its click action); a
+ * selected app tile offers rename; an app in an open folder swaps change-shape for "remove from folder"
+ * (it reorders within its folder).
  * Outside edit mode, each of the app's [shortcuts] is an action named after it; while selected, a tile
  * that [canChooseShortcuts] offers "Choose shortcuts".
  */
@@ -647,6 +642,7 @@ private fun Modifier.tileSemantics(
         ) + listOfNotNull(
             accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
             accessibilityAction(text.chooseShortcuts) { actions.onChooseShortcuts(tile) }.takeIf { canChooseShortcuts },
+            accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.tile.kind is TileKind.App },
         ) + folderActions
     }
 }
@@ -686,11 +682,6 @@ private enum class Corner(val alignment: Alignment, val outwardX: Int, val outwa
  * A small circular edit button that pops in on a selected tile's [corner]. Its 48dp touch target
  * is centered [StartDimens.ControlInset] inside the tile corner (the slot's corner); the circle
  * itself is drawn per [style], on small tiles smaller and shifted outwards.
- *
- * @param checked null for a plain button; otherwise the button is a switch in this state. On it
- *   is the filled primary color; off it is a quiet surface button whose icon is struck through,
- *   so the two states differ in shape as well as color. Screen readers get the switch state from
- *   the toggle semantics.
  */
 @Composable
 private fun BoxScope.TileCornerButton(
@@ -700,7 +691,6 @@ private fun BoxScope.TileCornerButton(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
-    checked: Boolean? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
@@ -713,53 +703,9 @@ private fun BoxScope.TileCornerButton(
             val buttonModifier = Modifier
                 .offset(style.outwardShift * corner.outwardX, style.outwardShift * corner.outwardY)
                 .size(style.buttonSize)
-            val glyph: @Composable () -> Unit = {
-                val slashColor = LocalContentColor.current
-                val struckThrough = checked == false
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = label,
-                    modifier = Modifier
-                        .size(style.iconSize)
-                        .drawWithContent {
-                            drawContent()
-                            if (struckThrough) drawSlash(slashColor)
-                        },
-                )
-            }
-            if (checked == null) {
-                FilledTonalIconButton(onClick = onClick, modifier = buttonModifier, content = glyph)
-            } else {
-                FilledTonalIconToggleButton(
-                    checked = checked,
-                    onCheckedChange = { onClick() },
-                    modifier = buttonModifier,
-                    colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        checkedContainerColor = MaterialTheme.colorScheme.primary,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    content = glyph,
-                )
+            FilledTonalIconButton(onClick = onClick, modifier = buttonModifier) {
+                Icon(painter = painterResource(icon), contentDescription = label, modifier = Modifier.size(style.iconSize))
             }
         }
     }
 }
-
-/**
- * Strikes the icon through with a diagonal line in [color], the "off" marker of toggle buttons.
- *
- */
-private fun DrawScope.drawSlash(color: Color) {
-    val inset = size.minDimension * SLASH_INSET
-    val start = Offset(inset, inset)
-    val end = Offset(size.width - inset, size.height - inset)
-    drawLine(color, start, end, strokeWidth = SLASH_WIDTH.toPx(), cap = StrokeCap.Round)
-}
-
-/** Distance of the slash's ends from the icon's edges, as a fraction of its side. */
-private const val SLASH_INSET = 0.1f
-
-/** Thickness of the slash on a toggle button's icon. */
-private val SLASH_WIDTH = 2.dp

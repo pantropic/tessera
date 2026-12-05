@@ -23,7 +23,7 @@ colors come from your wallpaper, and the look follows Android's own design.
 - **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
   colors
 - **A–Z app list** with search, letter jump and app shortcuts. Pull the list down at the top to start
-  typing.
+  typing. Give any app a name of your own; it shows in the list and on its tiles.
 - **Color themes** (optional): turn off wallpaper colors to give Tessera a Gruvbox, Catppuccin,
   Rosé Pine, Tokyo Night, Everforest, Nord or Solarized look, or make your own. They recolor Tessera
   only; Android doesn't let apps change the system's colors.
@@ -43,7 +43,8 @@ colors come from your wallpaper, and the look follows Android's own design.
 - **Search:** swipe left to the app list and type. When the list is at the top, pull it down to open
   the keyboard.
 - **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the buttons on
-  the selected tile to unpin, resize or change its shape. Tap **Back** when you're done.
+  the selected tile to unpin, resize or change its shape. The **⋮** button on an app tile renames
+  the app. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
   you already have.

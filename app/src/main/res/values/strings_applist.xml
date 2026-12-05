@@ -21,4 +21,10 @@
     <string name="applist_hide">Hide</string>
     <string name="applist_hidden">%1$s hidden</string>
     <string name="applist_undo">Undo</string>
+    <!-- Giving an app a name of the user's own, shown in the app list and on its tiles. -->
+    <string name="applist_rename">Rename</string>
+    <string name="app_rename_title">Rename app</string>
+    <string name="app_rename_field">App name</string>
+    <!-- Below the name field; %1$s is the app's own name. -->
+    <string name="app_rename_hint">Leave empty to use “%1$s”</string>
 </resources>

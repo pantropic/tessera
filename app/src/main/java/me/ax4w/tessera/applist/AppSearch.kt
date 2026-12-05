@@ -34,14 +34,19 @@ private fun matchRank(label: String, query: String): MatchRank? {
  * Filters [items] by [query] and orders them by match quality, keeping input order within equal
  * ranks. Matching is case- and accent-insensitive.
  *
+ * @param alias extracts a second name an item is found by (a renamed app's own name), or null; the
+ *   better of the two matches counts.
  * @param label extracts the searchable label of an item.
  * @return matches, best first; empty when [query] is blank (callers show the normal list then).
  */
-fun <T> searchRanked(items: List<T>, query: String, label: (T) -> String): List<T> {
+fun <T> searchRanked(items: List<T>, query: String, alias: (T) -> String? = { null }, label: (T) -> String): List<T> {
     val normalizedQuery = normalizeForSearch(query).trim()
     if (normalizedQuery.isEmpty()) return emptyList()
     return items
-        .mapNotNull { item -> matchRank(label(item), normalizedQuery)?.let { it to item } }
+        .mapNotNull { item ->
+            val rank = listOfNotNull(label(item), alias(item)).mapNotNull { matchRank(it, normalizedQuery) }.minOrNull()
+            rank?.let { it to item }
+        }
         .sortedBy { (rank, _) -> rank }
         .map { (_, item) -> item }
 }

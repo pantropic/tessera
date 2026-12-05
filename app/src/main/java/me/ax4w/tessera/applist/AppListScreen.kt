@@ -58,7 +58,8 @@ import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.pop
 import me.ax4w.tessera.motion.searchBarStretch
 import me.ax4w.tessera.settings.SettingsActivity
-import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.ui.AppNameDialog
+import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
@@ -128,6 +129,7 @@ fun AppListScreen(
             onInfo = { entry, source -> viewModel.openAppInfo(entry.key, source.bounds) },
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
             onHide = viewModel::hide,
+            onRename = viewModel::startRename,
             onLaunchShortcut = { entry, shortcut, source ->
                 viewModel.launchShortcut(entry.key, shortcut.id, source.bounds, source.options)
             },
@@ -146,6 +148,7 @@ fun AppListScreen(
         viewModel.clearQuery()
         viewModel.collapse()
         viewModel.stopSelection()
+        viewModel.stopRename()
         overlayOpen = false
         dismissKeyboard(focusManager, keyboard)
         listState.scrollToItem(0)
@@ -292,7 +295,7 @@ fun AppListScreen(
         }
     }
     if (namingFolder) {
-        FolderNameDialog(
+        NameDialog(
             title = R.string.folder_dialog_new_title,
             confirmLabel = R.string.folder_dialog_create,
             initialName = stringResource(R.string.folder_default_name),
@@ -301,6 +304,14 @@ fun AppListScreen(
                 namingFolder = false
             },
             onDismiss = { namingFolder = false },
+        )
+    }
+    state.renaming?.let { app ->
+        AppNameDialog(
+            name = app.label,
+            originalName = app.originalLabel,
+            onConfirm = viewModel::rename,
+            onDismiss = viewModel::stopRename,
         )
     }
     if (addingToFolder) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.BuiltInColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.motion.ExpressiveMotion
@@ -68,6 +69,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   Off by default.
  * @property hiddenApps the apps hidden from the app list, as serialized keys (see
  *   [me.ax4w.tessera.apps.HiddenApps]). Hiding never touches the start screen.
+ * @property appNames the names the user gave apps, shown in place of their own (see
+ *   [me.ax4w.tessera.apps.AppNames]).
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
  *   start screen already existed).
  */
@@ -101,6 +104,7 @@ data class LauncherSettings(
     val expressiveMotion: ExpressiveMotion = ExpressiveMotion(),
     val closeAppsIntoTiles: Boolean = false,
     val hiddenApps: Set<String> = emptySet(),
+    val appNames: Map<AppKey, String> = emptyMap(),
     val onboardingCompleted: Boolean = false,
 ) {
     /** Whether the shortcut button theming switch means anything: buttons are on and icons themed. */

@@ -79,7 +79,7 @@ import me.ax4w.tessera.widgets.nextWidgetSize
 class StartViewModel(
     private val appRepository: AppRepository,
     private val tileRepository: TileRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val weatherRepository: WeatherRepository,
     private val liveSource: LiveSource,
     private val galleryApps: GalleryApps,
@@ -206,6 +206,18 @@ class StartViewModel(
     /** Closes the open folder's panel, if any. */
     fun closeFolder() {
         openFolderId.value = null
+    }
+
+    /** The installed app [key] with its shown and own names, or null if it is not installed. */
+    fun appEntry(key: AppKey): AppEntry? = appRepository.apps.value.firstOrNull { it.key == key }
+
+    /**
+     * Names the app [key] [name] everywhere (its tiles and the app list); a blank name gives it back its
+     * own. Nothing happens if the app is not installed.
+     */
+    fun renameApp(key: AppKey, name: String) {
+        val app = appEntry(key) ?: return
+        viewModelScope.launch { settingsRepository.setAppName(key, name, app.originalLabel) }
     }
 
     /** Renames the folder tile [id]; a blank [name] keeps the current one. */

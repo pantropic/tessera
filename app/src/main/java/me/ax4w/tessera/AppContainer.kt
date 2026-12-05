@@ -5,6 +5,8 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.backup.BackupRepository
 import me.ax4w.tessera.iconpacks.IconStyleSync
@@ -41,8 +43,10 @@ class AppContainer(private val context: Context) {
     /** Scope for work that outlives any single screen, such as repository observers. */
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Installed apps, launching, and icons. */
-    val appRepository: AppRepository by lazy { AppRepository(context, applicationScope) }
+    /** Installed apps (under the names the user gave them), launching, and icons. */
+    val appRepository: AppRepository by lazy {
+        AppRepository(context, applicationScope, settingsRepository.settings.map { it.appNames }.distinctUntilChanged())
+    }
 
     /** Applies the icon settings (theme, pack) to the icon loader and drops a pack that was uninstalled. */
     val iconStyleSync: IconStyleSync by lazy { IconStyleSync(appRepository, settingsRepository) }

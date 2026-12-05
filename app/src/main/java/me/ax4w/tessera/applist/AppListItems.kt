@@ -114,6 +114,7 @@ private val HEADER_CORNER = CARD_CORNER - CARD_INSET
  * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
  * @property onHide hides the app from the list (the start screen is untouched).
+ * @property onRename asks for a name of the user's own for the app, shown in the list and on its tiles.
  * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
  * @property onOpenSettings opens the given part of the settings, for own tiles that have settings.
  * @property onRemoveFromFolder takes an app out of its folder, back onto the start screen.
@@ -128,6 +129,7 @@ class EntryRowActions(
     val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
     val onHide: (AppEntry) -> Unit,
+    val onRename: (AppEntry) -> Unit,
     val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
     val onOpenSettings: (SettingsTarget) -> Unit,
     val onRemoveFromFolder: (ListEntry) -> Unit,
@@ -297,7 +299,8 @@ private fun CardBody(
  * Closed, it is the plain list row, with "show options" as its long-press label and the card's
  * actions offered as accessibility actions, so TalkBack users never need the long press. An app's
  * header launches the app on tap; an own tile's header opens the card on tap and closes it again
- * while open.
+ * while open. Open, an app's header has a rename button beside the close chevron, next to the name it
+ * changes (a fifth card button would squeeze the labels at large font sizes).
  *
  * @param open how far the card has opened, 0 to 1; insets the header so the icon stays put.
  */
@@ -366,11 +369,21 @@ private fun EntryRowHeader(
             enter = fadeIn(motion.defaultEffectsSpec()),
             exit = fadeOut(motion.fastEffectsSpec()),
         ) {
-            IconButton(onClick = actions.onCollapse) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_applist_expand_less),
-                    contentDescription = stringResource(R.string.applist_close_options),
-                )
+            Row {
+                if (entry is ListEntry.App) {
+                    IconButton(onClick = { actions.onRename(entry.app) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings_edit),
+                            contentDescription = stringResource(R.string.applist_rename),
+                        )
+                    }
+                }
+                IconButton(onClick = actions.onCollapse) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_applist_expand_less),
+                        contentDescription = stringResource(R.string.applist_close_options),
+                    )
+                }
             }
         }
     }
@@ -438,7 +451,7 @@ fun WebSearchRow(query: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /**
  * The card's actions as accessibility actions of the closed row: pin/unpin (or "Remove from folder"
- * for an app inside a folder), plus app info, uninstall and hide for apps, or the settings action of an
+ * for an app inside a folder), plus rename, app info, uninstall and hide for apps, or the settings action of an
  * own tile that has one.
  */
 @Composable
@@ -461,8 +474,9 @@ private fun rowAccessibilityActions(
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
     val hideLabel = stringResource(R.string.applist_hide)
+    val renameLabel = stringResource(R.string.applist_rename)
     val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }
-    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, settingsLabel) {
+    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, renameLabel, settingsLabel) {
         val pin = if (folder != null) {
             CustomAccessibilityAction(removeLabel) {
                 actions.onRemoveFromFolder(entry)
@@ -486,6 +500,10 @@ private fun rowAccessibilityActions(
             )
             is ListEntry.App -> listOf(
                 pin,
+                CustomAccessibilityAction(renameLabel) {
+                    actions.onRename(entry.app)
+                    true
+                },
                 CustomAccessibilityAction(infoLabel) {
                     actions.onInfo(entry.app, anchor.launchSource(view))
                     true

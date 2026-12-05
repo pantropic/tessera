@@ -17,6 +17,9 @@ sealed interface ListEntry {
     /** The name shown in the row, also what search matches and letter sections sort by. */
     val label: String
 
+    /** Another name search finds the entry by: a renamed app's own name. Null for most entries. */
+    val searchAlias: String? get() = null
+
     /** The start tile this entry pins; it counts as pinned while a tile of this kind exists. */
     val tileKind: TileKind
 
@@ -34,6 +37,7 @@ sealed interface ListEntry {
     data class App(val app: AppEntry) : ListEntry {
         override val key: String = "app/${app.key.packageName}/${app.key.className}/${app.key.userSerial}"
         override val label: String get() = app.label
+        override val searchAlias: String? get() = app.originalLabel.takeIf { app.isRenamed }
         override val tileKind: TileKind = TileKind.App(app.key)
     }
 

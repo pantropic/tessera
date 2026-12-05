@@ -190,6 +190,14 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
   follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
+- Renaming apps: one name per app (`AppKey`, so per profile) in the setting `app_names` (JSON array,
+  tolerant per entry, `apps/AppNames.kt`). `AppRepository.apps` applies it (`AppEntry.label` is the shown
+  name, `originalLabel` the app's own) and sorts by it, so the list, tiles, folders and every other
+  screen follow. Search matches both names (`ListEntry.searchAlias`). A blank name, or the app's own,
+  removes the entry. Renamed from the open card's pencil button (beside the close chevron, not a fifth
+  card button: three in a row break words at font scale 2.0) and from an app tile's "Tile options" menu in
+  edit mode (also inside a folder), through the shared `AppNameDialog`. That menu now always exists on
+  app tiles, so the gallery tile's photo switch lives there too. Pinned shortcut tiles can't be renamed.
 - Every tile the user adds (pinned app, shortcut, Weather, widget slot, new folder) gets a random shape
   among those its size allows (`randomShape`); starter tiles keep their defaults. The shape is stored
   like a picked one and can be changed in edit mode. Folder children have no shape of their own.

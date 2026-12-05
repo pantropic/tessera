@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.AppNames
 import me.ax4w.tessera.apps.HiddenApps
 import me.ax4w.tessera.backup.BackupSetting
 import me.ax4w.tessera.backup.applyTo
@@ -79,6 +80,7 @@ class SettingsRepository(context: Context) {
             ),
             closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
+            appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
     }
@@ -278,6 +280,17 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    /**
+     * Names [key] [name] everywhere it is shown; a blank name, or the app's own [original] name, gives it
+     * back its own. The names are edited in one transaction.
+     */
+    suspend fun setAppName(key: AppKey, name: String, original: String) {
+        store.edit {
+            val names = AppNames.withName(AppNames.decode(it[Keys.APP_NAMES]), key, name, original)
+            if (names.isEmpty()) it.remove(Keys.APP_NAMES) else it[Keys.APP_NAMES] = AppNames.encode(names)
+        }
+    }
+
     /** Remembers that the first-run setup is over, so it is never shown again. */
     suspend fun setOnboardingCompleted() {
         store.edit { it[Keys.ONBOARDING_COMPLETED] = true }
@@ -333,6 +346,7 @@ class SettingsRepository(context: Context) {
         val EXPRESSIVE_MOTION_OFF = stringSetPreferencesKey("expressive_motion_off")
         val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
+        val APP_NAMES = stringPreferencesKey("app_names")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

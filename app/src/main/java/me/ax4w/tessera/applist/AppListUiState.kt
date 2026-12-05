@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.applist
 
+import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.tiles.TileKind
@@ -24,6 +25,7 @@ typealias ListSection = Section<ListEntry>
  * @property appFolders for every app inside a folder, that folder.
  * @property message what to tell the user about the folder action that just finished, until shown.
  * @property hideMessage the app that was just hidden, for the "hidden" snackbar with Undo, until shown.
+ * @property renaming the app whose name the rename dialog is asking for; null while it is closed.
  */
 data class AppListUiState(
     val query: String = "",
@@ -37,6 +39,7 @@ data class AppListUiState(
     val appFolders: Map<AppKey, FolderRef> = emptyMap(),
     val message: FolderMessage? = null,
     val hideMessage: HiddenMessage? = null,
+    val renaming: AppEntry? = null,
 ) {
     /** Whether the user is choosing apps for a folder. */
     val isSelecting: Boolean get() = selection != null

@@ -81,7 +81,8 @@ import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
-import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.ui.AppNameDialog
+import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
@@ -138,7 +139,7 @@ fun StartScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val dragState = rememberTileDragState()
-    var renamingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renamingTileId by rememberSaveable { mutableStateOf<String?>(null) }
     var choosingShortcutsId by rememberSaveable { mutableStateOf<String?>(null) }
     WidgetRequestsEffect(viewModel)
 
@@ -207,7 +208,7 @@ fun StartScreen(
         val actions = rememberStartTileActions(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
-            onRename = { tile -> renamingFolderId = tile.tile.id },
+            onRename = { tile -> renamingTileId = tile.tile.id },
             onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
         )
         val haptics = LocalHapticFeedback.current
@@ -288,18 +289,7 @@ fun StartScreen(
         }
     }
 
-    state.tiles.firstOrNull { it.tile.id == renamingFolderId && it.folder != null }?.let { tile ->
-        FolderNameDialog(
-            title = R.string.folder_dialog_rename_title,
-            confirmLabel = R.string.folder_dialog_save,
-            initialName = tile.folder?.name.orEmpty(),
-            onConfirm = {
-                viewModel.renameFolder(tile.tile.id, it)
-                renamingFolderId = null
-            },
-            onDismiss = { renamingFolderId = null },
-        )
-    }
+    renamingTileId?.let { id -> RenameDialog(viewModel, state, id, onDone = { renamingTileId = null }) }
     state.tiles.firstOrNull { it.tile.id == choosingShortcutsId }?.let { tile ->
         ChooseShortcuts(viewModel, tile, themed = state.themeTileShortcuts, onDone = { choosingShortcutsId = null })
     }
@@ -369,6 +359,41 @@ private fun GridTile(
         themedShortcuts = state.themeTileShortcuts,
     )
     TileBadge(tile, emphasis, faces, slot.overlay)
+}
+
+/**
+ * Asks for a new name for the tile [id]: a folder's own name, or the name of an app tile's app (on the
+ * grid or in the open folder), which then shows everywhere. Shows nothing, and the caller should forget
+ * [id], once the tile is gone.
+ *
+ * @param onDone closes the dialog.
+ */
+@Composable
+private fun RenameDialog(viewModel: StartViewModel, state: StartUiState, id: String, onDone: () -> Unit) {
+    val tile = state.tileOf(id)
+    val folder = tile?.folder
+    val app = (tile?.tile?.kind as? TileKind.App)?.app?.let(viewModel::appEntry)
+    when {
+        tile != null && folder != null -> NameDialog(
+            title = R.string.folder_dialog_rename_title,
+            confirmLabel = R.string.folder_dialog_save,
+            initialName = folder.name,
+            onConfirm = {
+                viewModel.renameFolder(tile.tile.id, it)
+                onDone()
+            },
+            onDismiss = onDone,
+        )
+        app != null -> AppNameDialog(
+            name = app.label,
+            originalName = app.originalLabel,
+            onConfirm = {
+                viewModel.renameApp(app.key, it)
+                onDone()
+            },
+            onDismiss = onDone,
+        )
+    }
 }
 
 /**

@@ -9,7 +9,6 @@
     <string name="photos_slideshow_description">photo slideshow</string>
 
     <!-- Edit mode: the switch on a gallery tile -->
-    <string name="photos_action_slideshow">Photo slideshow</string>
     <string name="photos_action_turn_on">Turn on photo slideshow</string>
     <string name="photos_action_turn_off">Turn off photo slideshow</string>
 

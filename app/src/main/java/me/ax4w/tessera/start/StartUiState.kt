@@ -147,10 +147,11 @@ data class StartUiState(
     fun isGlass(tile: StartTileUi): Boolean = glassTiles && tile.parentFolderId == null
 
     /** The tile being edited, or null outside edit mode. */
-    val selectedTile: StartTileUi?
-        get() = selectedTileId?.let { id ->
-            tiles.firstOrNull { it.tile.id == id } ?: openFolder?.children?.firstOrNull { it.tile.id == id }
-        }
+    val selectedTile: StartTileUi? get() = selectedTileId?.let(::tileOf)
+
+    /** The tile [id] on the grid or in the open folder's panel, or null if neither shows it. */
+    fun tileOf(id: String): StartTileUi? =
+        tiles.firstOrNull { it.tile.id == id } ?: openFolder?.children?.firstOrNull { it.tile.id == id }
 }
 
 /**
