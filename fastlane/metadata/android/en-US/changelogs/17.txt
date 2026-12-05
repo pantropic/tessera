@@ -1,0 +1,3 @@
+- Rename any app: tap the pencil on its card in the app list, or use Tile options in edit mode. The new name shows in the list and on its tiles, and search still finds the old one
+- Your clock app's tile shows the time, the date and the next alarm. Switch it back to the icon in Tile options
+- A gallery tile's photo switch moved into Tile options
