@@ -2,6 +2,7 @@
 package me.ax4w.tessera.photos
 
 import kotlin.random.Random
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.appKey
@@ -19,9 +20,9 @@ class PhotoSlideshowTest {
     private val gallery = tile("gallery")
     private val viewer = tile("viewer")
     private val other = tile("other")
-    private val info = GalleryInfo(
+    private val info = HandlerInfo(
         defaultPackage = appKey("gallery").packageName,
-        viewerPackages = setOf(appKey("gallery").packageName, appKey("viewer").packageName),
+        packages = setOf(appKey("gallery").packageName, appKey("viewer").packageName),
     )
 
     @Test

@@ -45,6 +45,7 @@ app/src/main/java/me/ax4w/tessera/
   tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
                folder operations (FolderOps: pure create/add/remove/ungroup/rename)
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
+  clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
@@ -105,7 +106,7 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 - Never use `graphicsLayer { shadowElevation }` on concave tile shapes: the platform's concave
   shadow tessellation hangs the render thread (ANR). Use Compose `Modifier.dropShadow`.
-- A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`).
+- A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`, `clockFace`).
   If a source starts reading another tile field, add it to that `remember` key in `StartScreen`
   (`GridTile`). A folder's face flow depends on its children through `kind`.
 - Folder children are tiles with derived ids (`FolderApp.tileId`: folder tile id + app key). They
@@ -156,7 +157,19 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 ## Product decisions to respect
 
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
-  which become live (cover while playing, photo slideshow on gallery apps).
+  which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
+- Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
+  (`DefaultHandlers.clockIntent`, SHOW_ALARMS) rests on the time in place of its icon: time alone on
+  small, plus the date on medium, plus the next alarm (within a week, weekday if not today) on wide and
+  large. Big digits drop AM/PM. Per tile, "Show the icon"/"Show the time" in "Tile options"
+  (`Tile.clockFace`, null = automatic: on for the default clock app, off for other clock apps; kept on
+  `FolderApp` like `photoSlideshow`). No global setting. `ClockRepository` listens to TIME_TICK, time,
+  zone and next-alarm broadcasts only while a clock tile is collected (so only while the launcher is
+  visible) and drops its last reading on stop. `HandlerApps`/`HandlerInfo` (apps/) serve both the
+  gallery and the clock app lookups and the per-tile "on for the default handler" rule.
+- App tiles' "Tile options" menu (top-start in edit mode): Rename, "Choose shortcuts" (large), the photo
+  switch (gallery apps) and the clock switch (clock apps). Per-tile choices go through
+  `StartViewModel.editAppTile` (grid tile or folder child).
 - "Theme app icons" (key `theme_all_app_icons`, on by default) tints icons: the app's own
   monochrome glyph, else a generated duotone mask. Off shows every app's full-color icon. Tiles and
   list rows use the same icons. A third-party icon pack (setting "Icon pack", discovered through the

@@ -144,6 +144,9 @@ internal interface StartTileActions {
     /** Switch the photo slideshow of [tile] on or off. */
     fun onTogglePhotos(tile: StartTileUi)
 
+    /** Switch the clock face (the time in place of the icon) of [tile] on or off. */
+    fun onToggleClock(tile: StartTileUi)
+
     /** Move [tile] [delta] positions earlier (negative) or later (positive) in the order. */
     fun onMove(tile: StartTileUi, delta: Int)
 
@@ -188,8 +191,8 @@ internal interface StartTileActions {
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
  *
  * The top-start corner holds an overflow menu ([tileMenuItems]): Rename and Ungroup on a folder; on an
- * app tile "Tile options" with Rename, "Choose shortcuts" if it can choose them, and a gallery app's
- * photo switch. An app inside an open folder's panel has no shape of its own: its Shape button gives way
+ * app tile "Tile options" with Rename, "Choose shortcuts" if it can choose them, a gallery app's
+ * photo switch and a clock app's clock switch. An app inside an open folder's panel has no shape of its own: its Shape button gives way
  * to "Remove from folder" (Unpin and Resize, which toggles small and medium, stay).
  */
 @Composable
@@ -425,8 +428,8 @@ private class TileMenuItem(val label: String, val onClick: () -> Unit)
 
 /**
  * What the selected [tile]'s overflow menu offers, or nothing if it has no menu: Rename and Ungroup for
- * a folder; for an app tile (also inside a folder) Rename, then "Choose shortcuts" if it can, and the
- * photo switch of a gallery app.
+ * a folder; for an app tile (also inside a folder) Rename, then "Choose shortcuts" if it can, the
+ * photo switch of a gallery app and the clock switch of a clock app.
  */
 @Composable
 private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, actions: StartTileActions): List<TileMenuItem> =
@@ -442,6 +445,11 @@ private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, action
             tile.slideshowChoice?.let { on ->
                 TileMenuItem(stringResource(if (on) R.string.photos_action_turn_off else R.string.photos_action_turn_on)) {
                     actions.onTogglePhotos(tile)
+                }
+            },
+            tile.clockChoice?.let { on ->
+                TileMenuItem(stringResource(if (on) R.string.clock_action_turn_off else R.string.clock_action_turn_on)) {
+                    actions.onToggleClock(tile)
                 }
             },
         )
@@ -520,6 +528,7 @@ private val TileEmphasis.elevation: Dp
  * @property changeShape label of the change-shape action.
  * @property chooseWidget label of the choose-widget action of a widget slot.
  * @property photoSlideshow label of the photo slideshow switch action; includes its new state.
+ * @property clockFace label of the clock face switch action; includes its new state.
  * @property moveEarlier label of the move-earlier action.
  * @property moveLater label of the move-later action.
  * @property rename label of the rename action of a folder or an app tile.
@@ -537,6 +546,7 @@ private class TileSemanticsText(
     val changeShape: String,
     val chooseWidget: String,
     val photoSlideshow: String,
+    val clockFace: String,
     val moveEarlier: String,
     val moveLater: String,
     val rename: String,
@@ -579,6 +589,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     photoSlideshow = stringResource(
         if (tile.slideshowChoice == true) R.string.photos_action_turn_off else R.string.photos_action_turn_on,
     ),
+    clockFace = stringResource(if (tile.clockChoice == true) R.string.clock_action_turn_off else R.string.clock_action_turn_on),
     moveEarlier = stringResource(R.string.start_action_move_earlier),
     moveLater = stringResource(R.string.start_action_move_later),
     rename = stringResource(R.string.folder_action_rename),
@@ -641,6 +652,7 @@ private fun Modifier.tileSemantics(
             accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
         ) + listOfNotNull(
             accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
+            accessibilityAction(text.clockFace) { actions.onToggleClock(tile) }.takeIf { tile.clockChoice != null },
             accessibilityAction(text.chooseShortcuts) { actions.onChooseShortcuts(tile) }.takeIf { canChooseShortcuts },
             accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.tile.kind is TileKind.App },
         ) + folderActions

@@ -34,14 +34,14 @@ fun FolderApp.tileId(folderTileId: String): String =
 
 /** The child as the app tile it is drawn and launched as. */
 fun FolderApp.toTile(folderTileId: String): Tile =
-    Tile(tileId(folderTileId), TileKind.App(app), size, photoSlideshow = photoSlideshow)
+    Tile(tileId(folderTileId), TileKind.App(app), size, photoSlideshow = photoSlideshow, clockFace = clockFace)
 
 /** The folder tile's children as tiles, for the open panel. Empty for tiles that are not folders. */
 fun Tile.folderChildTiles(): List<Tile> =
     (kind as? TileKind.Folder)?.apps.orEmpty().map { it.toTile(id) }
 
 /**
- * The app tile as a folder child: its size is clamped to small or medium, its slideshow choice kept,
+ * The app tile as a folder child: its size is clamped to small or medium, its slideshow and clock choices kept,
  * and its grid position, size and shape ([gridIndex] is its index in the list it was taken from)
  * remembered as the child's [FolderApp.origin].
  */
@@ -50,6 +50,7 @@ private fun Tile.asFolderApp(app: AppKey, gridIndex: Int): FolderApp = FolderApp
     size = if (size in CHILD_SIZES) size else TileSize.Medium,
     photoSlideshow = photoSlideshow,
     origin = GridOrigin(gridIndex, size, shape),
+    clockFace = clockFace,
 )
 
 /**

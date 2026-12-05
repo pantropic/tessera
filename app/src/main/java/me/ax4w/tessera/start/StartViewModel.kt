@@ -32,7 +32,8 @@ import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.TileFace
-import me.ax4w.tessera.photos.GalleryApps
+import me.ax4w.tessera.apps.HandlerApps
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
@@ -82,7 +83,8 @@ class StartViewModel(
     private val settingsRepository: SettingsRepository,
     private val weatherRepository: WeatherRepository,
     private val liveSource: LiveSource,
-    private val galleryApps: GalleryApps,
+    private val galleryApps: HandlerApps,
+    private val clockApps: HandlerApps,
     private val photoRepository: PhotoRepository,
     private val starterLayout: StarterLayout,
     private val widgetHost: WidgetHost,
@@ -139,13 +141,17 @@ class StartViewModel(
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-        combine(weatherRepository.state, photoState, grid, openFolderId, launchableShortcuts, ::ScreenInputs),
+        combine(weatherRepository.state, photoState, grid, openFolderId, combine(launchableShortcuts, clockApps.info, ::Pair)) {
+                weather, photos, grid, openFolderId, (shortcuts, clock) ->
+            ScreenInputs(weather, photos, grid, openFolderId, shortcuts, clock)
+        },
     ) { tiles, labels, edit, settings, inputs ->
         buildStartUiState(
             tiles, labels, edit, settings, inputs.weather, inputs.photos, inputs.grid,
             widgets = { widget -> widget.appWidgetId?.let(widgetHost::factsOf) },
             openFolderId = inputs.openFolderId,
             shortcuts = inputs.shortcuts,
+            clockApps = inputs.clockApps,
         )
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
@@ -183,6 +189,7 @@ class StartViewModel(
     fun onForeground() {
         viewModelScope.launch { weatherRepository.onForeground() }
         viewModelScope.launch { galleryApps.refresh() }
+        viewModelScope.launch { clockApps.refresh() }
         photoRepository.refreshAccess()
     }
 
@@ -375,12 +382,24 @@ class StartViewModel(
 
     /** Switches the photo slideshow of the tile [id] on or off. */
     fun setPhotoSlideshow(id: String, enabled: Boolean) {
+        editAppTile(id, { it.copy(photoSlideshow = enabled) }) { it.copy(photoSlideshow = enabled) }
+    }
+
+    /** Switches the clock face (the time in place of the icon) of the tile [id] on or off. */
+    fun setClockFace(id: String, enabled: Boolean) {
+        editAppTile(id, { it.copy(clockFace = enabled) }) { it.copy(clockFace = enabled) }
+    }
+
+    /**
+     * Changes the app tile [id] with [tile] or, for an app inside a folder, its entry in the folder with
+     * [child]: the two places an app tile's own choices are kept.
+     */
+    private fun editAppTile(id: String, tile: (Tile) -> Tile, child: (FolderApp) -> FolderApp) {
         if (storedTiles.value?.findFolderChild(id) != null) {
-            val update = { child: FolderApp -> child.copy(photoSlideshow = enabled) }
-            editTiles({ it.withFolderChildUpdated(id, update) }) { tileRepository.updateFolderChild(id, update) }
-            return
+            editTiles({ it.withFolderChildUpdated(id, child) }) { tileRepository.updateFolderChild(id, child) }
+        } else {
+            editTile(id, tile) { tileRepository.updateTile(id, tile) }
         }
-        editTile(id, { it.copy(photoSlideshow = enabled) }) { tileRepository.setPhotoSlideshow(id, enabled) }
     }
 
     /** Switches the app tile [id]'s shortcut buttons on or off ([show]) and keeps its shortcuts [hidden] off them. */
@@ -485,4 +504,5 @@ private data class ScreenInputs(
     val grid: GridDp,
     val openFolderId: String?,
     val shortcuts: Map<ShortcutKey, String>?,
+    val clockApps: HandlerInfo,
 )

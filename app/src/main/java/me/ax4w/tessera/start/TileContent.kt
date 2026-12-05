@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.live.ClockFace
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.PhotoFace
@@ -44,7 +45,8 @@ internal fun tileLabel(tile: StartTileUi): String =
 
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
- * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", and, if it
+ * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", or the time
+ * and date of a clock face, e.g. "Clock, 5:47 PM, Sat, Dec 5", and, if it
  * has notifications, their number, e.g. "WhatsApp, 3 notifications". A folder adds its number of apps
  * and the sum of its apps' notifications: "Games, 3 apps, 5 notifications". A widget slot is "Widget
  * slot, empty" or "Widget, <its name>".
@@ -73,6 +75,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
                 stringResource(it.condition.label).lowercase(),
             )
         }
+        ?: faces.firstNotNullOfOrNull { it as? ClockFace }?.let { spokenClock(it) }
         ?: tile.folder?.apps?.size?.let { pluralStringResource(R.plurals.folder_app_count, it, it) }
     val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count
         ?.let { pluralStringResource(R.plurals.notification_count, it, it) }

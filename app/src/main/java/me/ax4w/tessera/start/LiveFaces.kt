@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.ax4w.tessera.live.ClockFace
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.MediaFace
 import me.ax4w.tessera.live.NotificationBadge
@@ -169,6 +170,7 @@ internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFa
     when (face) {
         is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
+        is ClockFace -> ClockFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve))
         // Previews never show on small tiles, so they get the same inset as the tile's name.
         is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve))
         is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())

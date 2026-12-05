@@ -131,6 +131,7 @@ fun StartScreen(
             weatherRepository = it.weatherRepository,
             liveSource = it.liveSource,
             galleryApps = it.galleryApps,
+            clockApps = it.clockApps,
             photoRepository = it.photoRepository,
             starterLayout = StarterLayout(DefaultHandlers(packageManager)),
             widgetHost = it.widgetHost,
@@ -329,7 +330,7 @@ private fun GridTile(
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
-    val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow) {
+    val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow, tile.tile.clockFace) {
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
     val emphasis = state.emphasisOf(tile, dragState)
@@ -660,6 +661,9 @@ private class StartScreenActions(
 
     override fun onTogglePhotos(tile: StartTileUi) =
         viewModel.setPhotoSlideshow(tile.tile.id, enabled = tile.slideshowChoice != true)
+
+    override fun onToggleClock(tile: StartTileUi) =
+        viewModel.setClockFace(tile.tile.id, enabled = tile.clockChoice != true)
 
     /** Opens the part of the launcher settings named by [target]. */
     private fun openSettings(target: SettingsTarget) {

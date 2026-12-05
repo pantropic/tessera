@@ -82,6 +82,7 @@ data class GridOrigin(
  *   nothing when it moves into a folder and back (see [Tile.photoSlideshow]).
  * @property origin the grid tile the app was before it moved in, or null if it was never pinned
  *   (old saved folders have none and behave like that).
+ * @property clockFace the app tile's clock face choice, kept like [photoSlideshow] (see [Tile.clockFace]).
  */
 @Serializable
 data class FolderApp(
@@ -89,6 +90,7 @@ data class FolderApp(
     val size: TileSize = TileSize.Medium,
     val photoSlideshow: Boolean? = null,
     val origin: GridOrigin? = null,
+    val clockFace: Boolean? = null,
 )
 
 /**
@@ -181,6 +183,9 @@ sealed interface TileKind {
  *   switch them off per tile, under the global "Shortcuts on large tiles" setting).
  * @property hiddenShortcuts ids of the app's shortcuts the user took off the tile's buttons ("Choose
  *   shortcuts"); every other shortcut shows, so ones the app adds later appear on their own.
+ * @property clockFace whether a clock app's tile shows the time in place of its icon: the user's choice,
+ *   or null for automatic (on for the default clock app, off for other clock apps). Ignored by other
+ *   apps and kinds.
  */
 @Serializable
 data class Tile(
@@ -191,6 +196,7 @@ data class Tile(
     val photoSlideshow: Boolean? = null,
     val showShortcuts: Boolean = true,
     val hiddenShortcuts: Set<String> = emptySet(),
+    val clockFace: Boolean? = null,
 )
 
 /**

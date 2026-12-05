@@ -2,6 +2,7 @@
 package me.ax4w.tessera.live
 
 import android.graphics.Bitmap
+import me.ax4w.tessera.clock.ClockReading
 import me.ax4w.tessera.media.Artwork
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.weather.HourForecast
@@ -11,7 +12,7 @@ import me.ax4w.tessera.weather.Weather
  * One live face of a tile: content that takes turns with the tile's normal icon and label.
  *
  * Faces are plain data so sources and tests need no UI; the start screen decides how to draw each
- * kind: [WeatherFace], [NotificationFace], [MediaFace] and [PhotoFace].
+ * kind: [WeatherFace], [NotificationFace], [MediaFace], [PhotoFace] and [ClockFace].
  */
 sealed interface TileFace {
 
@@ -68,6 +69,17 @@ data class MediaFace(val artwork: Artwork<Bitmap>) : TileFace {
  */
 data class PhotoFace(val photos: List<String>) : TileFace {
     override val key: String get() = "photos"
+}
+
+/**
+ * The time on a clock app's tile, with the date and next alarm where the tile has room. It rests on
+ * the tile in place of the icon; a new minute updates it in place (same [key]), with no animation.
+ *
+ * @property reading the time and what goes with it.
+ */
+data class ClockFace(val reading: ClockReading) : TileFace {
+    override val key: String get() = "clock"
+    override val restsOnTile: Boolean get() = true
 }
 
 /** A face showing part of a [Weather] forecast. */

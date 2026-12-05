@@ -3,7 +3,9 @@ package me.ax4w.tessera.start
 
 import androidx.compose.runtime.Immutable
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.apps.ShortcutKey
+import me.ax4w.tessera.clock.tileClockChoice
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
@@ -39,6 +41,8 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  * @property prompt what the tile asks the user to do instead of showing its name, or null.
  * @property slideshowChoice for an app tile that can show photos, whether its photo slideshow is
  *   switched on (the edit-mode switch's state); null if the tile has no such switch.
+ * @property clockChoice for a clock app's tile, whether it shows the time (the edit-mode switch's state);
+ *   null if the tile has no such switch.
  * @property allowedSizes for a widget slot, the sizes its widget allows (all of them while the slot
  *   is empty), smallest first; null for tiles that use the normal size cycle.
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
@@ -53,6 +57,7 @@ data class StartTileUi(
     val appLabel: String?,
     val prompt: TilePrompt? = null,
     val slideshowChoice: Boolean? = null,
+    val clockChoice: Boolean? = null,
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
     val parentFolderId: String? = null,
@@ -202,6 +207,7 @@ internal fun visibleTiles(
  * [grid] turns tile sizes into the dp a widget gets, which decides the sizes it allows.
  * [openFolderId] names the folder tile whose panel is open; if it is not a visible folder, none is.
  * [shortcuts] holds the launchable pinned shortcuts and their current labels (null while unknown).
+ * [clockApps] are the clock apps, whose tiles can show the time.
  *
  * Positions follow the drag preview; color roles follow the committed order so tiles keep their
  * colors while others reflow around a drag. An app in the open folder's panel can be the selected
@@ -219,6 +225,7 @@ internal fun buildStartUiState(
     columns: Int = START_GRID_COLUMNS,
     openFolderId: String? = null,
     shortcuts: Map<ShortcutKey, String>? = null,
+    clockApps: HandlerInfo = HandlerInfo(),
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels, shortcuts)
     val openFolderTile = visible.firstOrNull { it.id == openFolderId && it.kind is TileKind.Folder }
@@ -252,6 +259,7 @@ internal fun buildStartUiState(
                 TilePrompt.ShowPhotos.takeIf { photos.needsAccessPrompt(placement.tile, settings.livePhotos) }
             },
             slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
+            clockChoice = clockApps.tileClockChoice(placement.tile),
             allowedSizes = widget?.let {
                 when {
                     it.isEmpty -> WIDGET_SIZES

@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import me.ax4w.tessera.photos.GalleryApps
+import me.ax4w.tessera.apps.HandlerApps
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.showsPhotos
 import me.ax4w.tessera.settings.LauncherSettings
@@ -27,7 +27,7 @@ import me.ax4w.tessera.tiles.Tile
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhotoLiveSource(
     private val photos: PhotoRepository,
-    private val galleryApps: GalleryApps,
+    private val galleryApps: HandlerApps,
     private val settings: Flow<LauncherSettings>,
 ) : LiveSource {
 

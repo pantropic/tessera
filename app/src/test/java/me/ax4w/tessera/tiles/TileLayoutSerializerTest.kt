@@ -51,6 +51,17 @@ class TileLayoutSerializerTest {
     }
 
     @Test
+    fun layoutWrittenBeforeClockFacesStillLoadsAsAutomatic() = runTest {
+        val layout = decode(
+            """{"tiles":[{"id":"a","kind":{"type":"app","app":{"packageName":"p","className":"C","userSerial":0}}},
+            {"id":"f","kind":{"type":"folder","folderId":"f","name":"F","apps":[{"app":{"packageName":"q","className":"C","userSerial":0}}]}}],
+            "seeded":true}""",
+        )
+        assertNull(layout.tiles.first().clockFace)
+        assertNull((layout.tiles.last().kind as TileKind.Folder).apps.single().clockFace)
+    }
+
+    @Test
     fun layoutWrittenBeforeTileShortcutsShowsAllShortcuts() = runTest {
         val layout = decode(
             """{"tiles":[{"id":"a","kind":{"type":"weather"},"size":"Large","shape":"sunny"}],"seeded":true}""",
@@ -75,11 +86,11 @@ class TileLayoutSerializerTest {
     }
 
     @Test
-    fun photoSlideshowChoiceSurvivesARoundTrip() = runTest {
+    fun photoSlideshowAndClockChoicesSurviveARoundTrip() = runTest {
         val layout = TileLayout(
             tiles = listOf(
-                tile("on").copy(photoSlideshow = true),
-                tile("off").copy(photoSlideshow = false),
+                tile("on").copy(photoSlideshow = true, clockFace = true),
+                tile("off").copy(photoSlideshow = false, clockFace = false),
                 tile("auto"),
             ),
             seeded = true,

@@ -23,7 +23,7 @@ class FolderOpsTest {
 
     @Test
     fun creatingAFolderMovesPinnedTilesInAndKeepsTheirOrderAndSettings() {
-        val tiles = listOf(tile("a", TileSize.Large).copy(photoSlideshow = true), tile("x"), tile("b", TileSize.Small))
+        val tiles = listOf(tile("a", TileSize.Large).copy(photoSlideshow = true, clockFace = false), tile("x"), tile("b", TileSize.Small))
         val result = tiles.withFolderCreated("f", "Work", listOf(b, a, d), TileShape.Flower)
         assertEquals(listOf("x", "f"), result.ids())
         val folder = result.last()
@@ -33,10 +33,11 @@ class FolderOpsTest {
         assertEquals("f", kind.folderId)
         assertEquals("Work", kind.name)
         assertEquals(listOf(b, a, d), kind.apps.map { it.app })
-        // Small stays small, large is clamped, the slideshow choice survives, new apps get defaults.
+        // Small stays small, large is clamped, the slideshow and clock choices survive, new apps get defaults.
         assertEquals(TileSize.Small, kind.apps[0].size)
         assertEquals(TileSize.Medium, kind.apps[1].size)
         assertEquals(true, kind.apps[1].photoSlideshow)
+        assertEquals(false, kind.apps[1].clockFace)
         assertEquals(FolderApp(d), kind.apps[2])
     }
 
@@ -74,7 +75,7 @@ class FolderOpsTest {
 
     @Test
     fun removingAChildThatCameFromTheGridRestoresItsSpotSizeAndShape() {
-        val pinned = tile("a", TileSize.Large).copy(shape = TileShape.Circle, photoSlideshow = true)
+        val pinned = tile("a", TileSize.Large).copy(shape = TileShape.Circle, photoSlideshow = true, clockFace = false)
         val tiles = listOf(tile("x"), pinned, tile("y")).withFolderCreated("f", "F", listOf(a, b))
         // x, y, f: the folder child a remembers index 1.
         val childId = FolderApp(a).tileId("f")
@@ -85,6 +86,7 @@ class FolderOpsTest {
         assertEquals(TileSize.Large, restored.size)
         assertEquals(TileShape.Circle, restored.shape)
         assertEquals(true, restored.photoSlideshow)
+        assertEquals(false, restored.clockFace)
         assertEquals(listOf(b), result.childApps("f"))
     }
 

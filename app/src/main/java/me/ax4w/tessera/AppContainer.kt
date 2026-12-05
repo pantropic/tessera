@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.map
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.backup.BackupRepository
 import me.ax4w.tessera.iconpacks.IconStyleSync
+import me.ax4w.tessera.clock.ClockRepository
+import me.ax4w.tessera.live.ClockLiveSource
 import me.ax4w.tessera.live.CompositeLiveSource
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.live.FolderLiveSource
@@ -21,7 +23,7 @@ import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.media.MediaSessionRepository
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.notifications.NotificationRepository
-import me.ax4w.tessera.photos.GalleryApps
+import me.ax4w.tessera.apps.HandlerApps
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.settings.SettingsRepository
@@ -80,7 +82,13 @@ class AppContainer(private val context: Context) {
     }
 
     /** Default and installed image-viewing apps, which decide the gallery tiles. */
-    val galleryApps: GalleryApps by lazy { GalleryApps(DefaultHandlers(context.packageManager)) }
+    val galleryApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.imageViewIntent()) }
+
+    /** Default and installed clock apps, which decide the tiles that show the time. */
+    val clockApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.clockIntent()) }
+
+    /** The time and next alarm for clock faces; read only while a clock tile is on screen. */
+    val clockRepository: ClockRepository by lazy { ClockRepository(context, applicationScope) }
 
     /** The device's photos for the slideshow, and the permission to read them. */
     val photoRepository: PhotoRepository by lazy {
@@ -90,15 +98,17 @@ class AppContainer(private val context: Context) {
     }
 
     /**
-     * Live faces for tiles; add each new source to the list. Media comes after notifications, but
-     * the order does not matter for the override: a media face wins over notification faces
-     * wherever the faces are arranged (see [me.ax4w.tessera.live.FaceStack.of]).
+     * Live faces for tiles; add each new source to the list. Sources whose face rests on the tile
+     * (weather, clock) come first, as only a tile's first face can rest. Media comes after
+     * notifications, but the order does not matter for the override: a media face wins over
+     * notification faces wherever the faces are arranged (see [me.ax4w.tessera.live.FaceStack.of]).
      */
     val liveSource: LiveSource by lazy {
         val settings = settingsRepository.settings
         val tileSources = CompositeLiveSource(
             listOf(
                 WeatherLiveSource(weatherRepository, settings),
+                ClockLiveSource(clockApps, clockRepository.reading),
                 NotificationLiveSource(notificationRepository.notifications, settings),
                 MediaLiveSource(mediaSessionRepository.nowPlaying, settings),
                 PhotoLiveSource(photoRepository, galleryApps, settings),

@@ -2,7 +2,6 @@
 package me.ax4w.tessera.start
 
 import android.content.Intent
-import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.net.toUri
@@ -49,7 +48,7 @@ class StarterLayout(private val handlers: DefaultHandlers) {
 
     /** Intents whose default handlers make up the starter app tiles, in display order. */
     private fun defaultAppIntents(): List<Intent> = listOf(
-        Intent(AlarmClock.ACTION_SHOW_ALARMS),
+        DefaultHandlers.clockIntent(),
         Intent(Intent.ACTION_DIAL),
         Intent(Intent.ACTION_SENDTO, "smsto:".toUri()),
         Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),

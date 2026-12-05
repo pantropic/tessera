@@ -2,7 +2,7 @@
 package me.ax4w.tessera.start
 
 import me.ax4w.tessera.apps.ShortcutKey
-import me.ax4w.tessera.photos.GalleryInfo
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
@@ -243,7 +243,7 @@ class StartUiStateTest {
     }
 
     private val photoState = PhotoTileState(
-        gallery = GalleryInfo(defaultPackage = appKey("a").packageName, viewerPackages = setOf(appKey("a").packageName, appKey("b").packageName)),
+        gallery = HandlerInfo(defaultPackage = appKey("a").packageName, packages = setOf(appKey("a").packageName, appKey("b").packageName)),
         access = PhotoAccess.None,
     )
 
