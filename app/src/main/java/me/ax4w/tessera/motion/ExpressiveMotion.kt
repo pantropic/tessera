@@ -62,6 +62,9 @@ enum class ExpressiveEffect {
 
     /** Tiles squish when pressed and bounce into place when moved, resized or reshaped. */
     Tiles,
+
+    /** Tiles spring in, in a wave from the top, when the start screen comes back into view (unlock, return home). */
+    HomeEntrance,
     ;
 
     companion object {
@@ -173,3 +176,38 @@ fun rubberBand(pulledPx: Float, limitPx: Float): Float {
     if (pulledPx <= 0f || limitPx <= 0f) return 0f
     return limitPx * (1f - exp(-pulledPx / limitPx))
 }
+
+/** How much smaller a tile starts as it springs in on the way home, at [MotionIntensity.Lively]. */
+private const val ENTRANCE_DEPTH = 0.25f
+
+/** The scale a tile starts from as it springs in when the start screen comes back into view. */
+fun homeEntranceStartScale(intensity: MotionIntensity): Float = (1f - ENTRANCE_DEPTH * intensity.amplitude).coerceAtLeast(0.3f)
+
+/** How far below its place a tile starts as it springs in, in dp at [MotionIntensity.Lively]. */
+private const val ENTRANCE_RISE_DP = 24f
+
+/** How far below its place (in dp) a tile starts as it springs in: it rises as it grows. */
+fun homeEntranceRiseDp(intensity: MotionIntensity): Float = ENTRANCE_RISE_DP * intensity.amplitude
+
+/** Delay between two diagonals of the entrance's wave. */
+private const val ENTRANCE_STAGGER_MS = 30L
+
+/** The most diagonals that wait for the one before them; tiles further down come in with the last, so tall screens don't drag on. */
+private const val ENTRANCE_MAX_STAGGERED = 8
+
+/**
+ * How long a tile waits before it springs in, in milliseconds: tiles enter in diagonal waves from the
+ * top-start corner of what's on screen, [row] rows below the top visible row and [column] columns in.
+ * Rows above the screen go first.
+ */
+fun homeEntranceDelayMillis(row: Int, column: Int): Long =
+    (row.coerceAtLeast(0) + column.coerceAtLeast(0)).coerceAtMost(ENTRANCE_MAX_STAGGERED) * ENTRANCE_STAGGER_MS
+
+/** The longest [homeEntranceDelayMillis] any tile waits. */
+val HOME_ENTRANCE_LONGEST_DELAY_MS: Long = ENTRANCE_MAX_STAGGERED * ENTRANCE_STAGGER_MS
+
+/** How long a tile takes to fade in once its turn comes. Shorter than its spring, so it is solid while it bounces. */
+private const val ENTRANCE_FADE_MS = 150f
+
+/** A tile's opacity [sinceTurnMillis] after its turn came (negative while it still waits): invisible, then a quick fade. */
+fun homeEntranceAlpha(sinceTurnMillis: Float): Float = (sinceTurnMillis / ENTRANCE_FADE_MS).coerceIn(0f, 1f)

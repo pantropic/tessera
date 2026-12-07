@@ -163,6 +163,7 @@ private fun ExpressiveEffect.titleRes(): Int = when (this) {
     ExpressiveEffect.Folders -> R.string.motion_effect_folders
     ExpressiveEffect.PullToSearch -> R.string.motion_effect_pull_to_search
     ExpressiveEffect.Tiles -> R.string.motion_effect_tiles
+    ExpressiveEffect.HomeEntrance -> R.string.motion_effect_home_entrance
 }
 
 /** What this effect does, under its switch. */
@@ -172,4 +173,5 @@ private fun ExpressiveEffect.summaryRes(): Int = when (this) {
     ExpressiveEffect.Folders -> R.string.motion_effect_folders_summary
     ExpressiveEffect.PullToSearch -> R.string.motion_effect_pull_to_search_summary
     ExpressiveEffect.Tiles -> R.string.motion_effect_tiles_summary
+    ExpressiveEffect.HomeEntrance -> R.string.motion_effect_home_entrance_summary
 }

@@ -135,4 +135,37 @@ class ExpressiveMotionTest {
         assertEquals(-6f, searchBarStretch(-10f, barHeightPx = 150f), 0.001f)
         assertEquals(-22.5f, searchBarStretch(-500f, barHeightPx = 150f), 0.001f)
     }
+
+    /** The home entrance starts tiles smaller and lower the bouncier it is, never vanishingly small. */
+    @Test
+    fun homeEntranceGrowsWithIntensity() {
+        assertEquals(0.75f, homeEntranceStartScale(MotionIntensity.Lively), 0.0001f)
+        assertEquals(24f, homeEntranceRiseDp(MotionIntensity.Lively), 0.0001f)
+        MotionIntensity.entries.zipWithNext().forEach { (lower, higher) ->
+            assertTrue(homeEntranceStartScale(higher) < homeEntranceStartScale(lower))
+            assertTrue(homeEntranceRiseDp(higher) > homeEntranceRiseDp(lower))
+        }
+        for (intensity in MotionIntensity.entries) assertTrue(homeEntranceStartScale(intensity) >= 0.3f)
+    }
+
+    /** Tiles enter in diagonal waves from the top-start corner, capped so far tiles don't wait long. */
+    @Test
+    fun homeEntranceWavesFromTheTopStart() {
+        assertEquals(0L, homeEntranceDelayMillis(row = 0, column = 0))
+        // Same diagonal, same moment.
+        assertEquals(homeEntranceDelayMillis(row = 1, column = 0), homeEntranceDelayMillis(row = 0, column = 1))
+        assertTrue(homeEntranceDelayMillis(row = 1, column = 1) > homeEntranceDelayMillis(row = 1, column = 0))
+        // Rows above the screen go first; rows far below wait no longer than the last wave.
+        assertEquals(0L, homeEntranceDelayMillis(row = -4, column = 0))
+        assertEquals(HOME_ENTRANCE_LONGEST_DELAY_MS, homeEntranceDelayMillis(row = 40, column = 3))
+    }
+
+    /** A tile stays invisible while it waits, then fades in quickly and stays solid. */
+    @Test
+    fun homeEntranceFadesInOnItsTurn() {
+        assertEquals(0f, homeEntranceAlpha(-50f), 0f)
+        assertEquals(0f, homeEntranceAlpha(0f), 0f)
+        assertEquals(0.5f, homeEntranceAlpha(75f), 0.0001f)
+        assertEquals(1f, homeEntranceAlpha(1_000f), 0f)
+    }
 }

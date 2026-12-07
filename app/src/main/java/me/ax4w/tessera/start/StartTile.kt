@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.dimensionResource
@@ -186,6 +187,8 @@ internal interface StartTileActions {
  * @param canChooseShortcuts whether the tile offers "Choose shortcuts" in edit mode: a large app tile
  *   whose app has shortcuts, even if the user hid all of them.
  * @param themedShortcuts whether the shortcut buttons' icons follow the icon theme ("Theme shortcut icons").
+ * @param enterLayer adds the home entrance's frame ([HomeEntrance]) to the tile's layer. Applied inside
+ *   [anchor], so where the tile is (for launching and closing apps) never includes the entrance.
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
  * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
@@ -210,6 +213,7 @@ internal fun StartTile(
     shortcuts: List<AppShortcut> = emptyList(),
     canChooseShortcuts: Boolean = false,
     themedShortcuts: Boolean = true,
+    enterLayer: GraphicsLayerScope.() -> Unit = {},
 ) {
     val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
     val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
@@ -266,7 +270,6 @@ internal fun StartTile(
                 .padding(StartDimens.ControlsOverflow)
                 .fillMaxSize()
                 .launchAnchor(anchor)
-                .then(if (picture != null) Modifier.recordInto(picture) else Modifier)
                 .tileGestures(
                     interactionSource = interactionSource,
                     isSelected = { currentEmphasis.isSelected },
@@ -298,7 +301,11 @@ internal fun StartTile(
                     scaleX = scale.value * grown
                     scaleY = scale.value * grown
                     alpha = tileAlpha.value
+                    enterLayer()
                 }
+                // Recorded inside the scaling layer: the picture a closing app lands on is the tile at
+                // rest, without a press, a live tile's growth or the home entrance.
+                .then(if (picture != null) Modifier.recordInto(picture) else Modifier)
                 // A blurred drop shadow rather than layer elevation: the platform's elevation
                 // shadow tessellates the outline, which can hang the render thread on concave
                 // shapes (cookies, flowers) and while one shape morphs into another.

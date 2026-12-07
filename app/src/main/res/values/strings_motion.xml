@@ -31,4 +31,6 @@
     <string name="motion_effect_pull_to_search_summary">The search bar and app list stretch as you pull, and search pops open</string>
     <string name="motion_effect_tiles">Tiles</string>
     <string name="motion_effect_tiles_summary">Tiles squish when pressed and bounce into place</string>
+    <string name="motion_effect_home_entrance">Unlock and return home</string>
+    <string name="motion_effect_home_entrance_summary">Tiles spring into place when you unlock your phone or come back from an app</string>
 </resources>

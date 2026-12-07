@@ -51,6 +51,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
@@ -204,6 +206,9 @@ fun StartScreen(
             safeTop = with(density) { statusBarTop.toPx() },
             safeBottom = with(density) { navigationBarBottom.toPx() },
         )
+        val entrance = rememberHomeEntrance(editing = state.inEditMode) {
+            (scrollState.value / (metrics.cellSize + metrics.gap)).toInt()
+        }
         val requestPhotoAccess = rememberPhotoAccessRequest()
         val currentPanelPlan by rememberUpdatedState(panelPlan)
         val actions = rememberStartTileActions(
@@ -261,13 +266,13 @@ fun StartScreen(
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
                             FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
-                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot, tileAnchors)
+                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot, tileAnchors, entrance)
                             }
                         }
                     }
                 },
             ) { tile, slot ->
-                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot, tileAnchors)
+                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot, tileAnchors, entrance)
             }
             Row(
                 modifier = Modifier
@@ -315,7 +320,7 @@ fun StartScreen(
 /**
  * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as
  * the screen is started, in a [StartTile]. Its position (and, while closing apps into tiles is on, its
- * picture) is kept in [anchors] for closing apps into it.
+ * picture) is kept in [anchors] for closing apps into it. It (and its badge) springs in with [entrance].
  */
 @Composable
 private fun GridTile(
@@ -327,6 +332,7 @@ private fun GridTile(
     grid: GridDp,
     slot: SlotModifiers,
     anchors: TileAnchors,
+    entrance: HomeEntrance,
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
@@ -340,6 +346,9 @@ private fun GridTile(
     }.collectAsStateWithLifecycle(emptyList())
     val shortcuts = remember(allShortcuts, tile.tile) { shownShortcuts(allShortcuts, tile.tile) }
     val anchor = rememberLaunchAnchor()
+    val row = tile.placement.row
+    val column = tile.placement.column
+    val enterLayer: GraphicsLayerScope.() -> Unit = remember(entrance, row, column) { { with(entrance) { applyTo(row, column) } } }
     // Only recorded while closing apps into tiles is on, as that's the only reader.
     val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
     RegisterTileAnchor(anchors, tile.tile.id, anchor, picture)
@@ -358,8 +367,9 @@ private fun GridTile(
         shortcuts = shortcuts,
         canChooseShortcuts = allShortcuts.isNotEmpty(),
         themedShortcuts = state.themeTileShortcuts,
+        enterLayer = enterLayer,
     )
-    TileBadge(tile, emphasis, faces, slot.overlay)
+    TileBadge(tile, emphasis, faces, slot.overlay.graphicsLayer(enterLayer))
 }
 
 /**

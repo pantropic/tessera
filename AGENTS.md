@@ -221,7 +221,10 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:
   live tiles grow a little while a live face is up and faces pop in; folders spring open and their apps
   pop in; the app list stretches under a pull to search, which pops the search field; tiles squish on
-  press and bounce into place). Effects read `expressiveIntensity(effect)` (null = standard motion, also
+  press and bounce into place; tiles spring in as a wave when the start screen comes back into view,
+  `start/HomeEntrance.kt`: armed on stop, played on start, so unlock, return from an app or settings, and
+  screen on alike). The entrance lives in the tile's own layer, inside its launch anchor, and the picture for
+  "Close apps into their tiles" is recorded inside that layer, so both still see the tile at rest. Effects read `expressiveIntensity(effect)` (null = standard motion, also
   when system animations are off). New effects go into that enum, never as separate settings.
 - Color themes (Appearance → "Use wallpaper colors", on by default): off draws a `colorthemes/` theme
   instead of the dynamic scheme, in `TesseraTheme` only. Built-ins (`BuiltInColorTheme`, ids persisted)
