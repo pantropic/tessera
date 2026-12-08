@@ -37,6 +37,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   cross-window blur.
  * @property webSearch whether app search offers to search DuckDuckGo for the query in the default
  *   browser. Nothing is sent until the user picks that row.
+ * @property letterSlider whether the app list shows a strip of its section letters beside the list, to
+ *   slide a thumb along and jump to a letter (as in Niagara); the jump grid and search stay either way.
  * @property themeAllAppIcons whether app icons are themed: tinted glyphs (the app's own themed icon,
  *   else one Tessera generates) instead of the app's full-color icon. The stored key keeps its
  *   old name; the setting is called "Theme app icons".
@@ -88,6 +90,7 @@ data class LauncherSettings(
     val searchOnOpen: Boolean = false,
     val appListBlur: Boolean = false,
     val webSearch: Boolean = false,
+    val letterSlider: Boolean = true,
     val iconPack: String? = null,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,

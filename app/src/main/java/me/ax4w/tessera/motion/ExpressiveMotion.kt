@@ -71,6 +71,9 @@ enum class ExpressiveEffect {
 
     /** Before an app opens from a tile, the other tiles shrink away around it while it grows. */
     OpenApps,
+
+    /** The app list's letter slider: letters bulge out in a wave around the thumb as it slides. */
+    LetterSlider,
     ;
 
     companion object {
@@ -292,3 +295,27 @@ fun launchGrowProgress(elapsedMillis: Float): Float {
     val t = (elapsedMillis / LAUNCH_EXIT_TOTAL_MS).coerceIn(0f, 1f)
     return 1f - (1f - t) * (1f - t)
 }
+
+/** How many letters away from the thumb the letter slider's wave reaches. */
+private const val SLIDER_WAVE_REACH = 3f
+
+/**
+ * How much a letter [distance] letters away from the thumb bulges out, from 1 (under the thumb) to 0
+ * ([SLIDER_WAVE_REACH] away and further): a smooth hump, so letters swell and settle as the thumb passes.
+ */
+fun sliderBulge(distance: Float): Float {
+    val reach = kotlin.math.abs(distance) / SLIDER_WAVE_REACH
+    return (1f - reach * reach).coerceAtLeast(0f)
+}
+
+/** How much the letter under the thumb grows at [MotionIntensity.Lively]. */
+private const val SLIDER_GROW = 0.5f
+
+/** The scale of a slider letter that bulges by [bulge] ([sliderBulge]). */
+fun sliderLetterScale(bulge: Float, intensity: MotionIntensity): Float = 1f + SLIDER_GROW * intensity.amplitude * bulge
+
+/** How far (in dp) the letter under the thumb moves out towards the list, at [MotionIntensity.Lively]. */
+private const val SLIDER_SHIFT_DP = 18f
+
+/** How far (in dp) a slider letter that bulges by [bulge] moves out of the slider, towards the list. */
+fun sliderLetterShiftDp(bulge: Float, intensity: MotionIntensity): Float = SLIDER_SHIFT_DP * intensity.amplitude * bulge

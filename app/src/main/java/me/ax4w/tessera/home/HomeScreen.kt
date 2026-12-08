@@ -122,6 +122,7 @@ fun HomeScreen(homeSignal: HomeSignal, closingApps: ClosingAppRelay, enterAnimat
                         focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
                         blurBehind = blur.appList,
                         webSearch = settings.webSearch,
+                        letterSlider = settings.letterSlider,
                     )
                 }
             }

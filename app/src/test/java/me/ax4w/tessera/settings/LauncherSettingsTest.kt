@@ -30,6 +30,7 @@ class LauncherSettingsTest {
         assertFalse(defaults.glassTiles)
         assertFalse(defaults.appListBlur)
         assertFalse(defaults.webSearch)
+        assertTrue(defaults.letterSlider)
         assertFalse(defaults.expressiveMotion.enabled)
         assertEquals(null, defaults.iconPack)
         assertTrue(defaults.hiddenApps.isEmpty())

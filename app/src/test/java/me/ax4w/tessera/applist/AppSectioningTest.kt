@@ -81,4 +81,41 @@ class AppSectioningTest {
         assertEquals(5, headerIndexOf(sections, letter('B')))
         assertNull(headerIndexOf(sections, letter('C')))
     }
+
+    /** The slider offers only sections with entries, in the list's order. */
+    @Test
+    fun sliderOffersSectionsWithEntriesInOrder() {
+        val available = setOf(SectionId.Letter('Z'), SectionId.Tiles, SectionId.Letter(OTHER_SECTION), SectionId.Letter('B'))
+        assertEquals(
+            listOf(SectionId.Tiles, SectionId.Letter(OTHER_SECTION), SectionId.Letter('B'), SectionId.Letter('Z')),
+            sliderSections(available),
+        )
+        assertEquals(emptyList<SectionId>(), sliderSections(emptySet()))
+    }
+
+    /** A finger picks the slot it is on; past either end it keeps the first or last. */
+    @Test
+    fun sliderSlotFollowsTheFingerAndClamps() {
+        assertEquals(0, sliderSlotAt(y = 0f, height = 100f, count = 4))
+        assertEquals(1, sliderSlotAt(y = 25f, height = 100f, count = 4))
+        assertEquals(3, sliderSlotAt(y = 99f, height = 100f, count = 4))
+        assertEquals(0, sliderSlotAt(y = -40f, height = 100f, count = 4))
+        assertEquals(3, sliderSlotAt(y = 400f, height = 100f, count = 4))
+        assertEquals(null, sliderSlotAt(y = 10f, height = 100f, count = 0))
+    }
+
+    /** The section of a flat list index: its header and its items belong to it. */
+    @Test
+    fun sectionAtIndexFindsHeaderAndItems() {
+        val sections = listOf(
+            Section(SectionId.Letter('A'), listOf("Alpha", "Atlas")),
+            Section(SectionId.Letter('C'), listOf("Camera")),
+        )
+        assertEquals(SectionId.Letter('A'), sectionAtIndex(sections, 0))
+        assertEquals(SectionId.Letter('A'), sectionAtIndex(sections, 2))
+        assertEquals(SectionId.Letter('C'), sectionAtIndex(sections, 3))
+        assertEquals(SectionId.Letter('C'), sectionAtIndex(sections, 4))
+        assertEquals(SectionId.Letter('C'), sectionAtIndex(sections, 99))
+        assertEquals(null, sectionAtIndex(emptyList<Section<String>>(), 0))
+    }
 }

@@ -178,6 +178,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setWebSearch(enabled) }
     }
 
+    /** Shows or hides the app list's letter slider. */
+    fun setLetterSlider(enabled: Boolean) {
+        viewModelScope.launch { repository.setLetterSlider(enabled) }
+    }
+
     /** Turns expressive (springier, bouncier) motion on or off. */
     fun setExpressiveMotion(enabled: Boolean) {
         viewModelScope.launch { repository.setExpressiveMotion(enabled) }

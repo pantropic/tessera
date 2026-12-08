@@ -3,10 +3,16 @@ package me.ax4w.tessera.applist
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -26,6 +32,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +101,8 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   the window's background); the surface then turns translucent so the blur can be seen.
  * @param webSearch whether search offers a web search ([webSearchUrl]) in the default browser: a
  *   row below the results, and the keyboard's "Go" when no app matches.
+ * @param letterSlider whether the [LetterSlider] runs down the list's end edge (hidden while searching
+ *   or choosing apps for a folder, when the list has no sections).
  */
 @Composable
 fun AppListScreen(
@@ -102,6 +111,7 @@ fun AppListScreen(
     focusSearch: Boolean = false,
     blurBehind: Boolean = false,
     webSearch: Boolean = false,
+    letterSlider: Boolean = true,
 ) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
@@ -241,23 +251,47 @@ fun AppListScreen(
                     // Stretches down with a pull, into the room the list leaves as it moves away.
                     stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
                 )
-                AppListContent(
-                    state = state,
-                    listState = listState,
-                    actions = actions,
-                    onHeaderClick = {
-                        dismissKeyboard(focusManager, keyboard)
-                        overlayOpen = true
-                    },
-                    onSearchWeb = searchWeb.takeIf { webSearch },
-                    contentPadding = PaddingValues(
-                        bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
-                            SELECTION_BOTTOM_CLEARANCE,
-                    ),
-                    headerBand = if (blurBehind) Color.Transparent else surfaceColor,
-                    // Pulling down at the top of the list opens search, like the search field just above.
-                    modifier = Modifier.pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
-                )
+                // Room below the list's end for the navigation bar and the round folder button.
+                val bottomClearance = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
+                    SELECTION_BOTTOM_CLEARANCE
+                Row(Modifier.weight(1f)) {
+                    AppListContent(
+                        state = state,
+                        listState = listState,
+                        actions = actions,
+                        onHeaderClick = {
+                            dismissKeyboard(focusManager, keyboard)
+                            overlayOpen = true
+                        },
+                        onSearchWeb = searchWeb.takeIf { webSearch },
+                        contentPadding = PaddingValues(bottom = bottomClearance),
+                        headerBand = if (blurBehind) Color.Transparent else surfaceColor,
+                        // Pulling down at the top of the list opens search, like the search field just above.
+                        modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
+                    )
+                    AnimatedVisibility(
+                        visible = letterSlider && !state.isSearching && !state.isSelecting,
+                        // Unclipped: the letter bubble is drawn beside the slider, over the list.
+                        enter = fadeIn() + expandHorizontally(clip = false),
+                        exit = fadeOut() + shrinkHorizontally(clip = false),
+                    ) {
+                        val sliderSections = remember(state.availableSections) { sliderSections(state.availableSections) }
+                        val currentSection by remember(state.sections) {
+                            derivedStateOf { sectionAtIndex(state.sections, listState.firstVisibleItemIndex) }
+                        }
+                        LetterSlider(
+                            sections = sliderSections,
+                            current = currentSection,
+                            onSection = { id -> headerIndexOf(state.sections, id)?.let { listState.requestScrollToItem(it) } },
+                            onSlideStart = {
+                                viewModel.collapse()
+                                dismissKeyboard(focusManager, keyboard)
+                            },
+                            // Ends above the round folder button in the bottom-end corner.
+                            modifier = Modifier.padding(bottom = bottomClearance),
+                        )
+                    }
+                }
             }
             if (state.isSelecting) {
                 SelectionActionBar(

@@ -165,6 +165,7 @@ private fun ExpressiveEffect.titleRes(): Int = when (this) {
     ExpressiveEffect.Tiles -> R.string.motion_effect_tiles
     ExpressiveEffect.HomeEntrance -> R.string.motion_effect_home_entrance
     ExpressiveEffect.OpenApps -> R.string.motion_effect_open_apps
+    ExpressiveEffect.LetterSlider -> R.string.motion_effect_letter_slider
 }
 
 /** What this effect does, under its switch. */
@@ -176,4 +177,5 @@ private fun ExpressiveEffect.summaryRes(): Int = when (this) {
     ExpressiveEffect.Tiles -> R.string.motion_effect_tiles_summary
     ExpressiveEffect.HomeEntrance -> R.string.motion_effect_home_entrance_summary
     ExpressiveEffect.OpenApps -> R.string.motion_effect_open_apps_summary
+    ExpressiveEffect.LetterSlider -> R.string.motion_effect_letter_slider_summary
 }

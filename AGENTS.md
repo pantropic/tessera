@@ -216,6 +216,13 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   like a picked one and can be changed in edit mode. Folder children have no shape of their own.
 - App list: pulling the list down while it is already at the top focuses search and opens the keyboard
   (`applist/PullToSearch.kt`; drags only, once per gesture, never flings).
+- Letter slider (App list page, "Letter slider", on by default; asked for as Niagara's "app slider"): a strip
+  of the sections that have entries down the list's end edge (`applist/LetterSlider.kt`), beside the list
+  rather than over it, ending above the round folder button. Touch and slide: the list jumps live to the
+  letter under the thumb (with a segment tick), a bubble beside the thumb shows it; the slider consumes the
+  whole gesture (no list scroll, no page swipe). Hidden while searching or choosing apps for a folder; search,
+  pull to search and the jump grid stay. Letters shrink to fit their slot (font scale 2.0); screen readers
+  get one adjustable element. Expressive effect `LetterSlider`: letters bulge out in a wave around the thumb.
 - Expressive motion (Appearance → "Expressive motion", off by default): springier, bouncier animations
   on top of the standard Material motion scheme. One "Bounciness" slider (Gentle, Lively, Bouncy, Wild:
   `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:

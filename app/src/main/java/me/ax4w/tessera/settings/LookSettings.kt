@@ -134,7 +134,7 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
 }
 
 /**
- * The App list page: the keyboard on opening, web search, and the blurred wallpaper behind the list.
+ * The App list page: the keyboard on opening, web search, the letter slider, and the blurred wallpaper behind the list.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onOpenHiddenApps opens the list of hidden apps.
@@ -155,6 +155,12 @@ internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> U
             supportingText = stringResource(R.string.settings_web_search_summary),
             checked = settings.webSearch,
             onCheckedChange = viewModel::setWebSearch,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_letter_slider),
+            supportingText = stringResource(R.string.settings_letter_slider_summary),
+            checked = settings.letterSlider,
+            onCheckedChange = viewModel::setLetterSlider,
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_app_list_blur),

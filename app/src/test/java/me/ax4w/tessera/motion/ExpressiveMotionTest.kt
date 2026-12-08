@@ -225,4 +225,17 @@ class ExpressiveMotionTest {
         assertTrue(launchGrowProgress(LAUNCH_EXIT_TOTAL_MS / 2) > 0.5f)
         assertEquals(1f, launchGrowProgress(LAUNCH_EXIT_TOTAL_MS), 0f)
     }
+
+    /** The slider's wave peaks under the thumb, falls off evenly on both sides and ends a few letters away. */
+    @Test
+    fun sliderWavePeaksUnderTheThumb() {
+        assertEquals(1f, sliderBulge(0f), 0f)
+        assertEquals(sliderBulge(-1f), sliderBulge(1f), 0f)
+        assertTrue(sliderBulge(1f) > sliderBulge(2f))
+        assertEquals(0f, sliderBulge(3f), 0f)
+        assertEquals(0f, sliderBulge(10f), 0f)
+        assertEquals(1f, sliderLetterScale(0f, MotionIntensity.Wild), 0f)
+        assertEquals(0f, sliderLetterShiftDp(0f, MotionIntensity.Wild), 0f)
+        assertTrue(sliderLetterScale(1f, MotionIntensity.Bouncy) > sliderLetterScale(1f, MotionIntensity.Gentle))
+    }
 }

@@ -74,3 +74,29 @@ fun <T> headerIndexOf(sections: List<Section<T>>, id: SectionId): Int? {
     }
     return null
 }
+
+/** The sections the letter slider offers: those with entries ([available]), in list order. */
+fun sliderSections(available: Set<SectionId>): List<SectionId> = SECTION_IDS.filter { it in available }
+
+/**
+ * Which of [count] equal slots down a slider [height] pixels tall a finger at [y] is on, clamped to the
+ * ends so a finger that slides past the top or bottom keeps the first or last; null if there are no slots.
+ */
+fun sliderSlotAt(y: Float, height: Float, count: Int): Int? {
+    if (count <= 0) return null
+    if (height <= 0f) return 0
+    return (y / height * count).toInt().coerceIn(0, count - 1)
+}
+
+/**
+ * The section of the item at [index] when [sections] are laid out as one flat list (as for
+ * [headerIndexOf]): the section whose header or items it is; the last section past the end, null if empty.
+ */
+fun <T> sectionAtIndex(sections: List<Section<T>>, index: Int): SectionId? {
+    var start = 0
+    for (section in sections) {
+        start += 1 + section.items.size
+        if (index < start) return section.id
+    }
+    return sections.lastOrNull()?.id
+}

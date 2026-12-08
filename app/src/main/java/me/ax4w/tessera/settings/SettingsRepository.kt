@@ -61,6 +61,7 @@ class SettingsRepository(context: Context) {
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
             appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
             webSearch = prefs[Keys.WEB_SEARCH] ?: defaults.webSearch,
+            letterSlider = prefs[Keys.LETTER_SLIDER] ?: defaults.letterSlider,
             notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
@@ -200,6 +201,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.WEB_SEARCH] = enabled }
     }
 
+    /** Shows or hides the app list's letter slider. */
+    suspend fun setLetterSlider(enabled: Boolean) {
+        store.edit { it[Keys.LETTER_SLIDER] = enabled }
+    }
+
     /** Sets what app tiles show of their notifications. */
     suspend fun setNotificationDisplay(display: NotificationDisplay) {
         store.edit { it[Keys.NOTIFICATION_DISPLAY] = display.name }
@@ -329,6 +335,7 @@ class SettingsRepository(context: Context) {
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
         val APP_LIST_BLUR = booleanPreferencesKey("app_list_blur")
         val WEB_SEARCH = booleanPreferencesKey("web_search")
+        val LETTER_SLIDER = booleanPreferencesKey("letter_slider")
         val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val PHOTO_SOURCE = stringPreferencesKey("photo_source")
