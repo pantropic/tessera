@@ -6,9 +6,11 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -54,7 +56,10 @@ import me.ax4w.tessera.motion.sliderLetterShiftDp
 import me.ax4w.tessera.motion.spring
 
 /** Width of the slider beside the list: enough for a thumb to find it, little taken from the rows. */
-internal val LETTER_SLIDER_WIDTH = 28.dp
+internal val LETTER_SLIDER_WIDTH = 24.dp
+
+/** Height of one letter's slot, in multiples of the letters' text size: packed, but each one still easy to land on. */
+private const val SLOT_PER_TEXT_SIZE = 1.7f
 
 /** Size of the bubble showing the letter under the thumb. */
 private val BUBBLE_SIZE = 56.dp
@@ -69,12 +74,13 @@ private val GLYPH_SIZE = 12.dp
 private const val TEXT_SHARE = 0.75f
 
 /**
- * The app list's letter slider (as in Niagara): the sections that have entries ([sections]), one above the
- * other down the list's end edge. Touching it and sliding jumps the list along ([onSection]) as the thumb
+ * The app list's letter slider (as in Niagara): the sections that have entries ([sections]), packed one above
+ * the other, centered down the list's end edge. Touching it and sliding jumps the list along ([onSection]) as the thumb
  * passes each letter, with a light tick; a bubble beside the thumb shows the letter it is on. With
  * expressive motion ([ExpressiveEffect.LetterSlider]) the letters around the thumb bulge out in a wave.
  *
- * Letters shrink to fit their slot, so many sections or a large font never overflow. Screen readers get one
+ * Letters keep a compact slot that grows with the font size; only when they wouldn't fit the height do the
+ * slots (and letters) shrink, so many sections or a large font never overflow. Screen readers get one
  * adjustable element that steps through the sections.
  *
  * @param current the section at the top of the list now, highlighted while the slider rests.
@@ -119,103 +125,107 @@ internal fun LetterSlider(
 
     val description = stringResource(R.string.applist_letter_slider)
     val shownName = shownIndex?.let { sections.getOrNull(it) }?.let { sectionName(it) }
-    Box(
-        modifier
-            .width(LETTER_SLIDER_WIDTH)
-            .fillMaxHeight()
-            .onSizeChanged { sliderHeight = it.height }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    // Everything the thumb does here is the slider's: never a list scroll or a page swipe.
-                    down.consume()
-                    touching = true
-                    touchedIndex = null
-                    currentOnSlideStart()
-                    slideTo(down.position.y)
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        change.consume()
-                        slideTo(change.position.y)
-                    }
-                    touching = false
-                }
-            }
-            .clearAndSetSemantics {
-                contentDescription = description
-                shownName?.let { stateDescription = it }
-                if (sections.size > 1) {
-                    progressBarRangeInfo = ProgressBarRangeInfo(
-                        current = (currentIndex ?: 0).toFloat(),
-                        range = 0f..(sections.size - 1).toFloat(),
-                        steps = (sections.size - 2).coerceAtLeast(0),
-                    )
-                    setProgress { value ->
-                        sections.getOrNull(value.roundToInt())?.let(onSection)
-                        true
+    val letterSize = MaterialTheme.typography.labelSmall.fontSize
+    BoxWithConstraints(modifier.width(LETTER_SLIDER_WIDTH).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        val packedHeight = with(density) { letterSize.toDp() } * SLOT_PER_TEXT_SIZE * sections.size
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(min(packedHeight, maxHeight))
+                .onSizeChanged { sliderHeight = it.height }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // Everything the thumb does here is the slider's: never a list scroll or a page swipe.
+                        down.consume()
+                        touching = true
+                        touchedIndex = null
+                        currentOnSlideStart()
+                        slideTo(down.position.y)
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            change.consume()
+                            slideTo(change.position.y)
+                        }
+                        touching = false
                     }
                 }
-            },
-    ) {
-        if (sections.isEmpty()) return@Box
-        val slot = with(density) { (sliderHeight.toFloat() / sections.size).toDp() }
-        val textSize = with(density) {
-            min(slot * TEXT_SHARE, LETTER_SLIDER_WIDTH * TEXT_SHARE).toSp()
-        }.let { if (it < MaterialTheme.typography.labelSmall.fontSize) it else MaterialTheme.typography.labelSmall.fontSize }
-        val towardsList = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
-        val thumbSlot = if (sliderHeight > 0) touchY / sliderHeight * sections.size - 0.5f else 0f
-        Column(Modifier.fillMaxWidth().fillMaxHeight()) {
-            sections.forEachIndexed { index, id ->
-                val highlighted = index == shownIndex
-                val color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .graphicsLayer {
-                            if (intensity == null || wave == 0f) return@graphicsLayer
-                            val bulge = sliderBulge(index - thumbSlot) * wave
-                            val scale = sliderLetterScale(bulge, intensity)
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = towardsList * sliderLetterShiftDp(bulge, intensity) * this.density
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    when (id) {
-                        SectionId.Tiles -> Icon(
-                            painter = painterResource(R.drawable.ic_applist_tiles),
-                            contentDescription = null,
-                            modifier = Modifier.size(min(GLYPH_SIZE, slot)),
-                            tint = color,
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    shownName?.let { stateDescription = it }
+                    if (sections.size > 1) {
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            current = (currentIndex ?: 0).toFloat(),
+                            range = 0f..(sections.size - 1).toFloat(),
+                            steps = (sections.size - 2).coerceAtLeast(0),
                         )
-                        is SectionId.Letter -> Text(
-                            text = id.letter.toString(),
-                            color = color,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = textSize, lineHeight = textSize),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-        val bubbleSection = touchedIndex?.takeIf { touching }?.let { sections.getOrNull(it) }
-        if (bubbleSection != null) {
-            val bubbleY = with(density) { touchY - BUBBLE_SIZE.toPx() / 2 }
-            val bubbleX = with(density) { (BUBBLE_SIZE + BUBBLE_GAP).toPx() }
-            SectionChip(
-                id = bubbleSection,
-                onClick = null,
-                size = BUBBLE_SIZE,
-                // Placed beside the slider, over the list, without taking any room in the slider.
-                modifier = Modifier.layout { measurable, _ ->
-                    val bubble = measurable.measure(Constraints())
-                    layout(0, 0) {
-                        bubble.placeRelative(-bubbleX.roundToInt(), bubbleY.roundToInt().coerceIn(0, (sliderHeight - bubble.height).coerceAtLeast(0)))
+                        setProgress { value ->
+                            sections.getOrNull(value.roundToInt())?.let(onSection)
+                            true
+                        }
                     }
                 },
-            )
+        ) {
+            if (sections.isEmpty()) return@Box
+            val slot = with(density) { (sliderHeight.toFloat() / sections.size).toDp() }
+            val textSize = with(density) {
+                min(slot * TEXT_SHARE, LETTER_SLIDER_WIDTH * TEXT_SHARE).toSp()
+            }.let { if (it < letterSize) it else letterSize }
+            val towardsList = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
+            val thumbSlot = if (sliderHeight > 0) touchY / sliderHeight * sections.size - 0.5f else 0f
+            Column(Modifier.fillMaxWidth().fillMaxHeight()) {
+                sections.forEachIndexed { index, id ->
+                    val highlighted = index == shownIndex
+                    val color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .graphicsLayer {
+                                if (intensity == null || wave == 0f) return@graphicsLayer
+                                val bulge = sliderBulge(index - thumbSlot) * wave
+                                val scale = sliderLetterScale(bulge, intensity)
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = towardsList * sliderLetterShiftDp(bulge, intensity) * this.density
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when (id) {
+                            SectionId.Tiles -> Icon(
+                                painter = painterResource(R.drawable.ic_applist_tiles),
+                                contentDescription = null,
+                                modifier = Modifier.size(min(GLYPH_SIZE, slot)),
+                                tint = color,
+                            )
+                            is SectionId.Letter -> Text(
+                                text = id.letter.toString(),
+                                color = color,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = textSize, lineHeight = textSize),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+            val bubbleSection = touchedIndex?.takeIf { touching }?.let { sections.getOrNull(it) }
+            if (bubbleSection != null) {
+                val bubbleY = with(density) { touchY - BUBBLE_SIZE.toPx() / 2 }
+                val bubbleX = with(density) { (BUBBLE_SIZE + BUBBLE_GAP).toPx() }
+                SectionChip(
+                    id = bubbleSection,
+                    onClick = null,
+                    size = BUBBLE_SIZE,
+                    // Placed beside the slider, over the list, without taking any room in the slider.
+                    modifier = Modifier.layout { measurable, _ ->
+                        val bubble = measurable.measure(Constraints())
+                        layout(0, 0) {
+                            bubble.placeRelative(-bubbleX.roundToInt(), bubbleY.roundToInt().coerceIn(0, (sliderHeight - bubble.height).coerceAtLeast(0)))
+                        }
+                    },
+                )
+            }
         }
     }
 }

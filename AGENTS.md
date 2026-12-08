@@ -217,8 +217,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 - App list: pulling the list down while it is already at the top focuses search and opens the keyboard
   (`applist/PullToSearch.kt`; drags only, once per gesture, never flings).
 - Letter slider (App list page, "Letter slider", on by default; asked for as Niagara's "app slider"): a strip
-  of the sections that have entries down the list's end edge (`applist/LetterSlider.kt`), beside the list
-  rather than over it, ending above the round folder button. Touch and slide: the list jumps live to the
+  of the sections that have entries, packed and centered down the list's end edge (`applist/LetterSlider.kt`),
+  beside the list rather than over it, kept above the round folder button. Touch and slide: the list jumps live to the
   letter under the thumb (with a segment tick), a bubble beside the thumb shows it; the slider consumes the
   whole gesture (no list scroll, no page swipe). Hidden while searching or choosing apps for a folder; search,
   pull to search and the jump grid stay. Letters shrink to fit their slot (font scale 2.0); screen readers
