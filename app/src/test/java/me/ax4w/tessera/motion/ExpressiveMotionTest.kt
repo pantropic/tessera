@@ -10,17 +10,32 @@ import org.junit.Test
 /** Tests for the pure side of expressive motion: the choice, its storage and its numbers. */
 class ExpressiveMotionTest {
 
-    /** Off by default, at the default intensity, with every effect ready to go once switched on. */
+    /** Off without the master switch, at the default intensity; once on, every effect but the opt-in ones runs. */
     @Test
-    fun offByDefaultWithEveryEffectReady() {
+    fun masterSwitchStartsEveryEffectButOptInOnes() {
         val motion = ExpressiveMotion()
         assertFalse(motion.enabled)
         assertEquals(MotionIntensity.Lively, motion.intensity)
         assertEquals(0, motion.activeCount)
         for (effect in ExpressiveEffect.entries) assertNull(motion.intensityFor(effect))
         val on = motion.copy(enabled = true)
-        assertEquals(ExpressiveEffect.entries.size, on.activeCount)
-        for (effect in ExpressiveEffect.entries) assertEquals(MotionIntensity.Lively, on.intensityFor(effect))
+        val byDefault = ExpressiveEffect.entries.filter { it.onByDefault }
+        assertEquals(byDefault.size, on.activeCount)
+        for (effect in ExpressiveEffect.entries) {
+            assertEquals(if (effect.onByDefault) MotionIntensity.Lively else null, on.intensityFor(effect))
+        }
+    }
+
+    /** Opening apps delays launches, so it waits for the user's go; turned on, it runs with the master switch. */
+    @Test
+    fun openAppsIsOptIn() {
+        assertFalse(ExpressiveEffect.OpenApps.onByDefault)
+        val on = ExpressiveMotion(enabled = true)
+        assertNull(on.intensityFor(ExpressiveEffect.OpenApps))
+        val chosen = on.copy(turnedOn = setOf(ExpressiveEffect.OpenApps))
+        assertEquals(MotionIntensity.Lively, chosen.intensityFor(ExpressiveEffect.OpenApps))
+        assertEquals(ExpressiveEffect.entries.size, chosen.activeCount)
+        assertNull(chosen.copy(enabled = false).intensityFor(ExpressiveEffect.OpenApps))
     }
 
     /** A turned-off effect keeps the standard motion while the others stay expressive. */
@@ -29,7 +44,7 @@ class ExpressiveMotionTest {
         val motion = ExpressiveMotion(enabled = true, intensity = MotionIntensity.Wild, turnedOff = setOf(ExpressiveEffect.Folders))
         assertNull(motion.intensityFor(ExpressiveEffect.Folders))
         assertEquals(MotionIntensity.Wild, motion.intensityFor(ExpressiveEffect.LiveTiles))
-        assertEquals(ExpressiveEffect.entries.size - 1, motion.activeCount)
+        assertEquals(ExpressiveEffect.entries.count { it.onByDefault } - 1, motion.activeCount)
     }
 
     /** Intensities round-trip through their names; unknown or missing names fall back to the default. */

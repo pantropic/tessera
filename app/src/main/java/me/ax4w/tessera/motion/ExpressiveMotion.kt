@@ -47,10 +47,14 @@ enum class MotionIntensity(val dampingRatio: Float, val amplitude: Float) {
 }
 
 /**
- * The places expressive motion reaches; each has its own switch in settings. Stored by [name] in the
- * set of turned-off effects, so never rename the entries. An effect added later starts out on.
+ * The places expressive motion reaches; each has its own switch in settings. Stored by [name], so never
+ * rename the entries. An effect added later starts out on, unless it is [onByDefault] false.
+ *
+ * @property onByDefault whether the effect is on until the user switches it off (stored in the set of
+ *   turned-off effects); false for one the user opts into (stored in the set of turned-on effects), such as
+ *   [OpenApps], which makes every launch wait for it.
  */
-enum class ExpressiveEffect {
+enum class ExpressiveEffect(val onByDefault: Boolean = true) {
     /** Live tiles grow a little while they show a live face, and faces pop in. */
     LiveTiles,
 
@@ -69,8 +73,8 @@ enum class ExpressiveEffect {
      */
     HomeEntrance,
 
-    /** Before an app opens from a tile, the other tiles shrink away around it while it grows. */
-    OpenApps,
+    /** Before an app opens from a tile, the other tiles shrink away around it while it grows. Delays launches, so opt-in. */
+    OpenApps(onByDefault = false),
 
     /** The app list's letter slider: letters bulge out in a wave around the thumb as it slides. */
     LetterSlider,
@@ -91,21 +95,27 @@ enum class ExpressiveEffect {
  * @property enabled the master switch; off keeps Tessera on its standard motion. Off here, for screens
  *   outside the launcher and previews; the stored setting defaults to on (`LauncherSettings`).
  * @property intensity how bouncy every effect is.
- * @property turnedOff effects the user switched off while expressive motion is on.
+ * @property turnedOff effects on by default ([ExpressiveEffect.onByDefault]) that the user switched off.
+ * @property turnedOn effects off by default that the user switched on.
  */
 data class ExpressiveMotion(
     val enabled: Boolean = false,
     val intensity: MotionIntensity = MotionIntensity.Default,
     val turnedOff: Set<ExpressiveEffect> = emptySet(),
+    val turnedOn: Set<ExpressiveEffect> = emptySet(),
 ) {
     /** Whether [effect] animates expressively. */
-    fun isOn(effect: ExpressiveEffect): Boolean = enabled && effect !in turnedOff
+    fun isOn(effect: ExpressiveEffect): Boolean = enabled && isChosen(effect)
+
+    /** Whether [effect]'s own switch is on, whatever the master switch says. */
+    private fun isChosen(effect: ExpressiveEffect): Boolean =
+        if (effect.onByDefault) effect !in turnedOff else effect in turnedOn
 
     /** The intensity [effect] animates with, or null when it keeps the standard motion. */
     fun intensityFor(effect: ExpressiveEffect): MotionIntensity? = intensity.takeIf { isOn(effect) }
 
     /** How many effects are on (0 while the master switch is off). */
-    val activeCount: Int get() = if (enabled) ExpressiveEffect.entries.count { it !in turnedOff } else 0
+    val activeCount: Int get() = if (enabled) ExpressiveEffect.entries.count(::isChosen) else 0
 }
 
 /** Share of its shorter side a live tile grows by at [MotionIntensity.Lively]. */

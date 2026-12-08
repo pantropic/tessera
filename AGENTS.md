@@ -238,7 +238,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   `onEnterAnimationComplete`, or 200 ms after start, whichever is first: starting on start hid it under the
   closing app, waiting for the whole animation felt late), so unlock, return from an app or settings, and
   screen on alike; outward ring by ring from the tile an app opened from or closes into, which settles from
-  its grown size); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`): before an app or shortcut opens from
+  its grown size); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`, the one opt-in effect: `onByDefault = false`,
+  stored in `expressive_motion_on`, because it delays every launch): before an app or shortcut opens from
   a tile, the other tiles shrink and fade ring by ring while it grows, and only then does the launch start
   (about 200 ms, `LAUNCH_EXIT_TOTAL_MS`), since Android 17 won't let a launcher animate the app window; the
   tiles stay gone until stop, and come back on resume or after 1 s if nothing covered the launcher.

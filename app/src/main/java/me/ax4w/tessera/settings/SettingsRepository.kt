@@ -78,6 +78,7 @@ class SettingsRepository(context: Context) {
                 enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
                 intensity = MotionIntensity.fromName(prefs[Keys.EXPRESSIVE_MOTION_INTENSITY]),
                 turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
+                turnedOn = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_ON].orEmpty()),
             ),
             closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
@@ -269,11 +270,19 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.EXPRESSIVE_MOTION_INTENSITY] = intensity.name }
     }
 
-    /** Turns one expressive [effect] on or off; the set of turned-off effects is edited in one transaction. */
+    /**
+     * Turns one expressive [effect] on or off, in one transaction: an effect on by default is kept in the set
+     * of turned-off effects, one off by default in the set of turned-on effects.
+     */
     suspend fun setExpressiveEffect(effect: ExpressiveEffect, enabled: Boolean) {
         store.edit {
-            val off = ExpressiveEffect.decodeAll(it[Keys.EXPRESSIVE_MOTION_OFF].orEmpty())
-            it[Keys.EXPRESSIVE_MOTION_OFF] = ExpressiveEffect.encodeAll(if (enabled) off - effect else off + effect)
+            if (effect.onByDefault) {
+                val off = ExpressiveEffect.decodeAll(it[Keys.EXPRESSIVE_MOTION_OFF].orEmpty())
+                it[Keys.EXPRESSIVE_MOTION_OFF] = ExpressiveEffect.encodeAll(if (enabled) off - effect else off + effect)
+            } else {
+                val on = ExpressiveEffect.decodeAll(it[Keys.EXPRESSIVE_MOTION_ON].orEmpty())
+                it[Keys.EXPRESSIVE_MOTION_ON] = ExpressiveEffect.encodeAll(if (enabled) on + effect else on - effect)
+            }
         }
     }
 
@@ -351,6 +360,7 @@ class SettingsRepository(context: Context) {
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
         val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")
         val EXPRESSIVE_MOTION_OFF = stringSetPreferencesKey("expressive_motion_off")
+        val EXPRESSIVE_MOTION_ON = stringSetPreferencesKey("expressive_motion_on")
         val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val APP_NAMES = stringPreferencesKey("app_names")
