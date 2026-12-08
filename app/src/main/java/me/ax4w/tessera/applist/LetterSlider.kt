@@ -183,7 +183,9 @@ internal fun LetterSlider(
                 min(slot * TEXT_SHARE, LETTER_SLIDER_WIDTH * TEXT_SHARE).toSp()
             }.let { if (it < letterSize) it else letterSize }
             val towardsList = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
-            val thumbSlot = if (sliderHeight > 0) touchY / sliderHeight * sections.size - 0.5f else 0f
+            val count = sections.size
+            // Read where the thumb is only while drawing and placing (below), so sliding never recomposes the letters.
+            fun thumbSlot(): Float = if (sliderHeight > 0) touchY / sliderHeight * count - 0.5f else 0f
             Column(Modifier.fillMaxWidth().fillMaxHeight()) {
                 sections.forEachIndexed { index, id ->
                     val highlighted = index == shownIndex
@@ -194,7 +196,7 @@ internal fun LetterSlider(
                             .weight(1f)
                             .graphicsLayer {
                                 if (intensity == null || wave == 0f) return@graphicsLayer
-                                val bulge = sliderBulge(index - thumbSlot) * wave
+                                val bulge = sliderBulge(index - thumbSlot()) * wave
                                 val scale = sliderLetterScale(bulge, intensity)
                                 scaleX = scale
                                 scaleY = scale
@@ -221,7 +223,6 @@ internal fun LetterSlider(
             }
             val bubbleSection = touchedIndex?.takeIf { touching }?.let { sections.getOrNull(it) }
             if (bubbleSection != null) {
-                val bubbleY = with(density) { touchY - BUBBLE_SIZE.toPx() / 2 }
                 val bubbleX = with(density) { (BUBBLE_SIZE + BUBBLE_GAP).toPx() }
                 SectionChip(
                     id = bubbleSection,
@@ -231,7 +232,8 @@ internal fun LetterSlider(
                     modifier = Modifier.layout { measurable, _ ->
                         val bubble = measurable.measure(Constraints())
                         layout(0, 0) {
-                            bubble.placeRelative(-bubbleX.roundToInt(), bubbleY.roundToInt().coerceIn(0, (sliderHeight - bubble.height).coerceAtLeast(0)))
+                            val bubbleY = (touchY - bubble.height / 2f).roundToInt()
+                            bubble.placeRelative(-bubbleX.roundToInt(), bubbleY.coerceIn(0, (sliderHeight - bubble.height).coerceAtLeast(0)))
                         }
                     },
                 )
