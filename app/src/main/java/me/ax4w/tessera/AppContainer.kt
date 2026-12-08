@@ -27,6 +27,7 @@ import me.ax4w.tessera.apps.HandlerApps
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.settings.SettingsRepository
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.widgets.WidgetHost
@@ -68,7 +69,13 @@ class AppContainer(private val context: Context) {
     }
 
     /** Current weather, its refresh schedule and city search. */
-    val weatherRepository: WeatherRepository by lazy { WeatherRepository(context, settingsRepository) }
+    val weatherRepository: WeatherRepository by lazy {
+        WeatherRepository(
+            context,
+            settingsRepository,
+            hasWeatherTile = tileRepository.tiles.map { tiles -> tiles.any { it.kind == TileKind.Weather } }.distinctUntilChanged(),
+        )
+    }
 
     /** Whether the user has granted notification access. */
     val notificationAccess: NotificationAccess by lazy { NotificationAccess(context) }

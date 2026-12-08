@@ -131,7 +131,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   normal app-to-home transition.
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
-  older than 30 minutes; location only while visible.
+  older than 30 minutes, both only while a Weather tile exists, and the worker skips data that is still fresh;
+  location only while visible, cheapest first (a recent cached fix, then low power, GPS last).
 
 ## Git, commits and releases
 
