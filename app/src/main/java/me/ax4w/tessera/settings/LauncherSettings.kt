@@ -65,7 +65,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
  * @property tileSpacing the gap between tiles on the start screen.
  * @property expressiveMotion whether animations are springier and bouncier than the standard
- *   Material motion, how much so, and where (see [ExpressiveMotion]). Off by default.
+ *   Material motion, how much so, and where (see [ExpressiveMotion]). On by default, every effect on; a
+ *   user who switched it off keeps it off.
  * @property closeAppsIntoTiles whether swiping home from an app shrinks its window into the app's tile
  *   (experimental: answers the system's unofficial GestureNavContract, which only some systems ask).
  *   Off by default.
@@ -104,7 +105,7 @@ data class LauncherSettings(
     val startBlur: Boolean = false,
     val glassTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
-    val expressiveMotion: ExpressiveMotion = ExpressiveMotion(),
+    val expressiveMotion: ExpressiveMotion = ExpressiveMotion(enabled = true),
     val closeAppsIntoTiles: Boolean = false,
     val hiddenApps: Set<String> = emptySet(),
     val appNames: Map<AppKey, String> = emptyMap(),

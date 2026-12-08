@@ -227,7 +227,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   whole gesture (no list scroll, no page swipe). Hidden while searching or choosing apps for a folder; search,
   pull to search and the jump grid stay. Letters shrink to fit their slot (font scale 2.0); screen readers
   get one adjustable element. Expressive effect `LetterSlider`: letters bulge out in a wave around the thumb.
-- Expressive motion (Appearance → "Expressive motion", off by default): springier, bouncier animations
+- Expressive motion (Appearance → "Expressive motion", on by default since 0.10.0; the stored key wins,
+  so users who switched it off keep it off): springier, bouncier animations
   on top of the standard Material motion scheme. One "Bounciness" slider (Gentle, Lively, Bouncy, Wild:
   `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:
   live tiles grow a little while a live face is up and faces pop in; folders spring open and their apps

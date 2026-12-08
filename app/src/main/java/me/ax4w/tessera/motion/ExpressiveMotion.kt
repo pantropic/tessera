@@ -88,7 +88,8 @@ enum class ExpressiveEffect {
 /**
  * The user's expressive motion choice.
  *
- * @property enabled the master switch; off keeps Tessera on its standard motion.
+ * @property enabled the master switch; off keeps Tessera on its standard motion. Off here, for screens
+ *   outside the launcher and previews; the stored setting defaults to on (`LauncherSettings`).
  * @property intensity how bouncy every effect is.
  * @property turnedOff effects the user switched off while expressive motion is on.
  */
