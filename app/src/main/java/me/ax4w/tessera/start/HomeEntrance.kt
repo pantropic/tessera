@@ -10,13 +10,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import kotlin.coroutines.coroutineContext
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.motion.HOME_ENTRANCE_LONGEST_DELAY_MS
 import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.animationSpeedScale
 import me.ax4w.tessera.motion.homeEntranceAlpha
 import me.ax4w.tessera.motion.homeEntranceDelayMillis
 import me.ax4w.tessera.motion.homeEntranceRingDelayMillis
@@ -95,7 +94,7 @@ internal class HomeEntrance {
         if (elapsedMillis != 0f) return
         val total = HOME_ENTRANCE_LONGEST_DELAY_MS + (intensity?.let { springOf(it).durationNanos / 1_000_000 } ?: 0L)
         // Follows the system's animation speed (developer options), like Compose's own animations.
-        val speed = coroutineContext[MotionDurationScale]?.scaleFactor?.takeIf { it > 0f } ?: 1f
+        val speed = animationSpeedScale()
         val start = withFrameMillis { it }
         while (true) {
             val elapsed = (withFrameMillis { it } - start) / speed

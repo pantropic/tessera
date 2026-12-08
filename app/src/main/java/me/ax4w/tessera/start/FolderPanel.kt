@@ -25,10 +25,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.animationDelay
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.folderAppEnterDelayMillis
 import me.ax4w.tessera.motion.folderAppEnterScale
@@ -129,7 +129,7 @@ private fun Modifier.popIn(intensity: MotionIntensity, delayMillis: Long): Modif
     val alpha = remember { Animatable(0f) }
     val motion = MaterialTheme.motionScheme
     LaunchedEffect(Unit) {
-        delay(delayMillis)
+        animationDelay(delayMillis)
         launch { alpha.animateTo(1f, motion.fastEffectsSpec()) }
         scale.animateTo(1f, intensity.folderSpring())
     }
@@ -163,7 +163,7 @@ internal fun RevealOpenPanelEffect(
     LaunchedEffect(plan?.anchorTileId) {
         val open = plan ?: return@LaunchedEffect
         // The grid grows as the panel opens; scrolling before that would stop at the old end.
-        delay(REVEAL_DELAY_MILLIS)
+        animationDelay(REVEAL_DELAY_MILLIS)
         val top = gridTop + metrics.cellOffset(open.insertionRow)
         val by = scrollToRevealPanel(
             panelTop = top,

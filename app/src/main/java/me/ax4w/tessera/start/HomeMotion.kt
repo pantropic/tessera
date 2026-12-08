@@ -10,11 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,6 +22,7 @@ import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.motion.LAUNCH_EXIT_TOTAL_MS
 import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.animationSpeedScale
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.launchExitDelayMillis
 import me.ax4w.tessera.motion.launchExitProgress
@@ -42,10 +41,12 @@ private const val RESTING = -1f
 private const val UNCOVERED_LAUNCH_MS = 1_000L
 
 /**
- * The longest the returning tiles wait for the system to finish animating the launcher in. It normally
- * takes a third to half a second (longer after a swipe home); this only matters if the callback never comes.
+ * The longest the returning tiles wait for the system to finish animating the launcher in. That takes a
+ * third to half a second after a return from an app (longer after a swipe home); waiting it out entirely
+ * felt late, so the tiles start while the app's window is still on its way out and grow in as it leaves.
+ * An unlock finishes well before this, and the tiles start right then.
  */
-private const val ENTER_ANIMATION_TIMEOUT_MS = 800L
+private const val ENTER_ANIMATION_WAIT_MS = 200L
 
 /** The cells this placement covers on the grid, [rowOffset] rows further down (an open panel's apps sit below the folder's row). */
 internal fun TilePlacement.area(rowOffset: Int = 0): GridArea = GridArea(row + rowOffset, column, rowSpan, columnSpan)
@@ -79,7 +80,7 @@ internal class LaunchExit {
         this.origin = origin
         elapsedMillis = 0f
         // Follows the system's animation speed (developer options), like Compose's own animations.
-        val speed = coroutineContext[MotionDurationScale]?.scaleFactor?.takeIf { it > 0f } ?: 1f
+        val speed = animationSpeedScale()
         val start = withFrameMillis { it }
         while (elapsedMillis < LAUNCH_EXIT_TOTAL_MS) {
             elapsedMillis = ((withFrameMillis { it } - start) / speed).coerceAtMost(LAUNCH_EXIT_TOTAL_MS)
@@ -171,14 +172,15 @@ internal class HomeMotion(private val scope: CoroutineScope, private val enterAn
     }
 
     /**
-     * Plays the armed entrance once the system has finished animating the launcher in: until then the closing
-     * app or the keyguard still covers the screen and would hide most of it. The tiles stay hidden meanwhile
+     * Plays the armed entrance once the system has finished animating the launcher in, or after
+     * [ENTER_ANIMATION_WAIT_MS], whichever comes first: started on start, the closing app or the keyguard
+     * would still hide most of it. The tiles stay hidden meanwhile
      * (the tile an app opened from shows, at its grown size), as on Windows Phone.
      */
     fun onStart() {
         val seen = enterAnimations.count
         entranceJob = scope.launch {
-            enterAnimations.awaitAfter(seen, ENTER_ANIMATION_TIMEOUT_MS)
+            enterAnimations.awaitAfter(seen, ENTER_ANIMATION_WAIT_MS)
             entrance.play()
         }
     }

@@ -9,6 +9,9 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.MotionDurationScale
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.delay
 import me.ax4w.tessera.ui.rememberReducedMotion
 
 /**
@@ -59,3 +62,13 @@ private const val POP_VELOCITY = 1.6f
 suspend fun Animatable<Float, AnimationVector1D>.pop(intensity: MotionIntensity) {
     animateTo(1f, intensity.spring(Spring.StiffnessMedium), initialVelocity = POP_VELOCITY * intensity.amplitude)
 }
+
+/**
+ * The system's animation speed for the calling coroutine (developer options' "Animator duration scale"):
+ * how many times longer animations take, 1 when unknown. Compose's own animations follow it by themselves;
+ * hand-made frame loops and the pauses between animations read it here, so the launcher slows down as one.
+ */
+suspend fun animationSpeedScale(): Float = coroutineContext[MotionDurationScale]?.scaleFactor?.takeIf { it > 0f } ?: 1f
+
+/** Waits [millis] at the system's animation speed ([animationSpeedScale]): a pause that is part of an animation. */
+suspend fun animationDelay(millis: Long) = delay((millis * animationSpeedScale()).toLong())

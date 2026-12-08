@@ -4,6 +4,7 @@ package me.ax4w.tessera.home
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import me.ax4w.tessera.motion.animationSpeedScale
 
 /**
  * Tells the UI when the system has finished animating the launcher's window onto the screen
@@ -23,10 +24,11 @@ class EnterAnimationSignal {
     }
 
     /**
-     * Waits until an enter animation after the [seen]-th one has finished, but no longer than [timeoutMillis]:
-     * a system that skips the animation (or the callback) must not keep the UI waiting.
+     * Waits until an enter animation after the [seen]-th one has finished, but no longer than [timeoutMillis]
+     * at the system's animation speed (the system's own animation slows down with it): a system that skips
+     * the animation (or the callback) must not keep the UI waiting.
      */
     suspend fun awaitAfter(seen: Int, timeoutMillis: Long) {
-        withTimeoutOrNull(timeoutMillis) { completions.first { it > seen } }
+        withTimeoutOrNull((timeoutMillis * animationSpeedScale()).toLong()) { completions.first { it > seen } }
     }
 }
