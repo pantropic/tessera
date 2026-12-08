@@ -222,7 +222,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   live tiles grow a little while a live face is up and faces pop in; folders spring open and their apps
   pop in; the app list stretches under a pull to search, which pops the search field; tiles squish on
   press and bounce into place; tiles spring in as a wave when the start screen comes back into view,
-  `start/HomeEntrance.kt`: armed on stop, played on start, so unlock, return from an app or settings, and
+  `start/HomeEntrance.kt`: armed on stop, played once the system finished animating the launcher in (`home/EnterAnimationSignal`,
+  `onEnterAnimationComplete`, 800 ms fallback; starting on start hid it under the closing app), so unlock, return from an app or settings, and
   screen on alike; outward ring by ring from the tile an app opened from or closes into, which settles from
   its grown size); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`): before an app or shortcut opens from
   a tile, the other tiles shrink and fade ring by ring while it grows, and only then does the launch start

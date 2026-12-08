@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import me.ax4w.tessera.home.ClosingAppRelay
+import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.GestureNavContract
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.home.isAlreadyOnHome
@@ -34,12 +35,15 @@ class MainActivity : ComponentActivity() {
     /** Passes the system's "where does this app go?" from a home intent to the start screen. */
     private val closingApps = ClosingAppRelay()
 
+    /** Tells the start screen when the system is done animating this window in, so its tiles enter then. */
+    private val enterAnimations = EnterAnimationSignal()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             TesseraTheme {
-                OnboardingGate { HomeScreen(homeSignal = homeSignal.value, closingApps = closingApps) }
+                OnboardingGate { HomeScreen(homeSignal = homeSignal.value, closingApps = closingApps, enterAnimations = enterAnimations) }
             }
         }
     }
@@ -48,6 +52,11 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Widgets only need updates while the launcher is visible.
         (application as TesseraApp).container.widgetHost.startListening()
+    }
+
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        enterAnimations.complete()
     }
 
     override fun onStop() {

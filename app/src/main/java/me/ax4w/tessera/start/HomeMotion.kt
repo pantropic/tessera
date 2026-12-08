@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.motion.LAUNCH_EXIT_TOTAL_MS
@@ -39,6 +40,12 @@ private const val RESTING = -1f
  * or started nothing on screen) before they come back.
  */
 private const val UNCOVERED_LAUNCH_MS = 1_000L
+
+/**
+ * The longest the returning tiles wait for the system to finish animating the launcher in. It normally
+ * takes a third to half a second (longer after a swipe home); this only matters if the callback never comes.
+ */
+private const val ENTER_ANIMATION_TIMEOUT_MS = 800L
 
 /** The cells this placement covers on the grid, [rowOffset] rows further down (an open panel's apps sit below the folder's row). */
 internal fun TilePlacement.area(rowOffset: Int = 0): GridArea = GridArea(row + rowOffset, column, rowSpan, columnSpan)
@@ -115,7 +122,7 @@ internal class LaunchExit {
  * the tile an app opened from, so the tiles return around the tile they left from.
  */
 @Stable
-internal class HomeMotion(private val scope: CoroutineScope) {
+internal class HomeMotion(private val scope: CoroutineScope, private val enterAnimations: EnterAnimationSignal) {
     val entrance = HomeEntrance()
     val exit = LaunchExit()
 
@@ -163,9 +170,17 @@ internal class HomeMotion(private val scope: CoroutineScope) {
         if (entranceEnabled) entrance.arm(from) else entrance.reset()
     }
 
-    /** Plays the armed entrance. */
+    /**
+     * Plays the armed entrance once the system has finished animating the launcher in: until then the closing
+     * app or the keyguard still covers the screen and would hide most of it. The tiles stay hidden meanwhile
+     * (the tile an app opened from shows, at its grown size), as on Windows Phone.
+     */
     fun onStart() {
-        entranceJob = scope.launch { entrance.play() }
+        val seen = enterAnimations.count
+        entranceJob = scope.launch {
+            enterAnimations.awaitAfter(seen, ENTER_ANIMATION_TIMEOUT_MS)
+            entrance.play()
+        }
     }
 
     /** An app is closing into the tile covering [area]: the returning tiles spread out from it. */
@@ -192,12 +207,12 @@ internal class HomeMotion(private val scope: CoroutineScope) {
 /**
  * Remembers the start screen's [HomeMotion], following the launcher's lifecycle. Both effects stay at
  * rest while they are off (or system animations are) and in edit mode, where tiles must stay where the
- * user put them.
+ * user put them. The entrance waits for [enterAnimations].
  */
 @Composable
-internal fun rememberHomeMotion(editing: Boolean): HomeMotion {
+internal fun rememberHomeMotion(editing: Boolean, enterAnimations: EnterAnimationSignal): HomeMotion {
     val scope = rememberCoroutineScope()
-    val motion = remember(scope) { HomeMotion(scope) }
+    val motion = remember(scope, enterAnimations) { HomeMotion(scope, enterAnimations) }
     val entranceIntensity = expressiveIntensity(ExpressiveEffect.HomeEntrance)
     motion.entrance.intensity = entranceIntensity
     motion.exit.intensity = expressiveIntensity(ExpressiveEffect.OpenApps)?.takeUnless { editing }
