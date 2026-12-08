@@ -55,6 +55,12 @@ android {
     buildFeatures {
         compose = true
     }
+    // No dependency metadata block in the APK: it is encrypted with a key only Google holds, so nobody
+    // else can read it, and F-Droid and IzzyOnDroid flag it. The dependencies are in the open source anyway.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 /**
