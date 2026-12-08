@@ -63,8 +63,14 @@ enum class ExpressiveEffect {
     /** Tiles squish when pressed and bounce into place when moved, resized or reshaped. */
     Tiles,
 
-    /** Tiles spring in, in a wave from the top, when the start screen comes back into view (unlock, return home). */
+    /**
+     * Tiles spring in when the start screen comes back into view (unlock, return home): in a wave from the
+     * top, or outward from the tile an app opened from or closes into.
+     */
     HomeEntrance,
+
+    /** Before an app opens from a tile, the other tiles shrink away around it while it grows. */
+    OpenApps,
     ;
 
     companion object {
@@ -206,8 +212,83 @@ fun homeEntranceDelayMillis(row: Int, column: Int): Long =
 /** The longest [homeEntranceDelayMillis] any tile waits. */
 val HOME_ENTRANCE_LONGEST_DELAY_MS: Long = ENTRANCE_MAX_STAGGERED * ENTRANCE_STAGGER_MS
 
+/**
+ * How long a tile waits before it springs in when the entrance spreads outward from one tile ([GridArea.ringsTo]):
+ * the tile itself and its neighbors at once, then one ring after the other.
+ */
+fun homeEntranceRingDelayMillis(ring: Int): Long = (ring - 1).coerceIn(0, ENTRANCE_MAX_STAGGERED) * ENTRANCE_STAGGER_MS
+
 /** How long a tile takes to fade in once its turn comes. Shorter than its spring, so it is solid while it bounces. */
 private const val ENTRANCE_FADE_MS = 150f
 
 /** A tile's opacity [sinceTurnMillis] after its turn came (negative while it still waits): invisible, then a quick fade. */
 fun homeEntranceAlpha(sinceTurnMillis: Float): Float = (sinceTurnMillis / ENTRANCE_FADE_MS).coerceIn(0f, 1f)
+
+/**
+ * A tile's cells on the start grid: [rows] by [columns] cells from [row], [column]. Lets motion that
+ * spreads from one tile tell how far away every other tile is.
+ */
+data class GridArea(val row: Int, val column: Int, val rows: Int = 1, val columns: Int = 1) {
+
+    /**
+     * Which ring around [origin] this area is in: 0 for [origin] itself, 1 for areas touching or overlapping
+     * it, then one more for every row or column of cells between them (whichever gap is wider).
+     */
+    fun ringsTo(origin: GridArea): Int {
+        if (this == origin) return 0
+        val rowGap = maxOf(row - (origin.row + origin.rows), origin.row - (row + rows))
+        val columnGap = maxOf(column - (origin.column + origin.columns), origin.column - (column + columns))
+        return maxOf(rowGap, columnGap).coerceAtLeast(0) + 1
+    }
+}
+
+/** How much the other tiles shrink as an app opens from a tile, at [MotionIntensity.Lively]. */
+private const val LAUNCH_EXIT_DEPTH = 0.2f
+
+/** The scale the other tiles shrink to (while they fade out) as an app opens from a tile. */
+fun launchExitScale(intensity: MotionIntensity): Float = (1f - LAUNCH_EXIT_DEPTH * intensity.amplitude).coerceAtLeast(0.4f)
+
+/** How much the tapped tile grows as its app opens, at [MotionIntensity.Lively]. */
+private const val LAUNCH_GROW = 0.06f
+
+/**
+ * The scale the tapped tile grows to as its app opens; also where it starts when the start screen comes
+ * back, so it settles from there as the other tiles return.
+ */
+fun launchGrowScale(intensity: MotionIntensity): Float = 1f + LAUNCH_GROW * intensity.amplitude
+
+/** Delay between two rings of tiles leaving as an app opens. */
+private const val LAUNCH_EXIT_STAGGER_MS = 25L
+
+/** The most rings that wait for the one before them; the launch must not wait long. */
+private const val LAUNCH_EXIT_MAX_STAGGERED = 3
+
+/** How long one tile takes to leave once its turn comes. */
+private const val LAUNCH_EXIT_TILE_MS = 130f
+
+/**
+ * How long the tiles take to leave before the app opens, in milliseconds: the launch waits this long,
+ * so it stays around a fifth of a second.
+ */
+const val LAUNCH_EXIT_TOTAL_MS: Float = LAUNCH_EXIT_MAX_STAGGERED * LAUNCH_EXIT_STAGGER_MS + LAUNCH_EXIT_TILE_MS
+
+/** How long a tile in [ring] around the tapped one waits before it leaves: neighbors at once, then ring by ring. */
+fun launchExitDelayMillis(ring: Int): Long = (ring - 1).coerceIn(0, LAUNCH_EXIT_MAX_STAGGERED) * LAUNCH_EXIT_STAGGER_MS
+
+/**
+ * How far a leaving tile is on its way out [sinceTurnMillis] after its turn came (negative while it still
+ * waits), from 0 (in place) to 1 (gone): it speeds up as it goes, like something leaving the screen.
+ */
+fun launchExitProgress(sinceTurnMillis: Float): Float {
+    val t = (sinceTurnMillis / LAUNCH_EXIT_TILE_MS).coerceIn(0f, 1f)
+    return t * t
+}
+
+/**
+ * How far the tapped tile has grown [elapsedMillis] into the launch, from 0 to 1 over the whole
+ * [LAUNCH_EXIT_TOTAL_MS]: quickly at first, then easing into its size as the app opens.
+ */
+fun launchGrowProgress(elapsedMillis: Float): Float {
+    val t = (elapsedMillis / LAUNCH_EXIT_TOTAL_MS).coerceIn(0f, 1f)
+    return 1f - (1f - t) * (1f - t)
+}

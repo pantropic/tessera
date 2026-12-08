@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.GestureNavContract
+import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.ui.LaunchAnchor
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 
@@ -120,6 +121,8 @@ internal fun Modifier.recordInto(picture: GraphicsLayer): Modifier = drawWithCon
  *
  * @param tiles the grid's tiles, in order.
  * @param scroll how far the start screen is scrolled now, in pixels; the reset takes it back to 0.
+ * @param onClosingInto told the cells of the tile an app is about to close into, so the start screen's
+ *   returning tiles can spread out from it.
  */
 @Composable
 internal fun CloseIntoTileHandler(
@@ -129,6 +132,7 @@ internal fun CloseIntoTileHandler(
     folderOpen: Boolean,
     scroll: () -> Int,
     anchors: TileAnchors,
+    onClosingInto: (GridArea) -> Unit,
 ) {
     val view = LocalView.current
     val userManager = LocalContext.current.getSystemService(UserManager::class.java)
@@ -137,6 +141,7 @@ internal fun CloseIntoTileHandler(
     val currentTiles by rememberUpdatedState(tiles)
     val currentFolderOpen by rememberUpdatedState(folderOpen)
     val currentScroll by rememberUpdatedState(scroll)
+    val currentOnClosingInto by rememberUpdatedState(onClosingInto)
     DisposableEffect(closingApps, view, anchors) {
         val handler: (GestureNavContract) -> Unit = handler@{ contract ->
             if (!currentEnabled || currentFolderOpen) return@handler
@@ -157,6 +162,7 @@ internal fun CloseIntoTileHandler(
                 window.width.toFloat(), window.height.toFloat(),
             )
             if (onWindow) {
+                currentTiles.firstOrNull { it.tile.id == tileId }?.let { currentOnClosingInto(it.placement.area()) }
                 val finished = closeInto(contract, view, content, atHome, picture, anchors, tileId)
                 scope.launch { finished() }
             }

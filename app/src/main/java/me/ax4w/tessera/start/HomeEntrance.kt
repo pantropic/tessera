@@ -4,31 +4,25 @@ package me.ax4w.tessera.start
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.motion.HOME_ENTRANCE_LONGEST_DELAY_MS
 import me.ax4w.tessera.motion.MotionIntensity
-import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.homeEntranceAlpha
 import me.ax4w.tessera.motion.homeEntranceDelayMillis
+import me.ax4w.tessera.motion.homeEntranceRingDelayMillis
 import me.ax4w.tessera.motion.homeEntranceRiseDp
 import me.ax4w.tessera.motion.homeEntranceStartScale
+import me.ax4w.tessera.motion.launchGrowScale
 
 /** Stiffness of a tile's entrance spring: brisk, so the start screen is usable almost at once. */
 private const val ENTRANCE_STIFFNESS = 600f
@@ -38,17 +32,21 @@ private const val RESTING = -1f
 
 /**
  * The expressive "Unlock and return home" entrance ([ExpressiveEffect.HomeEntrance]): when the start
- * screen comes back into view (unlocking, returning from an app or from settings), its tiles spring in
- * as a wave from the top of the screen.
+ * screen comes back into view (unlocking, returning from an app or from settings), its tiles spring in.
+ * They come as a wave from the top of the screen, or, when the entrance has an [origin] (the tile an app
+ * opened from or is closing into), ring by ring outward from that tile, the inverse of [LaunchExit].
  *
  * Armed when the launcher stops, so the tiles are already hidden in the first frame the window shows
- * again, and played from the next start. One clock drives every tile; each tile works out its own
- * frame from it in its graphics layer ([applyTo]), so the entrance never recomposes the grid.
+ * again, and played from the next start ([HomeMotion] does both). One clock drives every tile; each tile
+ * works out its own frame from it in its graphics layer ([applyTo]), so the entrance never recomposes the grid.
  */
 @Stable
 internal class HomeEntrance {
     /** Milliseconds since the entrance began (0 while armed), or [RESTING]. */
     private var elapsedMillis by mutableFloatStateOf(RESTING)
+
+    /** The tile the entrance spreads out from, or null for the wave from the top. */
+    private var origin: GridArea? by mutableStateOf(null)
 
     /** The intensity tiles enter with, or null while the effect is off (tiles then always rest). */
     var intensity: MotionIntensity? by mutableStateOf(null)
@@ -68,14 +66,24 @@ internal class HomeEntrance {
                 targetValue = 1f,
             ).also { spring = intensity to it }
 
-    /** Hides the tiles until [play]. */
-    fun arm() {
+    /** Hides the tiles until [play], which then brings them in from [origin] (null: from the top). */
+    fun arm(origin: GridArea?) {
         elapsedMillis = 0f
+        this.origin = origin
+    }
+
+    /**
+     * Makes an armed or playing entrance spread out from [origin] instead: the tile a closing app lands on,
+     * which the system names only as the launcher comes back. Does nothing while resting.
+     */
+    fun spreadFrom(origin: GridArea) {
+        if (elapsedMillis != RESTING) this.origin = origin
     }
 
     /** Lets the tiles rest where they are, for instance when the launcher stops halfway through. */
     fun reset() {
         elapsedMillis = RESTING
+        origin = null
     }
 
     /**
@@ -98,47 +106,30 @@ internal class HomeEntrance {
     }
 
     /**
-     * Applies the entrance's current frame to the layer of the tile at [row] and [column] of the grid:
-     * scales, lifts and fades it on top of whatever the layer already holds. Does nothing while resting.
+     * Applies the entrance's current frame to the layer of the tile covering [area] of the grid: scales,
+     * lifts and fades it on top of whatever the layer already holds. Does nothing while resting.
+     *
+     * The [origin] tile itself doesn't fade: it settles from the size it grew to as its app opened.
      */
-    fun GraphicsLayerScope.applyTo(row: Int, column: Int) {
+    fun GraphicsLayerScope.applyTo(area: GridArea) {
         val elapsed = elapsedMillis
         val intensity = intensity
         if (elapsed == RESTING || intensity == null) return
-        val sinceTurn = elapsed - homeEntranceDelayMillis(row - topRow(), column)
+        val origin = origin
+        val ring = origin?.let { area.ringsTo(it) }
+        val delay = when (ring) {
+            null -> homeEntranceDelayMillis(area.row - topRow(), area.column)
+            else -> homeEntranceRingDelayMillis(ring)
+        }
+        val sinceTurn = elapsed - delay
         val progress = if (sinceTurn <= 0f) 0f else springOf(intensity).getValueFromNanos((sinceTurn * 1_000_000).toLong())
-        val start = homeEntranceStartScale(intensity)
+        val start = if (ring == 0) launchGrowScale(intensity) else homeEntranceStartScale(intensity)
         val scale = start + (1f - start) * progress
         scaleX *= scale
         scaleY *= scale
-        translationY += (1f - progress) * homeEntranceRiseDp(intensity) * density
+        if (ring == 0) return
+        // Only the wave from the top rises; spreading from a tile, the others just grow back around it.
+        if (ring == null) translationY += (1f - progress) * homeEntranceRiseDp(intensity) * density
         alpha *= homeEntranceAlpha(sinceTurn)
     }
-}
-
-/**
- * Remembers the start screen's [HomeEntrance], armed whenever the launcher stops and played whenever it
- * starts again. Stays at rest while the effect is off (or system animations are) and in edit mode, where
- * tiles must stay where the user put them.
- *
- * @param topRow the top grid row on screen now.
- */
-@Composable
-internal fun rememberHomeEntrance(editing: Boolean, topRow: () -> Int): HomeEntrance {
-    val entrance = remember { HomeEntrance() }
-    val intensity = expressiveIntensity(ExpressiveEffect.HomeEntrance)
-    entrance.intensity = intensity
-    val currentTopRow by rememberUpdatedState(topRow)
-    entrance.topRow = { currentTopRow() }
-    val currentEnabled by rememberUpdatedState(intensity != null && !editing)
-    val scope = rememberCoroutineScope()
-    val playing = remember { arrayOfNulls<Job>(1) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        playing[0]?.cancel()
-        if (currentEnabled) entrance.arm() else entrance.reset()
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        playing[0] = scope.launch { entrance.play() }
-    }
-    return entrance
 }

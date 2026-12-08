@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.start
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.GridArea
+import me.ax4w.tessera.motion.LAUNCH_EXIT_TOTAL_MS
+import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.launchExitDelayMillis
+import me.ax4w.tessera.motion.launchExitProgress
+import me.ax4w.tessera.motion.launchExitScale
+import me.ax4w.tessera.motion.launchGrowProgress
+import me.ax4w.tessera.motion.launchGrowScale
+import me.ax4w.tessera.tiles.TilePlacement
+
+/** [LaunchExit.elapsedMillis] while no launch is under way: every tile rests. */
+private const val RESTING = -1f
+
+/**
+ * How long the tiles stay gone after a launch that never covered the launcher (the app failed to start,
+ * or started nothing on screen) before they come back.
+ */
+private const val UNCOVERED_LAUNCH_MS = 1_000L
+
+/** The cells this placement covers on the grid, [rowOffset] rows further down (an open panel's apps sit below the folder's row). */
+internal fun TilePlacement.area(rowOffset: Int = 0): GridArea = GridArea(row + rowOffset, column, rowSpan, columnSpan)
+
+/**
+ * The expressive "Opening apps" exit ([ExpressiveEffect.OpenApps]): before an app opens from a tile, the
+ * other tiles shrink and fade away ring by ring around it while it grows a little. The app starts only
+ * once they are gone (about a fifth of a second), because the system's own opening animation would
+ * otherwise cover it; Tessera can't animate the app's window itself. The tiles stay gone until the
+ * launcher stops, when [HomeEntrance] takes over and brings them back around the same tile.
+ *
+ * Like the entrance, one clock drives every tile, applied in each tile's graphics layer ([applyTo]).
+ */
+@Stable
+internal class LaunchExit {
+    /** Milliseconds since the tiles started leaving, or [RESTING]. Stays at the end once they are gone. */
+    private var elapsedMillis by mutableFloatStateOf(RESTING)
+
+    /** The tile the app opens from, while a launch is under way. */
+    var origin: GridArea? by mutableStateOf(null)
+        private set
+
+    /** The intensity tiles leave with, or null while the effect is off (apps then open at once). */
+    var intensity: MotionIntensity? by mutableStateOf(null)
+
+    /** Whether a launch is under way, or its tiles are still gone. */
+    val isActive: Boolean get() = elapsedMillis != RESTING
+
+    /** Lets the tiles leave around [origin], returning once they are gone; they stay gone until [reset]. */
+    suspend fun play(origin: GridArea) {
+        this.origin = origin
+        elapsedMillis = 0f
+        // Follows the system's animation speed (developer options), like Compose's own animations.
+        val speed = coroutineContext[MotionDurationScale]?.scaleFactor?.takeIf { it > 0f } ?: 1f
+        val start = withFrameMillis { it }
+        while (elapsedMillis < LAUNCH_EXIT_TOTAL_MS) {
+            elapsedMillis = ((withFrameMillis { it } - start) / speed).coerceAtMost(LAUNCH_EXIT_TOTAL_MS)
+        }
+    }
+
+    /** Puts every tile back in place at once. */
+    fun reset() {
+        elapsedMillis = RESTING
+        origin = null
+    }
+
+    /**
+     * Applies the exit's current frame to the layer of the tile covering [area]: the [origin] tile grows,
+     * the others shrink and fade. Does nothing while resting.
+     */
+    fun GraphicsLayerScope.applyTo(area: GridArea) {
+        val elapsed = elapsedMillis
+        val intensity = intensity
+        val origin = origin
+        if (elapsed == RESTING || intensity == null || origin == null) return
+        val ring = area.ringsTo(origin)
+        if (ring == 0) {
+            val scale = 1f + (launchGrowScale(intensity) - 1f) * launchGrowProgress(elapsed)
+            scaleX *= scale
+            scaleY *= scale
+            return
+        }
+        val progress = launchExitProgress(elapsed - launchExitDelayMillis(ring))
+        val scale = 1f + (launchExitScale(intensity) - 1f) * progress
+        scaleX *= scale
+        scaleY *= scale
+        alpha *= 1f - progress
+    }
+}
+
+/**
+ * The start screen's tiles leaving as an app opens ([LaunchExit]) and coming back when the start screen
+ * shows again ([HomeEntrance]), tied to the launcher's lifecycle in [rememberHomeMotion]. They hand over
+ * the tile an app opened from, so the tiles return around the tile they left from.
+ */
+@Stable
+internal class HomeMotion(private val scope: CoroutineScope) {
+    val entrance = HomeEntrance()
+    val exit = LaunchExit()
+
+    /** Whether the entrance plays the next time the launcher comes back; set on every composition. */
+    var entranceEnabled = false
+
+    private var entranceJob: Job? = null
+    private var launchJob: Job? = null
+
+    /**
+     * Opens something from the tile covering [from]: with the exit on, lets the other tiles leave first,
+     * then calls [launch]; otherwise calls it at once. A tap while a launch is under way does nothing.
+     */
+    fun launch(from: GridArea, launch: () -> Unit) {
+        if (exit.isActive) return
+        if (exit.intensity == null) {
+            launch()
+            return
+        }
+        launchJob = scope.launch {
+            exit.play(from)
+            launch()
+            // Normally the launcher pauses right away, which cancels this.
+            delay(UNCOVERED_LAUNCH_MS)
+            comeBack()
+        }
+    }
+
+    /** The launcher is no longer in front (the app opened): it now stops, or comes back on [onResume]. */
+    fun onPause() {
+        launchJob?.cancel()
+    }
+
+    /** Back in front without having stopped (a launch interrupted, a translucent app closed): tiles come back. */
+    fun onResume() {
+        if (exit.isActive && launchJob?.isActive != true) comeBack()
+    }
+
+    /** Arms the entrance for the next start, around the tile an app opened from if there was one. */
+    fun onStop() {
+        entranceJob?.cancel()
+        launchJob?.cancel()
+        val from = exit.origin
+        exit.reset()
+        if (entranceEnabled) entrance.arm(from) else entrance.reset()
+    }
+
+    /** Plays the armed entrance. */
+    fun onStart() {
+        entranceJob = scope.launch { entrance.play() }
+    }
+
+    /** An app is closing into the tile covering [area]: the returning tiles spread out from it. */
+    fun closingInto(area: GridArea) = entrance.spreadFrom(area)
+
+    /** Brings the tiles back after a launch that didn't hide the launcher: with the entrance, or at once. */
+    private fun comeBack() {
+        val from = exit.origin
+        exit.reset()
+        entranceJob?.cancel()
+        if (entranceEnabled) {
+            entrance.arm(from)
+            entranceJob = scope.launch { entrance.play() }
+        }
+    }
+
+    /** Applies both effects' current frame to the layer of the tile covering [area]. */
+    fun GraphicsLayerScope.applyTo(area: GridArea) {
+        with(exit) { applyTo(area) }
+        with(entrance) { applyTo(area) }
+    }
+}
+
+/**
+ * Remembers the start screen's [HomeMotion], following the launcher's lifecycle. Both effects stay at
+ * rest while they are off (or system animations are) and in edit mode, where tiles must stay where the
+ * user put them.
+ */
+@Composable
+internal fun rememberHomeMotion(editing: Boolean): HomeMotion {
+    val scope = rememberCoroutineScope()
+    val motion = remember(scope) { HomeMotion(scope) }
+    val entranceIntensity = expressiveIntensity(ExpressiveEffect.HomeEntrance)
+    motion.entrance.intensity = entranceIntensity
+    motion.exit.intensity = expressiveIntensity(ExpressiveEffect.OpenApps)?.takeUnless { editing }
+    motion.entranceEnabled = entranceIntensity != null && !editing
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { motion.onStop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { motion.onStart() }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { motion.onPause() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { motion.onResume() }
+    return motion
+}

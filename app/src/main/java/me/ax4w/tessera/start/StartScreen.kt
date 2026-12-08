@@ -88,6 +88,7 @@ import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
@@ -159,6 +160,7 @@ fun StartScreen(
         if (animate) scrollState.animateScrollTo(0) else scrollState.scrollTo(0)
     }
     val tileAnchors = remember { TileAnchors() }
+    val motion = rememberHomeMotion(editing = state.inEditMode)
     CloseIntoTileHandler(
         closingApps = closingApps,
         enabled = state.closeAppsIntoTiles,
@@ -166,6 +168,7 @@ fun StartScreen(
         folderOpen = state.openFolder != null,
         scroll = { scrollState.value },
         anchors = tileAnchors,
+        onClosingInto = motion::closingInto,
     )
 
     BoxWithConstraints(
@@ -206,14 +209,13 @@ fun StartScreen(
             safeTop = with(density) { statusBarTop.toPx() },
             safeBottom = with(density) { navigationBarBottom.toPx() },
         )
-        val entrance = rememberHomeEntrance(editing = state.inEditMode) {
-            (scrollState.value / (metrics.cellSize + metrics.gap)).toInt()
-        }
+        motion.entrance.topRow = { (scrollState.value / (metrics.cellSize + metrics.gap)).toInt() }
         val requestPhotoAccess = rememberPhotoAccessRequest()
         val currentPanelPlan by rememberUpdatedState(panelPlan)
         val actions = rememberStartTileActions(
-            viewModel, dragState, metrics, scrollState, requestPhotoAccess,
+            viewModel, dragState, metrics, scrollState, requestPhotoAccess, motion,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
+            areaOf = { tile -> tile.placement.area(rowOffset = if (tile.parentFolderId != null) currentPanelPlan?.insertionRow ?: 0 else 0) },
             onRename = { tile -> renamingTileId = tile.tile.id },
             onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
         )
@@ -266,13 +268,13 @@ fun StartScreen(
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
                             FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
-                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot, tileAnchors, entrance)
+                                GridTile(viewModel, state, child, child.placement.area(plan.insertionRow), dragState, actions, gridDp, slot, tileAnchors, motion)
                             }
                         }
                     }
                 },
             ) { tile, slot ->
-                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot, tileAnchors, entrance)
+                GridTile(viewModel, state, tile, tile.placement.area(), dragState, actions, gridDp, slot, tileAnchors, motion)
             }
             Row(
                 modifier = Modifier
@@ -320,19 +322,21 @@ fun StartScreen(
 /**
  * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as
  * the screen is started, in a [StartTile]. Its position (and, while closing apps into tiles is on, its
- * picture) is kept in [anchors] for closing apps into it. It (and its badge) springs in with [entrance].
+ * picture) is kept in [anchors] for closing apps into it. It (and its badge) leaves and springs back in
+ * with [motion], as the tile covering [area].
  */
 @Composable
 private fun GridTile(
     viewModel: StartViewModel,
     state: StartUiState,
     tile: StartTileUi,
+    area: GridArea,
     dragState: TileDragState,
     actions: StartTileActions,
     grid: GridDp,
     slot: SlotModifiers,
     anchors: TileAnchors,
-    entrance: HomeEntrance,
+    motion: HomeMotion,
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
@@ -346,9 +350,7 @@ private fun GridTile(
     }.collectAsStateWithLifecycle(emptyList())
     val shortcuts = remember(allShortcuts, tile.tile) { shownShortcuts(allShortcuts, tile.tile) }
     val anchor = rememberLaunchAnchor()
-    val row = tile.placement.row
-    val column = tile.placement.column
-    val enterLayer: GraphicsLayerScope.() -> Unit = remember(entrance, row, column) { { with(entrance) { applyTo(row, column) } } }
+    val enterLayer: GraphicsLayerScope.() -> Unit = remember(motion, area) { { with(motion) { applyTo(area) } } }
     // Only recorded while closing apps into tiles is on, as that's the only reader.
     val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
     RegisterTileAnchor(anchors, tile.tile.id, anchor, picture)
@@ -556,7 +558,9 @@ private fun rememberStartTileActions(
     metrics: GridMetrics,
     scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
+    motion: HomeMotion,
     panelShift: (StartTileUi) -> Float,
+    areaOf: (StartTileUi) -> GridArea,
     onRename: (StartTileUi) -> Unit,
     onChooseShortcuts: (StartTileUi) -> Unit,
 ): StartTileActions {
@@ -566,12 +570,12 @@ private fun rememberStartTileActions(
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
     return remember(
-        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift, onRename,
-        onChooseShortcuts,
+        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, motion, panelShift,
+        areaOf, onRename, onChooseShortcuts,
     ) {
         StartScreenActions(
-            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift, onRename,
-            onChooseShortcuts,
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, motion, panelShift,
+            areaOf, onRename, onChooseShortcuts,
         )
     }
 }
@@ -585,7 +589,9 @@ private fun rememberStartTileActions(
  * @param view the hosting view, used for launch animations and starting activities.
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
+ * @param motion lets the other tiles leave before an app opens from a tile.
  * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
+ * @param areaOf the cells a tile covers, an open panel's apps counted below the folder's row.
  * @param onRename asks the user for a new name for a folder tile.
  * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
  */
@@ -600,7 +606,9 @@ private class StartScreenActions(
     private val haptics: HapticFeedback,
     private val layoutDirection: LayoutDirection,
     private val requestPhotoAccess: () -> Unit,
+    private val motion: HomeMotion,
     private val panelShift: (StartTileUi) -> Float,
+    private val areaOf: (StartTileUi) -> GridArea,
     private val onRename: (StartTileUi) -> Unit,
     private val onChooseShortcuts: (StartTileUi) -> Unit,
 ) : StartTileActions {
@@ -613,8 +621,10 @@ private class StartScreenActions(
 
     override fun onShortcut(tile: StartTileUi, shortcut: AppShortcut, anchor: LaunchAnchor) {
         val app = (tile.tile.kind as? TileKind.App)?.app ?: return
-        val source = anchor.launchSource(view)
-        viewModel.launchShortcut(ShortcutKey(app.packageName, shortcut.id, app.userSerial), source.bounds, source.options)
+        motion.launch(areaOf(tile)) {
+            val source = anchor.launchSource(view)
+            viewModel.launchShortcut(ShortcutKey(app.packageName, shortcut.id, app.userSerial), source.bounds, source.options)
+        }
     }
 
     override fun onCustomize(tile: StartTileUi) = viewModel.select(tile.tile.id)
@@ -681,16 +691,30 @@ private class StartScreenActions(
         view.context.startActivitySafely(SettingsActivity.intent(view.context, target))
     }
 
-    /** Opens what [tile] stands for, animating out of the tile at [anchor]. */
+    /**
+     * Opens what [tile] stands for, animating out of the tile at [anchor]. Apps and shortcuts open through
+     * [motion], so the other tiles can leave first; an open panel stays until then, and launching closes it.
+     */
     private fun open(tile: StartTileUi, anchor: LaunchAnchor) {
-        val source = anchor.launchSource(view)
+        val kind = tile.tile.kind
+        // A gallery tile waiting for photo access asks for it instead of opening the app.
+        val asksForPhotos = kind is TileKind.App && tile.prompt == TilePrompt.ShowPhotos
         // Opening anything but the folder's own panel leaves the open panel behind.
-        if (tile.tile.kind !is TileKind.Folder) viewModel.closeFolder()
-        when (val kind = tile.tile.kind) {
-            // A gallery tile waiting for photo access asks for it instead of opening the app.
+        if (kind !is TileKind.Folder && (kind !is TileKind.App || asksForPhotos)) viewModel.closeFolder()
+        when (kind) {
             is TileKind.App ->
-                if (tile.prompt == TilePrompt.ShowPhotos) requestPhotoAccess() else viewModel.launch(kind.app, source.bounds, source.options)
-            is TileKind.Shortcut -> viewModel.launchShortcut(kind.shortcut, source.bounds, source.options)
+                if (asksForPhotos) {
+                    requestPhotoAccess()
+                } else {
+                    motion.launch(areaOf(tile)) {
+                        val source = anchor.launchSource(view)
+                        viewModel.launch(kind.app, source.bounds, source.options)
+                    }
+                }
+            is TileKind.Shortcut -> motion.launch(areaOf(tile)) {
+                val source = anchor.launchSource(view)
+                viewModel.launchShortcut(kind.shortcut, source.bounds, source.options)
+            }
             // The weather tile opens its settings page, where the location is chosen (and, while
             // it waits for one, is the way to set it).
             TileKind.Weather -> openSettings(SettingsTarget.Weather)

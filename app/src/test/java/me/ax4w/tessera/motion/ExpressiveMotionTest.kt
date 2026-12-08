@@ -168,4 +168,61 @@ class ExpressiveMotionTest {
         assertEquals(0.5f, homeEntranceAlpha(75f), 0.0001f)
         assertEquals(1f, homeEntranceAlpha(1_000f), 0f)
     }
+
+    /** Rings count outward from a tile: itself, then touching tiles, then one more per row or column between. */
+    @Test
+    fun ringsCountOutwardFromATile() {
+        val origin = GridArea(row = 2, column = 1, rows = 2, columns = 2)
+        assertEquals(0, origin.ringsTo(origin))
+        // Touching on a side or a corner.
+        assertEquals(1, GridArea(row = 2, column = 0).ringsTo(origin))
+        assertEquals(1, GridArea(row = 4, column = 3).ringsTo(origin))
+        assertEquals(1, GridArea(row = 0, column = 1, rows = 2, columns = 2).ringsTo(origin))
+        // A row in between; the wider gap counts.
+        assertEquals(2, GridArea(row = 5, column = 1).ringsTo(origin))
+        assertEquals(4, GridArea(row = 7, column = 3).ringsTo(origin))
+        // A tile of another size at the same corner is not the origin.
+        assertEquals(1, GridArea(row = 2, column = 1).ringsTo(origin))
+    }
+
+    /** Spreading from a tile, it and its neighbors come back at once, then ring by ring, capped like the wave. */
+    @Test
+    fun homeEntranceSpreadsRingByRing() {
+        assertEquals(0L, homeEntranceRingDelayMillis(0))
+        assertEquals(0L, homeEntranceRingDelayMillis(1))
+        assertTrue(homeEntranceRingDelayMillis(3) > homeEntranceRingDelayMillis(2))
+        assertEquals(HOME_ENTRANCE_LONGEST_DELAY_MS, homeEntranceRingDelayMillis(100))
+    }
+
+    /** Opening an app, the other tiles shrink further the bouncier it is, and the tapped one grows a little. */
+    @Test
+    fun launchExitDepthGrowsWithIntensity() {
+        assertEquals(0.8f, launchExitScale(MotionIntensity.Lively), 0.0001f)
+        assertEquals(1.06f, launchGrowScale(MotionIntensity.Lively), 0.0001f)
+        MotionIntensity.entries.zipWithNext().forEach { (lower, higher) ->
+            assertTrue(launchExitScale(higher) < launchExitScale(lower))
+            assertTrue(launchGrowScale(higher) > launchGrowScale(lower))
+        }
+        for (intensity in MotionIntensity.entries) assertTrue(launchExitScale(intensity) >= 0.4f)
+    }
+
+    /** The launch waits about a fifth of a second, and every ring is gone by then. */
+    @Test
+    fun launchExitIsShortAndFinishesEveryRing() {
+        assertTrue(LAUNCH_EXIT_TOTAL_MS <= 250f)
+        assertEquals(0L, launchExitDelayMillis(1))
+        assertTrue(launchExitDelayMillis(3) > launchExitDelayMillis(2))
+        for (ring in 1..20) assertEquals(1f, launchExitProgress(LAUNCH_EXIT_TOTAL_MS - launchExitDelayMillis(ring)), 0f)
+    }
+
+    /** A leaving tile waits, then speeds up on its way out; the tapped tile grows quickly, then eases in. */
+    @Test
+    fun launchExitEasesOutAndGrowEasesIn() {
+        assertEquals(0f, launchExitProgress(-20f), 0f)
+        assertEquals(0f, launchExitProgress(0f), 0f)
+        assertTrue(launchExitProgress(65f) < 0.5f)
+        assertEquals(0f, launchGrowProgress(0f), 0f)
+        assertTrue(launchGrowProgress(LAUNCH_EXIT_TOTAL_MS / 2) > 0.5f)
+        assertEquals(1f, launchGrowProgress(LAUNCH_EXIT_TOTAL_MS), 0f)
+    }
 }
