@@ -11,11 +11,17 @@ import androidx.core.graphics.scale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import me.ax4w.tessera.notifications.NotificationAccess
@@ -24,11 +30,19 @@ import me.ax4w.tessera.notifications.NotificationAccess
 private const val MAX_ARTWORK_SIDE = 640
 
 /**
+ * How long sessions stay followed after the last tile stopped watching, so a tile restarting its faces
+ * (a resize, a settings change) doesn't drop and re-read every session.
+ */
+private const val UNWATCHED_GRACE_MS = 5_000L
+
+/**
  * Which apps are playing something with a cover, from the system's media sessions.
  *
- * Reading other apps' sessions needs notification access, so this watches [access] and listens to
- * the sessions only while it is granted. Per session it follows metadata and playback state, and
- * lets go of every session that ends or whose app stops being listed.
+ * Reading other apps' sessions needs notification access, so this listens to the sessions only while
+ * [access] is granted, and only while some tile watches [nowPlaying] (the launcher is visible): music
+ * playing with the screen off or in another app costs nothing here. When the tiles come back, the
+ * sessions are read once and then followed through their callbacks, which hand over the new playback
+ * state or metadata; a cover is scaled down only when the item changes, never on a play, pause or seek.
  *
  * @param context the application context.
  * @param access whether notification access is granted, and the listener it is granted to.
@@ -37,42 +51,46 @@ class MediaSessionRepository(
     context: Context,
     private val access: NotificationAccess,
 ) {
-
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val state = MutableStateFlow<Map<String, NowPlaying>>(emptyMap())
 
-    /** The sessions being followed, by package. Touched on the main thread only. */
-    private val controllers = HashMap<String, MutableList<MediaController>>()
-
-    /** The covers already scaled down, by package, keyed by their source bitmap so an unchanged cover is not scaled again. */
-    private val scaled = HashMap<String, Pair<Bitmap, Bitmap>>()
-
-    private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
-        override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
-        override fun onSessionDestroyed() = publish()
-    }
+    /** The sessions being followed. Touched on the main thread only. */
+    private val sessions = mutableListOf<FollowedSession>()
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { follow(it.orEmpty()) }
 
-    /** The playing apps with a cover, by package; emits again whenever one starts, stops or changes. */
+    /**
+     * The playing apps with a cover, by package; emits again whenever one starts, stops or changes. Kept
+     * while nobody watches, so tiles coming back show the last covers at once, then the current ones.
+     */
     val nowPlaying: StateFlow<Map<String, NowPlaying>> = state.asStateFlow()
 
     /**
-     * Starts following the media sessions while [access] is granted, until [scope] ends. Runs on
-     * the main thread, where the system delivers session callbacks and where all state lives.
+     * Follows the media sessions while [access] is granted and a tile watches, until [scope] ends. Runs
+     * on the main thread, where the system delivers session callbacks and where all state lives.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
+        val watched = state.subscriptionCount
+            .map { it > 0 }
+            .distinctUntilChanged()
+            .transformLatest { watched ->
+                if (!watched) delay(UNWATCHED_GRACE_MS)
+                emit(watched)
+            }
         scope.launch(Dispatchers.Main) {
-            access.granted.collectLatest { isGranted ->
-                if (isGranted) {
-                    try {
-                        listen()
-                    } finally {
-                        stop()
+            combine(access.granted, watched) { granted, isWatched -> granted to isWatched }
+                .distinctUntilChanged()
+                .collectLatest { (granted, isWatched) ->
+                    if (!granted) state.value = emptyMap()
+                    if (granted && isWatched) {
+                        try {
+                            listen()
+                        } finally {
+                            stop()
+                        }
                     }
                 }
-            }
         }
     }
 
@@ -87,68 +105,126 @@ class MediaSessionRepository(
         suspendCancellableCoroutine<Unit> { }
     }
 
-    /** Stops listening, releases every session and forgets what was playing. */
+    /** Stops listening and releases every session; what was playing stays in [nowPlaying]. */
     private fun stop() {
         manager.removeOnActiveSessionsChangedListener(sessionsListener)
-        controllers.values.flatten().forEach { it.unregisterCallback(callback) }
-        controllers.clear()
-        scaled.clear()
-        state.value = emptyMap()
+        sessions.forEach { it.release() }
+        sessions.clear()
     }
 
-    /** Follows exactly [sessions]: new ones get the callback, gone ones lose it. */
-    private fun follow(sessions: List<MediaController>) {
-        val current = controllers.values.flatten()
-        current.filter { old -> sessions.none { it.sessionToken == old.sessionToken } }.forEach { it.unregisterCallback(callback) }
-        val kept = sessions.map { new -> current.firstOrNull { it.sessionToken == new.sessionToken } ?: new.also { it.registerCallback(callback) } }
-        controllers.clear()
-        kept.forEach { controllers.getOrPut(it.packageName) { mutableListOf() }.add(it) }
+    /** Follows exactly [controllers]: new ones are read once and get a callback, gone ones are released. */
+    private fun follow(controllers: List<MediaController>) {
+        val gone = sessions.filter { old -> controllers.none { it.sessionToken == old.controller.sessionToken } }
+        gone.forEach { it.release() }
+        sessions.removeAll(gone)
+        controllers
+            .filter { new -> sessions.none { it.controller.sessionToken == new.sessionToken } }
+            .forEach { sessions += FollowedSession(it) }
         publish()
     }
 
-    /** Recomputes [nowPlaying] from the followed sessions. */
+    /** Recomputes [nowPlaying] from what the followed sessions last reported; no calls to the apps. */
     private fun publish() {
-        val playing = controllers.mapNotNull { (pkg, sessions) ->
-            sessions.firstNotNullOfOrNull { it.nowPlaying(pkg) }?.let { pkg to it }
-        }.toMap()
-        scaled.keys.retainAll(playing.keys)
-        state.value = playing
+        state.value = sessions
+            .filter { it.playing }
+            .mapNotNull { session -> session.cover?.let { session.controller.packageName to it } }
+            .distinctBy { it.first }
+            .toMap()
     }
 
-    /** What this session plays if it is playing and has a cover, with the cover scaled down. */
-    private fun MediaController.nowPlaying(pkg: String): NowPlaying? {
-        if (!isNowPlayingState(playbackState?.state)) return null
-        val metadata = metadata ?: return null
-        val artwork = pickArtwork(
-            art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART),
-            albumArt = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART),
-            displayIcon = metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
-            artUri = metadata.getString(MediaMetadata.METADATA_KEY_ART_URI),
-            albumArtUri = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI),
-            displayIconUri = metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI),
-        ) ?: return null
-        return NowPlaying(
-            when (artwork) {
-                is Artwork.Image -> Artwork.Image(scaledDown(pkg, artwork.bitmap))
-                is Artwork.Link -> artwork
-            },
-        )
+    /**
+     * One followed session: its playback state and cover as its callbacks last reported them, read once
+     * when following starts.
+     */
+    private inner class FollowedSession(val controller: MediaController) : MediaController.Callback() {
+        /** Whether it plays (or buffers to play). */
+        var playing = isNowPlayingState(controller.playbackState?.state)
+            private set
+
+        /** Its item's cover, scaled down, or null if it has none. */
+        var cover: NowPlaying? = null
+            private set
+
+        /** What the [cover] was made from, so metadata re-sent for the same item doesn't scale it again. */
+        private var coverSource: CoverSource? = null
+
+        init {
+            updateCover(controller.metadata)
+            controller.registerCallback(this)
+        }
+
+        fun release() = controller.unregisterCallback(this)
+
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            val now = isNowPlayingState(state?.state)
+            if (now == playing) return
+            playing = now
+            publish()
+        }
+
+        override fun onMetadataChanged(metadata: MediaMetadata?) {
+            if (updateCover(metadata)) publish()
+        }
+
+        override fun onSessionDestroyed() {
+            release()
+            sessions.remove(this)
+            publish()
+        }
+
+        /** Takes the cover from [metadata], scaling it only if the item changed; returns whether the cover changed. */
+        private fun updateCover(metadata: MediaMetadata?): Boolean {
+            val artwork = metadata?.let {
+                pickArtwork(
+                    art = it.getBitmap(MediaMetadata.METADATA_KEY_ART),
+                    albumArt = it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART),
+                    displayIcon = it.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+                    artUri = it.getString(MediaMetadata.METADATA_KEY_ART_URI),
+                    albumArtUri = it.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI),
+                    displayIconUri = it.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI),
+                )
+            }
+            val source = metadata?.let { CoverSource.of(it, artwork) }
+            if (source != null && source == coverSource) return false
+            coverSource = source
+            val old = cover
+            cover = when (artwork) {
+                null -> null
+                is Artwork.Image -> NowPlaying(Artwork.Image(scaledDown(artwork.bitmap)))
+                is Artwork.Link -> NowPlaying(artwork)
+            }
+            return cover != old
+        }
     }
 
-    /** [source] limited to [MAX_ARTWORK_SIDE] on its longer side, reusing the last result for the same source. */
-    private fun scaledDown(pkg: String, source: Bitmap): Bitmap {
-        scaled[pkg]?.takeIf { it.first === source }?.let { return it.second }
-        val longest = max(source.width, source.height)
-        val result = if (longest <= MAX_ARTWORK_SIDE) {
-            source
-        } else {
-            val factor = MAX_ARTWORK_SIDE.toFloat() / longest
-            source.scale(
-                (source.width * factor).roundToInt().coerceAtLeast(1),
-                (source.height * factor).roundToInt().coerceAtLeast(1),
+    /**
+     * Identifies the item a cover belongs to: its id and names, and the picked artwork's link or bitmap
+     * size. Bitmaps arrive as new copies with every metadata update, so they can't be compared by identity.
+     */
+    private data class CoverSource(val id: String?, val title: String?, val artist: String?, val album: String?, val art: String?) {
+        companion object {
+            fun of(metadata: MediaMetadata, artwork: Artwork<Bitmap>?) = CoverSource(
+                id = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
+                title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE),
+                artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST),
+                album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM),
+                art = when (artwork) {
+                    null -> null
+                    is Artwork.Image -> "${artwork.bitmap.width}x${artwork.bitmap.height}"
+                    is Artwork.Link -> artwork.uri
+                },
             )
         }
-        scaled[pkg] = source to result
-        return result
     }
+}
+
+/** [source] limited to [MAX_ARTWORK_SIDE] on its longer side. */
+private fun scaledDown(source: Bitmap): Bitmap {
+    val longest = max(source.width, source.height)
+    if (longest <= MAX_ARTWORK_SIDE) return source
+    val factor = MAX_ARTWORK_SIDE.toFloat() / longest
+    return source.scale(
+        (source.width * factor).roundToInt().coerceAtLeast(1),
+        (source.height * factor).roundToInt().coerceAtLeast(1),
+    )
 }

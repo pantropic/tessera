@@ -121,7 +121,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   horizontal drags (→ pager); long-press (→ edit + drag, one continuous gesture) is detected in
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
   loses the finger when edit mode starts mid-gesture. Keep all of that working.
-- Media covers override notification faces and the badge while playing (`FaceStack.of`).
+- Media covers override notification faces and the badge while playing (`FaceStack.of`). Media sessions are
+  followed only while a tile collects `nowPlaying` (its `subscriptionCount`, 5 s grace), from the callbacks'
+  own data; a cover is scaled only when the item changes. Never re-query sessions per callback.
 - Home signal (`home/HomeSignal`, `HomeSignalEffect`): UI resets snap (no animation) when the user
   returns to the launcher from another task, and animate only when the launcher was already on screen
   (`isAlreadyOnHome`, Launcher3 style); never animate under the system's own home transition. Settings
