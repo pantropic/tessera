@@ -2,6 +2,7 @@
 package me.ax4w.tessera.start
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateValueAsState
@@ -48,6 +49,10 @@ import me.ax4w.tessera.tiles.TileSize
  * to its buttons, so the badge hides. It scales and fades with the tile's emphasis so it stays
  * attached to a dimmed or lifted tile.
  *
+ * While [hidden] (a closing app is landing on the tile, which a picture of it stands in for, drawn above
+ * the whole window and without the badge) the badge goes at once instead of showing through or being
+ * covered, and pops back in with the tile.
+ *
  * The count is part of the tile's content description, so the badge is invisible to screen readers.
  * Fills the slot.
  */
@@ -57,6 +62,7 @@ internal fun TileBadge(
     emphasis: TileEmphasis,
     faces: List<TileFace>,
     modifier: Modifier = Modifier,
+    hidden: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     val count = remember(faces) { FaceStack.of(faces).badgeCount }
@@ -74,9 +80,9 @@ internal fun TileBadge(
     Layout(
         content = {
             AnimatedVisibility(
-                visible = count > 0 && !emphasis.isSelected,
+                visible = count > 0 && !emphasis.isSelected && !hidden,
                 enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
-                exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+                exit = if (hidden) ExitTransition.None else scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
             ) {
                 CountBadge(shownCount[0], tile.tile.size)
             }

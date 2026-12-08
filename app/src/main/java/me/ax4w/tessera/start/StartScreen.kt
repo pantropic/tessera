@@ -357,6 +357,8 @@ private fun GridTile(
     // Only recorded while closing apps into tiles is on, as that's the only reader.
     val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
     RegisterTileAnchor(anchors, tile.tile.id, anchor, picture)
+    // Hidden while the system flies the closing app into it as a picture of the tile.
+    val hidden = anchors.hiddenTileId == tile.tile.id
     StartTile(
         tile = tile,
         emphasis = emphasis,
@@ -365,8 +367,7 @@ private fun GridTile(
         actions = actions,
         grid = grid,
         glass = state.isGlass(tile),
-        // Hidden while the system flies the closing app into it as a picture of the tile.
-        modifier = if (anchors.hiddenTileId == tile.tile.id) slot.body.alpha(0f) else slot.body,
+        modifier = if (hidden) slot.body.alpha(0f) else slot.body,
         anchor = anchor,
         picture = picture,
         shortcuts = shortcuts,
@@ -374,7 +375,7 @@ private fun GridTile(
         themedShortcuts = state.themeTileShortcuts,
         enterLayer = enterLayer,
     )
-    TileBadge(tile, emphasis, faces, slot.overlay.graphicsLayer(enterLayer))
+    TileBadge(tile, emphasis, faces, slot.overlay.graphicsLayer(enterLayer), hidden = hidden)
 }
 
 /**
