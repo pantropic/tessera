@@ -22,3 +22,10 @@ data class Coordinates(val latitude: Double, val longitude: Double) {
 
 /** This value rounded to two decimal places. */
 private fun Double.roundTo2(): Double = (this * 100).roundToLong() / 100.0
+
+/**
+ * The freshest of [fixes] that is at most [maxAgeMillis] old ([ageMillis]), or null if none is. Lets the
+ * location lookup prefer a position the system already has over switching on a radio.
+ */
+fun <T> freshestWithin(fixes: List<T>, ageMillis: (T) -> Long, maxAgeMillis: Long): T? =
+    fixes.filter { ageMillis(it) in 0..maxAgeMillis }.minByOrNull(ageMillis)
