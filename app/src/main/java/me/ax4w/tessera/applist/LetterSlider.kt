@@ -59,7 +59,7 @@ import me.ax4w.tessera.motion.spring
 internal val LETTER_SLIDER_WIDTH = 24.dp
 
 /** Height of one letter's slot, in multiples of the letters' text size: packed, but each one still easy to land on. */
-private const val SLOT_PER_TEXT_SIZE = 1.7f
+private const val SLOT_PER_TEXT_SIZE = 2.2f
 
 /** Size of the bubble showing the letter under the thumb. */
 private val BUBBLE_SIZE = 56.dp
@@ -79,7 +79,7 @@ private const val TEXT_SHARE = 0.75f
  * passes each letter, with a light tick; a bubble beside the thumb shows the letter it is on. With
  * expressive motion ([ExpressiveEffect.LetterSlider]) the letters around the thumb bulge out in a wave.
  *
- * Letters keep a compact slot that grows with the font size; only when they wouldn't fit the height do the
+ * The thumb is taken anywhere along the list's edge, so the letters needn't be hit exactly. Letters keep a compact slot that grows with the font size; only when they wouldn't fit the height do the
  * slots (and letters) shrink, so many sections or a large font never overflow. Screen readers get one
  * adjustable element that steps through the sections.
  *
@@ -101,6 +101,7 @@ internal fun LetterSlider(
     val currentOnSection by rememberUpdatedState(onSection)
     val currentOnSlideStart by rememberUpdatedState(onSlideStart)
     var sliderHeight by remember { mutableIntStateOf(0) }
+    var areaHeight by remember { mutableIntStateOf(0) }
     // Where the thumb is (pixels from the top), kept after it lifts so the wave can settle where it was.
     var touchY by remember { mutableFloatStateOf(0f) }
     var touching by remember { mutableStateOf(false) }
@@ -113,7 +114,9 @@ internal fun LetterSlider(
     val currentIndex = sections.indexOf(current).takeIf { it >= 0 }
     val shownIndex = if (touching) touchedIndex else currentIndex
 
-    fun slideTo(y: Float) {
+    /** Follows a thumb at [areaY], measured in the whole touch area, which the letters sit centered in. */
+    fun slideTo(areaY: Float) {
+        val y = areaY - (areaHeight - sliderHeight) / 2f
         touchY = y
         val index = sliderSlotAt(y, sliderHeight.toFloat(), currentSections.size) ?: return
         if (index != touchedIndex) {
@@ -126,31 +129,38 @@ internal fun LetterSlider(
     val description = stringResource(R.string.applist_letter_slider)
     val shownName = shownIndex?.let { sections.getOrNull(it) }?.let { sectionName(it) }
     val letterSize = MaterialTheme.typography.labelSmall.fontSize
-    BoxWithConstraints(modifier.width(LETTER_SLIDER_WIDTH).fillMaxHeight(), contentAlignment = Alignment.Center) {
+    // The whole height beside the list takes the thumb, not just the letters: above them is the first, below the last.
+    BoxWithConstraints(
+        modifier
+            .width(LETTER_SLIDER_WIDTH)
+            .fillMaxHeight()
+            .onSizeChanged { areaHeight = it.height }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Everything the thumb does here is the slider's: never a list scroll or a page swipe.
+                    down.consume()
+                    touching = true
+                    touchedIndex = null
+                    currentOnSlideStart()
+                    slideTo(down.position.y)
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        slideTo(change.position.y)
+                    }
+                    touching = false
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         val packedHeight = with(density) { letterSize.toDp() } * SLOT_PER_TEXT_SIZE * sections.size
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(min(packedHeight, maxHeight))
                 .onSizeChanged { sliderHeight = it.height }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        // Everything the thumb does here is the slider's: never a list scroll or a page swipe.
-                        down.consume()
-                        touching = true
-                        touchedIndex = null
-                        currentOnSlideStart()
-                        slideTo(down.position.y)
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            change.consume()
-                            slideTo(change.position.y)
-                        }
-                        touching = false
-                    }
-                }
                 .clearAndSetSemantics {
                     contentDescription = description
                     shownName?.let { stateDescription = it }
