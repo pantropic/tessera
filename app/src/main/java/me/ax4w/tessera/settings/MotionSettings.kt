@@ -34,6 +34,8 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.OPEN_APPS_DELAY_RANGE_MS
+import me.ax4w.tessera.motion.OPEN_APPS_DELAY_STEP_MS
 import me.ax4w.tessera.motion.pop
 
 /**
@@ -68,7 +70,8 @@ internal fun ExpressiveMotionSettingItems(motion: ExpressiveMotion, onCustomize:
 
 /**
  * The expressive motion page: a preview that bounces with the chosen intensity, one slider for how
- * bouncy every effect is, and a switch per effect.
+ * bouncy every effect is, and a switch per effect. While "Opening apps" is on, a slider under it sets how
+ * long a launch waits for the tiles, in fixed steps.
  *
  * @param onBack called when the back arrow is tapped.
  */
@@ -97,6 +100,16 @@ internal fun MotionSettingsScreen(onBack: () -> Unit) {
                     checked = motion.isOn(effect),
                     onCheckedChange = { viewModel.setExpressiveEffect(effect, it) },
                 )
+                if (effect == ExpressiveEffect.OpenApps && motion.isOn(effect)) {
+                    SliderSettingItem(
+                        title = stringResource(R.string.motion_open_apps_delay),
+                        value = motion.openAppsDelayMillis,
+                        valueRange = OPEN_APPS_DELAY_RANGE_MS,
+                        step = OPEN_APPS_DELAY_STEP_MS,
+                        valueLabel = { stringResource(R.string.motion_open_apps_delay_value, it / 1000f) },
+                        onValueChangeFinished = viewModel::setOpenAppsDelay,
+                    )
+                }
             }
         }
     }

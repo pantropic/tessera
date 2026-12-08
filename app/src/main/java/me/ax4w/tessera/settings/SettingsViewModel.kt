@@ -193,6 +193,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setMotionIntensity(intensity) }
     }
 
+    /** Sets how long "Opening apps" holds a launch while the tiles leave. */
+    fun setOpenAppsDelay(millis: Int) {
+        viewModelScope.launch { repository.setOpenAppsDelay(millis) }
+    }
+
     /** Turns one expressive [effect] on or off. */
     fun setExpressiveEffect(effect: ExpressiveEffect, enabled: Boolean) {
         viewModelScope.launch { repository.setExpressiveEffect(effect, enabled) }

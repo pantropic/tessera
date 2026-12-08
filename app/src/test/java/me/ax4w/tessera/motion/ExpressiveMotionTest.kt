@@ -253,4 +253,30 @@ class ExpressiveMotionTest {
         assertEquals(0f, sliderLetterShiftDp(0f, MotionIntensity.Wild), 0f)
         assertTrue(sliderLetterScale(1f, MotionIntensity.Bouncy) > sliderLetterScale(1f, MotionIntensity.Gentle))
     }
+
+    /** A missing delay takes the default; others land on the nearest fixed point inside the range. */
+    @Test
+    fun openAppsDelaySnapsToFixedPoints() {
+        assertEquals(DEFAULT_OPEN_APPS_DELAY_MS, openAppsDelayMillis(null))
+        assertEquals(DEFAULT_OPEN_APPS_DELAY_MS, ExpressiveMotion().openAppsDelayMillis)
+        assertEquals(300, openAppsDelayMillis(300))
+        assertEquals(200, openAppsDelayMillis(240))
+        assertEquals(300, openAppsDelayMillis(250))
+        assertEquals(OPEN_APPS_DELAY_RANGE_MS.first, openAppsDelayMillis(0))
+        assertEquals(OPEN_APPS_DELAY_RANGE_MS.first, openAppsDelayMillis(-500))
+        assertEquals(OPEN_APPS_DELAY_RANGE_MS.last, openAppsDelayMillis(10_000))
+        for (delay in OPEN_APPS_DELAY_RANGE_MS step OPEN_APPS_DELAY_STEP_MS) assertEquals(delay, openAppsDelayMillis(delay))
+    }
+
+    /** The whole exit plays out in the chosen delay, whatever it is, and never runs past its end. */
+    @Test
+    fun launchExitStretchesToTheChosenDelay() {
+        for (delay in OPEN_APPS_DELAY_RANGE_MS step OPEN_APPS_DELAY_STEP_MS) {
+            assertEquals(0f, launchExitTimeline(0f, delay), 0f)
+            assertEquals(LAUNCH_EXIT_TOTAL_MS / 2, launchExitTimeline(delay / 2f, delay), 0.01f)
+            assertEquals(LAUNCH_EXIT_TOTAL_MS, launchExitTimeline(delay.toFloat(), delay), 0.01f)
+            assertEquals(LAUNCH_EXIT_TOTAL_MS, launchExitTimeline(delay * 3f, delay), 0f)
+        }
+        assertTrue(launchExitTimeline(100f, 500) < launchExitTimeline(100f, 100))
+    }
 }

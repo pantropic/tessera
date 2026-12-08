@@ -35,6 +35,9 @@
     <string name="motion_effect_home_entrance_summary">Tiles spring into place when you unlock your phone or come back from an app</string>
     <string name="motion_effect_open_apps">Opening apps</string>
     <string name="motion_effect_open_apps_summary">The other tiles step back and the tapped tile grows before an app opens</string>
+    <string name="motion_open_apps_delay">Delay before an app opens</string>
+    <!-- Seconds, with one decimal: "0.2 s". -->
+    <string name="motion_open_apps_delay_value">%1$.1f s</string>
     <string name="motion_effect_letter_slider">Letter slider</string>
     <string name="motion_effect_letter_slider_summary">Letters bulge out in a wave under your thumb</string>
 </resources>

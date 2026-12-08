@@ -241,7 +241,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   its grown size); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`, the one opt-in effect: `onByDefault = false`,
   stored in `expressive_motion_on`, because it delays every launch): before an app or shortcut opens from
   a tile, the other tiles shrink and fade ring by ring while it grows, and only then does the launch start
-  (about 200 ms, `LAUNCH_EXIT_TOTAL_MS`), since Android 17 won't let a launcher animate the app window; the
+  ("Delay before an app opens", a slider under the switch while it is on: 0.1 to 0.5 s in 0.1 s steps,
+  default 0.2 s, key `open_apps_delay_ms`; the exit's own timeline `LAUNCH_EXIT_TOTAL_MS` is stretched to fit, `launchExitTimeline`), since Android 17 won't let a launcher animate the app window; the
   tiles stay gone until stop, and come back on resume or after 1 s if nothing covered the launcher.
   `HomeMotion` ties both to the lifecycle. Both live in the tile's own layer, inside its launch anchor, and the picture for
   "Close apps into their tiles" is recorded inside that layer, so both still see the tile at rest. Effects read `expressiveIntensity(effect)` (null = standard motion, also

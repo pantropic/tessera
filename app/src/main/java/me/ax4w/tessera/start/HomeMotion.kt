@@ -18,15 +18,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.home.EnterAnimationSignal
+import me.ax4w.tessera.motion.DEFAULT_OPEN_APPS_DELAY_MS
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.motion.LAUNCH_EXIT_TOTAL_MS
+import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.motion.animationSpeedScale
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.launchExitDelayMillis
 import me.ax4w.tessera.motion.launchExitProgress
 import me.ax4w.tessera.motion.launchExitScale
+import me.ax4w.tessera.motion.launchExitTimeline
 import me.ax4w.tessera.motion.launchGrowProgress
 import me.ax4w.tessera.motion.launchGrowScale
 import me.ax4w.tessera.tiles.TilePlacement
@@ -54,7 +57,8 @@ internal fun TilePlacement.area(rowOffset: Int = 0): GridArea = GridArea(row + r
 /**
  * The expressive "Opening apps" exit ([ExpressiveEffect.OpenApps]): before an app opens from a tile, the
  * other tiles shrink and fade away ring by ring around it while it grows a little. The app starts only
- * once they are gone (about a fifth of a second), because the system's own opening animation would
+ * once they are gone (after [delayMillis], a fifth of a second unless the user chose otherwise), because
+ * the system's own opening animation would
  * otherwise cover it; Tessera can't animate the app's window itself. The tiles stay gone until the
  * launcher stops, when [HomeEntrance] takes over and brings them back around the same tile.
  *
@@ -72,6 +76,9 @@ internal class LaunchExit {
     /** The intensity tiles leave with, or null while the effect is off (apps then open at once). */
     var intensity: MotionIntensity? by mutableStateOf(null)
 
+    /** How long a launch waits for the tiles to leave, the user's choice; the exit is stretched to fit. */
+    var delayMillis = DEFAULT_OPEN_APPS_DELAY_MS
+
     /** Whether a launch is under way, or its tiles are still gone. */
     val isActive: Boolean get() = elapsedMillis != RESTING
 
@@ -81,9 +88,10 @@ internal class LaunchExit {
         elapsedMillis = 0f
         // Follows the system's animation speed (developer options), like Compose's own animations.
         val speed = animationSpeedScale()
+        val delay = delayMillis
         val start = withFrameMillis { it }
         while (elapsedMillis < LAUNCH_EXIT_TOTAL_MS) {
-            elapsedMillis = ((withFrameMillis { it } - start) / speed).coerceAtMost(LAUNCH_EXIT_TOTAL_MS)
+            elapsedMillis = launchExitTimeline((withFrameMillis { it } - start) / speed, delay)
         }
     }
 
@@ -218,6 +226,7 @@ internal fun rememberHomeMotion(editing: Boolean, enterAnimations: EnterAnimatio
     val entranceIntensity = expressiveIntensity(ExpressiveEffect.HomeEntrance)
     motion.entrance.intensity = entranceIntensity
     motion.exit.intensity = expressiveIntensity(ExpressiveEffect.OpenApps)?.takeUnless { editing }
+    motion.exit.delayMillis = LocalExpressiveMotion.current.openAppsDelayMillis
     motion.entranceEnabled = entranceIntensity != null && !editing
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { motion.onStop() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { motion.onStart() }

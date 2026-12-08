@@ -97,12 +97,15 @@ enum class ExpressiveEffect(val onByDefault: Boolean = true) {
  * @property intensity how bouncy every effect is.
  * @property turnedOff effects on by default ([ExpressiveEffect.onByDefault]) that the user switched off.
  * @property turnedOn effects off by default that the user switched on.
+ * @property openAppsDelayMillis how long [ExpressiveEffect.OpenApps] holds a launch while the tiles leave,
+ *   one of [OPEN_APPS_DELAY_RANGE_MS] in steps of [OPEN_APPS_DELAY_STEP_MS].
  */
 data class ExpressiveMotion(
     val enabled: Boolean = false,
     val intensity: MotionIntensity = MotionIntensity.Default,
     val turnedOff: Set<ExpressiveEffect> = emptySet(),
     val turnedOn: Set<ExpressiveEffect> = emptySet(),
+    val openAppsDelayMillis: Int = DEFAULT_OPEN_APPS_DELAY_MS,
 ) {
     /** Whether [effect] animates expressively. */
     fun isOn(effect: ExpressiveEffect): Boolean = enabled && isChosen(effect)
@@ -281,10 +284,36 @@ private const val LAUNCH_EXIT_MAX_STAGGERED = 3
 private const val LAUNCH_EXIT_TILE_MS = 130f
 
 /**
- * How long the tiles take to leave before the app opens, in milliseconds: the launch waits this long,
- * so it stays around a fifth of a second.
+ * How long the tiles' exit lasts on its own timeline, in milliseconds. The launch actually waits the
+ * user's [ExpressiveMotion.openAppsDelayMillis], which [launchExitTimeline] stretches this to.
  */
 const val LAUNCH_EXIT_TOTAL_MS: Float = LAUNCH_EXIT_MAX_STAGGERED * LAUNCH_EXIT_STAGGER_MS + LAUNCH_EXIT_TILE_MS
+
+/** The launch delays the user can choose for "Opening apps": a tenth of a second to half a second. */
+val OPEN_APPS_DELAY_RANGE_MS = 100..500
+
+/** Distance between two choosable launch delays: the slider's fixed points (0.1 s, 0.2 s, …). */
+const val OPEN_APPS_DELAY_STEP_MS = 100
+
+/** The launch delay until the user picks another, close to the exit's own length. */
+const val DEFAULT_OPEN_APPS_DELAY_MS = 200
+
+/**
+ * A stored launch delay made valid: missing values take the default, others are put on the nearest
+ * fixed point inside [OPEN_APPS_DELAY_RANGE_MS], so an old or hand-edited value never breaks launching.
+ */
+fun openAppsDelayMillis(stored: Int?): Int {
+    if (stored == null) return DEFAULT_OPEN_APPS_DELAY_MS
+    val snapped = ((stored + OPEN_APPS_DELAY_STEP_MS / 2) / OPEN_APPS_DELAY_STEP_MS) * OPEN_APPS_DELAY_STEP_MS
+    return snapped.coerceIn(OPEN_APPS_DELAY_RANGE_MS)
+}
+
+/**
+ * Where the exit is on its own timeline ([LAUNCH_EXIT_TOTAL_MS] long) [elapsedMillis] into a launch held
+ * for [delayMillis]: the whole exit plays out in the chosen time, slower or faster than its own pace.
+ */
+fun launchExitTimeline(elapsedMillis: Float, delayMillis: Int): Float =
+    (elapsedMillis * LAUNCH_EXIT_TOTAL_MS / delayMillis.coerceAtLeast(1)).coerceIn(0f, LAUNCH_EXIT_TOTAL_MS)
 
 /** How long a tile in [ring] around the tapped one waits before it leaves: neighbors at once, then ring by ring. */
 fun launchExitDelayMillis(ring: Int): Long = (ring - 1).coerceIn(0, LAUNCH_EXIT_MAX_STAGGERED) * LAUNCH_EXIT_STAGGER_MS
