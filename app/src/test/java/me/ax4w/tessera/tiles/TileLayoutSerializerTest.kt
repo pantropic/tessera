@@ -277,7 +277,7 @@ class TileLayoutSerializerTest {
     fun folderChildOriginSurvivesARoundTripAndOldChildrenHaveNone() = runTest {
         val origin = GridOrigin(3, TileSize.Large, TileShape.Circle)
         val layout = TileLayout(
-            tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b"))))))
+            tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b")))))),
         )
         val bytes = ByteArrayOutputStream().also { runBlocking { TileLayoutSerializer.writeTo(layout, it) } }.toByteArray()
         assertEquals(layout, decode(bytes.decodeToString()))

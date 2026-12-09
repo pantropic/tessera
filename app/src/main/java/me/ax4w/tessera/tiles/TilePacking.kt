@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+@file:Suppress("ktlint:standard:filename") // Named after what it does (packing tiles), not after its one class.
+
 package me.ax4w.tessera.tiles
 
 /**

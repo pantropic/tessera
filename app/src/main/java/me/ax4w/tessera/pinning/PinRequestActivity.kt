@@ -115,7 +115,13 @@ class PinRequestActivity : ComponentActivity() {
                 )
             },
             confirmButton = {
-                TextButton(enabled = !adding, onClick = { adding = true; accept(request, item.isWidget) }) {
+                TextButton(
+                    enabled = !adding,
+                    onClick = {
+                        adding = true
+                        accept(request, item.isWidget)
+                    },
+                ) {
                     Text(stringResource(R.string.pin_add))
                 }
             },

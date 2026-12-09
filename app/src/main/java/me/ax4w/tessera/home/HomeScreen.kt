@@ -53,7 +53,12 @@ private enum class HomePage { Start, AppList }
  * @param enterAnimations when the system is done animating the launcher's window in; the start screen's tiles enter then.
  */
 @Composable
-fun HomeScreen(homeSignal: HomeSignal, closingApps: ClosingAppRelay, enterAnimations: EnterAnimationSignal) {
+fun HomeScreen(
+    homeSignal: HomeSignal,
+    closingApps: ClosingAppRelay,
+    enterAnimations: EnterAnimationSignal,
+    modifier: Modifier = Modifier,
+) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
@@ -85,8 +90,11 @@ fun HomeScreen(homeSignal: HomeSignal, closingApps: ClosingAppRelay, enterAnimat
     WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
 
     HomeSignalEffect(homeSignal) { animate ->
-        if (animate) pagerState.animateScrollToPage(HomePage.Start.ordinal)
-        else pagerState.scrollToPage(HomePage.Start.ordinal)
+        if (animate) {
+            pagerState.animateScrollToPage(HomePage.Start.ordinal)
+        } else {
+            pagerState.scrollToPage(HomePage.Start.ordinal)
+        }
     }
 
     // Back from the app list returns to the start screen. On the start screen, back is
@@ -101,7 +109,7 @@ fun HomeScreen(homeSignal: HomeSignal, closingApps: ClosingAppRelay, enterAnimat
         LocalPageSwipeRelay provides pageSwipeRelay,
         LocalExpressiveMotion provides settings.expressiveMotion,
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),

@@ -34,10 +34,10 @@ import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.ui.components.FittedShortcutIcon
 
 /** Height of one shortcut row in the dialog: a full touch target. */
-private val RowHeight = 48.dp
+private val ROW_HEIGHT = 48.dp
 
 /** Side of a shortcut's icon in the dialog. */
-private val IconSize = 24.dp
+private val ICON_SIZE = 24.dp
 
 /** Opacity of the checklist while the tile's shortcuts are switched off, as for disabled content. */
 private const val DISABLED_ALPHA = 0.38f
@@ -72,7 +72,7 @@ internal fun TileShortcutsDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = RowHeight)
+                        .heightIn(min = ROW_HEIGHT)
                         .toggleable(value = enabled, role = Role.Switch) { enabled = it },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -94,7 +94,7 @@ internal fun TileShortcutsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = RowHeight)
+                            .heightIn(min = ROW_HEIGHT)
                             .alpha(if (enabled) 1f else DISABLED_ALPHA)
                             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox) { on ->
                                 unchecked = if (on) unchecked - shortcut.id else unchecked + shortcut.id
@@ -106,7 +106,7 @@ internal fun TileShortcutsDialog(
                         FittedShortcutIcon(
                             key = ShortcutKey(app.packageName, shortcut.id, app.userSerial),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(IconSize),
+                            modifier = Modifier.size(ICON_SIZE),
                             followTheme = themed,
                         )
                         Text(shortcut.label, style = MaterialTheme.typography.bodyLarge)

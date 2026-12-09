@@ -47,7 +47,8 @@ enum class WeatherCondition(
         R.drawable.ic_weather_thunderstorm,
         R.drawable.ic_weather_thunderstorm,
         R.string.weather_condition_thunderstorm,
-    );
+    ),
+    ;
 
     /** The glyph for this condition at day or night. */
     @DrawableRes

@@ -44,6 +44,7 @@ import me.ax4w.tessera.R
 fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
     snackbarHost: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
@@ -52,7 +53,7 @@ fun SettingsScaffold(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = snackbarHost,
         topBar = {
             LargeTopAppBar(

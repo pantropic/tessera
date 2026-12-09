@@ -116,10 +116,10 @@ internal fun MotionSettingsScreen(onBack: () -> Unit) {
 }
 
 /** Side of the preview shape. */
-private val PreviewSize = 72.dp
+private val PREVIEW_SIZE = 72.dp
 
 /** Corner radius of the preview shape, like a small tile's. */
-private val PreviewCornerRadius = 24.dp
+private val PREVIEW_CORNER_RADIUS = 24.dp
 
 /**
  * A tile-like shape that pops with [intensity]'s spring whenever the intensity changes and when it is
@@ -145,12 +145,12 @@ private fun MotionPreview(intensity: MotionIntensity) {
     ) {
         Box(
             Modifier
-                .size(PreviewSize)
+                .size(PREVIEW_SIZE)
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
                 }
-                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(PreviewCornerRadius)),
+                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(PREVIEW_CORNER_RADIUS)),
         )
         Text(
             text = stringResource(R.string.motion_preview_hint),

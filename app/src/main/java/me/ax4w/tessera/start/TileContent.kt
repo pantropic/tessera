@@ -123,9 +123,9 @@ internal fun TileContent(
         tileId = tile.tile.id,
         stack = stack,
         paused = paused,
+        front = { FrontFace(tile, label, labelLines, frame, bottomReserve) },
         modifier = modifier,
         onShowingLiveFace = onShowingLiveFace,
-        front = { FrontFace(tile, label, labelLines, frame, bottomReserve) },
         face = { LiveFaceContent(it, size, frame, photoCursor, bottomReserve) },
     )
 }

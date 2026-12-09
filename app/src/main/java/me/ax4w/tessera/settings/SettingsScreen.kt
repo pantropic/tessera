@@ -69,8 +69,8 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
                 onOpenLibraries = { page = SettingsPage.Libraries },
             )
             SettingsPage.IconPacks -> IconPackScreen(onBack = back)
-            SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPicked = back)
-            SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPicked = back)
+            SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPick = back)
+            SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPick = back)
             SettingsPage.Libraries -> LibrariesScreen(onBack = back)
             SettingsPage.Changelog -> ChangelogScreen(onBack = back)
             SettingsPage.HiddenApps -> HiddenAppsScreen(onBack = back)

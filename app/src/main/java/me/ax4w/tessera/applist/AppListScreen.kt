@@ -108,6 +108,7 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
 fun AppListScreen(
     homeSignal: HomeSignal,
     isVisible: Boolean,
+    modifier: Modifier = Modifier,
     focusSearch: Boolean = false,
     blurBehind: Boolean = false,
     webSearch: Boolean = false,
@@ -229,7 +230,7 @@ fun AppListScreen(
     // dense enough to keep the list readable.
     val surfaceColor = MaterialTheme.colorScheme.surface
     Surface(
-        Modifier.fillMaxSize(),
+        modifier.fillMaxSize(),
         color = if (blurBehind) surfaceColor.copy(alpha = APP_LIST_BLUR_SURFACE_ALPHA) else surfaceColor,
     ) {
         Box(Modifier.fillMaxSize()) {

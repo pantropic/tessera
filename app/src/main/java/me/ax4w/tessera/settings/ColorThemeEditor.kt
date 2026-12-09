@@ -176,7 +176,7 @@ private fun ColorThemeEditor(theme: CustomColorTheme, onSave: (CustomColorTheme)
 private val PreviewShape = RoundedCornerShape(24.dp)
 
 /** Corner radius of the preview's tiles, like a small tile's. */
-private val PreviewTileCornerRadius = 16.dp
+private val PREVIEW_TILE_CORNER_RADIUS = 16.dp
 
 /**
  * A small start screen in [palette]'s colors, whichever variant is being edited: the three tile colors
@@ -210,7 +210,7 @@ private fun ThemePreview(palette: PaletteColors, dark: Boolean) {
                         Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .background(colors.container, RoundedCornerShape(PreviewTileCornerRadius))
+                            .background(colors.container, RoundedCornerShape(PREVIEW_TILE_CORNER_RADIUS))
                             .padding(12.dp),
                     ) {
                         Text(
@@ -242,14 +242,14 @@ private fun ThemePreview(palette: PaletteColors, dark: Boolean) {
 }
 
 /** Diameter of a color's dot in the editor's list. */
-private val ColorDotSize = 40.dp
+private val COLOR_DOT_SIZE = 40.dp
 
 /** A round sample of [color], outlined so a color close to the card's own still shows. Decorative. */
 @Composable
 private fun ColorDot(color: Int) {
     Box(
         Modifier
-            .size(ColorDotSize)
+            .size(COLOR_DOT_SIZE)
             .background(Color(color), CircleShape)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
     )

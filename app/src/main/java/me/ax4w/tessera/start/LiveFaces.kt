@@ -73,18 +73,20 @@ private data class FaceSlot(val frontKey: String?, val index: Int)
  * @param tileId the tile's stable id, which seeds the timing.
  * @param stack the tile's live faces, arranged by [FaceStack.of].
  * @param paused whether cycling is suspended and the front face shown.
- * @param onShowingLiveFace told whether a cycling face is up (true) or the front or resting face (false).
  * @param front draws the icon face, shown when the stack has no resting face.
+ * @param onShowingLiveFace told whether a cycling face is up (true) or the front or resting face (false).
  * @param face draws one live face, resting or cycling.
  */
+// Each face is composed for its own AnimatedContent target, so no slot state needs to move between branches.
+@Suppress("ktlint:compose:content-slot-reused")
 @Composable
 internal fun CyclingFaces(
     tileId: String,
     stack: FaceStack,
     paused: Boolean,
+    front: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onShowingLiveFace: (Boolean) -> Unit = {},
-    front: @Composable () -> Unit,
     face: @Composable (TileFace) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme

@@ -234,7 +234,7 @@ fun EntryRow(
                 folder = folder,
                 actions = actions,
                 isOpen = { content.isIdle && content.currentState },
-                onSettled = { requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + revealPx)) },
+                onSettle = { requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + revealPx)) },
             )
         }
     }
@@ -247,7 +247,7 @@ fun EntryRow(
  *
  * @param shortcuts an app's shortcuts; null while the card closes, which keeps the last ones.
  * @param isOpen whether the card has finished opening.
- * @param onSettled called whenever the card is open and its shortcuts have finished appearing.
+ * @param onSettle called whenever the card is open and its shortcuts have finished appearing.
  */
 @Composable
 private fun CardBody(
@@ -257,18 +257,20 @@ private fun CardBody(
     folder: FolderRef?,
     actions: EntryRowActions,
     isOpen: () -> Boolean,
-    onSettled: suspend () -> Unit,
+    onSettle: suspend () -> Unit,
 ) {
     val app = (entry as? ListEntry.App)?.app
     val motion = MaterialTheme.motionScheme
     val shown = rememberLastNonNull(shortcuts, emptyList())
     val shortcutsShown = remember { MutableTransitionState(shown.isNotEmpty()) }
         .apply { targetState = shown.isNotEmpty() }
-    val currentOnSettled by rememberUpdatedState(onSettled)
+    // Both read through updated state: the effect runs once, but the caller may pass new lambdas.
+    val currentOnSettle by rememberUpdatedState(onSettle)
+    val currentIsOpen by rememberUpdatedState(isOpen)
     LaunchedEffect(Unit) {
-        snapshotFlow { isOpen() && shortcutsShown.isIdle }
+        snapshotFlow { currentIsOpen() && shortcutsShown.isIdle }
             .filter { it }
-            .collect { currentOnSettled() }
+            .collect { currentOnSettle() }
     }
     Column(Modifier.padding(top = CARD_PART_GAP, bottom = CARD_PADDING_BOTTOM)) {
         AnimatedVisibility(shortcutsShown, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {

@@ -49,7 +49,7 @@ private val PhotoSource.kind: PhotoSourceKind
     get() = if (this is PhotoSource.Folder) PhotoSourceKind.Folder else PhotoSourceKind.Recent
 
 /** Side of a folder's cover thumbnail in the picker. */
-private val CoverSize = 56.dp
+private val COVER_SIZE = 56.dp
 
 /**
  * The "Photo source" row under the Photo slideshow switch: a choice between the recent photos and a
@@ -142,17 +142,17 @@ class PhotoFolderViewModel(private val photos: PhotoRepository) : ViewModel() {
  * returns to the main settings. Without photo access it offers to ask for it.
  *
  * @param onBack called when the back arrow is tapped.
- * @param onPicked called after a folder was saved.
+ * @param onPick called after a folder was saved.
  */
 @Composable
-fun PhotoFolderScreen(onBack: () -> Unit, onPicked: () -> Unit) {
+fun PhotoFolderScreen(onBack: () -> Unit, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val picker = tesseraViewModel { PhotoFolderViewModel(it.photoRepository) }
     val settings = settingsViewModel()
     val state by picker.state.collectAsStateWithLifecycle()
     val current by settings.settings.collectAsStateWithLifecycle()
     val requestAccess = rememberPhotoAccessRequest()
 
-    SettingsScaffold(title = stringResource(R.string.photos_folders_title), onBack = onBack) {
+    SettingsScaffold(title = stringResource(R.string.photos_folders_title), onBack = onBack, modifier = modifier) {
         when (val shown = state) {
             PhotoFolderState.Loading -> CenteredMessage { CircularProgressIndicator() }
             PhotoFolderState.Empty -> CenteredMessage { MessageText(R.string.photos_folders_empty) }
@@ -172,7 +172,7 @@ fun PhotoFolderScreen(onBack: () -> Unit, onPicked: () -> Unit) {
                         selected = (current.photoSource as? PhotoSource.Folder)?.bucketId == folder.bucketId,
                         onClick = {
                             settings.setPhotoSource(folder.toSource())
-                            onPicked()
+                            onPick()
                         },
                     )
                 }
@@ -194,7 +194,7 @@ private fun PhotoFolderItem(folder: PhotoFolder, selected: Boolean, onClick: () 
                 model = folder.cover,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(CoverSize).clip(RoundedCornerShape(12.dp)),
+                modifier = Modifier.size(COVER_SIZE).clip(RoundedCornerShape(12.dp)),
             )
         },
         trailing = if (selected) {

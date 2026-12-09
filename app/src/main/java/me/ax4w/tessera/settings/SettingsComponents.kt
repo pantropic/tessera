@@ -45,10 +45,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 
-private val SectionCornerRadius = 24.dp
+private val SECTION_CORNER_RADIUS = 24.dp
 
 /** Gap between the items of a section; lets the screen background show through as a hairline. */
-private val ItemSpacing = 2.dp
+private val ITEM_SPACING = 2.dp
 
 /**
  * A titled group of settings items on rounded cards, like the system settings.
@@ -75,8 +75,8 @@ fun SettingsSection(
             )
         }
         Column(
-            verticalArrangement = Arrangement.spacedBy(ItemSpacing),
-            modifier = Modifier.clip(RoundedCornerShape(SectionCornerRadius)),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+            modifier = Modifier.clip(RoundedCornerShape(SECTION_CORNER_RADIUS)),
             content = content,
         )
     }
@@ -296,14 +296,15 @@ fun NavigationSettingItem(
 
 /** Centers [content] in a band below a page's header, for its loading, empty and error states. */
 @Composable
-fun CenteredMessage(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { content() }
+fun CenteredMessage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 /** A line of secondary text for a page's empty and error states; see [CenteredMessage]. */
 @Composable
-fun MessageText(@StringRes text: Int) {
+fun MessageText(@StringRes text: Int, modifier: Modifier = Modifier) {
     Text(
+        modifier = modifier,
         text = stringResource(text),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

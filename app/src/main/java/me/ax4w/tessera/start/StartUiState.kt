@@ -188,15 +188,19 @@ internal fun visibleTiles(
     appLabels: Map<AppKey, String>,
     shortcuts: Map<ShortcutKey, String>? = null,
 ): List<Tile> =
-    if (appLabels.isEmpty() && shortcuts == null) stored else stored.mapNotNull { tile ->
-        when (val kind = tile.kind) {
-            is TileKind.App -> tile.takeIf { appLabels.isEmpty() || kind.app in appLabels }
-            is TileKind.Shortcut -> tile.takeIf { isShortcutVisible(kind.shortcut, shortcuts) }
-            is TileKind.Folder -> {
-                val installed = kind.apps.filter { appLabels.isEmpty() || it.app in appLabels }
-                tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
+    if (appLabels.isEmpty() && shortcuts == null) {
+        stored
+    } else {
+        stored.mapNotNull { tile ->
+            when (val kind = tile.kind) {
+                is TileKind.App -> tile.takeIf { appLabels.isEmpty() || kind.app in appLabels }
+                is TileKind.Shortcut -> tile.takeIf { isShortcutVisible(kind.shortcut, shortcuts) }
+                is TileKind.Folder -> {
+                    val installed = kind.apps.filter { appLabels.isEmpty() || it.app in appLabels }
+                    tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
+                }
+                else -> tile
             }
-            else -> tile
         }
     }
 

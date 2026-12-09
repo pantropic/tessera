@@ -28,7 +28,8 @@ enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = f
     FullWidth(START_GRID_COLUMNS, 2, widgetOnly = true),
 
     /** A whole row, three units tall. */
-    FullWidthTall(START_GRID_COLUMNS, 3, widgetOnly = true);
+    FullWidthTall(START_GRID_COLUMNS, 3, widgetOnly = true),
+    ;
 
     /**
      * The next size in the resize cycle of app tiles and own tiles (small → medium → wide → large →

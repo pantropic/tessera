@@ -62,7 +62,9 @@ fun AppSearchField(
             .graphicsLayer { translationY = stretch(size.height) / 2f },
         placeholder = { Text(hint) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_applist_search), contentDescription = null) },
-        trailingIcon = if (query.isEmpty()) null else {
+        trailingIcon = if (query.isEmpty()) {
+            null
+        } else {
             {
                 IconButton(onClick = onClear) {
                     Icon(

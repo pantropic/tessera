@@ -124,6 +124,7 @@ fun StartScreen(
     closingApps: ClosingAppRelay,
     enterAnimations: EnterAnimationSignal,
     onOpenAppList: () -> Unit,
+    modifier: Modifier = Modifier,
     onEditModeChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -174,7 +175,7 @@ fun StartScreen(
     )
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
+        modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
     ) {
         val density = LocalDensity.current
         val metrics = remember(maxWidth, density, state.tileSpacing) {
@@ -560,6 +561,8 @@ private fun AutoScrollWhileDragging(
  * Remembers the [StartTileActions] that connect the tiles to [viewModel] and [dragState];
  * [requestPhotoAccess] asks for the photo permission.
  */
+// Not a UI layer: it only bundles the view model's operations for the tiles, so it takes the view model.
+@Suppress("ktlint:compose:vm-forwarding-check")
 @Composable
 private fun rememberStartTileActions(
     viewModel: StartViewModel,

@@ -116,7 +116,7 @@ internal fun ColorThemesScreen(onBack: () -> Unit, onEdit: (String) -> Unit) {
                 title = stringResource(R.string.color_theme_create),
                 supportingText = stringResource(R.string.color_theme_create_summary, chosenName),
                 leading = {
-                    Box(Modifier.size(SwatchWidth, SwatchHeight), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(SWATCH_WIDTH, SWATCH_HEIGHT), contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_settings_add), contentDescription = null)
                     }
                 },
@@ -192,16 +192,16 @@ private fun ColorThemeLimitsButton() {
 }
 
 /** Width of a theme swatch. */
-private val SwatchWidth = 56.dp
+private val SWATCH_WIDTH = 56.dp
 
 /** Height of a theme swatch. */
-private val SwatchHeight = 40.dp
+private val SWATCH_HEIGHT = 40.dp
 
 /** Corner radius of a theme swatch. */
-private val SwatchCornerRadius = 12.dp
+private val SWATCH_CORNER_RADIUS = 12.dp
 
 /** Diameter of an accent dot on a swatch. */
-private val SwatchDotSize = 12.dp
+private val SWATCH_DOT_SIZE = 12.dp
 
 /**
  * A small card in a palette's background with a dot per tile color, so themes can be told apart at a
@@ -209,10 +209,10 @@ private val SwatchDotSize = 12.dp
  */
 @Composable
 internal fun PaletteSwatch(palette: PaletteColors, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(SwatchCornerRadius)
+    val shape = RoundedCornerShape(SWATCH_CORNER_RADIUS)
     Row(
         modifier = modifier
-            .size(SwatchWidth, SwatchHeight)
+            .size(SWATCH_WIDTH, SWATCH_HEIGHT)
             .clip(shape)
             .background(Color(palette.background))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
@@ -220,7 +220,7 @@ internal fun PaletteSwatch(palette: PaletteColors, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (accent in listOf(palette.primary, palette.secondary, palette.tertiary)) {
-            Box(Modifier.size(SwatchDotSize).background(Color(accent), CircleShape))
+            Box(Modifier.size(SWATCH_DOT_SIZE).background(Color(accent), CircleShape))
         }
     }
 }

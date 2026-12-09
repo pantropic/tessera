@@ -157,7 +157,6 @@ class WidgetHost(private val context: Context) {
         WidgetFacts(info.loadLabel(packageManager), limitsOf(info)).also { facts[appWidgetId] = it }
     }
 
-
     /** The providers that are installed right now, for [cleanUpWidgets]. */
     suspend fun installedProviders(): Set<WidgetProvider> = withContext(Dispatchers.IO) {
         profiles().flatMap { user -> manager.getInstalledProvidersForProfile(user).map { it.toKey(user) } }.toSet()

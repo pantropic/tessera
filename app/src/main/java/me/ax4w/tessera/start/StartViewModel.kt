@@ -135,16 +135,24 @@ class StartViewModel(
     private val photoState: Flow<PhotoTileState> =
         combine(galleryApps.info, photoRepository.access, photoRepository.promptSuppressed, ::PhotoTileState)
 
+    /** Everything else the screen's state is built from ([combine] takes at most five flows). */
+    private val screenInputs: Flow<ScreenInputs> = combine(
+        weatherRepository.state,
+        photoState,
+        grid,
+        openFolderId,
+        combine(launchableShortcuts, clockApps.info, ::Pair),
+    ) { weather, photos, grid, openFolderId, (shortcuts, clock) ->
+        ScreenInputs(weather, photos, grid, openFolderId, shortcuts, clock)
+    }
+
     /** The screen's state. */
     val uiState: StateFlow<StartUiState> = combine(
         storedTiles.filterNotNull(),
         appRepository.apps.map { it.labels() },
         edit,
         settingsRepository.settings,
-        combine(weatherRepository.state, photoState, grid, openFolderId, combine(launchableShortcuts, clockApps.info, ::Pair)) {
-                weather, photos, grid, openFolderId, (shortcuts, clock) ->
-            ScreenInputs(weather, photos, grid, openFolderId, shortcuts, clock)
-        },
+        screenInputs,
     ) { tiles, labels, edit, settings, inputs ->
         buildStartUiState(
             tiles, labels, edit, settings, inputs.weather, inputs.photos, inputs.grid,

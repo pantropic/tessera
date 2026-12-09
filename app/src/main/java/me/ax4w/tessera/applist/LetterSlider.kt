@@ -185,6 +185,7 @@ internal fun LetterSlider(
             }.let { if (it < letterSize) it else letterSize }
             val towardsList = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
             val count = sections.size
+
             // Read where the thumb is only while drawing and placing (below), so sliding never recomposes the letters.
             fun thumbSlot(): Float = if (sliderHeight > 0) touchY / sliderHeight * count - 0.5f else 0f
             Column(Modifier.fillMaxWidth().fillMaxHeight()) {

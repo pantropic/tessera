@@ -128,7 +128,9 @@ internal fun ColorPickerDialog(title: String, initial: Int, onDismiss: () -> Uni
                     },
                     label = { Text(stringResource(R.string.color_picker_hex)) },
                     isError = !hexValid,
-                    supportingText = if (hexValid) null else {
+                    supportingText = if (hexValid) {
+                        null
+                    } else {
                         { Text(stringResource(R.string.color_picker_hex_invalid)) }
                     },
                     singleLine = true,
@@ -151,7 +153,7 @@ internal fun ColorPickerDialog(title: String, initial: Int, onDismiss: () -> Uni
 }
 
 /** Height of a picker slider's gradient track. */
-private val TrackHeight = 12.dp
+private val TRACK_HEIGHT = 12.dp
 
 /**
  * One of the picker's sliders: its name and value above a slider whose track is a gradient of the
@@ -187,7 +189,7 @@ private fun PickerSlider(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(TrackHeight)
+                        .height(TRACK_HEIGHT)
                         .clip(CircleShape)
                         .background(Brush.horizontalGradient(strip))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
