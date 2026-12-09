@@ -93,7 +93,8 @@ Every permission is optional. A tile that's missing its permission says so and l
 
 3. Press the home button and choose **Tessera** as your home app.
 
-Run the unit tests with `./gradlew test`.
+Run the unit tests with `./gradlew test`. Changes follow [CODE_STYLE.md](CODE_STYLE.md); `./gradlew spotlessCheck`
+checks the formatting and `./gradlew spotlessApply` fixes most of it.
 
 ## About this project
 

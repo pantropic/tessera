@@ -16,6 +16,9 @@ espressoCore = "3.7.0"
 baselineProfile = "1.5.0"
 profileInstaller = "1.4.1"
 uiAutomator = "2.4.1"
+spotless = "8.12.0"
+ktlint = "1.8.0"
+composeRules = "0.6.10"
 
 [libraries]
 # AndroidX core & lifecycle
@@ -62,3 +65,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineProfile" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

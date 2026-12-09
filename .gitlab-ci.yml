@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# Builds, lints and tests every merge request and every push to the default branch. A version tag
-# (vX.Y.Z) additionally builds the signed release APK and publishes it as a GitLab release.
+# Checks the code style, builds, lints and tests every merge request and every push to the default
+# branch. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
+# GitLab release.
 
 image: eclipse-temurin:25-jdk
 
@@ -37,6 +38,14 @@ stages:
     - mkdir -p "$ANDROID_HOME/licenses"
     - printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
     - chmod +x ./gradlew
+
+# ktlint (with the Compose rules) and the license header on every Kotlin file, plus whitespace in
+# the other text files; the rules are in CODE_STYLE.md. "./gradlew spotlessApply" fixes what it can.
+code-style:
+  extends: .android
+  stage: check
+  script:
+    - ./gradlew spotlessCheck
 
 lint-and-test:
   extends: .android
@@ -80,7 +89,7 @@ assemble-debug:
 release-apk:
   extends: [.android, .version-tag, .release-certificate]
   stage: build
-  needs: [lint-and-test]
+  needs: [code-style, lint-and-test]
   script:
     - VERSION_NAME=$(sed -nE 's/^ *versionName = "(.*)"$/\1/p' app/build.gradle.kts)
     - VERSION_CODE=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)

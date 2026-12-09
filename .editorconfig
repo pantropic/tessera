@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Formatting rules for editors and for ktlint (run through Spotless: ./gradlew spotlessCheck).
+# The reasons behind them are in CODE_STYLE.md.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml}]
+indent_size = 2
+
+[*.{kt,kts}]
+# IntelliJ's Kotlin coding conventions, the same as kotlin.code.style=official in gradle.properties.
+ktlint_code_style = intellij_idea
+max_line_length = 140
+# Imports in plain ASCII order, no groups.
+ij_kotlin_imports_layout = *
+# Composables are nouns in PascalCase.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# House style that ktlint would otherwise rewrite:
+# - Parameters of a function or class may go one per line even when they would fit on one, and an
+#   expression body may start on the next line.
+ktlint_standard_function-signature = disabled
+ktlint_standard_class-signature = disabled
+# - Related arguments may share a line (left, top, right, bottom) inside a wrapped call.
+ktlint_standard_argument-list-wrapping = disabled
+# - The branches of a when are not separated by blank lines.
+ktlint_standard_blank-line-between-when-conditions = disabled
+
+# Compose rules (io.nlopez.compose.rules). These CompositionLocals are deliberate: the pager relay,
+# the glass tile backdrop and the expressive motion choice reach deep into the tree.
+compose_allowed_composition_locals = LocalPageSwipeRelay,LocalGlassBackdrop,LocalExpressiveMotion

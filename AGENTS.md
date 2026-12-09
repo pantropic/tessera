@@ -16,22 +16,13 @@ or tilt).
   Location uses `LocationManager`, weather uses Open-Meteo (no API key, CC BY 4.0 credit in About).
 - Privacy: nothing leaves the device except weather requests. No tracking, ever.
 
-## Code quality rules (from the project owner)
+## Code style and quality
 
-- **Clean, maintainable code.** Document every class and function with KDoc, matching the
-  density and tone of the surrounding code (explain *why*, not the obvious *what*).
-- **No duplication.** If you are about to copy code, extract a shared module, composable or
-  helper instead (examples: `settingsViewModel()`, `ui/PermissionSettingsDialog.kt`,
-  `apps/DefaultHandlers.kt`).
-- Keep **pure logic free of Android/Compose types** so it can be unit-tested (tile packing,
-  sizing, filters, settings decoding, "should we show X" decisions). Android glue stays thin.
-- Every new source file starts with `// SPDX-License-Identifier: Apache-2.0`.
-- User-visible strings go in topic files under `res/values/` (`strings_start.xml`,
-  `strings_weather.xml`, …), never hard-coded. Sentence case, short, friendly.
-- Every interactive element needs a meaningful content description or merged semantics; edit
-  operations also exist as custom accessibility actions. Text in `sp`; layouts must survive font
-  scale 2.0.
-- Match existing naming and idioms; read neighbouring files before writing new ones.
+The rules for writing code are in **[CODE_STYLE.md](CODE_STYLE.md)**: read it before changing
+anything. In short: clean code with KDoc on everything, no duplication, pure logic free of Android types
+and unit-tested, strings in topic resource files, accessible and font-scale-2.0-proof UI, and the
+formatting that `./gradlew spotlessCheck` enforces. Change a rule there, with its reason, rather than
+working around it.
 
 ## Layout
 
@@ -74,12 +65,13 @@ never a reset. Any new field must have a default so old layouts keep loading; ad
 ```sh
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME=/Users/alex/Workspaces/Dev/SDK/Android
-./gradlew assembleDebug lintDebug testDebugUnitTest --console=plain
-tail -1 app/build/reports/lint-results-debug.txt   # baseline: "0 errors, 1 warning"
+./gradlew spotlessCheck assembleDebug lintDebug testDebugUnitTest --console=plain
+tail -1 app/build/reports/lint-results-debug.txt   # baseline: "No issues found."
 ```
 
-A change is done only when this passes with all tests green and lint at the baseline. Add unit
-tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signed, see below).
+A change is done only when this passes with all tests green and lint at the baseline (new-version
+hints from lint are fine to leave for a separate update). `./gradlew spotlessApply` fixes formatting.
+Add unit tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signed, see below).
 
 ### Testing on the emulator
 
