@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
      * through this callback (`AppWidgetHost.startAppWidgetConfigureActivityForResult` has no
      * Activity Result API variant). Everything else goes to the Activity Result registry as usual.
      */
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == WidgetHost.REQUEST_CONFIGURE) {
             (application as TesseraApp).container.widgetHost.onConfigureResult(resultCode)

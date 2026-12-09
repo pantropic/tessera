@@ -141,7 +141,7 @@ class PinRequestActivity : ComponentActivity() {
     }
 
     /** Receives the result of the widget's configuration screen (see [WidgetHost.startConfiguration]). */
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val widget = configuring
         if (requestCode == WidgetHost.REQUEST_CONFIGURE && widget != null) {

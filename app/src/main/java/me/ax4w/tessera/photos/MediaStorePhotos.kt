@@ -57,10 +57,10 @@ class MediaStorePhotos(context: Context) : PhotoIndex {
             putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
             limit?.let { putInt(ContentResolver.QUERY_ARG_LIMIT, it) }
         }
-        val rows = ArrayList<PhotoRow>()
         // A denied permission or a vanished provider means no photos, not a crash.
-        runCatching {
+        return runCatching {
             resolver.query(IMAGES, PROJECTION, extras, null)?.use { cursor ->
+                val rows = ArrayList<PhotoRow>()
                 val id = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
                 val bucketId = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
                 val bucketName = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
@@ -71,9 +71,9 @@ class MediaStorePhotos(context: Context) : PhotoIndex {
                         uri = ContentUris.withAppendedId(IMAGES, cursor.getLong(id)).toString(),
                     )
                 }
-            }
-        }
-        return rows
+                rows
+            }.orEmpty()
+        }.getOrDefault(emptyList())
     }
 
     private companion object {

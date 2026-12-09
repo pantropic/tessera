@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +29,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -243,19 +241,24 @@ fun SliderSettingItem(
     onValueChangeFinished: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    val shown = valueLabel(position.roundToInt())
+    // Starts over from the saved value whenever it changes; the label follows the thumb meanwhile.
+    val state = remember(value, valueRange, step) {
+        SliderState(
+            value = value.toFloat(),
+            steps = (valueRange.last - valueRange.first) / step - 1,
+            trackRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+        )
+    }
+    val shown = valueLabel(state.value.roundToInt())
     SettingsItem(
         title = title,
         modifier = modifier,
         trailing = { Text(shown, style = MaterialTheme.typography.labelLarge) },
         belowContent = {
             Slider(
-                value = position,
-                onValueChange = { position = it },
-                onValueChangeFinished = { onValueChangeFinished(position.roundToInt()) },
-                valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-                steps = (valueRange.last - valueRange.first) / step - 1,
+                state = state,
+                onValueChange = { state.value = it },
+                onValueChangeFinished = { onValueChangeFinished(state.value.roundToInt()) },
                 modifier = Modifier.semantics {
                     contentDescription = title
                     stateDescription = shown
