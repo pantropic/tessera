@@ -61,7 +61,7 @@ colors come from your wallpaper, and the look follows Android's own design.
 
 Tessera needs Android 12 or newer. Google Play services are not required.
 
-<a href="obtainium://app/%7B%22id%22%3A%22me.ax4w.tessera%22%2C%22url%22%3A%22https%3A%2F%2Fgitlab.com%2Ftessera-foss%2Ftessera%22%2C%22author%22%3A%22tessera-foss%22%2C%22name%22%3A%22Tessera%22%7D"><img src="assets/badge_obtainium.png" alt="Get it on Obtainium" height="56"></a>
+[![Get it on Obtainium](assets/badge_obtainium.png)](obtainium://app/%7B%22id%22%3A%22me.ax4w.tessera%22%2C%22url%22%3A%22https%3A%2F%2Fgitlab.com%2Ftessera-foss%2Ftessera%22%2C%22author%22%3A%22tessera-foss%22%2C%22name%22%3A%22Tessera%22%7D)
 
 - **Obtainium:** tap the badge on your phone, or add `https://gitlab.com/tessera-foss/tessera` as a
   source. It installs and updates from the GitLab releases.
