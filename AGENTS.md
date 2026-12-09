@@ -53,7 +53,7 @@ app/src/main/java/me/ax4w/tessera/
   onboarding/  first-run flow (home role, optional permissions)
   ui/          theme, system bars/scrim, shared permission UI, helpers
 baselineprofile/   macrobenchmark module that generates the baseline profile
-fastlane/metadata/ store texts and images for F-Droid / IzzyOnDroid
+fastlane/metadata/ store texts and images (F-Droid reads them)
 ```
 
 Persistence: DataStore only (tile layout as one JSON document via kotlinx.serialization,
@@ -137,8 +137,15 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   owner's home directory. **Never read, print, copy or commit it.** Without it, release builds are
   unsigned on purpose (F-Droid). CI signs tagged releases with the same key from protected CI/CD
   variables; see RELEASING.md. Never print or echo those variables.
-- Distribution: Obtainium from GitLab releases. Later either IzzyOnDroid or the F-Droid main repo
-  (not both), once the owner has tested Tessera enough in daily use. See RELEASING.md.
+- Distribution: Obtainium from GitLab releases, and the F-Droid main repo (recipe submitted
+  2026-12-09). IzzyOnDroid is out: its policy rejects apps written with generative AI. See
+  RELEASING.md (local, git-ignored) for the release routine and the F-Droid details.
+- F-Droid ships our own signed APK only if its build of the tag is **identical apart from the
+  signature** (reproducible build, verified for 0.10.1); otherwise that version never appears there.
+  Never put build times, host names or absolute paths into the APK, never post-process it, keep
+  dependency versions pinned, and never move or delete a `vX.Y.Z` tag; every tag needs a published
+  release. After changing the build setup (Gradle, AGP, Kotlin, JDK, CI image), the owner reruns
+  the reproducibility check in RELEASING.md.
 
 ## Working with subagents
 
