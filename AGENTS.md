@@ -137,9 +137,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   owner's home directory. **Never read, print, copy or commit it.** Without it, release builds are
   unsigned on purpose (F-Droid). CI signs tagged releases with the same key from protected CI/CD
   variables; see RELEASING.md. Never print or echo those variables.
-- Distribution: Obtainium from GitLab releases, and the F-Droid main repo (recipe submitted
-  2026-12-09). IzzyOnDroid is out: its policy rejects apps written with generative AI. See
-  RELEASING.md (local, git-ignored) for the release routine and the F-Droid details.
+- Distribution: Obtainium from GitLab releases. F-Droid main repo from 2027-02-21: the merge request
+  was closed until Tessera has 3 months of public development (inclusion policy, quality point 6),
+  the recipe is ready (reproducible). IzzyOnDroid is out: its policy rejects apps written with
+  generative AI. See RELEASING.md (local, git-ignored) for the release routine and F-Droid details.
 - F-Droid ships our own signed APK only if its build of the tag is **identical apart from the
   signature** (reproducible build, verified for 0.10.1); otherwise that version never appears there.
   Never put build times, host names or absolute paths into the APK, never post-process it, keep
