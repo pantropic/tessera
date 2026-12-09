@@ -11,9 +11,9 @@ import androidx.lifecycle.Lifecycle
 import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.GestureNavContract
+import me.ax4w.tessera.home.HomeScreen
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.home.isAlreadyOnHome
-import me.ax4w.tessera.home.HomeScreen
 import me.ax4w.tessera.onboarding.OnboardingGate
 import me.ax4w.tessera.ui.theme.TesseraTheme
 import me.ax4w.tessera.widgets.WidgetHost

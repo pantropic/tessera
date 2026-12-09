@@ -46,7 +46,8 @@ private enum class HomePage { Start, AppList }
  * Root of the launcher UI: the start screen with the app list one swipe to the right.
  *
  * @param homeSignal changes every time the user goes home (button or gesture), whether Tessera
- *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to the top of the start screen; the child screens
+ *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to
+ *   the top of the start screen; the child screens
  *   receive it too so they can reset their own state (scroll position, search text, edit mode).
  * @param closingApps where the system asks where an app swiped away should go; the start screen answers.
  * @param enterAnimations when the system is done animating the launcher's window in; the start screen's tiles enter then.

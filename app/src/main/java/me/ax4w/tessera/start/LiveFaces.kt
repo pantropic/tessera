@@ -145,7 +145,11 @@ internal fun CyclingFaces(
  * @param padding inset from the tile's edge on rounded squares.
  * @param bottomReserve height kept free at the bottom, for the tile's shortcut buttons.
  */
-internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp, bottomReserve: Dp = 0.dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.faceBounds(
+    frame: () -> TileFaceFrame,
+    padding: Dp,
+    bottomReserve: Dp = 0.dp,
+): Modifier = layout { measurable, constraints ->
     val tile = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
     val bounds = faceContentBounds(tile, frame(), padding.toPx(), bottomReserve.toPx())
     val placeable = measurable.measure(
@@ -166,13 +170,22 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp, bottom
  * @param bottomReserve height text faces leave free at the bottom, for the tile's shortcut buttons.
  */
 @Composable
-internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame, photoCursor: PhotoCursor, bottomReserve: Dp = 0.dp) {
+internal fun LiveFaceContent(
+    face: TileFace,
+    size: TileSize,
+    frame: () -> TileFaceFrame,
+    photoCursor: PhotoCursor,
+    bottomReserve: Dp = 0.dp,
+) {
     when (face) {
         is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
         is ClockFace -> ClockFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve))
         // Previews never show on small tiles, so they get the same inset as the tile's name.
-        is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve))
+        is NotificationFace -> NotificationFaceContent(
+            face, size, frame,
+            Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve),
+        )
         is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }

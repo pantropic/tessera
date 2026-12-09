@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable

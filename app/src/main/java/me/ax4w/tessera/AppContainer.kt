@@ -8,12 +8,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import me.ax4w.tessera.apps.AppRepository
+import me.ax4w.tessera.apps.DefaultHandlers
+import me.ax4w.tessera.apps.HandlerApps
 import me.ax4w.tessera.backup.BackupRepository
-import me.ax4w.tessera.iconpacks.IconStyleSync
 import me.ax4w.tessera.clock.ClockRepository
+import me.ax4w.tessera.iconpacks.IconStyleSync
 import me.ax4w.tessera.live.ClockLiveSource
 import me.ax4w.tessera.live.CompositeLiveSource
-import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.live.FolderLiveSource
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.MediaLiveSource
@@ -23,7 +24,6 @@ import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.media.MediaSessionRepository
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.notifications.NotificationRepository
-import me.ax4w.tessera.apps.HandlerApps
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.settings.SettingsRepository

@@ -103,7 +103,12 @@ class WeatherStateTest {
 
     @Test
     fun cacheFileRoundTrips() = runTest {
-        val cache = WeatherCache(weather(berlinPoint, fetchedAt = 99), deviceLocation = berlinPoint, deviceLocationAt = 5, refreshFailed = true)
+        val cache = WeatherCache(
+            weather(berlinPoint, fetchedAt = 99),
+            deviceLocation = berlinPoint,
+            deviceLocationAt = 5,
+            refreshFailed = true,
+        )
         val bytes = ByteArrayOutputStream().also { WeatherCacheSerializer.writeTo(cache, it) }.toByteArray()
         assertEquals(cache, WeatherCacheSerializer.readFrom(ByteArrayInputStream(bytes)))
     }

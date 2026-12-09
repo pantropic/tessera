@@ -3,11 +3,11 @@ package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import kotlin.math.floor
 import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
-import kotlin.math.floor
 
 /*
  * App shortcuts on large tiles ("Shortcuts on large tiles", on by default): a row of round buttons

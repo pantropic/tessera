@@ -96,7 +96,8 @@ data class FolderApp(
 /**
  * What a tile shows and what tapping it does.
  *
- * App tiles open their app, shortcut tiles their pinned shortcut and folders open inline; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
+ * App tiles open their app, shortcut tiles their pinned shortcut and folders open inline; the other
+ * kinds are Tessera's own live tiles and widget slots. New kinds must get a
  * stable [SerialName] because the name is written to disk. Removed kinds (`"music"`, `"clock"`,
  * `"photos"`) are skipped when an old layout is loaded; never reuse their names.
  */

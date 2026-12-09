@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.apps.HandlerInfo
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
@@ -151,7 +151,9 @@ class StartUiStateTest {
     @Test
     fun appsInAnOpenFolderStaySolidOnGlass() {
         val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")))))
-        val state = buildStartUiState(listOf(folder, tile("c")), labels, EditState(), LauncherSettings(glassTiles = true), openFolderId = "f")
+        val state = buildStartUiState(
+            listOf(folder, tile("c")), labels, EditState(), LauncherSettings(glassTiles = true), openFolderId = "f",
+        )
         assertTrue(state.tiles.all(state::isGlass))
         assertFalse(state.openFolder!!.children.any(state::isGlass))
     }
@@ -270,7 +272,10 @@ class StartUiStateTest {
         assertEquals(listOf(true), openState.tiles.map { it.isOpen })
         val open = openState.openFolder!!
         assertEquals("Games", open.name)
-        assertEquals(listOf("f/com.example.a/com.example.a.Main/0", "f/com.example.b/com.example.b.Main/0"), open.children.map { it.tile.id })
+        assertEquals(
+            listOf("f/com.example.a/com.example.a.Main/0", "f/com.example.b/com.example.b.Main/0"),
+            open.children.map { it.tile.id },
+        )
         assertEquals(listOf("App A", "App B"), open.children.map { it.appLabel })
         assertEquals(listOf("f", "f"), open.children.map { it.parentFolderId })
         // A medium and a small tile share the first band.
@@ -287,7 +292,10 @@ class StartUiStateTest {
         assertEquals(childId, state.selectedTile?.tile?.id)
         assertTrue(state.isDragging)
         // The preview moves the app to the end of the panel; the grid itself does not change.
-        assertEquals(listOf("com.example.b", "com.example.a"), state.openFolder!!.children.map { (it.tile.kind as TileKind.App).app.packageName })
+        assertEquals(
+            listOf("com.example.b", "com.example.a"),
+            state.openFolder!!.children.map { (it.tile.kind as TileKind.App).app.packageName },
+        )
         assertEquals(listOf("f"), state.ids())
         // Without the panel open the child cannot be selected.
         assertNull(buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId)).selectedTileId)

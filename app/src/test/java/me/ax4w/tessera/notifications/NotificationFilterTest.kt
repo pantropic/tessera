@@ -61,7 +61,10 @@ class NotificationFilterTest {
 
     @Test
     fun sensitiveNotificationsKeepOnlyTheTitle() {
-        assertEquals(AppNotification("Bank", null, 1), raw(title = "Bank", text = "Your code is 123456", isSensitive = true).toAppNotification())
+        assertEquals(
+            AppNotification("Bank", null, 1),
+            raw(title = "Bank", text = "Your code is 123456", isSensitive = true).toAppNotification(),
+        )
         assertNull(raw(title = null, text = "Your code is 123456", isSensitive = true).toAppNotification())
     }
 

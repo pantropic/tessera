@@ -73,7 +73,10 @@ class CustomColorThemesTest {
         assertNull(resolveColorTheme(useWallpaperColors = true, selectedId = mine.id, customThemes = listOf(mine)))
         assertSame(mine, resolveColorTheme(useWallpaperColors = false, selectedId = mine.id, customThemes = listOf(mine)))
         assertSame(BuiltInColorTheme.Nord, resolveColorTheme(useWallpaperColors = false, selectedId = "nord", customThemes = listOf(mine)))
-        assertSame(BuiltInColorTheme.Default, resolveColorTheme(useWallpaperColors = false, selectedId = "custom-deleted", customThemes = emptyList()))
+        assertSame(
+            BuiltInColorTheme.Default,
+            resolveColorTheme(useWallpaperColors = false, selectedId = "custom-deleted", customThemes = emptyList()),
+        )
         assertSame(BuiltInColorTheme.Default, chosenColorTheme(selectedId = null, customThemes = emptyList()))
     }
 

@@ -39,7 +39,13 @@ class SchemeColorsTest {
             val scheme = palette.deriveScheme()
             assertReadable("$name text", scheme.onBackground, scheme.background)
             assertReadable("$name muted text", scheme.onSurfaceVariant, scheme.surfaceContainerHigh)
-            for ((role, accent) in listOf("primary" to scheme.primary, "secondary" to scheme.secondary, "tertiary" to scheme.tertiary, "error" to scheme.error)) {
+            val accents = listOf(
+                "primary" to scheme.primary,
+                "secondary" to scheme.secondary,
+                "tertiary" to scheme.tertiary,
+                "error" to scheme.error,
+            )
+            for ((role, accent) in accents) {
                 assertReadable("$name on $role", accent.onColor, accent.color)
                 assertReadable("$name on $role container", accent.onContainer, accent.container)
             }
@@ -64,7 +70,12 @@ class SchemeColorsTest {
     fun `surface containers step away from the background`() {
         for ((name, palette) in builtInPalettes) {
             val scheme = palette.deriveScheme()
-            val steps = listOf(scheme.surfaceContainerLow, scheme.surfaceContainer, scheme.surfaceContainerHigh, scheme.surfaceContainerHighest)
+            val steps = listOf(
+                scheme.surfaceContainerLow,
+                scheme.surfaceContainer,
+                scheme.surfaceContainerHigh,
+                scheme.surfaceContainerHighest,
+            )
                 .map { ColorMath.contrast(it, scheme.background) }
             assertEquals(name, steps.sorted(), steps)
         }

@@ -5,12 +5,12 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
@@ -22,8 +22,8 @@ import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
-import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherLocation
+import me.ax4w.tessera.weather.WeatherRepository
 
 /** The [SettingsViewModel] shared by the settings screens of the current activity. */
 @Composable

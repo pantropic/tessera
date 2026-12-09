@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlin.random.Random
 import me.ax4w.tessera.tiles.TileSize.Large
 import me.ax4w.tessera.tiles.TileSize.Medium
 import me.ax4w.tessera.tiles.TileSize.Small
@@ -9,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 /** Tests for [packTiles] and [rowCount]. */
 class TilePackingTest {

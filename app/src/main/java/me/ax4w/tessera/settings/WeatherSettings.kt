@@ -3,16 +3,15 @@ package me.ax4w.tessera.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -128,7 +128,10 @@ fun OpenMeteoCreditItem(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun WeatherLocation?.summary(detectedPlace: String?): String = when (this) {
     null -> stringResource(R.string.weather_location_not_set)
-    WeatherLocation.Automatic -> stringResource(R.string.weather_location_current_place, detectedPlace ?: stringResource(R.string.weather_location_current_pending))
+    WeatherLocation.Automatic -> stringResource(
+        R.string.weather_location_current_place,
+        detectedPlace ?: stringResource(R.string.weather_location_current_pending),
+    )
     is WeatherLocation.City -> name
 }
 

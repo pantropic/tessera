@@ -64,7 +64,9 @@ class WeatherConditionTest {
 
     @Test
     fun otherConditionsUseTheSameIconAllDay() {
-        for (condition in WeatherCondition.entries - setOf(WeatherCondition.Clear, WeatherCondition.MostlyClear, WeatherCondition.PartlyCloudy)) {
+        val clouded = WeatherCondition.entries -
+            setOf(WeatherCondition.Clear, WeatherCondition.MostlyClear, WeatherCondition.PartlyCloudy)
+        for (condition in clouded) {
             assertEquals(condition.toString(), condition.icon(isDay = true), condition.icon(isDay = false))
         }
     }

@@ -12,8 +12,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -66,8 +66,8 @@ import me.ax4w.tessera.motion.pop
 import me.ax4w.tessera.motion.searchBarStretch
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.AppNameDialog
-import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
 

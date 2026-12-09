@@ -25,8 +25,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -106,7 +106,10 @@ internal fun ColorPickerDialog(title: String, initial: Int, onDismiss: () -> Uni
                     valueText = stringResource(R.string.settings_percent, (hsv.saturation * PERCENT).roundToInt()),
                     value = hsv.saturation,
                     range = 0f..1f,
-                    strip = listOf(Color(ColorMath.fromHsv(hsv.copy(saturation = 0f))), Color(ColorMath.fromHsv(hsv.copy(saturation = 1f)))),
+                    strip = listOf(
+                        Color(ColorMath.fromHsv(hsv.copy(saturation = 0f))),
+                        Color(ColorMath.fromHsv(hsv.copy(saturation = 1f))),
+                    ),
                     onChange = { fromSliders(hsv.copy(saturation = it)) },
                 )
                 PickerSlider(

@@ -79,7 +79,8 @@ private const val TEXT_SHARE = 0.75f
  * passes each letter, with a light tick; a bubble beside the thumb shows the letter it is on. With
  * expressive motion ([ExpressiveEffect.LetterSlider]) the letters around the thumb bulge out in a wave.
  *
- * The thumb is taken anywhere along the list's edge, so the letters needn't be hit exactly. Letters keep a compact slot that grows with the font size; only when they wouldn't fit the height do the
+ * The thumb is taken anywhere along the list's edge, so the letters needn't be hit exactly. Letters
+ * keep a compact slot that grows with the font size; only when they wouldn't fit the height do the
  * slots (and letters) shrink, so many sections or a large font never overflow. Screen readers get one
  * adjustable element that steps through the sections.
  *
@@ -233,7 +234,10 @@ internal fun LetterSlider(
                         val bubble = measurable.measure(Constraints())
                         layout(0, 0) {
                             val bubbleY = (touchY - bubble.height / 2f).roundToInt()
-                            bubble.placeRelative(-bubbleX.roundToInt(), bubbleY.coerceIn(0, (sliderHeight - bubble.height).coerceAtLeast(0)))
+                            bubble.placeRelative(
+                                -bubbleX.roundToInt(),
+                                bubbleY.coerceIn(0, (sliderHeight - bubble.height).coerceAtLeast(0)),
+                            )
                         }
                     },
                 )

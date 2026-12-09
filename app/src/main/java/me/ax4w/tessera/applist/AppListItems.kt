@@ -19,6 +19,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -85,7 +86,10 @@ private val TILE_GLYPH_SIZE = 24.dp
 /** Gap between a row's icon column and its label; shortcut labels line up with app names. */
 internal val ICON_LABEL_GAP = 16.dp
 
+/** Least height of a list row, the Material list item height. */
 internal val ROW_HEIGHT = 56.dp
+
+/** Space between a row's content and the list's sides. */
 internal val ROW_PADDING = 16.dp
 
 /** How far the card reaches past the row's padding on each side; also its inner padding. */
@@ -353,17 +357,7 @@ private fun EntryRowHeader(
             .padding(horizontal = ROW_PADDING * (1f - open)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EntryIcon(entry)
-        Spacer(Modifier.width(ICON_LABEL_GAP))
-        Text(
-            text = entry.label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (expanded) FontWeight.Medium else null,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        IconAndLabel(icon = { EntryIcon(entry) }, label = entry.label, fontWeight = if (expanded) FontWeight.Medium else null)
         AnimatedVisibility(
             visible = expanded,
             enter = fadeIn(motion.defaultEffectsSpec()),
@@ -387,6 +381,28 @@ private fun EntryRowHeader(
             }
         }
     }
+}
+
+/**
+ * A row's leading [icon] and its [label], which takes the rest of the row: the same gap and text style
+ * in every kind of row, so labels line up down the list.
+ *
+ * @param fontWeight the label's weight, null for the style's own.
+ * @param maxLines lines the label may take before it is cut off with an ellipsis.
+ */
+@Composable
+internal fun RowScope.IconAndLabel(icon: @Composable () -> Unit, label: String, fontWeight: FontWeight? = null, maxLines: Int = 1) {
+    icon()
+    Spacer(Modifier.width(ICON_LABEL_GAP))
+    Text(
+        text = label,
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = fontWeight,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**
@@ -436,15 +452,10 @@ fun WebSearchRow(query: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .padding(horizontal = ROW_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphCircle(R.drawable.ic_applist_search)
-        Spacer(Modifier.width(ICON_LABEL_GAP))
-        Text(
-            text = stringResource(R.string.applist_search_web, query.trim()),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+        IconAndLabel(
+            icon = { GlyphCircle(R.drawable.ic_applist_search) },
+            label = stringResource(R.string.applist_search_web, query.trim()),
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -476,7 +487,10 @@ private fun rowAccessibilityActions(
     val hideLabel = stringResource(R.string.applist_hide)
     val renameLabel = stringResource(R.string.applist_rename)
     val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }
-    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, renameLabel, settingsLabel) {
+    return remember(
+        entry, folder, actions, anchor, view,
+        pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, renameLabel, settingsLabel,
+    ) {
         val pin = if (folder != null) {
             CustomAccessibilityAction(removeLabel) {
                 actions.onRemoveFromFolder(entry)

@@ -14,11 +14,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
+import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.apps.HiddenApps
-import me.ax4w.tessera.R
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.OWN_TILES

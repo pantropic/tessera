@@ -84,8 +84,17 @@ internal fun ClockFaceContent(face: ClockFace, size: TileSize, modifier: Modifie
         val p = Proportions(minOf(maxWidth, maxHeight), LocalDensity.current)
         when (size) {
             TileSize.Small -> FaceText(text.time, p.text(SMALL_TIME), weight = FontWeight.Medium, shrinkToFit = true)
-            TileSize.Wide -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP))) {
-                FaceText(text.time, p.text(WIDE_TIME), weight = FontWeight.Medium, shrinkToFit = true, modifier = Modifier.weight(1f, fill = false))
+            TileSize.Wide -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP)),
+            ) {
+                FaceText(
+                    text.time,
+                    p.text(WIDE_TIME),
+                    weight = FontWeight.Medium,
+                    shrinkToFit = true,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     FaceText(text.date, p.text(WIDE_LINE, min = MIN_LINE_TEXT))
                     alarm?.let { AlarmLine(it, p.text(WIDE_LINE, min = MIN_LINE_TEXT), p.length(WIDE_LINE)) }

@@ -28,9 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,16 +42,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -71,8 +65,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.R
+import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
@@ -622,47 +616,53 @@ private fun Modifier.tileSemantics(
     anchor: LaunchAnchor,
     shortcuts: List<AppShortcut>,
     canChooseShortcuts: Boolean,
-): Modifier = semantics(mergeDescendants = !(tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal)) {
-    contentDescription = text.label
+): Modifier {
     // A widget outside edit mode is not one big button: its own views must stay reachable.
     val liveWidget = tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal
-    if (!liveWidget) role = Role.Button
-    if (!liveWidget) onClick(text.clickLabel) {
-        actions.onTap(tile, anchor)
-        true
-    }
-    val folderActions = listOfNotNull(
-        accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.folder != null },
-        accessibilityAction(text.ungroup) { actions.onUngroup(tile) }.takeIf { tile.folder != null },
-    )
-    if (emphasis == TileEmphasis.Normal) {
-        onLongClick(text.customizeLabel) {
-            actions.onCustomize(tile)
-            true
+    return semantics(mergeDescendants = !liveWidget) {
+        contentDescription = text.label
+        if (!liveWidget) {
+            role = Role.Button
+            onClick(text.clickLabel) {
+                actions.onTap(tile, anchor)
+                true
+            }
         }
-        val shortcutActions = shortcuts.map { shortcut -> accessibilityAction(shortcut.label) { actions.onShortcut(tile, shortcut, anchor) } }
-        if (folderActions.isNotEmpty() || shortcutActions.isNotEmpty()) customActions = folderActions + shortcutActions
-    }
-    if (emphasis == TileEmphasis.Selected) {
-        selected = true
-        stateDescription = text.state
-        val inFolder = tile.parentFolderId != null
-        customActions = listOfNotNull(
-            accessibilityAction(text.unpin) { actions.onUnpin(tile) },
-            accessibilityAction(text.resize) { actions.onResize(tile) }.takeIf { tile.canResize },
-            when {
-                tile.widgetSlot != null -> accessibilityAction(text.chooseWidget) { actions.onChooseWidget(tile) }
-                inFolder -> accessibilityAction(text.removeFromFolder) { actions.onRemoveFromFolder(tile) }
-                else -> accessibilityAction(text.changeShape) { actions.onChangeShape(tile) }
-            },
-            accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
-            accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
-        ) + listOfNotNull(
-            accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
-            accessibilityAction(text.clockFace) { actions.onToggleClock(tile) }.takeIf { tile.clockChoice != null },
-            accessibilityAction(text.chooseShortcuts) { actions.onChooseShortcuts(tile) }.takeIf { canChooseShortcuts },
-            accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.tile.kind is TileKind.App },
-        ) + folderActions
+        val folderActions = listOfNotNull(
+            accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.folder != null },
+            accessibilityAction(text.ungroup) { actions.onUngroup(tile) }.takeIf { tile.folder != null },
+        )
+        if (emphasis == TileEmphasis.Normal) {
+            onLongClick(text.customizeLabel) {
+                actions.onCustomize(tile)
+                true
+            }
+            val shortcutActions = shortcuts.map { shortcut ->
+                accessibilityAction(shortcut.label) { actions.onShortcut(tile, shortcut, anchor) }
+            }
+            if (folderActions.isNotEmpty() || shortcutActions.isNotEmpty()) customActions = folderActions + shortcutActions
+        }
+        if (emphasis == TileEmphasis.Selected) {
+            selected = true
+            stateDescription = text.state
+            val inFolder = tile.parentFolderId != null
+            customActions = listOfNotNull(
+                accessibilityAction(text.unpin) { actions.onUnpin(tile) },
+                accessibilityAction(text.resize) { actions.onResize(tile) }.takeIf { tile.canResize },
+                when {
+                    tile.widgetSlot != null -> accessibilityAction(text.chooseWidget) { actions.onChooseWidget(tile) }
+                    inFolder -> accessibilityAction(text.removeFromFolder) { actions.onRemoveFromFolder(tile) }
+                    else -> accessibilityAction(text.changeShape) { actions.onChangeShape(tile) }
+                },
+                accessibilityAction(text.moveEarlier) { actions.onMove(tile, -1) },
+                accessibilityAction(text.moveLater) { actions.onMove(tile, 1) },
+            ) + listOfNotNull(
+                accessibilityAction(text.photoSlideshow) { actions.onTogglePhotos(tile) }.takeIf { tile.slideshowChoice != null },
+                accessibilityAction(text.clockFace) { actions.onToggleClock(tile) }.takeIf { tile.clockChoice != null },
+                accessibilityAction(text.chooseShortcuts) { actions.onChooseShortcuts(tile) }.takeIf { canChooseShortcuts },
+                accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.tile.kind is TileKind.App },
+            ) + folderActions
+        }
     }
 }
 

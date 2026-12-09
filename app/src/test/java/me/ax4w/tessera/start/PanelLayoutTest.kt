@@ -30,7 +30,12 @@ class PanelLayoutTest {
         // A large tile (rows 0-3) beside a medium folder (rows 0-1), a medium below the folder (rows 2-3)
         // and one more after both (row 4): the panel opens right below the folder, at row 2.
         val placements = packTiles(
-            listOf(tile("big", TileSize.Large), tile("folder", TileSize.Medium), tile("under", TileSize.Medium), tile("after", TileSize.Medium)),
+            listOf(
+                tile("big", TileSize.Large),
+                tile("folder", TileSize.Medium),
+                tile("under", TileSize.Medium),
+                tile("after", TileSize.Medium),
+            ),
         )
         assertEquals(2, panelInsertionRow(placements, "folder"))
         assertEquals(0, panelMovingTop(placements, 2))
@@ -39,7 +44,10 @@ class PanelLayoutTest {
         // by the panel (270), its gap (10) and those 220: the large tile lands right below the panel.
         assertEquals(220f, plan.lift, 0f)
         assertEquals(500f, plan.shift, 0f)
-        assertEquals(mapOf("big" to 500f, "folder" to 0f, "under" to 500f, "after" to 500f), placements.associate { it.tile.id to plan.shiftOf(it) })
+        assertEquals(
+            mapOf("big" to 500f, "folder" to 0f, "under" to 500f, "after" to 500f),
+            placements.associate { it.tile.id to plan.shiftOf(it) },
+        )
         val bigTop = placements.first { it.tile.id == "big" }.let { metrics.cellOffset(it.row) + plan.shiftOf(it) }
         assertEquals(metrics.cellOffset(plan.insertionRow) + plan.height + plan.gap, bigTop, 0.001f)
     }

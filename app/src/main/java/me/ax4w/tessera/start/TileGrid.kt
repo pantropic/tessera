@@ -14,11 +14,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,9 +29,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import me.ax4w.tessera.motion.ExpressiveEffect
@@ -239,13 +239,14 @@ internal fun TileGrid(
         val top = contentPadding.calculateTopPadding().roundToPx()
         val width = start + metrics.spanExtent(START_GRID_COLUMNS).roundToInt() +
             contentPadding.calculateEndPadding(layoutDirection).roundToPx()
-        val panelShift = (shownPanel?.plan?.shift ?: 0f) * progress.value
+        val panelPlan = shownPanel?.plan
+        val panelShift = (panelPlan?.shift ?: 0f) * progress.value
         val height = top + (metrics.gridHeight(rowCount) + panelShift).roundToInt() +
             contentPadding.calculateBottomPadding().roundToPx()
+        // The panel part exists only while a panel is shown, so it always comes with its plan.
         val panelMeasurable = measurables.firstOrNull { it.layoutId === PanelPart }
-        val panelPlaceable = panelMeasurable?.let { measurable ->
-            val plan = shownPanel!!.plan
-            measurable.measure(Constraints.fixed(width, plan.height.roundToInt().coerceAtLeast(0)))
+        val panelPlaceable = panelPlan?.let { plan ->
+            panelMeasurable?.measure(Constraints.fixed(width, plan.height.roundToInt().coerceAtLeast(0)))
         }
         val placeables = measurables.filter { it !== panelMeasurable }.map { measurable ->
             val motion = (measurable.layoutId as SlotPart).motion
@@ -259,7 +260,7 @@ internal fun TileGrid(
         }
         layout(constraints.constrainWidth(width), constraints.constrainHeight(height)) {
             // The panel sits where the row after the folder's would start; placeRelative mirrors it in RTL.
-            panelPlaceable?.placeRelative(0, top + metrics.cellOffset(shownPanel!!.plan.insertionRow).roundToInt())
+            if (panelPlan != null) panelPlaceable?.placeRelative(0, top + metrics.cellOffset(panelPlan.insertionRow).roundToInt())
             for ((motion, placeable) in placeables) {
                 val position = motion.position.value
                 // placeRelative mirrors the x coordinate in RTL, so the grid starts at the start edge.

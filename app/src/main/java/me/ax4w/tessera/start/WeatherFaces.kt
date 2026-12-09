@@ -8,23 +8,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -73,7 +66,10 @@ private fun CurrentFace(weather: Weather, size: TileSize, p: Proportions) {
             FaceIcon(icon, p.length(SMALL_ICON))
             FaceText(temperature, p.text(SMALL_TEMPERATURE), weight = FontWeight.Medium)
         }
-        TileSize.Wide -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP))) {
+        TileSize.Wide -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP)),
+        ) {
             FaceIcon(icon, p.length(WIDE_ICON))
             Column {
                 FaceText(temperature, p.text(WIDE_TEMPERATURE), weight = FontWeight.Medium)
@@ -132,7 +128,11 @@ private fun HourlyFace(rows: List<List<HourForecast>>, p: Proportions) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         FaceText(formatHour(hour.hour, is24Hour), p.text(HOUR_TEXT, min = MIN_HOUR_TEXT))
                         FaceIcon(hour.condition.icon(hour.isDay), p.length(HOUR_ICON))
-                        FaceText(formatTemperature(hour.temperature), p.text(HOUR_TEMPERATURE, min = MIN_HOUR_TEXT), weight = FontWeight.Medium)
+                        FaceText(
+                            formatTemperature(hour.temperature),
+                            p.text(HOUR_TEMPERATURE, min = MIN_HOUR_TEXT),
+                            weight = FontWeight.Medium,
+                        )
                     }
                 }
                 // A short last row keeps its columns the same width as the rows above it.

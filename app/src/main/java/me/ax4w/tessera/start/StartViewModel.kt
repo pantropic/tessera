@@ -29,11 +29,11 @@ import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.apps.AppShortcut
+import me.ax4w.tessera.apps.HandlerApps
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.TileFace
-import me.ax4w.tessera.apps.HandlerApps
-import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
@@ -43,8 +43,8 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.findFolderChild
-import me.ax4w.tessera.tiles.nextSize
 import me.ax4w.tessera.tiles.folderChildTiles
+import me.ax4w.tessera.tiles.nextSize
 import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated

@@ -71,7 +71,9 @@ class WeatherRepository(
      */
     fun start(scope: CoroutineScope) {
         scope.launch {
-            combine(settingsRepository.settings.map { it.weatherLocation != null }, hasWeatherTile) { hasPlace, hasTile -> hasPlace && hasTile }
+            combine(settingsRepository.settings.map { it.weatherLocation != null }, hasWeatherTile) { hasPlace, hasTile ->
+                hasPlace && hasTile
+            }
                 .distinctUntilChanged()
                 .withIndex()
                 .collect { (index, needed) ->

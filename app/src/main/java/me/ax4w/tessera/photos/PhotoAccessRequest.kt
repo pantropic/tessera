@@ -34,7 +34,11 @@ fun rememberPhotoAccessRequest(onResult: () -> Unit = {}): () -> Unit {
         currentOnResult()
     }
     if (blocked) {
-        PermissionSettingsDialog(R.string.photos_permission_denied_title, R.string.photos_permission_denied_text, onDismiss = { blocked = false })
+        PermissionSettingsDialog(
+            R.string.photos_permission_denied_title,
+            R.string.photos_permission_denied_text,
+            onDismiss = { blocked = false },
+        )
     }
     return remember(photos, ask) { { if (photos.permanentlyDenied.value) blocked = true else ask() } }
 }

@@ -16,7 +16,6 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
 import java.text.Collator
-import me.ax4w.tessera.iconpacks.IconPackRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import me.ax4w.tessera.iconpacks.IconPackRepository
 
 /**
  * Source of truth for installed, launchable apps.

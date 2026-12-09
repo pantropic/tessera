@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
-import java.io.ByteArrayInputStream
 import androidx.datastore.core.CorruptionException
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest

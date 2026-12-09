@@ -3,7 +3,6 @@ package me.ax4w.tessera.applist
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -32,11 +30,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,16 +114,7 @@ fun SelectableEntryRow(entry: ListEntry, selected: Boolean, onToggle: () -> Unit
         rowModifier.fillMaxWidth().heightIn(min = ROW_HEIGHT).padding(horizontal = ROW_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EntryIcon(entry)
-        Spacer(Modifier.width(ICON_LABEL_GAP))
-        Text(
-            text = entry.label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        IconAndLabel(icon = { EntryIcon(entry) }, label = entry.label)
         // The row itself is the toggle, so the checkbox only shows the state.
         if (selectable) Checkbox(checked = selected, onCheckedChange = null)
     }

@@ -4,7 +4,6 @@ package me.ax4w.tessera.start
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.Intent
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,22 +39,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.center
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -79,21 +78,21 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.apps.ShortcutKey
+import me.ax4w.tessera.home.ClosingAppRelay
+import me.ax4w.tessera.home.EnterAnimationSignal
+import me.ax4w.tessera.home.HomeSignal
+import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.AppNameDialog
-import me.ax4w.tessera.ui.NameDialog
-import me.ax4w.tessera.home.ClosingAppRelay
-import me.ax4w.tessera.home.EnterAnimationSignal
-import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
-import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.NameDialog
+import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
-import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WidgetHost
@@ -218,7 +217,10 @@ fun StartScreen(
         val actions = rememberStartTileActions(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess, motion,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
-            areaOf = { tile -> tile.placement.area(rowOffset = if (tile.parentFolderId != null) currentPanelPlan?.insertionRow ?: 0 else 0) },
+            areaOf = { tile ->
+                val inPanel = tile.parentFolderId != null
+                tile.placement.area(rowOffset = if (inPanel) currentPanelPlan?.insertionRow ?: 0 else 0)
+            },
             onRename = { tile -> renamingTileId = tile.tile.id },
             onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
         )
@@ -271,7 +273,10 @@ fun StartScreen(
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
                             FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
-                                GridTile(viewModel, state, child, child.placement.area(plan.insertionRow), dragState, actions, gridDp, slot, tileAnchors, motion)
+                                GridTile(
+                                    viewModel, state, child, child.placement.area(plan.insertionRow), dragState, actions, gridDp, slot,
+                                    tileAnchors, motion,
+                                )
                             }
                         }
                     }
@@ -574,11 +579,13 @@ private fun rememberStartTileActions(
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
     return remember(
-        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, motion, panelShift,
+        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
+        requestPhotoAccess, motion, panelShift,
         areaOf, onRename, onChooseShortcuts,
     ) {
         StartScreenActions(
-            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, motion, panelShift,
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
+            requestPhotoAccess, motion, panelShift,
             areaOf, onRename, onChooseShortcuts,
         )
     }

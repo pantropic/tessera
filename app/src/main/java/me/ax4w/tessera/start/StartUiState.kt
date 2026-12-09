@@ -19,9 +19,9 @@ import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.assignColorRoles
-import me.ax4w.tessera.tiles.isShortcutVisible
-import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.effectiveShape
+import me.ax4w.tessera.tiles.folderChildTiles
+import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
