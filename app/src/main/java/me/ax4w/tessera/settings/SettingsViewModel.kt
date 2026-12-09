@@ -17,7 +17,6 @@ import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.MotionIntensity
-import me.ax4w.tessera.motion.WaveOrigin
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
@@ -197,11 +196,6 @@ class SettingsViewModel(
     /** Sets how long "Opening apps" holds a launch while the tiles leave. */
     fun setOpenAppsDelay(millis: Int) {
         viewModelScope.launch { repository.setOpenAppsDelay(millis) }
-    }
-
-    /** Sets where the tiles start moving from as an app opens and as they come back. */
-    fun setWaveOrigin(origin: WaveOrigin) {
-        viewModelScope.launch { repository.setWaveOrigin(origin) }
     }
 
     /** Turns one expressive [effect] on or off. */

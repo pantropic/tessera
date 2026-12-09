@@ -68,8 +68,8 @@ enum class ExpressiveEffect(val onByDefault: Boolean = true) {
     Tiles,
 
     /**
-     * Tiles spring in when the start screen comes back into view (unlock, return home), in a wave from the
-     * chosen [WaveOrigin].
+     * Tiles spring in when the start screen comes back into view (unlock, return home): in a wave from the
+     * top, or outward from the tile an app opened from or closes into.
      */
     HomeEntrance,
 
@@ -99,8 +99,6 @@ enum class ExpressiveEffect(val onByDefault: Boolean = true) {
  * @property turnedOn effects off by default that the user switched on.
  * @property openAppsDelayMillis how long [ExpressiveEffect.OpenApps] holds a launch while the tiles leave,
  *   one of [OPEN_APPS_DELAY_RANGE_MS] in steps of [OPEN_APPS_DELAY_STEP_MS].
- * @property waveOrigin where the tiles of [ExpressiveEffect.OpenApps] and [ExpressiveEffect.HomeEntrance]
- *   start moving from.
  */
 data class ExpressiveMotion(
     val enabled: Boolean = false,
@@ -108,7 +106,6 @@ data class ExpressiveMotion(
     val turnedOff: Set<ExpressiveEffect> = emptySet(),
     val turnedOn: Set<ExpressiveEffect> = emptySet(),
     val openAppsDelayMillis: Int = DEFAULT_OPEN_APPS_DELAY_MS,
-    val waveOrigin: WaveOrigin = WaveOrigin.Default,
 ) {
     /** Whether [effect] animates expressively. */
     fun isOn(effect: ExpressiveEffect): Boolean = enabled && isChosen(effect)
@@ -215,31 +212,28 @@ private const val ENTRANCE_RISE_DP = 24f
 /** How far below its place (in dp) a tile starts as it springs in: it rises as it grows. */
 fun homeEntranceRiseDp(intensity: MotionIntensity): Float = ENTRANCE_RISE_DP * intensity.amplitude
 
-/** Delay between two steps of the entrance's wave ([TileWave.step]). */
+/** Delay between two diagonals of the entrance's wave. */
 private const val ENTRANCE_STAGGER_MS = 30L
 
-/** The most steps that wait for the one before them; tiles further away come in with the last, so tall screens don't drag on. */
+/** The most diagonals that wait for the one before them; tiles further down come in with the last, so tall screens don't drag on. */
 private const val ENTRANCE_MAX_STAGGERED = 8
 
 /**
- * How long a tile [step]s into the entrance's wave ([TileWave.step]) waits before it springs in, in
- * milliseconds: the first step at once, then one after the other.
+ * How long a tile waits before it springs in, in milliseconds: tiles enter in diagonal waves from the
+ * top-start corner of what's on screen, [row] rows below the top visible row and [column] columns in.
+ * Rows above the screen go first.
  */
-fun homeEntranceDelayMillis(step: Int): Long = step.coerceIn(0, ENTRANCE_MAX_STAGGERED) * ENTRANCE_STAGGER_MS
+fun homeEntranceDelayMillis(row: Int, column: Int): Long =
+    (row.coerceAtLeast(0) + column.coerceAtLeast(0)).coerceAtMost(ENTRANCE_MAX_STAGGERED) * ENTRANCE_STAGGER_MS
 
 /** The longest [homeEntranceDelayMillis] any tile waits. */
 val HOME_ENTRANCE_LONGEST_DELAY_MS: Long = ENTRANCE_MAX_STAGGERED * ENTRANCE_STAGGER_MS
 
 /**
- * Which way (along the y axis, in units of [homeEntranceRiseDp]) a tile starts away from its place as it
- * springs in with [wave]: below it for a wave from the top, so it rises, above it for a wave from the
- * bottom, so it drops; a wave spreading from a point only grows the tiles back around it.
+ * How long a tile waits before it springs in when the entrance spreads outward from one tile ([GridArea.ringsTo]):
+ * the tile itself and its neighbors at once, then one ring after the other.
  */
-fun homeEntranceRiseDirection(wave: TileWave): Float = when (wave.origin) {
-    WaveOrigin.TopStart, WaveOrigin.TopEnd -> 1f
-    WaveOrigin.BottomStart, WaveOrigin.BottomEnd -> -1f
-    WaveOrigin.Tile, WaveOrigin.Center -> 0f
-}
+fun homeEntranceRingDelayMillis(ring: Int): Long = (ring - 1).coerceIn(0, ENTRANCE_MAX_STAGGERED) * ENTRANCE_STAGGER_MS
 
 /** How long a tile takes to fade in once its turn comes. Shorter than its spring, so it is solid while it bounces. */
 private const val ENTRANCE_FADE_MS = 150f
@@ -265,97 +259,6 @@ data class GridArea(val row: Int, val column: Int, val rows: Int = 1, val column
     }
 }
 
-/**
- * Where the start screen's tiles start moving from, as an app opens ([ExpressiveEffect.OpenApps]) and as they
- * come back ([ExpressiveEffect.HomeEntrance]). Stored by [name], so never rename the entries; their order is
- * the settings list's. Start and end follow the layout direction, like the grid's columns.
- */
-enum class WaveOrigin {
-    /** Ring by ring from the tile an app opens from or closes into; with no such tile (unlocking), [TopStart]. */
-    Tile,
-
-    /** Ring by ring from the middle of the screen. */
-    Center,
-
-    /** In diagonals from the top-start corner of the screen. */
-    TopStart,
-
-    /** In diagonals from the top-end corner of the screen. */
-    TopEnd,
-
-    /** In diagonals from the bottom-start corner of the screen. */
-    BottomStart,
-
-    /** In diagonals from the bottom-end corner of the screen. */
-    BottomEnd,
-    ;
-
-    companion object {
-        /** The origin a fresh install starts with: the tapped tile, as before the choice existed. */
-        val Default = Tile
-
-        /** The origin stored as [name], or [Default] if [name] is null or unknown. */
-        fun fromName(name: String?): WaveOrigin = entries.firstOrNull { it.name == name } ?: Default
-    }
-}
-
-/**
- * The start grid's rows on screen, [topRow] to [bottomRow] (no further than the last row with tiles), across
- * all [columns]. Waves from a corner or the center start on screen, not at the ends of the grid.
- */
-data class VisibleGrid(val topRow: Int, val bottomRow: Int, val columns: Int)
-
-/**
- * A wave of tiles moving over [view] from [chosen], one step after the other ([step]).
- *
- * @param chosen the user's choice; [WaveOrigin.Tile] without a [tile] becomes [WaveOrigin.TopStart].
- * @param tile the tile an app opens from or closes into, if any.
- */
-class TileWave(chosen: WaveOrigin, private val tile: GridArea?, private val view: VisibleGrid) {
-    /** Where the wave actually starts. */
-    val origin: WaveOrigin = if (chosen == WaveOrigin.Tile && tile == null) WaveOrigin.TopStart else chosen
-
-    /**
-     * How many steps after the first the tile covering [area] moves: from a tile or the center, 0 for the
-     * rings touching it and one more per ring ([GridArea.ringsTo]); from a corner, the rows plus columns of
-     * cells between the corner and the tile's nearest cell. Tiles past the screen's edge on the corner's
-     * side count as on it.
-     */
-    fun step(area: GridArea): Int = when (origin) {
-        WaveOrigin.Tile -> rings(area, tile!!)
-        WaveOrigin.Center -> rings(area, view.center())
-        WaveOrigin.TopStart, WaveOrigin.TopEnd, WaveOrigin.BottomStart, WaveOrigin.BottomEnd -> {
-            val top = origin == WaveOrigin.TopStart || origin == WaveOrigin.TopEnd
-            val start = origin == WaveOrigin.TopStart || origin == WaveOrigin.BottomStart
-            val rowsAway = if (top) area.row - view.topRow else view.bottomRow - (area.row + area.rows - 1)
-            val columnsAway = if (start) area.column else view.columns - (area.column + area.columns)
-            rowsAway.coerceAtLeast(0) + columnsAway.coerceAtLeast(0)
-        }
-    }
-
-    /** The [step] of the tile furthest away on screen, always in one of the screen's corners. */
-    fun longestStep(): Int {
-        val lastColumn = view.columns - 1
-        return maxOf(
-            maxOf(step(GridArea(view.topRow, 0)), step(GridArea(view.topRow, lastColumn))),
-            maxOf(step(GridArea(view.bottomRow, 0)), step(GridArea(view.bottomRow, lastColumn))),
-        )
-    }
-
-    private fun rings(area: GridArea, origin: GridArea): Int = (area.ringsTo(origin) - 1).coerceAtLeast(0)
-}
-
-/** The middle of the screen's cells: one row or column where their count is odd, the middle two where it is even. */
-private fun VisibleGrid.center(): GridArea {
-    val rows = (bottomRow - topRow + 1).coerceAtLeast(1)
-    return GridArea(
-        row = topRow + (rows - 1) / 2,
-        column = (columns - 1) / 2,
-        rows = 2 - rows % 2,
-        columns = 2 - columns % 2,
-    )
-}
-
 /** How much the other tiles shrink as an app opens from a tile, at [MotionIntensity.Lively]. */
 private const val LAUNCH_EXIT_DEPTH = 0.2f
 
@@ -371,10 +274,10 @@ private const val LAUNCH_GROW = 0.06f
  */
 fun launchGrowScale(intensity: MotionIntensity): Float = 1f + LAUNCH_GROW * intensity.amplitude
 
-/** Delay between two steps of the tiles leaving as an app opens, while the wave has few of them. */
+/** Delay between two rings of tiles leaving as an app opens. */
 private const val LAUNCH_EXIT_STAGGER_MS = 25L
 
-/** The most steps that wait for the one before them; a longer wave shares their time, since the launch must not wait long. */
+/** The most rings that wait for the one before them; the launch must not wait long. */
 private const val LAUNCH_EXIT_MAX_STAGGERED = 3
 
 /** How long one tile takes to leave once its turn comes. */
@@ -412,15 +315,8 @@ fun openAppsDelayMillis(stored: Int?): Int {
 fun launchExitTimeline(elapsedMillis: Float, delayMillis: Int): Float =
     (elapsedMillis * LAUNCH_EXIT_TOTAL_MS / delayMillis.coerceAtLeast(1)).coerceIn(0f, LAUNCH_EXIT_TOTAL_MS)
 
-/**
- * How long a tile [step]s into the exit's wave ([TileWave.step]) waits before it leaves, when the wave's
- * furthest tile is [longestStep] steps in: the first step at once, then one after the other, all within
- * [LAUNCH_EXIT_MAX_STAGGERED] steps' time, so a long wave from a corner is quicker per step.
- */
-fun launchExitDelayMillis(step: Int, longestStep: Int): Float {
-    val steps = longestStep.coerceAtLeast(LAUNCH_EXIT_MAX_STAGGERED)
-    return step.coerceIn(0, steps).toFloat() * LAUNCH_EXIT_MAX_STAGGERED * LAUNCH_EXIT_STAGGER_MS / steps
-}
+/** How long a tile in [ring] around the tapped one waits before it leaves: neighbors at once, then ring by ring. */
+fun launchExitDelayMillis(ring: Int): Long = (ring - 1).coerceIn(0, LAUNCH_EXIT_MAX_STAGGERED) * LAUNCH_EXIT_STAGGER_MS
 
 /**
  * How far a leaving tile is on its way out [sinceTurnMillis] after its turn came (negative while it still

@@ -82,9 +82,7 @@ import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileKind
-import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.home.ClosingAppRelay
@@ -92,7 +90,6 @@ import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.motion.GridArea
-import me.ax4w.tessera.motion.VisibleGrid
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
@@ -215,16 +212,7 @@ fun StartScreen(
             safeTop = with(density) { statusBarTop.toPx() },
             safeBottom = with(density) { navigationBarBottom.toPx() },
         )
-        val lastRow = remember(state.tiles) { state.tiles.map { it.placement }.rowCount() - 1 }
-        val gridTopPx = with(density) { gridPadding.calculateTopPadding().toPx() }
-        val viewportPx = constraints.maxHeight
-        motion.visibleGrid = {
-            val pitch = metrics.cellSize + metrics.gap
-            val scroll = scrollState.value
-            val top = (scroll / pitch).toInt()
-            val bottom = ((scroll + viewportPx - gridTopPx) / pitch).toInt().coerceAtMost(lastRow)
-            VisibleGrid(topRow = top, bottomRow = bottom.coerceAtLeast(top), columns = START_GRID_COLUMNS)
-        }
+        motion.entrance.topRow = { (scrollState.value / (metrics.cellSize + metrics.gap)).toInt() }
         val requestPhotoAccess = rememberPhotoAccessRequest()
         val currentPanelPlan by rememberUpdatedState(panelPlan)
         val actions = rememberStartTileActions(

@@ -162,8 +162,6 @@ fun SwitchSettingItem(
  * @param onSelect called with the option the user picked.
  * @param label short text of an option.
  * @param supportingText optional explanation, e.g. of the selected option.
- * @param stacked shows the choices as radio rows at any font scale: for more, or longer, choices than
- *   segmented buttons hold.
  */
 @Composable
 fun <T> SingleChoiceSettingItem(
@@ -174,14 +172,13 @@ fun <T> SingleChoiceSettingItem(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
-    stacked: Boolean = false,
 ) {
     SettingsItem(
         title = title,
         supportingText = supportingText,
         modifier = modifier,
         belowContent = {
-            if (stacked || LocalDensity.current.fontScale >= STACKED_FONT_SCALE) {
+            if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE) {
                 StackedChoice(options, selected, onSelect, label)
             } else {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
