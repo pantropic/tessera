@@ -24,6 +24,9 @@ import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.motion.LAUNCH_EXIT_TOTAL_MS
 import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.TileWave
+import me.ax4w.tessera.motion.VisibleGrid
+import me.ax4w.tessera.motion.WaveOrigin
 import me.ax4w.tessera.motion.animationSpeedScale
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.launchExitDelayMillis
@@ -56,7 +59,8 @@ internal fun TilePlacement.area(rowOffset: Int = 0): GridArea = GridArea(row + r
 
 /**
  * The expressive "Opening apps" exit ([ExpressiveEffect.OpenApps]): before an app opens from a tile, the
- * other tiles shrink and fade away ring by ring around it while it grows a little. The app starts only
+ * other tiles shrink and fade away in a wave ([TileWave]) while it grows a little: by default ring by ring
+ * around it, or from the [WaveOrigin] the user chose. The app starts only
  * once they are gone (after [delayMillis], a fifth of a second unless the user chose otherwise), because
  * the system's own opening animation would
  * otherwise cover it; Tessera can't animate the app's window itself. The tiles stay gone until the
@@ -103,21 +107,22 @@ internal class LaunchExit {
 
     /**
      * Applies the exit's current frame to the layer of the tile covering [area]: the [origin] tile grows,
-     * the others shrink and fade. Does nothing while resting.
+     * the others shrink and fade in a wave from [waveOrigin] over the grid's [visible] part. Does nothing
+     * while resting.
      */
-    fun GraphicsLayerScope.applyTo(area: GridArea) {
+    fun GraphicsLayerScope.applyTo(area: GridArea, waveOrigin: WaveOrigin, visible: () -> VisibleGrid) {
         val elapsed = elapsedMillis
         val intensity = intensity
         val origin = origin
         if (elapsed == RESTING || intensity == null || origin == null) return
-        val ring = area.ringsTo(origin)
-        if (ring == 0) {
+        if (area == origin) {
             val scale = 1f + (launchGrowScale(intensity) - 1f) * launchGrowProgress(elapsed)
             scaleX *= scale
             scaleY *= scale
             return
         }
-        val progress = launchExitProgress(elapsed - launchExitDelayMillis(ring))
+        val wave = TileWave(waveOrigin, origin, visible())
+        val progress = launchExitProgress(elapsed - launchExitDelayMillis(wave.step(area), wave.longestStep()))
         val scale = 1f + (launchExitScale(intensity) - 1f) * progress
         scaleX *= scale
         scaleY *= scale
@@ -137,6 +142,15 @@ internal class HomeMotion(private val scope: CoroutineScope, private val enterAn
 
     /** Whether the entrance plays the next time the launcher comes back; set on every composition. */
     var entranceEnabled = false
+
+    /** Where both waves start, the user's choice; set on every composition. */
+    var waveOrigin = WaveOrigin.Default
+
+    /**
+     * The grid's rows on screen, which corner and center waves start from. Read only while a wave plays,
+     * so scrolling doesn't redraw resting tiles.
+     */
+    var visibleGrid: () -> VisibleGrid = { VisibleGrid(topRow = 0, bottomRow = 0, columns = 1) }
 
     private var entranceJob: Job? = null
     private var launchJob: Job? = null
@@ -209,8 +223,8 @@ internal class HomeMotion(private val scope: CoroutineScope, private val enterAn
 
     /** Applies both effects' current frame to the layer of the tile covering [area]. */
     fun GraphicsLayerScope.applyTo(area: GridArea) {
-        with(exit) { applyTo(area) }
-        with(entrance) { applyTo(area) }
+        with(exit) { applyTo(area, waveOrigin, visibleGrid) }
+        with(entrance) { applyTo(area, waveOrigin, visibleGrid) }
     }
 }
 
@@ -226,7 +240,9 @@ internal fun rememberHomeMotion(editing: Boolean, enterAnimations: EnterAnimatio
     val entranceIntensity = expressiveIntensity(ExpressiveEffect.HomeEntrance)
     motion.entrance.intensity = entranceIntensity
     motion.exit.intensity = expressiveIntensity(ExpressiveEffect.OpenApps)?.takeUnless { editing }
-    motion.exit.delayMillis = LocalExpressiveMotion.current.openAppsDelayMillis
+    val choice = LocalExpressiveMotion.current
+    motion.exit.delayMillis = choice.openAppsDelayMillis
+    motion.waveOrigin = choice.waveOrigin
     motion.entranceEnabled = entranceIntensity != null && !editing
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { motion.onStop() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { motion.onStart() }

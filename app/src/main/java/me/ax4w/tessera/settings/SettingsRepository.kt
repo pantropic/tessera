@@ -26,6 +26,7 @@ import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.WaveOrigin
 import me.ax4w.tessera.motion.openAppsDelayMillis
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
@@ -81,6 +82,7 @@ class SettingsRepository(context: Context) {
                 turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
                 turnedOn = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_ON].orEmpty()),
                 openAppsDelayMillis = openAppsDelayMillis(prefs[Keys.OPEN_APPS_DELAY]),
+                waveOrigin = WaveOrigin.fromName(prefs[Keys.WAVE_ORIGIN]),
             ),
             closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
@@ -277,6 +279,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.OPEN_APPS_DELAY] = openAppsDelayMillis(millis) }
     }
 
+    /** Sets where the tiles of "Opening apps" and "Unlock and return home" start moving from. */
+    suspend fun setWaveOrigin(origin: WaveOrigin) {
+        store.edit { it[Keys.WAVE_ORIGIN] = origin.name }
+    }
+
     /**
      * Turns one expressive [effect] on or off, in one transaction: an effect on by default is kept in the set
      * of turned-off effects, one off by default in the set of turned-on effects.
@@ -369,6 +376,7 @@ class SettingsRepository(context: Context) {
         val EXPRESSIVE_MOTION_OFF = stringSetPreferencesKey("expressive_motion_off")
         val EXPRESSIVE_MOTION_ON = stringSetPreferencesKey("expressive_motion_on")
         val OPEN_APPS_DELAY = intPreferencesKey("open_apps_delay_ms")
+        val WAVE_ORIGIN = stringPreferencesKey("expressive_motion_wave_origin")
         val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val APP_NAMES = stringPreferencesKey("app_names")

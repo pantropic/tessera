@@ -238,12 +238,16 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   `onEnterAnimationComplete`, or 200 ms after start, whichever is first: starting on start hid it under the
   closing app, waiting for the whole animation felt late), so unlock, return from an app or settings, and
   screen on alike; outward ring by ring from the tile an app opened from or closes into, which settles from
-  its grown size); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`, the one opt-in effect: `onByDefault = false`,
+  its grown size, else from the top); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`, the one opt-in effect: `onByDefault = false`,
   stored in `expressive_motion_on`, because it delays every launch): before an app or shortcut opens from
   a tile, the other tiles shrink and fade ring by ring while it grows, and only then does the launch start
   ("Delay before an app opens", a slider under the switch while it is on: 0.1 to 0.5 s in 0.1 s steps,
   default 0.2 s, key `open_apps_delay_ms`; the exit's own timeline `LAUNCH_EXIT_TOTAL_MS` is stretched to fit, `launchExitTimeline`), since Android 17 won't let a launcher animate the app window; the
   tiles stay gone until stop, and come back on resume or after 1 s if nothing covered the launcher.
+  Both waves start from "Tiles move from" (`WaveOrigin`, key `expressive_motion_wave_origin`, shown while either
+  effect is on): the tapped tile (default, as above), the center or a corner of what's on screen (`TileWave`, pure;
+  `VisibleGrid` stops at the last row with tiles); the tapped tile still grows and settles. A long exit wave shares
+  the same time (`launchExitDelayMillis`), so launches never wait longer.
   `HomeMotion` ties both to the lifecycle. Both live in the tile's own layer, inside its launch anchor, and the picture for
   "Close apps into their tiles" is recorded inside that layer, so both still see the tile at rest. Effects read `expressiveIntensity(effect)` (null = standard motion, also
   when system animations are off). New effects go into that enum, never as separate settings.

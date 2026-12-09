@@ -38,6 +38,17 @@
     <string name="motion_open_apps_delay">Delay before an app opens</string>
     <!-- Seconds, with one decimal: "0.2 s". -->
     <string name="motion_open_apps_delay_value">%1$.1f s</string>
+    <!-- Where the tiles start moving from as an app opens and as they come back. -->
+    <string name="motion_wave_origin">Tiles move from</string>
+    <string name="motion_wave_origin_tile">The tapped tile</string>
+    <string name="motion_wave_origin_center">The center</string>
+    <string name="motion_wave_origin_top_left">Top left</string>
+    <string name="motion_wave_origin_top_right">Top right</string>
+    <string name="motion_wave_origin_bottom_left">Bottom left</string>
+    <string name="motion_wave_origin_bottom_right">Bottom right</string>
+    <string name="motion_wave_origin_tile_summary">Tiles spread out from the tile you tapped, or come in from the top when you unlock</string>
+    <string name="motion_wave_origin_center_summary">Tiles spread out from the middle of the screen</string>
+    <string name="motion_wave_origin_corner_summary">Tiles sweep across the screen from that corner</string>
     <string name="motion_effect_letter_slider">Letter slider</string>
     <string name="motion_effect_letter_slider_summary">Letters bulge out in a wave under your thumb</string>
 </resources>

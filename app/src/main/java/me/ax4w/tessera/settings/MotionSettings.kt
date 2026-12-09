@@ -22,11 +22,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -36,6 +38,7 @@ import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.motion.OPEN_APPS_DELAY_RANGE_MS
 import me.ax4w.tessera.motion.OPEN_APPS_DELAY_STEP_MS
+import me.ax4w.tessera.motion.WaveOrigin
 import me.ax4w.tessera.motion.pop
 
 /**
@@ -71,7 +74,8 @@ internal fun ExpressiveMotionSettingItems(motion: ExpressiveMotion, onCustomize:
 /**
  * The expressive motion page: a preview that bounces with the chosen intensity, one slider for how
  * bouncy every effect is, and a switch per effect. While "Opening apps" is on, a slider under it sets how
- * long a launch waits for the tiles, in fixed steps.
+ * long a launch waits for the tiles, in fixed steps; while it or "Unlock and return home" is on, a choice
+ * under it sets where the tiles' wave starts.
  *
  * @param onBack called when the back arrow is tapped.
  */
@@ -108,6 +112,18 @@ internal fun MotionSettingsScreen(onBack: () -> Unit) {
                         step = OPEN_APPS_DELAY_STEP_MS,
                         valueLabel = { stringResource(R.string.motion_open_apps_delay_value, it / 1000f) },
                         onValueChangeFinished = viewModel::setOpenAppsDelay,
+                    )
+                }
+                // Both tile waves start from the same place; the choice follows the two effects it shapes.
+                if (effect == ExpressiveEffect.OpenApps && (motion.isOn(effect) || motion.isOn(ExpressiveEffect.HomeEntrance))) {
+                    SingleChoiceSettingItem(
+                        title = stringResource(R.string.motion_wave_origin),
+                        supportingText = stringResource(motion.waveOrigin.summaryRes()),
+                        options = WaveOrigin.entries,
+                        selected = motion.waveOrigin,
+                        onSelect = viewModel::setWaveOrigin,
+                        label = { stringResource(it.labelRes(LocalLayoutDirection.current)) },
+                        stacked = true,
                     )
                 }
             }
@@ -167,6 +183,31 @@ internal fun MotionIntensity.labelRes(): Int = when (this) {
     MotionIntensity.Lively -> R.string.motion_intensity_lively
     MotionIntensity.Bouncy -> R.string.motion_intensity_bouncy
     MotionIntensity.Wild -> R.string.motion_intensity_wild
+}
+
+/**
+ * Short name of this wave origin. The grid's start and end follow [direction], so the corners are named
+ * by the side they are on screen.
+ */
+@StringRes
+private fun WaveOrigin.labelRes(direction: LayoutDirection): Int {
+    val rtl = direction == LayoutDirection.Rtl
+    return when (this) {
+        WaveOrigin.Tile -> R.string.motion_wave_origin_tile
+        WaveOrigin.Center -> R.string.motion_wave_origin_center
+        WaveOrigin.TopStart -> if (rtl) R.string.motion_wave_origin_top_right else R.string.motion_wave_origin_top_left
+        WaveOrigin.TopEnd -> if (rtl) R.string.motion_wave_origin_top_left else R.string.motion_wave_origin_top_right
+        WaveOrigin.BottomStart -> if (rtl) R.string.motion_wave_origin_bottom_right else R.string.motion_wave_origin_bottom_left
+        WaveOrigin.BottomEnd -> if (rtl) R.string.motion_wave_origin_bottom_left else R.string.motion_wave_origin_bottom_right
+    }
+}
+
+/** What the tiles do with this wave origin, under the choice. */
+@StringRes
+private fun WaveOrigin.summaryRes(): Int = when (this) {
+    WaveOrigin.Tile -> R.string.motion_wave_origin_tile_summary
+    WaveOrigin.Center -> R.string.motion_wave_origin_center_summary
+    WaveOrigin.TopStart, WaveOrigin.TopEnd, WaveOrigin.BottomStart, WaveOrigin.BottomEnd -> R.string.motion_wave_origin_corner_summary
 }
 
 /** Title of this effect's switch. */

@@ -163,16 +163,98 @@ class ExpressiveMotionTest {
         for (intensity in MotionIntensity.entries) assertTrue(homeEntranceStartScale(intensity) >= 0.3f)
     }
 
-    /** Tiles enter in diagonal waves from the top-start corner, capped so far tiles don't wait long. */
+    /** The entrance's first step comes at once, then one after the other, capped so far tiles don't wait long. */
     @Test
-    fun homeEntranceWavesFromTheTopStart() {
-        assertEquals(0L, homeEntranceDelayMillis(row = 0, column = 0))
-        // Same diagonal, same moment.
-        assertEquals(homeEntranceDelayMillis(row = 1, column = 0), homeEntranceDelayMillis(row = 0, column = 1))
-        assertTrue(homeEntranceDelayMillis(row = 1, column = 1) > homeEntranceDelayMillis(row = 1, column = 0))
-        // Rows above the screen go first; rows far below wait no longer than the last wave.
-        assertEquals(0L, homeEntranceDelayMillis(row = -4, column = 0))
-        assertEquals(HOME_ENTRANCE_LONGEST_DELAY_MS, homeEntranceDelayMillis(row = 40, column = 3))
+    fun homeEntranceStaggersItsSteps() {
+        assertEquals(0L, homeEntranceDelayMillis(0))
+        assertEquals(0L, homeEntranceDelayMillis(-3))
+        assertTrue(homeEntranceDelayMillis(2) > homeEntranceDelayMillis(1))
+        assertEquals(HOME_ENTRANCE_LONGEST_DELAY_MS, homeEntranceDelayMillis(100))
+    }
+
+    /** Six columns, rows 2 to 7 on screen. */
+    private val screen = VisibleGrid(topRow = 2, bottomRow = 7, columns = 6)
+
+    /** From the top-start corner, tiles step in diagonals of the screen; rows above the screen go first. */
+    @Test
+    fun waveFromTheTopStartStepsInDiagonals() {
+        val wave = TileWave(WaveOrigin.TopStart, tile = null, view = screen)
+        assertEquals(0, wave.step(GridArea(row = 2, column = 0)))
+        // Same diagonal, same step.
+        assertEquals(wave.step(GridArea(row = 3, column = 0)), wave.step(GridArea(row = 2, column = 1)))
+        assertEquals(2, wave.step(GridArea(row = 3, column = 1)))
+        assertEquals(0, wave.step(GridArea(row = -4, column = 0)))
+        assertEquals(5 + 5, wave.longestStep())
+    }
+
+    /** From the bottom-end corner, a big tile counts from its cell nearest the corner. */
+    @Test
+    fun waveFromTheBottomEndCountsFromTheNearestCell() {
+        val wave = TileWave(WaveOrigin.BottomEnd, tile = null, view = screen)
+        assertEquals(0, wave.step(GridArea(row = 7, column = 5)))
+        assertEquals(0, wave.step(GridArea(row = 6, column = 4, rows = 2, columns = 2)))
+        assertEquals(1, wave.step(GridArea(row = 7, column = 4)))
+        assertEquals(5 + 5, wave.step(GridArea(row = 2, column = 0)))
+        // Rows below the screen count as its last.
+        assertEquals(0, wave.step(GridArea(row = 12, column = 5)))
+        val other = TileWave(WaveOrigin.TopEnd, tile = null, view = screen)
+        assertEquals(0, other.step(GridArea(row = 2, column = 5)))
+        assertEquals(5, other.step(GridArea(row = 2, column = 0)))
+        assertEquals(0, TileWave(WaveOrigin.BottomStart, tile = null, view = screen).step(GridArea(row = 7, column = 0)))
+    }
+
+    /** From the center, the middle cells step first, then ring by ring outward. */
+    @Test
+    fun waveFromTheCenterSpreadsInRings() {
+        // Six rows (2 to 7) and six columns: the middle is rows 4 and 5, columns 2 and 3.
+        val wave = TileWave(WaveOrigin.Center, tile = null, view = screen)
+        assertEquals(0, wave.step(GridArea(row = 4, column = 2)))
+        assertEquals(0, wave.step(GridArea(row = 5, column = 3)))
+        assertEquals(0, wave.step(GridArea(row = 3, column = 1)))
+        assertEquals(1, wave.step(GridArea(row = 2, column = 0)))
+        assertEquals(1, wave.longestStep())
+        // An odd count has one middle row.
+        val odd = TileWave(WaveOrigin.Center, tile = null, view = VisibleGrid(topRow = 0, bottomRow = 4, columns = 5))
+        assertEquals(0, odd.step(GridArea(row = 2, column = 2)))
+        assertEquals(1, odd.step(GridArea(row = 0, column = 2)))
+    }
+
+    /** From a tile, its neighbors step first; without a tile (unlocking), the wave comes from the top-start corner. */
+    @Test
+    fun waveFromTheTileFallsBackToTheTop() {
+        val tile = GridArea(row = 4, column = 2, rows = 2, columns = 2)
+        val wave = TileWave(WaveOrigin.Tile, tile = tile, view = screen)
+        assertEquals(WaveOrigin.Tile, wave.origin)
+        assertEquals(0, wave.step(tile))
+        assertEquals(0, wave.step(GridArea(row = 3, column = 1)))
+        assertEquals(1, wave.step(GridArea(row = 2, column = 0)))
+        val unlock = TileWave(WaveOrigin.Tile, tile = null, view = screen)
+        assertEquals(WaveOrigin.TopStart, unlock.origin)
+        assertEquals(0, unlock.step(GridArea(row = 2, column = 0)))
+        // A chosen corner keeps the tapped tile only for its own grow; the wave ignores it.
+        assertEquals(0, TileWave(WaveOrigin.TopStart, tile = tile, view = screen).step(GridArea(row = 2, column = 0)))
+    }
+
+    /** Tiles rise into place from a wave from the top, drop from one from the bottom, and only grow around a point. */
+    @Test
+    fun entranceMovesWithTheWave() {
+        fun direction(origin: WaveOrigin) = homeEntranceRiseDirection(TileWave(origin, tile = GridArea(0, 0), view = screen))
+        assertEquals(1f, direction(WaveOrigin.TopStart), 0f)
+        assertEquals(1f, direction(WaveOrigin.TopEnd), 0f)
+        assertEquals(-1f, direction(WaveOrigin.BottomStart), 0f)
+        assertEquals(-1f, direction(WaveOrigin.BottomEnd), 0f)
+        assertEquals(0f, direction(WaveOrigin.Center), 0f)
+        assertEquals(0f, direction(WaveOrigin.Tile), 0f)
+        assertEquals(1f, homeEntranceRiseDirection(TileWave(WaveOrigin.Tile, tile = null, view = screen)), 0f)
+    }
+
+    /** Stored origins decode by name; a missing or unknown one is the tapped tile. */
+    @Test
+    fun waveOriginDecodesTolerantly() {
+        assertEquals(WaveOrigin.BottomEnd, WaveOrigin.fromName("BottomEnd"))
+        assertEquals(WaveOrigin.Tile, WaveOrigin.fromName(null))
+        assertEquals(WaveOrigin.Tile, WaveOrigin.fromName("Sideways"))
+        assertEquals(WaveOrigin.Tile, ExpressiveMotion().waveOrigin)
     }
 
     /** A tile stays invisible while it waits, then fades in quickly and stays solid. */
@@ -200,15 +282,6 @@ class ExpressiveMotionTest {
         assertEquals(1, GridArea(row = 2, column = 1).ringsTo(origin))
     }
 
-    /** Spreading from a tile, it and its neighbors come back at once, then ring by ring, capped like the wave. */
-    @Test
-    fun homeEntranceSpreadsRingByRing() {
-        assertEquals(0L, homeEntranceRingDelayMillis(0))
-        assertEquals(0L, homeEntranceRingDelayMillis(1))
-        assertTrue(homeEntranceRingDelayMillis(3) > homeEntranceRingDelayMillis(2))
-        assertEquals(HOME_ENTRANCE_LONGEST_DELAY_MS, homeEntranceRingDelayMillis(100))
-    }
-
     /** Opening an app, the other tiles shrink further the bouncier it is, and the tapped one grows a little. */
     @Test
     fun launchExitDepthGrowsWithIntensity() {
@@ -221,13 +294,21 @@ class ExpressiveMotionTest {
         for (intensity in MotionIntensity.entries) assertTrue(launchExitScale(intensity) >= 0.4f)
     }
 
-    /** The launch waits about a fifth of a second, and every ring is gone by then. */
+    /** The launch waits about a fifth of a second, and every step is gone by then, however long the wave. */
     @Test
-    fun launchExitIsShortAndFinishesEveryRing() {
+    fun launchExitIsShortAndFinishesEveryStep() {
         assertTrue(LAUNCH_EXIT_TOTAL_MS <= 250f)
-        assertEquals(0L, launchExitDelayMillis(1))
-        assertTrue(launchExitDelayMillis(3) > launchExitDelayMillis(2))
-        for (ring in 1..20) assertEquals(1f, launchExitProgress(LAUNCH_EXIT_TOTAL_MS - launchExitDelayMillis(ring)), 0f)
+        assertEquals(0f, launchExitDelayMillis(0, longestStep = 3), 0f)
+        assertTrue(launchExitDelayMillis(2, longestStep = 3) > launchExitDelayMillis(1, longestStep = 3))
+        // A short wave keeps its pace; a long one shares the same time, so its last step leaves with a short one's.
+        assertEquals(launchExitDelayMillis(1, longestStep = 1), launchExitDelayMillis(1, longestStep = 3), 0f)
+        assertEquals(launchExitDelayMillis(3, longestStep = 3), launchExitDelayMillis(10, longestStep = 10), 0.0001f)
+        assertTrue(launchExitDelayMillis(1, longestStep = 10) < launchExitDelayMillis(1, longestStep = 3))
+        for (longest in 0..20) {
+            for (step in 0..25) {
+                assertEquals(1f, launchExitProgress(LAUNCH_EXIT_TOTAL_MS - launchExitDelayMillis(step, longest)), 0f)
+            }
+        }
     }
 
     /** A leaving tile waits, then speeds up on its way out; the tapped tile grows quickly, then eases in. */

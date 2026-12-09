@@ -17,8 +17,11 @@ import me.ax4w.tessera.motion.HOME_ENTRANCE_LONGEST_DELAY_MS
 import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.motion.animationSpeedScale
 import me.ax4w.tessera.motion.homeEntranceAlpha
+import me.ax4w.tessera.motion.TileWave
+import me.ax4w.tessera.motion.VisibleGrid
+import me.ax4w.tessera.motion.WaveOrigin
 import me.ax4w.tessera.motion.homeEntranceDelayMillis
-import me.ax4w.tessera.motion.homeEntranceRingDelayMillis
+import me.ax4w.tessera.motion.homeEntranceRiseDirection
 import me.ax4w.tessera.motion.homeEntranceRiseDp
 import me.ax4w.tessera.motion.homeEntranceStartScale
 import me.ax4w.tessera.motion.launchGrowScale
@@ -32,8 +35,9 @@ private const val RESTING = -1f
 /**
  * The expressive "Unlock and return home" entrance ([ExpressiveEffect.HomeEntrance]): when the start
  * screen comes back into view (unlocking, returning from an app or from settings), its tiles spring in.
- * They come as a wave from the top of the screen, or, when the entrance has an [origin] (the tile an app
- * opened from or is closing into), ring by ring outward from that tile, the inverse of [LaunchExit].
+ * They come as a wave ([TileWave]) from the user's [WaveOrigin]: by default ring by ring outward from the
+ * entrance's [origin] (the tile an app opened from or is closing into), the inverse of [LaunchExit], or from
+ * the top of the screen when there is none.
  *
  * Armed when the launcher stops, so the tiles are already hidden in the first frame the window shows
  * again, and played from the next start ([HomeMotion] does both). One clock drives every tile; each tile
@@ -44,14 +48,11 @@ internal class HomeEntrance {
     /** Milliseconds since the entrance began (0 while armed), or [RESTING]. */
     private var elapsedMillis by mutableFloatStateOf(RESTING)
 
-    /** The tile the entrance spreads out from, or null for the wave from the top. */
+    /** The tile an app opened from or is closing into, which settles from its grown size; null if none. */
     private var origin: GridArea? by mutableStateOf(null)
 
     /** The intensity tiles enter with, or null while the effect is off (tiles then always rest). */
     var intensity: MotionIntensity? by mutableStateOf(null)
-
-    /** The top visible grid row, so the wave starts at the top of the screen, not of the grid. */
-    var topRow: () -> Int = { 0 }
 
     /** The one spring every tile follows, from 0 (start) to 1 (in place), cached per intensity. */
     private var spring: Pair<MotionIntensity, TargetBasedAnimation<Float, *>>? = null
@@ -65,15 +66,15 @@ internal class HomeEntrance {
                 targetValue = 1f,
             ).also { spring = intensity to it }
 
-    /** Hides the tiles until [play], which then brings them in from [origin] (null: from the top). */
+    /** Hides the tiles until [play], which then brings them in around [origin] (null: no tile of its own). */
     fun arm(origin: GridArea?) {
         elapsedMillis = 0f
         this.origin = origin
     }
 
     /**
-     * Makes an armed or playing entrance spread out from [origin] instead: the tile a closing app lands on,
-     * which the system names only as the launcher comes back. Does nothing while resting.
+     * Makes [origin] the entrance's tile instead: the tile a closing app lands on, which the system names
+     * only as the launcher comes back. Does nothing while resting.
      */
     fun spreadFrom(origin: GridArea) {
         if (elapsedMillis != RESTING) this.origin = origin
@@ -106,29 +107,25 @@ internal class HomeEntrance {
 
     /**
      * Applies the entrance's current frame to the layer of the tile covering [area] of the grid: scales,
-     * lifts and fades it on top of whatever the layer already holds. Does nothing while resting.
+     * moves and fades it on top of whatever the layer already holds, in a wave from [waveOrigin] over the
+     * grid's [visible] part. Does nothing while resting.
      *
      * The [origin] tile itself doesn't fade: it settles from the size it grew to as its app opened.
      */
-    fun GraphicsLayerScope.applyTo(area: GridArea) {
+    fun GraphicsLayerScope.applyTo(area: GridArea, waveOrigin: WaveOrigin, visible: () -> VisibleGrid) {
         val elapsed = elapsedMillis
         val intensity = intensity
         if (elapsed == RESTING || intensity == null) return
-        val origin = origin
-        val ring = origin?.let { area.ringsTo(it) }
-        val delay = when (ring) {
-            null -> homeEntranceDelayMillis(area.row - topRow(), area.column)
-            else -> homeEntranceRingDelayMillis(ring)
-        }
-        val sinceTurn = elapsed - delay
+        val isOrigin = area == origin
+        val wave = TileWave(waveOrigin, origin, visible())
+        val sinceTurn = elapsed - homeEntranceDelayMillis(wave.step(area))
         val progress = if (sinceTurn <= 0f) 0f else springOf(intensity).getValueFromNanos((sinceTurn * 1_000_000).toLong())
-        val start = if (ring == 0) launchGrowScale(intensity) else homeEntranceStartScale(intensity)
+        val start = if (isOrigin) launchGrowScale(intensity) else homeEntranceStartScale(intensity)
         val scale = start + (1f - start) * progress
         scaleX *= scale
         scaleY *= scale
-        if (ring == 0) return
-        // Only the wave from the top rises; spreading from a tile, the others just grow back around it.
-        if (ring == null) translationY += (1f - progress) * homeEntranceRiseDp(intensity) * density
+        if (isOrigin) return
+        translationY += (1f - progress) * homeEntranceRiseDirection(wave) * homeEntranceRiseDp(intensity) * density
         alpha *= homeEntranceAlpha(sinceTurn)
     }
 }
