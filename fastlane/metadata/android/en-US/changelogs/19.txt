@@ -1,0 +1,1 @@
+- Faster start and smoother scrolling: the startup optimizations are rebuilt for the updated libraries
