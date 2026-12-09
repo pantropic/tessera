@@ -1,0 +1,5 @@
+- Letter slider beside the app list: touch and slide down the edge to jump to a letter
+- Expressive motion is now on by default: tiles spring back in as a wave when you return home
+- New "Opening apps" effect (off by default): the other tiles shrink away before an app opens, with an adjustable delay
+- Weather, music covers and notifications use less battery: they only run while a tile needs them
+- Updated libraries
