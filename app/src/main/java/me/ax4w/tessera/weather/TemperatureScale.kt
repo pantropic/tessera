@@ -37,19 +37,3 @@ enum class TemperatureScale(val apiName: String, val speedUnit: SpeedUnit) {
             entries.firstOrNull { it.name == name } ?: default
     }
 }
-
-/**
- * The unit of a wind speed.
- *
- * @property apiName the value of Open-Meteo's `wind_speed_unit` parameter.
- * @property kilometersPerHour one of this unit in km/h.
- */
-enum class SpeedUnit(val apiName: String, private val kilometersPerHour: Double) {
-    KilometersPerHour("kmh", 1.0),
-    MilesPerHour("mph", 1.609344),
-    ;
-
-    /** [speed] in this unit converted to [target]. */
-    fun convert(speed: Double, target: SpeedUnit): Double =
-        if (this == target) speed else speed * kilometersPerHour / target.kilometersPerHour
-}

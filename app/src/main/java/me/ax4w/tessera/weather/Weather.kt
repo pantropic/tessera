@@ -138,6 +138,9 @@ fun formatHour(hour: Int, is24Hour: Boolean, locale: Locale = Locale.getDefault(
 fun formatDay(date: LocalDate, today: LocalDate, locale: Locale = Locale.getDefault()): String? =
     if (date == today) null else date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
 
+/** Today's forecast among [days], or null if they don't include [today] (an old or empty forecast). */
+fun todaysForecast(days: List<DayForecast>, today: LocalDate): DayForecast? = days.firstOrNull { it.date == today }
+
 /**
  * The days of [days] from [today] on. A forecast fetched yesterday still starts with yesterday,
  * which the weather screen must not list as today.

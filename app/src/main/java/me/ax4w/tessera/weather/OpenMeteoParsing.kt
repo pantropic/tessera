@@ -4,6 +4,9 @@ package me.ax4w.tessera.weather
 import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
@@ -202,9 +205,15 @@ private data class ForecastResponse(val current: Current, val hourly: Hourly, va
     }
 }
 
-/** The time of day in an Open-Meteo local date-time ("2026-12-10T07:58") as minutes after midnight. */
-private fun minuteOfDay(dateTime: String): Int? =
-    runCatching { LocalDateTime.parse(dateTime).toLocalTime() }.getOrNull()?.let { it.hour * 60 + it.minute }
+/**
+ * The time of day in an Open-Meteo local date-time ("2026-12-10T07:58") as minutes after midnight, or
+ * null if it isn't one: a sunrise or sunset is a detail, never a reason to drop the forecast.
+ */
+private fun minuteOfDay(dateTime: String): Int? = try {
+    ChronoUnit.MINUTES.between(LocalTime.MIDNIGHT, LocalDateTime.parse(dateTime).toLocalTime()).toInt()
+} catch (_: DateTimeParseException) {
+    null
+}
 
 /** The parts of a geocoding response that Tessera reads; "results" is absent when nothing matched. */
 @Serializable

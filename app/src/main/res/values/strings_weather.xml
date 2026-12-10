@@ -82,8 +82,8 @@
     <string name="weather_screen_feels_like">Feels like %1$s</string>
     <!-- A chance of rain or snow: %1$d is a percentage, e.g. "40%". -->
     <string name="weather_screen_percent">%1$d%%</string>
-    <!-- Screen reader text added to an hour or a day: %1$s is the percentage, e.g. "40%". -->
-    <string name="weather_screen_precipitation_summary">%1$s chance of rain</string>
+    <!-- Screen reader text of an hour or a day with a chance of rain: %1$s is its summary, %2$s the percentage, e.g. "40%". -->
+    <string name="weather_screen_precipitation_summary">%1$s, %2$s chance of rain</string>
     <!-- Details below the forecast: a name above each value. -->
     <string name="weather_screen_wind">Wind</string>
     <string name="weather_screen_humidity">Humidity</string>

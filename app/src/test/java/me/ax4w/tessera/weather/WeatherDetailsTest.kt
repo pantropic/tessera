@@ -25,6 +25,13 @@ class WeatherDetailsTest {
     }
 
     @Test
+    fun aCalmOrAnUnknownDirectionNamesNoWind() {
+        assertEquals(CompassPoint.East, CompassPoint.ofWind(speed = 12, degrees = 90))
+        assertNull(CompassPoint.ofWind(speed = 0, degrees = 90))
+        assertNull(CompassPoint.ofWind(speed = 12, degrees = null))
+    }
+
+    @Test
     fun uvIndexFallsIntoTheWhoBandsAfterRounding() {
         assertEquals(UvLevel.Low, UvLevel.of(0.0))
         assertEquals(UvLevel.Low, UvLevel.of(2.4))
@@ -41,6 +48,7 @@ class WeatherDetailsTest {
         assertEquals("07:41", formatClockTime(7 * 60 + 41, is24Hour = true, Locale.US))
         assertEquals("16:04", formatClockTime(16 * 60 + 4, is24Hour = true, Locale.US))
         assertEquals("4:04 PM", formatClockTime(16 * 60 + 4, is24Hour = false, Locale.US))
+        assertEquals("00:00", formatClockTime(0, is24Hour = true, Locale.US))
     }
 
     @Test

@@ -33,6 +33,14 @@ class WeatherTest {
     }
 
     @Test
+    fun todaysForecastIsTheDayWithTodaysDate() {
+        val days = weather().days
+        assertEquals(days[1], todaysForecast(days, days[1].date))
+        assertNull(todaysForecast(days, days[1].date.plusDays(1)))
+        assertNull(todaysForecast(emptyList(), days[0].date))
+    }
+
+    @Test
     fun convertingTheScaleConvertsWhatItFeelsLikeAndTheWind() {
         val celsius = weather().copy(feelsLike = 0.0, humidity = 70, windSpeed = 16.09344, windDirection = 90)
         val fahrenheit = celsius.convertedTo(TemperatureScale.Fahrenheit)

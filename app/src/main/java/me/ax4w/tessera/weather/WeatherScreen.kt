@@ -190,6 +190,7 @@ private fun ColumnScope.WeatherBody(
     when (val weather = state.weather) {
         is WeatherState.Loaded -> {
             val data = weather.weather
+            val today = LocalDate.now()
             val footer = @Composable {
                 PlaceFooter(state.place, state.isCurrentLocation, data.fetchedAt, stale = weather.stale)
             }
@@ -202,15 +203,15 @@ private fun ColumnScope.WeatherBody(
                         WeatherHero(data, Modifier.widthIn(max = heroMaxWidth))
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
-                        ForecastCard(data)
-                        DetailsGrid(data)
+                        ForecastCard(data, today)
+                        DetailsGrid(data, today)
                         footer()
                     }
                 }
             } else {
                 WeatherHero(data, Modifier.widthIn(max = heroMaxWidth))
-                ForecastCard(data)
-                DetailsGrid(data)
+                ForecastCard(data, today)
+                DetailsGrid(data, today)
                 footer()
             }
         }
@@ -352,10 +353,9 @@ private fun FittedText(text: String, maxSize: Float, modifier: Modifier = Modifi
  * one of them has one.
  */
 @Composable
-private fun ForecastCard(weather: Weather, modifier: Modifier = Modifier) {
+private fun ForecastCard(weather: Weather, today: LocalDate, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val is24Hour = DateFormat.is24HourFormat(context)
-    val today = LocalDate.now()
     val days = upcomingDays(weather.days, today)
     val dayPrecipitation = days.any { shownPrecipitationChance(it.precipitationChance) != null }
     Surface(
@@ -505,7 +505,7 @@ private fun DayRow(day: DayForecast, today: LocalDate, precipitationColumn: Bool
 private fun withPrecipitation(summary: String, chance: Int?): String = if (chance == null) {
     summary
 } else {
-    "$summary, " + stringResource(R.string.weather_screen_precipitation_summary, stringResource(R.string.weather_screen_percent, chance))
+    stringResource(R.string.weather_screen_precipitation_summary, summary, stringResource(R.string.weather_screen_percent, chance))
 }
 
 /** A chance of rain or snow: a small drop and the percentage. */
@@ -527,35 +527,29 @@ private fun PrecipitationChance(chance: Int, modifier: Modifier = Modifier) {
 private data class Detail(val name: String, val value: String, val note: String? = null)
 
 /**
- * The details of the current weather and today below the forecast, two to a row: wind, humidity, UV index,
+ * The details of the current weather and of [today] below the forecast, two to a row: wind, humidity, UV index,
  * chance of rain, sunrise and sunset. Facts the data lacks are left out (older caches have none of them).
  */
 @Composable
-private fun DetailsGrid(weather: Weather, modifier: Modifier = Modifier) {
+private fun DetailsGrid(weather: Weather, today: LocalDate, modifier: Modifier = Modifier) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val date = LocalDate.now()
-    val today = upcomingDays(weather.days, date).firstOrNull()?.takeIf { it.date == date }
+    val day = todaysForecast(weather.days, today)
     val details = buildList {
         weather.windSpeed?.roundToInt()?.let { speed ->
-            val format = when (weather.scale.speedUnit) {
-                SpeedUnit.KilometersPerHour -> R.string.weather_screen_speed_kmh
-                SpeedUnit.MilesPerHour -> R.string.weather_screen_speed_mph
-            }
-            // A calm has no direction worth naming.
-            val from = weather.windDirection?.takeIf { speed > 0 }?.let { stringResource(CompassPoint.of(it).windFrom) }
-            add(Detail(stringResource(R.string.weather_screen_wind), stringResource(format, speed), from))
+            val from = CompassPoint.ofWind(speed, weather.windDirection)?.let { stringResource(it.windFrom) }
+            add(Detail(stringResource(R.string.weather_screen_wind), stringResource(weather.scale.speedUnit.format, speed), from))
         }
         weather.humidity?.let {
             add(Detail(stringResource(R.string.weather_screen_humidity), stringResource(R.string.weather_screen_percent, it)))
         }
-        today?.uvIndexMax?.let {
+        day?.uvIndexMax?.let {
             add(Detail(stringResource(R.string.weather_screen_uv_index), it.roundToInt().toString(), stringResource(UvLevel.of(it).label)))
         }
-        today?.precipitationChance?.let {
+        day?.precipitationChance?.let {
             add(Detail(stringResource(R.string.weather_screen_precipitation_today), stringResource(R.string.weather_screen_percent, it)))
         }
-        today?.sunrise?.let { add(Detail(stringResource(R.string.weather_screen_sunrise), formatClockTime(it, is24Hour))) }
-        today?.sunset?.let { add(Detail(stringResource(R.string.weather_screen_sunset), formatClockTime(it, is24Hour))) }
+        day?.sunrise?.let { add(Detail(stringResource(R.string.weather_screen_sunrise), formatClockTime(it, is24Hour))) }
+        day?.sunset?.let { add(Detail(stringResource(R.string.weather_screen_sunset), formatClockTime(it, is24Hour))) }
     }
     if (details.isEmpty()) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DETAIL_GAP)) {
