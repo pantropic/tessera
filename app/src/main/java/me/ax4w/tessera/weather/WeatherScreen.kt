@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
@@ -130,30 +131,68 @@ fun WeatherScreen(
                 .padding(innerPadding)
                 .fillMaxSize(),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = SCREEN_PADDING)
-                    .navigationBarsPadding(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
-            ) {
-                if (state != null) WeatherBody(state, onRetry = onRefresh, onOpenSettings = onOpenSettings)
-                Spacer(Modifier.size(SECTION_GAP))
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // Wide windows (an unfolded foldable, a tablet, landscape) put the forecast beside the shapes.
+                val wide = maxWidth >= TWO_COLUMN_MIN_WIDTH
+                // The shapes never outgrow the screen's height, so the forecast stays in reach.
+                val heroMaxWidth = minOf(HERO_MAX_WIDTH, maxHeight * HERO_ASPECT_RATIO)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = SCREEN_PADDING)
+                        .navigationBarsPadding(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
+                ) {
+                    if (state != null) {
+                        WeatherBody(state, wide, heroMaxWidth, onRetry = onRefresh, onOpenSettings = onOpenSettings)
+                    }
+                    Spacer(Modifier.size(SECTION_GAP))
+                }
             }
         }
     }
 }
 
-/** The screen's content for [state]: the weather, or what is missing instead of it. */
+/**
+ * The screen's content for [state]: the weather, or what is missing instead of it. The weather is one
+ * column, or two side by side when [wide]: the shapes, and the forecast with the place.
+ *
+ * @param heroMaxWidth the widest the shapes may get.
+ */
 @Composable
-private fun ColumnScope.WeatherBody(state: WeatherScreenState, onRetry: () -> Unit, onOpenSettings: () -> Unit) {
+private fun ColumnScope.WeatherBody(
+    state: WeatherScreenState,
+    wide: Boolean,
+    heroMaxWidth: Dp,
+    onRetry: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     when (val weather = state.weather) {
         is WeatherState.Loaded -> {
-            WeatherHero(weather.weather)
-            ForecastCard(weather.weather)
-            PlaceFooter(state.place, state.isCurrentLocation, weather.weather.fetchedAt, stale = weather.stale)
+            val data = weather.weather
+            val footer = @Composable {
+                PlaceFooter(state.place, state.isCurrentLocation, data.fetchedAt, stale = weather.stale)
+            }
+            if (wide) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(SECTION_GAP),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        WeatherHero(data, Modifier.widthIn(max = heroMaxWidth))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
+                        ForecastCard(data)
+                        footer()
+                    }
+                }
+            } else {
+                WeatherHero(data, Modifier.widthIn(max = heroMaxWidth))
+                ForecastCard(data)
+                footer()
+            }
         }
         WeatherState.Loading -> Loading()
         WeatherState.Error -> StatusMessage(R.string.weather_screen_error, R.string.weather_screen_try_again, onRetry)
@@ -444,6 +483,12 @@ private fun StatusMessage(@StringRes message: Int, @StringRes action: Int, onAct
 
 /** Width divided by height of the area holding the two shapes. */
 private const val HERO_ASPECT_RATIO = 1.1f
+
+/** The widest the two shapes get, so they don't fill a tablet or an unfolded screen. */
+private val HERO_MAX_WIDTH = 440.dp
+
+/** From this window width on, the forecast goes beside the shapes (Material's medium window class). */
+private val TWO_COLUMN_MIN_WIDTH = 600.dp
 
 /** Size of the large shape, as a fraction of the screen's content width. */
 private const val BIG_SHAPE_FRACTION = 0.68f
