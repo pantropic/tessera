@@ -43,7 +43,7 @@ app/src/main/java/me/ax4w/tessera/
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
   apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
   iconpacks/   icon pack discovery, appfilter.xml parsing, icon resolution order, settings sync
-  weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache
+  weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache, weather screen
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
   photos/      MediaStore slideshow, photo source setting, permission handling
@@ -164,6 +164,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
+- Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
+  two tilted ovals (`MaterialShapes.Oval`: current weather, today's high/low), a forecast card (24 hours,
+  7 days) and the place, in the launcher's theme; pull to refresh, gear to the weather settings. While the
+  tile shows a prompt (no location, no permission) it opens the settings instead.
 - Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
   (`DefaultHandlers.clockIntent`, SHOW_ALARMS) rests on the time in place of its icon: time alone on
   small, plus the date on medium, plus the next alarm (within a week, weekday if not today) on wide and

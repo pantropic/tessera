@@ -2,6 +2,7 @@
 package me.ax4w.tessera.weather
 
 import java.net.URLEncoder
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.serialization.SerialName
@@ -14,8 +15,11 @@ private const val FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 /** Base of the Open-Meteo geocoding (city search) endpoint. */
 private const val GEOCODING_ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search"
 
-/** How many hours after now a [Weather] lists. */
-const val NEXT_HOURS_COUNT = 6
+/** How many hours after now a [Weather] lists: a day's worth for the weather screen. */
+const val NEXT_HOURS_COUNT = 24
+
+/** How many days the forecast covers, today included. */
+const val FORECAST_DAYS = 7
 
 /** How many cities a search returns at most. */
 private const val CITY_RESULT_COUNT = 8
@@ -28,8 +32,8 @@ fun forecastUrl(coordinates: Coordinates, scale: TemperatureScale): String {
     return "$FORECAST_ENDPOINT?latitude=${point.latitude.asQueryNumber()}&longitude=${point.longitude.asQueryNumber()}" +
         "&current=temperature_2m,weather_code,is_day" +
         "&hourly=temperature_2m,weather_code,is_day" +
-        "&daily=temperature_2m_max,temperature_2m_min" +
-        "&forecast_days=2&timezone=auto&temperature_unit=${scale.apiName}"
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
+        "&forecast_days=$FORECAST_DAYS&timezone=auto&temperature_unit=${scale.apiName}"
 }
 
 /** The city search request for [query], with result names in [language] (an ISO 639-1 code). */
@@ -67,6 +71,7 @@ fun parseForecast(body: String, coordinates: Coordinates, scale: TemperatureScal
         low = response.daily.lows.first(),
         nextHours = selectNextHours(hourly, now, NEXT_HOURS_COUNT),
         fetchedAt = fetchedAt,
+        days = response.daily.entries(),
     )
 }
 
@@ -156,7 +161,17 @@ private data class ForecastResponse(val current: Current, val hourly: Hourly, va
     data class Daily(
         @SerialName("temperature_2m_max") val highs: List<Double>,
         @SerialName("temperature_2m_min") val lows: List<Double>,
-    )
+        val time: List<String> = emptyList(),
+        @SerialName("weather_code") val weatherCodes: List<Int?> = emptyList(),
+    ) {
+        /** The days that have all their values; a day with a gap is skipped. */
+        fun entries(): List<DayForecast> = time.indices.mapNotNull { i ->
+            val high = highs.getOrNull(i) ?: return@mapNotNull null
+            val low = lows.getOrNull(i) ?: return@mapNotNull null
+            val code = weatherCodes.getOrNull(i) ?: return@mapNotNull null
+            DayForecast(LocalDate.parse(time[i]).toEpochDay(), high, low, WeatherCondition.fromWmoCode(code))
+        }
+    }
 }
 
 /** The parts of a geocoding response that Tessera reads; "results" is absent when nothing matched. */

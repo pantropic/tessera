@@ -94,6 +94,7 @@ import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
+import me.ax4w.tessera.weather.WeatherActivity
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WidgetHost
 import me.ax4w.tessera.widgets.WidgetRequest
@@ -729,9 +730,16 @@ private class StartScreenActions(
                 val source = anchor.launchSource(view)
                 viewModel.launchShortcut(kind.shortcut, source.bounds, source.options)
             }
-            // The weather tile opens its settings page, where the location is chosen (and, while
-            // it waits for one, is the way to set it).
-            TileKind.Weather -> openSettings(SettingsTarget.Weather)
+            // The weather tile opens the weather screen, or, while it asks for a location or the
+            // permission to read it, the settings page where that is given.
+            TileKind.Weather ->
+                if (tile.prompt != null) {
+                    openSettings(SettingsTarget.Weather)
+                } else {
+                    motion.launch(areaOf(tile)) {
+                        view.context.startActivitySafely(WeatherActivity.intent(view.context), anchor.launchSource(view))
+                    }
+                }
             // A widget slot only reacts to being held (edit mode); an empty one gives press feedback.
             is TileKind.Widget -> Unit
             is TileKind.Folder -> viewModel.toggleFolder(tile.tile.id)

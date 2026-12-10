@@ -50,4 +50,27 @@
 
     <!-- Second button on the weather card in the app list; opens the weather section of the settings. -->
     <string name="weather_settings_button">Weather settings</string>
+    <!-- Weather screen, opened by tapping the Weather tile. -->
+    <string name="weather_screen_title">Weather</string>
+    <string name="weather_screen_back">Back</string>
+    <string name="weather_screen_hourly">Next hours</string>
+    <string name="weather_screen_daily">Next days</string>
+    <!-- First row of the daily forecast. -->
+    <string name="weather_screen_today">Today</string>
+    <!-- Screen reader summary of an hour: %1$s the hour (e.g. "14" or "2 PM"), %2$s the temperature, %3$s the condition. -->
+    <string name="weather_screen_hour_summary">%1$s: %2$s, %3$s</string>
+    <!-- Screen reader summary of a day: %1$s the day ("Today", "Tue"), %2$s the condition, %3$s the high, %4$s the low. -->
+    <string name="weather_screen_day_summary">%1$s: %2$s, high %3$s, low %4$s</string>
+    <!-- Screen reader summary of today's high and low: %1$s the high, %2$s the low. -->
+    <string name="weather_screen_high_low_summary">High %1$s, low %2$s</string>
+    <!-- When the shown data was fetched: %1$s is a time of day, e.g. "14:05". -->
+    <string name="weather_screen_updated">Updated %1$s</string>
+    <string name="weather_screen_update_failed">Couldn\'t update. Showing the weather from %1$s.</string>
+    <!-- Shown for the current location while its town isn't known yet. -->
+    <string name="weather_screen_current_location">Current location</string>
+    <string name="weather_screen_loading">Getting the weather…</string>
+    <string name="weather_screen_error">Couldn\'t get the weather. Check your connection and try again.</string>
+    <string name="weather_screen_try_again">Try again</string>
+    <string name="weather_screen_no_location">Choose a place to see its weather.</string>
+    <string name="weather_screen_needs_permission">Allow location access, or choose a city instead.</string>
 </resources>
