@@ -84,4 +84,12 @@ class CloseTargetTest {
         assertEquals(ranks.sorted(), ranks)
         assertEquals(ranks.size, ranks.toSet().size)
     }
+
+    /** A layout from before the screen changed (unfolded or turned with the app open) is no place to land. */
+    @Test
+    fun `only a layout for the current window counts`() {
+        assertTrue(isLaidOutFor(1080, 2424, 1080, 2424))
+        assertFalse(isLaidOutFor(1080, 2424, 2076, 2152))
+        assertFalse(isLaidOutFor(1080, 2424, 2424, 1080))
+    }
 }
