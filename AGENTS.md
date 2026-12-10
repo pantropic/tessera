@@ -305,7 +305,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`). The
   status bar can't be blurred (the system draws it), so it hides while the phone is part-way open
   (`hidesStatusBar`); layouts measure it with `statusBarsIgnoringVisibility` so nothing moves.
-  A window without a fold splits too from 840 dp wide (tablets; `SPLIT_WIDTH`, halves `SPLIT_GUTTER` apart).
+  A window without a fold (tablets) splits by the same rule, halves of at least `MIN_PANE_WIDTH`, `SPLIT_GUTTER` apart.
   "Close apps into their tiles" asks both grids (`ClosingAppResponder`s); the best match wins (`closeRank`:
   activity, app, folder; the main grid on a tie), placed where its page rests at home (`pageLeftAtHome`).
   Opening an app from one grid (and closing one into it) moves both grids' tiles as one wave across the crease:

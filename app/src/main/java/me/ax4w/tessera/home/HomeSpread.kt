@@ -37,25 +37,19 @@ data class FoldLine(val left: Int, val right: Int, val vertical: Boolean, val oc
  * sides. A foldable's inner screen held sideways has a horizontal crease instead; it is still split
  * into a left and a right half, down the middle with no gap (the crease runs under the tiles), if the
  * halves are wide enough. A horizontal hinge between two screens would hide tiles, so it keeps one page.
- * Without a fold (a tablet), a window at least [splitWidth] wide is split down the middle with a
- * [gutter] between the halves, so one grid doesn't stretch its tiles to twice a phone's size.
+ * Without a fold (a tablet), the window is split down the middle with a [gutter] between the halves by the
+ * same rule, if both halves are wide enough, so one grid doesn't stretch its tiles to twice a phone's size.
  *
  * @return the gap in pixels, or null for a single page.
  */
-fun spreadGap(windowWidth: Int, folds: List<FoldLine>, minPaneWidth: Int, splitWidth: Int, gutter: Int): Int? {
-    val fold = folds.firstOrNull() ?: return gutter.takeIf { windowWidth >= splitWidth }
+fun spreadGap(windowWidth: Int, folds: List<FoldLine>, minPaneWidth: Int, gutter: Int): Int? {
+    val fold = folds.firstOrNull() ?: return gutter.takeIf { (windowWidth - gutter) / 2 >= minPaneWidth }
     return when {
         fold.vertical -> (fold.right - fold.left).takeIf { fold.left >= minPaneWidth && windowWidth - fold.right >= minPaneWidth }
         fold.occludes -> null
         else -> 0.takeIf { windowWidth / 2 >= minPaneWidth }
     }
 }
-
-/**
- * Narrowest window that is split in two without a fold: Material's "expanded" width, tablets in
- * landscape and large ones upright. Narrower, two grids would be too narrow for their tiles.
- */
-private val SPLIT_WIDTH = 840.dp
 
 /** The gap between the two halves of a window split without a fold, so they read as two grids. */
 private val SPLIT_GUTTER = 24.dp
@@ -65,7 +59,7 @@ private val MIN_PANE_WIDTH = 300.dp
 
 /**
  * The gap between the two halves of an unfolded screen or a wide window, or null while the launcher
- * shows one page (folded, or a window narrower than [SPLIT_WIDTH] without a fold). Follows folding, unfolding and turning as it happens.
+ * shows one page (folded, or a window too narrow for two halves of [MIN_PANE_WIDTH]). Follows folding, unfolding and turning as it happens.
  */
 @Composable
 fun rememberSpreadGap(): Dp? {
@@ -88,7 +82,6 @@ fun rememberSpreadGap(): Dp? {
         windowWidth = LocalWindowInfo.current.containerSize.width,
         folds = folds,
         minPaneWidth = with(density) { MIN_PANE_WIDTH.roundToPx() },
-        splitWidth = with(density) { SPLIT_WIDTH.roundToPx() },
         gutter = with(density) { SPLIT_GUTTER.roundToPx() },
     ) ?: return null
     return with(density) { gap.toDp() }

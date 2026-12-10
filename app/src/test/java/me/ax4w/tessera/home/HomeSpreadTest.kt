@@ -8,9 +8,9 @@ import org.junit.Test
 /** Tests for [spreadGap], which decides whether a foldable shows two pages side by side. */
 class HomeSpreadTest {
 
-    /** [spreadGap] with halves of at least 800 px, splitting fold-less windows only from [splitWidth]. */
-    private fun gap(windowWidth: Int, folds: List<FoldLine>, splitWidth: Int = 3000, gutter: Int = 0) =
-        spreadGap(windowWidth, folds, minPaneWidth = 800, splitWidth = splitWidth, gutter = gutter)
+    /** [spreadGap] with halves of at least 800 px. */
+    private fun gap(windowWidth: Int, folds: List<FoldLine>, gutter: Int = 0) =
+        spreadGap(windowWidth, folds, minPaneWidth = 800, gutter = gutter)
 
     @Test
     fun aVerticalCreaseSpreadsTheWindowWithoutAGap() {
@@ -30,23 +30,23 @@ class HomeSpreadTest {
 
     @Test
     fun noFoldASidewaysHingeOrTooNarrowHalvesKeepOnePage() {
-        assertNull(gap(2000, emptyList()))
+        assertNull(gap(1599, emptyList()))
         assertNull(gap(2000, listOf(FoldLine(0, 2000, vertical = false, occludes = true))))
         assertNull(gap(2000, listOf(FoldLine(600, 600, vertical = true))))
     }
 
-    /** Without a fold, only a window as wide as a tablet's is split, with the gutter between its halves. */
+    /** Without a fold, a window wide enough for two halves beside the gutter is split, in either orientation. */
     @Test
     fun aWideWindowWithoutAFoldIsSplitWithAGutter() {
-        assertEquals(48, gap(2560, emptyList(), splitWidth = 1680, gutter = 48))
-        assertEquals(48, gap(1680, emptyList(), splitWidth = 1680, gutter = 48))
-        assertNull(gap(1600, emptyList(), splitWidth = 1680, gutter = 48))
+        assertEquals(48, gap(2560, emptyList(), gutter = 48))
+        assertEquals(48, gap(1648, emptyList(), gutter = 48))
+        assertNull(gap(1647, emptyList(), gutter = 48))
     }
 
     /** A fold decides on its own, however wide the window is. */
     @Test
     fun aFoldWinsOverTheWidth() {
-        assertNull(gap(2560, listOf(FoldLine(0, 2560, vertical = false, occludes = true)), splitWidth = 1680, gutter = 48))
+        assertNull(gap(2560, listOf(FoldLine(0, 2560, vertical = false, occludes = true)), gutter = 48))
     }
 
     /** Folded, the start page is the whole pager and rests at its left edge either way. */
