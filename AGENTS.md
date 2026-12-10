@@ -307,6 +307,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   (`hidesStatusBar`); layouts measure it with `statusBarsIgnoringVisibility` so nothing moves.
   "Close apps into their tiles" asks both grids (`ClosingAppResponder`s); the best match wins (`closeRank`:
   activity, app, folder; the main grid on a tie), placed where its page rests at home (`pageLeftAtHome`).
+  Opening an app from one grid (and closing one into it) moves both grids' tiles as one wave across the crease:
+  each grid's `HomeMotion` hands it to the other through `StartSpread.echo` (`acrossCrease`).
 - Settings → "Experimental" holds features that depend on undocumented system behavior, each off by
   default. First: "Close apps into their tiles" (`closeAppsIntoTiles`): Launcher3's recents (Pixel and
   AOSP Quickstep, also when a third-party launcher is home) puts a `GestureNavContract` into the home

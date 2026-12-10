@@ -3,6 +3,8 @@ package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import me.ax4w.tessera.motion.GridArea
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TilePane
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -39,5 +41,27 @@ class StartSpreadTest {
         assertEquals(TilePane.Extra, paneAt(Offset(999f, 500f), viewports))
         assertEquals(TilePane.Main, paneAt(Offset(1000f, 500f), viewports))
         assertNull(paneAt(Offset(2500f, 500f), viewports))
+    }
+
+    /** The extra grid's tiles lie before the main grid's columns, the main grid's after the extra grid's, matched on screen. */
+    @Test
+    fun areasMapAcrossTheCrease() {
+        val columns = START_GRID_COLUMNS
+        val onExtra = GridArea(row = 5, column = columns - 1)
+        assertEquals(GridArea(row = 2, column = -1), onExtra.acrossCrease(TilePane.Extra, fromTopRow = 3, toTopRow = 0))
+        val onMain = GridArea(row = 0, column = 0, rows = 2, columns = 2)
+        assertEquals(
+            GridArea(row = 4, column = columns, rows = 2, columns = 2),
+            onMain.acrossCrease(TilePane.Main, fromTopRow = 0, toTopRow = 4),
+        )
+    }
+
+    /** A tile beside the crease is one ring from the other grid's tiles touching the crease, and never their origin. */
+    @Test
+    fun ringsRunOnAcrossTheCrease() {
+        val columns = START_GRID_COLUMNS
+        val launched = GridArea(row = 0, column = columns - 1).acrossCrease(TilePane.Extra, fromTopRow = 0, toTopRow = 0)
+        assertEquals(1, GridArea(row = 0, column = 0).ringsTo(launched))
+        assertEquals(2, GridArea(row = 0, column = 1).ringsTo(launched))
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import me.ax4w.tessera.motion.GridArea
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePane
 
@@ -41,6 +43,19 @@ class StartSpread internal constructor() {
     /** The part of the screen each grid's page covers, in root pixels (clipped to the screen). */
     internal val viewports = mutableStateMapOf<TilePane, Rect>()
 
+    /** Each grid's motion and its top visible row, registered while the grid is shown. */
+    internal val motions = mutableMapOf<TilePane, GridMotion>()
+
+    /**
+     * Hands what the motion of the grid on [from] does around [area] (an app opening from it or closing
+     * into it) to the other grid's motion, as [action], with the area as seen from there ([acrossCrease]).
+     */
+    internal fun echo(from: TilePane, area: GridArea, action: HomeMotion.(GridArea) -> Unit) {
+        val source = motions[from] ?: return
+        val target = motions[from.other] ?: return
+        target.motion.action(area.acrossCrease(from, source.topRow(), target.topRow()))
+    }
+
     /** Drops a drag that [startSpreadDrag] carries; set by the main grid, which owns the view model. */
     internal var endHandedOffDrag: () -> Unit = {}
 
@@ -55,6 +70,28 @@ class StartSpread internal constructor() {
      */
     fun dragIn(kind: TileKind, finger: Offset): Boolean = dragInHandler(kind, finger)
 }
+
+/**
+ * A grid's [HomeMotion] as the other grid of an unfolded screen sees it.
+ *
+ * @property topRow the grid row at the top of the screen now (the grid scrolls).
+ */
+internal class GridMotion(val motion: HomeMotion, val topRow: () -> Int)
+
+/** The other grid of an unfolded screen. */
+private val TilePane.other: TilePane get() = if (this == TilePane.Main) TilePane.Extra else TilePane.Main
+
+/**
+ * This area of the grid on [from], as the other grid of an unfolded screen sees it: the grids sit side by
+ * side with the extra one on the start side, so the main grid sees the extra grid's columns before its own
+ * (negative) and the extra grid sees the main grid's after its own. Rows are matched on screen: [fromTopRow]
+ * and [toTopRow] are the rows at the top of each grid now. Rings around it ([GridArea.ringsTo]) then run on
+ * across the crease, without ever being 0 (it is no tile of the other grid).
+ */
+internal fun GridArea.acrossCrease(from: TilePane, fromTopRow: Int, toTopRow: Int): GridArea = copy(
+    row = row - fromTopRow + toTopRow,
+    column = if (from == TilePane.Extra) column - START_GRID_COLUMNS else column + START_GRID_COLUMNS,
+)
 
 /** Remembers the [StartSpread] of an unfolded screen. */
 @Composable

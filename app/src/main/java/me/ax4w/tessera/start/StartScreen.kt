@@ -214,6 +214,7 @@ fun StartScreen(
             onDispose {
                 spread.grids.remove(pane)
                 spread.viewports.remove(pane)
+                spread.motions.remove(pane)
             }
         }
     }
@@ -225,6 +226,17 @@ fun StartScreen(
     }
     val tileAnchors = remember { TileAnchors() }
     val motion = rememberHomeMotion(editing = state.inEditMode, enterAnimations = enterAnimations)
+    // Unfolded, an app opening from or closing into one grid moves the other grid's tiles too, as one wave.
+    SideEffect {
+        if (spread != null) {
+            spread.motions[pane] = GridMotion(motion) { motion.entrance.topRow() }
+            motion.onLaunch = { area -> spread.echo(pane, area, HomeMotion::echoLaunch) }
+            motion.onClosingInto = { area -> spread.echo(pane, area, HomeMotion::echoClosingInto) }
+        } else {
+            motion.onLaunch = {}
+            motion.onClosingInto = {}
+        }
+    }
     CloseIntoTileHandler(
         closingApps = closingApps,
         enabled = state.closeAppsIntoTiles,

@@ -138,6 +138,15 @@ internal class HomeMotion(private val scope: CoroutineScope, private val enterAn
     /** Whether the entrance plays the next time the launcher comes back; set on every composition. */
     var entranceEnabled = false
 
+    /**
+     * Told the tile an app opens from as the tiles start leaving, so the other grid of an unfolded screen
+     * leaves with them ([echoLaunch]).
+     */
+    var onLaunch: (GridArea) -> Unit = {}
+
+    /** Told the tile an app closes into, so the other grid of an unfolded screen returns from it too ([echoClosingInto]). */
+    var onClosingInto: (GridArea) -> Unit = {}
+
     private var entranceJob: Job? = null
     private var launchJob: Job? = null
 
@@ -151,10 +160,25 @@ internal class HomeMotion(private val scope: CoroutineScope, private val enterAn
             launch()
             return
         }
+        onLaunch(from)
         launchJob = scope.launch {
             exit.play(from)
             launch()
             // Normally the launcher pauses right away, which cancels this.
+            delay(UNCOVERED_LAUNCH_MS)
+            comeBack()
+        }
+    }
+
+    /**
+     * An app opens from the other grid of an unfolded screen, at [from] (a place beside this grid, see
+     * [acrossCrease]): this grid's tiles leave around it too, and come back with the launcher like after
+     * a launch of their own. Launches nothing.
+     */
+    fun echoLaunch(from: GridArea) {
+        if (exit.isActive || exit.intensity == null) return
+        launchJob = scope.launch {
+            exit.play(from)
             delay(UNCOVERED_LAUNCH_MS)
             comeBack()
         }
@@ -194,7 +218,13 @@ internal class HomeMotion(private val scope: CoroutineScope, private val enterAn
     }
 
     /** An app is closing into the tile covering [area]: the returning tiles spread out from it. */
-    fun closingInto(area: GridArea) = entrance.spreadFrom(area)
+    fun closingInto(area: GridArea) {
+        entrance.spreadFrom(area)
+        onClosingInto(area)
+    }
+
+    /** An app is closing into a tile of the other grid of an unfolded screen, at [area] beside this one. */
+    fun echoClosingInto(area: GridArea) = entrance.spreadFrom(area)
 
     /** Brings the tiles back after a launch that didn't hide the launcher: with the entrance, or at once. */
     private fun comeBack() {
