@@ -5,6 +5,7 @@ import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -30,10 +31,10 @@ private val json = Json { ignoreUnknownKeys = true }
 fun forecastUrl(coordinates: Coordinates, scale: TemperatureScale): String {
     val point = coordinates.rounded()
     return "$FORECAST_ENDPOINT?latitude=${point.latitude.asQueryNumber()}&longitude=${point.longitude.asQueryNumber()}" +
-        "&current=temperature_2m,weather_code,is_day" +
-        "&hourly=temperature_2m,weather_code,is_day" +
-        "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
-        "&forecast_days=$FORECAST_DAYS&timezone=auto&temperature_unit=${scale.apiName}"
+        "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
+        "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,uv_index_max,sunrise,sunset" +
+        "&forecast_days=$FORECAST_DAYS&timezone=auto&temperature_unit=${scale.apiName}&wind_speed_unit=${scale.speedUnit.apiName}"
 }
 
 /** The city search request for [query], with result names in [language] (an ISO 639-1 code). */
@@ -72,6 +73,10 @@ fun parseForecast(body: String, coordinates: Coordinates, scale: TemperatureScal
         nextHours = selectNextHours(hourly, now, NEXT_HOURS_COUNT),
         fetchedAt = fetchedAt,
         days = response.daily.entries(),
+        feelsLike = response.current.feelsLike,
+        humidity = response.current.humidity?.roundToInt(),
+        windSpeed = response.current.windSpeed,
+        windDirection = response.current.windDirection?.roundToInt(),
     )
 }
 
@@ -83,7 +88,7 @@ fun selectNextHours(hourly: List<TimedHour>, now: LocalDateTime, count: Int): Li
     hourly.filter { it.time.isAfter(now) }
         .sortedBy { it.time }
         .take(count)
-        .map { HourForecast(it.time.hour, it.temperature, it.condition, it.isDay) }
+        .map { HourForecast(it.time.hour, it.temperature, it.condition, it.isDay, it.precipitationChance) }
 
 /**
  * One hourly entry with its full local time, before [selectNextHours] trims it.
@@ -95,6 +100,7 @@ data class TimedHour(
     val temperature: Double,
     val condition: WeatherCondition,
     val isDay: Boolean,
+    val precipitationChance: Int? = null,
 )
 
 /** Reads an Open-Meteo geocoding response into cities; no matches give an empty list. */
@@ -135,6 +141,10 @@ private data class ForecastResponse(val current: Current, val hourly: Hourly, va
         @SerialName("temperature_2m") val temperature: Double,
         @SerialName("weather_code") val weatherCode: Int,
         @SerialName("is_day") val isDay: Int,
+        @SerialName("apparent_temperature") val feelsLike: Double? = null,
+        @SerialName("relative_humidity_2m") val humidity: Double? = null,
+        @SerialName("wind_speed_10m") val windSpeed: Double? = null,
+        @SerialName("wind_direction_10m") val windDirection: Double? = null,
     )
 
     @Serializable
@@ -143,6 +153,7 @@ private data class ForecastResponse(val current: Current, val hourly: Hourly, va
         @SerialName("temperature_2m") val temperatures: List<Double?>,
         @SerialName("weather_code") val weatherCodes: List<Int?>,
         @SerialName("is_day") val isDay: List<Int?> = emptyList(),
+        @SerialName("precipitation_probability") val precipitationChances: List<Double?> = emptyList(),
     ) {
         /** The hours that have all their values; entries with a gap are skipped. */
         fun entries(): List<TimedHour> = time.indices.mapNotNull { i ->
@@ -153,6 +164,7 @@ private data class ForecastResponse(val current: Current, val hourly: Hourly, va
                 temperature = temperature,
                 condition = WeatherCondition.fromWmoCode(code),
                 isDay = isDay.getOrNull(i) != 0,
+                precipitationChance = precipitationChances.getOrNull(i)?.roundToInt(),
             )
         }
     }
@@ -163,16 +175,36 @@ private data class ForecastResponse(val current: Current, val hourly: Hourly, va
         @SerialName("temperature_2m_min") val lows: List<Double>,
         val time: List<String> = emptyList(),
         @SerialName("weather_code") val weatherCodes: List<Int?> = emptyList(),
+        @SerialName("precipitation_probability_max") val precipitationChances: List<Double?> = emptyList(),
+        @SerialName("uv_index_max") val uvIndexMax: List<Double?> = emptyList(),
+        val sunrise: List<String?> = emptyList(),
+        val sunset: List<String?> = emptyList(),
     ) {
-        /** The days that have all their values; a day with a gap is skipped. */
+        /**
+         * The days that have a temperature range and a sky; a day with a gap there is skipped. The other
+         * values may be missing on their own.
+         */
         fun entries(): List<DayForecast> = time.indices.mapNotNull { i ->
             val high = highs.getOrNull(i) ?: return@mapNotNull null
             val low = lows.getOrNull(i) ?: return@mapNotNull null
             val code = weatherCodes.getOrNull(i) ?: return@mapNotNull null
-            DayForecast(LocalDate.parse(time[i]).toEpochDay(), high, low, WeatherCondition.fromWmoCode(code))
+            DayForecast(
+                epochDay = LocalDate.parse(time[i]).toEpochDay(),
+                high = high,
+                low = low,
+                condition = WeatherCondition.fromWmoCode(code),
+                precipitationChance = precipitationChances.getOrNull(i)?.roundToInt(),
+                uvIndexMax = uvIndexMax.getOrNull(i),
+                sunrise = sunrise.getOrNull(i)?.let(::minuteOfDay),
+                sunset = sunset.getOrNull(i)?.let(::minuteOfDay),
+            )
         }
     }
 }
+
+/** The time of day in an Open-Meteo local date-time ("2026-12-10T07:58") as minutes after midnight. */
+private fun minuteOfDay(dateTime: String): Int? =
+    runCatching { LocalDateTime.parse(dateTime).toLocalTime() }.getOrNull()?.let { it.hour * 60 + it.minute }
 
 /** The parts of a geocoding response that Tessera reads; "results" is absent when nothing matched. */
 @Serializable

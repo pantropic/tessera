@@ -16,6 +16,8 @@ import kotlinx.serialization.Serializable
  * @property temperature air temperature in the weather's [Weather.scale].
  * @property condition the sky at that hour.
  * @property isDay whether the sun is up at that hour.
+ * @property precipitationChance the chance of rain or snow in that hour, 0 to 100; null if the
+ *   forecast has none (older caches, regions without it).
  */
 @Serializable
 data class HourForecast(
@@ -23,6 +25,7 @@ data class HourForecast(
     val temperature: Double,
     val condition: WeatherCondition,
     val isDay: Boolean,
+    val precipitationChance: Int? = null,
 )
 
 /**
@@ -32,6 +35,13 @@ data class HourForecast(
  * @property high the day's highest temperature in the weather's [Weather.scale].
  * @property low the day's lowest temperature.
  * @property condition the day's most significant sky (Open-Meteo's daily weather code).
+ * @property precipitationChance the day's highest hourly chance of rain or snow, 0 to 100.
+ * @property uvIndexMax the day's highest UV index.
+ * @property sunrise the local time of sunrise, in minutes after midnight.
+ * @property sunset the local time of sunset, in minutes after midnight.
+ *
+ * The last four are null in caches written before the weather screen showed them, and where the
+ * forecast has none (no sunrise in a polar night).
  */
 @Serializable
 data class DayForecast(
@@ -39,6 +49,10 @@ data class DayForecast(
     val high: Double,
     val low: Double,
     val condition: WeatherCondition,
+    val precipitationChance: Int? = null,
+    val uvIndexMax: Double? = null,
+    val sunrise: Int? = null,
+    val sunset: Int? = null,
 ) {
     /** The day as a date. */
     val date: LocalDate get() = LocalDate.ofEpochDay(epochDay)
@@ -59,6 +73,12 @@ data class DayForecast(
  * @property days today and the days after it, earliest first; empty in caches written before
  *   the weather screen existed.
  * @property fetchedAt when the data was fetched, in epoch milliseconds.
+ * @property feelsLike the current apparent temperature (wind and humidity included).
+ * @property humidity the current relative humidity, 0 to 100.
+ * @property windSpeed the current wind speed in the scale's [TemperatureScale.speedUnit].
+ * @property windDirection where the wind comes from now, in degrees clockwise from north.
+ *
+ * The last four are null in caches written before the weather screen showed them.
  */
 @Serializable
 data class Weather(
@@ -72,9 +92,16 @@ data class Weather(
     val nextHours: List<HourForecast>,
     val fetchedAt: Long,
     val days: List<DayForecast> = emptyList(),
+    val feelsLike: Double? = null,
+    val humidity: Int? = null,
+    val windSpeed: Double? = null,
+    val windDirection: Int? = null,
 ) {
 
-    /** This weather with every temperature converted to [target]; unchanged if it already is in it. */
+    /**
+     * This weather with every temperature, and the wind speed, converted to [target]; unchanged if it
+     * already is in it.
+     */
     fun convertedTo(target: TemperatureScale): Weather {
         if (target == scale) return this
         fun Double.convert() = scale.convert(this, target)
@@ -85,6 +112,8 @@ data class Weather(
             low = low.convert(),
             nextHours = nextHours.map { it.copy(temperature = it.temperature.convert()) },
             days = days.map { it.copy(high = it.high.convert(), low = it.low.convert()) },
+            feelsLike = feelsLike?.convert(),
+            windSpeed = windSpeed?.let { scale.speedUnit.convert(it, target.speedUnit) },
         )
     }
 

@@ -6,6 +6,7 @@ import java.time.LocalDateTime
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,20 +20,25 @@ class OpenMeteoParsingTest {
           "utc_offset_seconds": 3600, "timezone": "Europe/Berlin", "timezone_abbreviation": "GMT+1",
           "elevation": 38.0,
           "current_units": {"time": "iso8601", "interval": "seconds", "temperature_2m": "°C", "weather_code": "wmo code", "is_day": ""},
-          "current": {"time": "2026-11-21T14:15", "interval": 900, "temperature_2m": 5.4, "weather_code": 2, "is_day": 1},
+          "current": {"time": "2026-11-21T14:15", "interval": 900, "temperature_2m": 5.4, "weather_code": 2, "is_day": 1,
+                      "apparent_temperature": 1.8, "relative_humidity_2m": 81, "wind_speed_10m": 14.6, "wind_direction_10m": 247},
           "hourly_units": {"time": "iso8601", "temperature_2m": "°C", "weather_code": "wmo code", "is_day": ""},
           "hourly": {
             "time": ["2026-11-21T12:00", "2026-11-21T13:00", "2026-11-21T14:00", "2026-11-21T15:00",
                      "2026-11-21T16:00", "2026-11-21T17:00", "2026-11-21T18:00", "2026-11-21T19:00"],
             "temperature_2m": [4.9, 5.2, 5.4, 5.1, 4.4, 3.8, 3.5, null],
             "weather_code": [3, 2, 2, 3, 61, 61, 63, 63],
-            "is_day": [1, 1, 1, 1, 0, 0, 0, 0]
+            "is_day": [1, 1, 1, 1, 0, 0, 0, 0],
+            "precipitation_probability": [0, 3, 5, 12, 64, 80, null, 55]
           },
           "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "weather_code": "wmo code"},
           "daily": {
             "time": ["2026-11-21", "2026-11-22", "2026-11-23"],
             "temperature_2m_max": [5.6, 7.1, 6.0], "temperature_2m_min": [1.2, 2.9, 0.4],
-            "weather_code": [61, 3, null]
+            "weather_code": [61, 3, null],
+            "precipitation_probability_max": [80, 15, 5], "uv_index_max": [0.65, 1.2, null],
+            "sunrise": ["2026-11-21T07:41", "2026-11-22T07:43", "2026-11-23T07:44"],
+            "sunset": ["2026-11-21T16:04", null, "2026-11-23T16:02"]
           }
         }
     """.trimIndent()
@@ -74,6 +80,41 @@ class OpenMeteoParsingTest {
     }
 
     @Test
+    fun readsWhatItFeelsLikeHumidityAndWind() {
+        val weather = parseForecast(forecastJson, berlin, TemperatureScale.Celsius, 0L)
+        assertEquals(1.8, weather.feelsLike!!, 1e-9)
+        assertEquals(81, weather.humidity)
+        assertEquals(14.6, weather.windSpeed!!, 1e-9)
+        assertEquals(247, weather.windDirection)
+    }
+
+    @Test
+    fun hoursCarryTheirChanceOfRainWhereItIsKnown() {
+        val hours = parseForecast(forecastJson, berlin, TemperatureScale.Celsius, 0L).nextHours
+        assertEquals(listOf(12, 64, 80, null), hours.map { it.precipitationChance })
+    }
+
+    @Test
+    fun daysCarryRainUvAndTheSunAndAMissingOneLeavesTheRest() {
+        val days = parseForecast(forecastJson, berlin, TemperatureScale.Celsius, 0L).days
+        assertEquals(listOf(80, 15), days.map { it.precipitationChance })
+        assertEquals(listOf(0.65, 1.2), days.map { it.uvIndexMax })
+        assertEquals(listOf(7 * 60 + 41, 7 * 60 + 43), days.map { it.sunrise })
+        assertEquals(listOf(16 * 60 + 4, null), days.map { it.sunset })
+    }
+
+    @Test
+    fun aResponseWithoutTheDetailsStillParses() {
+        val bare = forecastJson
+            .replace(Regex(""",\s*"apparent_temperature"[^}]*"""), "")
+            .replace(Regex(""",\s*"precipitation_probability": \[[^]]*]"""), "")
+        val weather = parseForecast(bare, berlin, TemperatureScale.Celsius, 0L)
+        assertNull(weather.feelsLike)
+        assertNull(weather.windDirection)
+        assertTrue(weather.nextHours.all { it.precipitationChance == null })
+    }
+
+    @Test
     fun aResponseWithoutDailyDatesStillGivesTodaysHighAndLow() {
         val oldStyle = forecastJson.replace(
             Regex(""""daily": \{[^}]*\}"""),
@@ -110,11 +151,13 @@ class OpenMeteoParsingTest {
     fun forecastUrlRoundsCoordinatesAndAsksForTheUnit() {
         val url = forecastUrl(Coordinates(52.520008, 13.404954), TemperatureScale.Fahrenheit)
         assertTrue(url.startsWith("https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.40&"))
-        assertTrue(url.contains("current=temperature_2m,weather_code,is_day"))
-        assertTrue(url.contains("hourly=temperature_2m,weather_code,is_day"))
-        assertTrue(url.contains("daily=temperature_2m_max,temperature_2m_min,weather_code"))
+        assertTrue(url.contains("current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,"))
+        assertTrue(url.contains("hourly=temperature_2m,weather_code,is_day,precipitation_probability&"))
+        assertTrue(url.contains("daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,"))
+        assertTrue(url.contains("uv_index_max,sunrise,sunset&"))
         assertTrue(url.contains("forecast_days=7&timezone=auto"))
-        assertTrue(url.endsWith("temperature_unit=fahrenheit"))
+        assertTrue(url.endsWith("temperature_unit=fahrenheit&wind_speed_unit=mph"))
+        assertTrue(forecastUrl(berlin, TemperatureScale.Celsius).endsWith("&wind_speed_unit=kmh"))
     }
 
     @Test

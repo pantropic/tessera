@@ -29,4 +29,13 @@ class TemperatureScaleTest {
         assertEquals(37.0, TemperatureScale.Fahrenheit.convert(98.6, TemperatureScale.Celsius), 1e-9)
         assertEquals(12.5, TemperatureScale.Celsius.convert(12.5, TemperatureScale.Celsius), 0.0)
     }
+
+    @Test
+    fun windSpeedsFollowTheScaleAndConvert() {
+        assertEquals(SpeedUnit.KilometersPerHour, TemperatureScale.Celsius.speedUnit)
+        assertEquals(SpeedUnit.MilesPerHour, TemperatureScale.Fahrenheit.speedUnit)
+        assertEquals(10.0, SpeedUnit.KilometersPerHour.convert(16.09344, SpeedUnit.MilesPerHour), 1e-9)
+        assertEquals(16.09344, SpeedUnit.MilesPerHour.convert(10.0, SpeedUnit.KilometersPerHour), 1e-9)
+        assertEquals(7.0, SpeedUnit.MilesPerHour.convert(7.0, SpeedUnit.MilesPerHour), 0.0)
+    }
 }

@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -61,6 +64,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.util.Date
+import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 import me.ax4w.tessera.ui.tesseraViewModel
 
@@ -185,12 +189,14 @@ private fun ColumnScope.WeatherBody(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
                         ForecastCard(data)
+                        DetailsGrid(data)
                         footer()
                     }
                 }
             } else {
                 WeatherHero(data, Modifier.widthIn(max = heroMaxWidth))
                 ForecastCard(data)
+                DetailsGrid(data)
                 footer()
             }
         }
@@ -204,8 +210,9 @@ private fun ColumnScope.WeatherBody(
 }
 
 /**
- * The current weather in a large Material shape that suits the sky ([heroShape]), and today's high and
- * low in a smaller cookie that overlaps its lower end, both in the theme's container colors.
+ * The current weather (and what it feels like) in a large Material shape that suits the sky ([heroShape]),
+ * and today's high and low in a smaller cookie that overlaps its lower end, both in the theme's container
+ * colors.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -218,11 +225,12 @@ private fun WeatherHero(weather: Weather, modifier: Modifier = Modifier) {
     val low = formatTemperature(weather.low)
     val summary = stringResource(R.string.weather_summary, temperature, condition.lowercase())
     val highLow = stringResource(R.string.weather_screen_high_low_summary, high, low)
+    val feelsLike = weather.feelsLike?.let { stringResource(R.string.weather_screen_feels_like, formatTemperature(it)) }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .aspectRatio(HERO_ASPECT_RATIO)
-            .clearAndSetSemantics { contentDescription = "$summary. $highLow" },
+            .clearAndSetSemantics { contentDescription = listOfNotNull(summary, feelsLike, highLow).joinToString(". ") },
     ) {
         val bigSize = maxWidth * BIG_SHAPE_FRACTION
         val smallSize = maxWidth * SMALL_SHAPE_FRACTION
@@ -245,6 +253,9 @@ private fun WeatherHero(weather: Weather, modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(TEMPERATURE_WEIGHT),
             )
             FittedText(condition, maxSize = LABEL_MAX_SIZE, modifier = Modifier.weight(LABEL_WEIGHT))
+            if (feelsLike != null) {
+                FittedText(feelsLike, maxSize = FEELS_LIKE_MAX_SIZE, modifier = Modifier.weight(FEELS_LIKE_WEIGHT))
+            }
         }
         ShapeBadge(
             color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -321,13 +332,18 @@ private fun FittedText(text: String, maxSize: Float, modifier: Modifier = Modifi
     }
 }
 
-/** The forecast: the next hours side by side (scrolling sideways), then one row per coming day. */
+/**
+ * The forecast: the next hours side by side (scrolling sideways), then one row per coming day. The chance
+ * of rain shows where it is worth it ([shownPrecipitationChance]); the days get a column for it only if
+ * one of them has one.
+ */
 @Composable
 private fun ForecastCard(weather: Weather, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val is24Hour = DateFormat.is24HourFormat(context)
     val today = LocalDate.now()
     val days = upcomingDays(weather.days, today)
+    val dayPrecipitation = days.any { shownPrecipitationChance(it.precipitationChance) != null }
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = MaterialTheme.shapes.extraLarge,
@@ -346,7 +362,7 @@ private fun ForecastCard(weather: Weather, modifier: Modifier = Modifier) {
             if (days.isNotEmpty()) {
                 CardHeading(R.string.weather_screen_daily)
                 Column(verticalArrangement = Arrangement.spacedBy(DAY_GAP)) {
-                    days.forEach { DayRow(it, today) }
+                    days.forEach { DayRow(it, today, dayPrecipitation) }
                 }
             }
         }
@@ -363,12 +379,19 @@ private fun CardHeading(@StringRes text: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/** One hour of the forecast: its time, the sky's icon and the temperature, read as one item. */
+/**
+ * One hour of the forecast: its time, the sky's icon, the temperature and, last so the others stay in line
+ * without it, the chance of rain; read as one item.
+ */
 @Composable
 private fun HourColumn(hour: HourForecast, is24Hour: Boolean, modifier: Modifier = Modifier) {
     val time = formatHour(hour.hour, is24Hour)
     val temperature = formatTemperature(hour.temperature)
-    val summary = stringResource(R.string.weather_screen_hour_summary, time, temperature, stringResource(hour.condition.label))
+    val precipitation = shownPrecipitationChance(hour.precipitationChance)
+    val summary = withPrecipitation(
+        stringResource(R.string.weather_screen_hour_summary, time, temperature, stringResource(hour.condition.label)),
+        precipitation,
+    )
     Column(
         modifier
             .widthIn(min = HOUR_MIN_WIDTH)
@@ -379,16 +402,24 @@ private fun HourColumn(hour: HourForecast, is24Hour: Boolean, modifier: Modifier
         Text(time, style = MaterialTheme.typography.labelMedium)
         Icon(painterResource(hour.condition.icon(hour.isDay)), contentDescription = null, modifier = Modifier.size(FORECAST_ICON))
         Text(temperature, style = MaterialTheme.typography.titleMedium)
+        if (precipitation != null) PrecipitationChance(precipitation)
     }
 }
 
-/** One day of the forecast: its name, the sky's icon, the high and (softer) the low, read as one item. */
+/**
+ * One day of the forecast: its name, the chance of rain (in a column of its own when [precipitationColumn]),
+ * the sky's icon, the high and (softer) the low, read as one item.
+ */
 @Composable
-private fun DayRow(day: DayForecast, today: LocalDate, modifier: Modifier = Modifier) {
+private fun DayRow(day: DayForecast, today: LocalDate, precipitationColumn: Boolean, modifier: Modifier = Modifier) {
     val name = formatDay(day.date, today) ?: stringResource(R.string.weather_screen_today)
     val high = formatTemperature(day.high)
     val low = formatTemperature(day.low)
-    val summary = stringResource(R.string.weather_screen_day_summary, name, stringResource(day.condition.label), high, low)
+    val precipitation = shownPrecipitationChance(day.precipitationChance)
+    val summary = withPrecipitation(
+        stringResource(R.string.weather_screen_day_summary, name, stringResource(day.condition.label), high, low),
+        precipitation,
+    )
     Row(
         modifier
             .fillMaxWidth()
@@ -397,6 +428,11 @@ private fun DayRow(day: DayForecast, today: LocalDate, modifier: Modifier = Modi
         horizontalArrangement = Arrangement.spacedBy(DAY_ITEM_GAP),
     ) {
         Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (precipitationColumn) {
+            Box(Modifier.widthIn(min = PRECIPITATION_MIN_WIDTH), contentAlignment = Alignment.CenterEnd) {
+                if (precipitation != null) PrecipitationChance(precipitation)
+            }
+        }
         Icon(painterResource(day.condition.icon(isDay = true)), contentDescription = null, modifier = Modifier.size(FORECAST_ICON))
         Text(
             high,
@@ -411,6 +447,105 @@ private fun DayRow(day: DayForecast, today: LocalDate, modifier: Modifier = Modi
             textAlign = TextAlign.End,
             modifier = Modifier.widthIn(min = TEMPERATURE_MIN_WIDTH),
         )
+    }
+}
+
+/** [summary] followed by the chance of rain, if there is one worth reading. */
+@Composable
+private fun withPrecipitation(summary: String, chance: Int?): String = if (chance == null) {
+    summary
+} else {
+    "$summary, " + stringResource(R.string.weather_screen_precipitation_summary, stringResource(R.string.weather_screen_percent, chance))
+}
+
+/** A chance of rain or snow: a small drop and the percentage. */
+@Composable
+private fun PrecipitationChance(chance: Int, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DROP_GAP)) {
+        Icon(painterResource(R.drawable.ic_weather_water_drop), contentDescription = null, modifier = Modifier.size(DROP_SIZE))
+        Text(stringResource(R.string.weather_screen_percent, chance), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/**
+ * One fact in the details below the forecast.
+ *
+ * @property name what it is, e.g. "Wind".
+ * @property value its value, e.g. "12 km/h".
+ * @property note a word on the value, e.g. "From the northwest".
+ */
+private data class Detail(val name: String, val value: String, val note: String? = null)
+
+/**
+ * The details of the current weather and today below the forecast, two to a row: wind, humidity, UV index,
+ * chance of rain, sunrise and sunset. Facts the data lacks are left out (older caches have none of them).
+ */
+@Composable
+private fun DetailsGrid(weather: Weather, modifier: Modifier = Modifier) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val date = LocalDate.now()
+    val today = upcomingDays(weather.days, date).firstOrNull()?.takeIf { it.date == date }
+    val details = buildList {
+        weather.windSpeed?.roundToInt()?.let { speed ->
+            val format = when (weather.scale.speedUnit) {
+                SpeedUnit.KilometersPerHour -> R.string.weather_screen_speed_kmh
+                SpeedUnit.MilesPerHour -> R.string.weather_screen_speed_mph
+            }
+            // A calm has no direction worth naming.
+            val from = weather.windDirection?.takeIf { speed > 0 }?.let { stringResource(CompassPoint.of(it).windFrom) }
+            add(Detail(stringResource(R.string.weather_screen_wind), stringResource(format, speed), from))
+        }
+        weather.humidity?.let {
+            add(Detail(stringResource(R.string.weather_screen_humidity), stringResource(R.string.weather_screen_percent, it)))
+        }
+        today?.uvIndexMax?.let {
+            add(Detail(stringResource(R.string.weather_screen_uv_index), it.roundToInt().toString(), stringResource(UvLevel.of(it).label)))
+        }
+        today?.precipitationChance?.let {
+            add(Detail(stringResource(R.string.weather_screen_precipitation_today), stringResource(R.string.weather_screen_percent, it)))
+        }
+        today?.sunrise?.let { add(Detail(stringResource(R.string.weather_screen_sunrise), formatClockTime(it, is24Hour))) }
+        today?.sunset?.let { add(Detail(stringResource(R.string.weather_screen_sunset), formatClockTime(it, is24Hour))) }
+    }
+    if (details.isEmpty()) return
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DETAIL_GAP)) {
+        details.chunked(DETAILS_PER_ROW).forEach { row ->
+            // Tiles of a row share the tallest one's height, should a value wrap at a large font scale.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP),
+            ) {
+                row.forEach {
+                    DetailTile(
+                        it,
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+                repeat(DETAILS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** One fact of [DetailsGrid] in its own small card, read as one item. */
+@Composable
+private fun DetailTile(detail: Detail, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Column(Modifier.padding(DETAIL_PADDING)) {
+            Text(detail.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(detail.value, style = MaterialTheme.typography.titleLarge)
+            if (detail.note != null) {
+                Text(detail.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -505,14 +640,16 @@ private const val SMALL_SHAPE_INSET = 0.02f
  */
 private const val SHAPE_CONTENT_FRACTION = 0.6f
 
-// Shares of the large shape's content height.
-private const val ICON_WEIGHT = 0.34f
-private const val TEMPERATURE_WEIGHT = 0.44f
-private const val LABEL_WEIGHT = 0.22f
+// Shares of the large shape's content height; without a feels-like line the others share its part.
+private const val ICON_WEIGHT = 0.3f
+private const val TEMPERATURE_WEIGHT = 0.4f
+private const val LABEL_WEIGHT = 0.17f
+private const val FEELS_LIKE_WEIGHT = 0.13f
 
 // Largest text sizes inside the shapes, in sp; FittedText shrinks from there.
 private const val TEMPERATURE_MAX_SIZE = 72f
 private const val LABEL_MAX_SIZE = 18f
+private const val FEELS_LIKE_MAX_SIZE = 14f
 private const val HIGH_LOW_MAX_SIZE = 36f
 
 /** Smallest text size FittedText shrinks to, in sp. */
@@ -556,6 +693,24 @@ private val FORECAST_ICON = 28.dp
 
 /** Size of the arrows before today's high and low. */
 private val ARROW_SIZE = 24.dp
+
+/** Size of the drop before a chance of rain. */
+private val DROP_SIZE = 12.dp
+
+/** Space between that drop and the percentage. */
+private val DROP_GAP = 2.dp
+
+/** Narrowest the days' rain column gets, so the icons after it line up. */
+private val PRECIPITATION_MIN_WIDTH = 44.dp
+
+/** How many details share a row. */
+private const val DETAILS_PER_ROW = 2
+
+/** Space between the detail cards. */
+private val DETAIL_GAP = 12.dp
+
+/** Space inside a detail card. */
+private val DETAIL_PADDING = 16.dp
 
 /** Size of the icon before the place's name. */
 private val PLACE_ICON = 24.dp

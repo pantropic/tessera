@@ -167,7 +167,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
   two overlapping Material shapes (current weather in one that suits the sky, `heroShape`; today's high/low
   in a 4-sided cookie), a forecast card (24 hours,
-  7 days) and the place, in the launcher's theme; pull to refresh, gear to the weather settings. While the
+  7 days, chance of rain from 10 %), details (wind, humidity, UV, rain today, sunrise, sunset; each left out if
+  the data lacks it) and the place, in the launcher's theme; pull to refresh, gear to the weather settings. While the
   tile shows a prompt (no location, no permission) it opens the settings instead.
 - Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
   (`DefaultHandlers.clockIntent`, SHOW_ALARMS) rests on the time in place of its icon: time alone on
@@ -285,7 +286,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Settings > About > "What's new" shows the store changelogs (fastlane `changelogs/<versionCode>.txt`),
   bundled as assets by the `bundleChangelogs` task with `fastlane/changelog-versions.properties` for
   the version names: one text for the store, the release page and the app. Every release adds both.
-- Units °C/°F (default °C), no "follow system".
+- Units °C/°F (default °C), no "follow system". The scale also picks the wind unit (km/h or mph), no setting of its own.
 - Settings → "Experimental" holds features that depend on undocumented system behavior, each off by
   default. First: "Close apps into their tiles" (`closeAppsIntoTiles`): Launcher3's recents (Pixel and
   AOSP Quickstep, also when a third-party launcher is home) puts a `GestureNavContract` into the home

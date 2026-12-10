@@ -73,4 +73,35 @@
     <string name="weather_screen_try_again">Try again</string>
     <string name="weather_screen_no_location">Choose a place to see its weather.</string>
     <string name="weather_screen_needs_permission">Allow location access, or choose a city instead.</string>
+    <!-- Under the current temperature: %1$s is the apparent temperature, e.g. "7°". -->
+    <string name="weather_screen_feels_like">Feels like %1$s</string>
+    <!-- A chance of rain or snow: %1$d is a percentage, e.g. "40%". -->
+    <string name="weather_screen_percent">%1$d%%</string>
+    <!-- Screen reader text added to an hour or a day: %1$s is the percentage, e.g. "40%". -->
+    <string name="weather_screen_precipitation_summary">%1$s chance of rain</string>
+    <!-- Details below the forecast: a name above each value. -->
+    <string name="weather_screen_wind">Wind</string>
+    <string name="weather_screen_humidity">Humidity</string>
+    <string name="weather_screen_uv_index">UV index</string>
+    <string name="weather_screen_precipitation_today">Chance of rain</string>
+    <string name="weather_screen_sunrise">Sunrise</string>
+    <string name="weather_screen_sunset">Sunset</string>
+    <!-- Wind speeds: %1$d is a whole number. -->
+    <string name="weather_screen_speed_kmh">%1$d km/h</string>
+    <string name="weather_screen_speed_mph">%1$d mph</string>
+    <!-- Where the wind comes from, under its speed. -->
+    <string name="weather_wind_from_north">From the north</string>
+    <string name="weather_wind_from_northeast">From the northeast</string>
+    <string name="weather_wind_from_east">From the east</string>
+    <string name="weather_wind_from_southeast">From the southeast</string>
+    <string name="weather_wind_from_south">From the south</string>
+    <string name="weather_wind_from_southwest">From the southwest</string>
+    <string name="weather_wind_from_west">From the west</string>
+    <string name="weather_wind_from_northwest">From the northwest</string>
+    <!-- How strong the UV is, under the UV index (WHO bands). -->
+    <string name="weather_uv_low">Low</string>
+    <string name="weather_uv_moderate">Moderate</string>
+    <string name="weather_uv_high">High</string>
+    <string name="weather_uv_very_high">Very high</string>
+    <string name="weather_uv_extreme">Extreme</string>
 </resources>

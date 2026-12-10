@@ -27,6 +27,20 @@ class WeatherTest {
         assertEquals(5.6, weather.high, 1e-9)
         assertEquals(1, weather.nextHours.size)
         assertTrue(weather.days.isEmpty())
+        assertNull(weather.feelsLike)
+        assertNull(weather.windSpeed)
+        assertNull(weather.nextHours.single().precipitationChance)
+    }
+
+    @Test
+    fun convertingTheScaleConvertsWhatItFeelsLikeAndTheWind() {
+        val celsius = weather().copy(feelsLike = 0.0, humidity = 70, windSpeed = 16.09344, windDirection = 90)
+        val fahrenheit = celsius.convertedTo(TemperatureScale.Fahrenheit)
+        assertEquals(32.0, fahrenheit.feelsLike!!, 1e-9)
+        assertEquals(10.0, fahrenheit.windSpeed!!, 1e-9)
+        assertEquals(70, fahrenheit.humidity)
+        assertEquals(90, fahrenheit.windDirection)
+        assertNull(weather().convertedTo(TemperatureScale.Fahrenheit).windSpeed)
     }
 
     @Test
