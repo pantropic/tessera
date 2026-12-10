@@ -15,6 +15,8 @@ colors come from your wallpaper, and the look follows Android's own design.
 - **Live tiles:** notification previews and counts, the cover of what's playing on your music
   app's tile, a photo slideshow on your gallery's tile, the time (and next alarm) on your clock's
   tile, and a weather tile
+- **Weather screen:** tap the weather tile for the next 24 hours and 7 days, what it feels like,
+  the chance of rain, wind, humidity, UV, sunrise and sunset; pull to refresh
 - **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more;
   new tiles get a random one), and Android widgets right between the tiles
 - **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent

@@ -1,0 +1,3 @@
+- Tap the Weather tile for a weather screen: the sky in Material shapes, the next 24 hours and 7 days, feels like, chance of rain, wind, humidity, UV, sunrise and sunset. Pull to refresh
+- Fixed: the app list's wallpaper blur could stay on the start screen until Tessera was restarted
+- Experimental closing into tiles: no wrong landing after the screen changed size

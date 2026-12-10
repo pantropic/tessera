@@ -4,6 +4,7 @@ Tessera is an open-source home screen built around tiles. Pin your apps as tiles
 <ul>
 <li>Start screen of tiles in four sizes: pin, unpin, resize and reorder, with Android widgets right between the tiles</li>
 <li>Live tiles: notification counts and previews, the cover of what is playing on your music app's tile, a photo slideshow on your gallery's tile, the time and next alarm on your clock's tile, and a weather tile</li>
+<li>Weather screen behind the weather tile: the next 24 hours and 7 days, feels like, chance of rain, wind, humidity, UV, sunrise and sunset</li>
 <li>Tile shapes in Material You style (squircle, circle, flower, clover, cookie and more), chosen per tile, in a mix of tones from your wallpaper</li>
 <li>Folders: a folder is a tile that opens in place on the start screen and adds up the notifications of its apps</li>
 <li>App shortcuts (new message, recent contacts…) as buttons on large tiles, chosen per tile</li>
