@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.util.Date
@@ -84,7 +85,7 @@ fun WeatherRoute(onBack: () -> Unit, onOpenSettings: () -> Unit, modifier: Modif
 }
 
 /**
- * The weather screen: two overlapping ovals with the current weather and today's high and low,
+ * The weather screen: two overlapping Material shapes with the current weather and today's high and low,
  * a forecast card (next hours, next days) and the place below it. Colors come from the launcher's
  * theme, so it follows the wallpaper or the chosen color theme.
  *
@@ -164,13 +165,14 @@ private fun ColumnScope.WeatherBody(state: WeatherScreenState, onRetry: () -> Un
 }
 
 /**
- * The current weather in a large tilted oval, and today's high and low in a smaller one that
- * overlaps its lower end, both in the theme's container colors.
+ * The current weather in a large Material shape that suits the sky ([heroShape]), and today's high and
+ * low in a smaller cookie that overlaps its lower end, both in the theme's container colors.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WeatherHero(weather: Weather, modifier: Modifier = Modifier) {
-    val ovalShape = MaterialShapes.Oval.toShape()
+    val bigShape = heroShape(weather.condition).toShape()
+    val smallShape = MaterialShapes.Cookie4Sided.toShape()
     val condition = stringResource(weather.condition.label)
     val temperature = formatTemperature(weather.temperature)
     val high = formatTemperature(weather.high)
@@ -183,11 +185,11 @@ private fun WeatherHero(weather: Weather, modifier: Modifier = Modifier) {
             .aspectRatio(HERO_ASPECT_RATIO)
             .clearAndSetSemantics { contentDescription = "$summary. $highLow" },
     ) {
-        val bigSize = maxWidth * BIG_OVAL_FRACTION
-        val smallSize = maxWidth * SMALL_OVAL_FRACTION
-        Oval(
+        val bigSize = maxWidth * BIG_SHAPE_FRACTION
+        val smallSize = maxWidth * SMALL_SHAPE_FRACTION
+        ShapeBadge(
             color = MaterialTheme.colorScheme.primaryContainer,
-            shape = ovalShape,
+            shape = bigShape,
             modifier = Modifier
                 .size(bigSize)
                 .align(Alignment.TopStart),
@@ -205,13 +207,13 @@ private fun WeatherHero(weather: Weather, modifier: Modifier = Modifier) {
             )
             FittedText(condition, maxSize = LABEL_MAX_SIZE, modifier = Modifier.weight(LABEL_WEIGHT))
         }
-        Oval(
+        ShapeBadge(
             color = MaterialTheme.colorScheme.tertiaryContainer,
-            shape = ovalShape,
+            shape = smallShape,
             modifier = Modifier
                 .size(smallSize)
                 .align(Alignment.BottomEnd)
-                .offset(x = -maxWidth * SMALL_OVAL_INSET),
+                .offset(x = -maxWidth * SMALL_SHAPE_INSET),
         ) {
             ArrowTemperature(R.drawable.ic_weather_arrow_upward, high, Modifier.weight(1f))
             ArrowTemperature(R.drawable.ic_weather_arrow_downward, low, Modifier.weight(1f))
@@ -220,15 +222,32 @@ private fun WeatherHero(weather: Weather, modifier: Modifier = Modifier) {
 }
 
 /**
- * A tilted oval of [color] with [content] stacked in the middle, where the oval is wide enough
+ * The Material shape the current weather sits in, picked to echo the sky: a sun for clear skies, a
+ * puffy cloud for clouds, a flower for snow, a burst for thunder.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun heroShape(condition: WeatherCondition): RoundedPolygon = when (condition) {
+    WeatherCondition.Clear -> MaterialShapes.Sunny
+    WeatherCondition.MostlyClear -> MaterialShapes.Cookie12Sided
+    WeatherCondition.PartlyCloudy -> MaterialShapes.Cookie9Sided
+    WeatherCondition.Cloudy -> MaterialShapes.Puffy
+    WeatherCondition.Fog -> MaterialShapes.Cookie6Sided
+    WeatherCondition.Drizzle, WeatherCondition.Rain -> MaterialShapes.Clover8Leaf
+    WeatherCondition.Showers, WeatherCondition.FreezingRain -> MaterialShapes.Clover4Leaf
+    WeatherCondition.Snow -> MaterialShapes.Flower
+    WeatherCondition.Thunderstorm -> MaterialShapes.SoftBurst
+}
+
+/**
+ * A Material shape of [color] with [content] stacked in the middle, where the shape is wide enough
  * for it whatever the tilt.
  */
 @Composable
-private fun Oval(color: Color, shape: Shape, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun ShapeBadge(color: Color, shape: Shape, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(color = color, shape = shape, modifier = modifier) {
         Box(contentAlignment = Alignment.Center) {
             Column(
-                modifier = Modifier.fillMaxSize(OVAL_CONTENT_FRACTION),
+                modifier = Modifier.fillMaxSize(SHAPE_CONTENT_FRACTION),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 content = content,
@@ -247,7 +266,7 @@ private fun ArrowTemperature(@DrawableRes icon: Int, text: String, modifier: Mod
 }
 
 /**
- * One line of [text] at up to [maxSize], shrinking to fit the space it is given: the ovals don't
+ * One line of [text] at up to [maxSize], shrinking to fit the space it is given: the shapes don't
  * grow with the font scale, so large text must give way inside them.
  */
 @Composable
@@ -423,30 +442,30 @@ private fun StatusMessage(@StringRes message: Int, @StringRes action: Int, onAct
     }
 }
 
-/** Width divided by height of the area holding the two ovals. */
+/** Width divided by height of the area holding the two shapes. */
 private const val HERO_ASPECT_RATIO = 1.1f
 
-/** Size of the large oval, as a fraction of the screen's content width. */
-private const val BIG_OVAL_FRACTION = 0.72f
+/** Size of the large shape, as a fraction of the screen's content width. */
+private const val BIG_SHAPE_FRACTION = 0.68f
 
-/** Size of the small oval, as a fraction of the content width. */
-private const val SMALL_OVAL_FRACTION = 0.52f
+/** Size of the small shape, as a fraction of the content width. */
+private const val SMALL_SHAPE_FRACTION = 0.5f
 
-/** How far the small oval sits in from the end edge, as a fraction of the content width. */
-private const val SMALL_OVAL_INSET = 0.02f
+/** How far the small shape sits in from the end edge, as a fraction of the content width. */
+private const val SMALL_SHAPE_INSET = 0.02f
 
 /**
- * Side of the square inside an oval that holds its content, as a fraction of the oval's size.
- * `MaterialShapes.Oval` is tilted by 45°, so its middle is narrower than the oval looks.
+ * Side of the square inside a shape that holds its content, as a fraction of the shape's size: clear
+ * of the rays and leaves of the spikier shapes (Sunny, Flower, the cookies' scallops).
  */
-private const val OVAL_CONTENT_FRACTION = 0.56f
+private const val SHAPE_CONTENT_FRACTION = 0.6f
 
-// Shares of the large oval's content height.
+// Shares of the large shape's content height.
 private const val ICON_WEIGHT = 0.34f
 private const val TEMPERATURE_WEIGHT = 0.44f
 private const val LABEL_WEIGHT = 0.22f
 
-// Largest text sizes inside the ovals, in sp; FittedText shrinks from there.
+// Largest text sizes inside the shapes, in sp; FittedText shrinks from there.
 private const val TEMPERATURE_MAX_SIZE = 72f
 private const val LABEL_MAX_SIZE = 18f
 private const val HIGH_LOW_MAX_SIZE = 36f
@@ -460,7 +479,7 @@ private const val LOW_ALPHA = 0.7f
 /** Space between the screen's edges and its content. */
 private val SCREEN_PADDING = 24.dp
 
-/** Space between the ovals, the forecast card and the place. */
+/** Space between the shapes, the forecast card and the place. */
 private val SECTION_GAP = 24.dp
 
 /** Space inside the forecast card. */

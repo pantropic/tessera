@@ -165,7 +165,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
-  two tilted ovals (`MaterialShapes.Oval`: current weather, today's high/low), a forecast card (24 hours,
+  two overlapping Material shapes (current weather in one that suits the sky, `heroShape`; today's high/low
+  in a 4-sided cookie), a forecast card (24 hours,
   7 days) and the place, in the launcher's theme; pull to refresh, gear to the weather settings. While the
   tile shows a prompt (no location, no permission) it opens the settings instead.
 - Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
