@@ -24,3 +24,9 @@ local.properties
 
 # The maintainer's release notes (kept locally; only the owner releases)
 /RELEASING.md
+
+# Draft Reddit posts (local only)
+/assets/posts/
+
+# Outreach drafts: store submissions, list entries, mirror setup (local only)
+/outreach/
