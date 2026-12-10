@@ -30,6 +30,7 @@ class WeatherTest {
         assertNull(weather.feelsLike)
         assertNull(weather.windSpeed)
         assertNull(weather.nextHours.single().precipitationChance)
+        assertEquals(0, weather.dataVersion)
     }
 
     @Test

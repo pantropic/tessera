@@ -133,4 +133,14 @@ class WeatherStateTest {
         assertEquals("2 PM", formatHour(14, is24Hour = false, Locale.US))
         assertEquals("12 AM", formatHour(0, is24Hour = false, Locale.US))
     }
+
+    /** Data from before an update lacks the new fields; it must not wait half an hour to get them. */
+    @Test
+    fun dataFetchedByAnOlderTesseraIsFetchedAgain() {
+        val now = 10_000_000L
+        val current = weather(Coordinates(52.52, 13.42), fetchedAt = now)
+        assertFalse(needsRefresh(WeatherLocation.City("Berlin", 52.52, 13.42), WeatherCache(weather = current), now))
+        val old = current.copy(dataVersion = WEATHER_DATA_VERSION - 1)
+        assertTrue(needsRefresh(WeatherLocation.City("Berlin", 52.52, 13.42), WeatherCache(weather = old), now))
+    }
 }

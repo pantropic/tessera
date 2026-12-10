@@ -56,6 +56,7 @@ class OpenMeteoParsingTest {
         assertEquals(berlin, weather.coordinates)
         assertEquals(TemperatureScale.Celsius, weather.scale)
         assertEquals(1234L, weather.fetchedAt)
+        assertEquals(WEATHER_DATA_VERSION, weather.dataVersion)
     }
 
     @Test

@@ -90,10 +90,11 @@ fun deriveWeatherState(
 
 /**
  * Whether the foreground should fetch now: there is a place to fetch for, and the cache has no
- * data for it, the data is older than [WEATHER_STALE_AFTER_MS] at [now], or the last refresh failed.
+ * data for it, the data is older than [WEATHER_STALE_AFTER_MS] at [now] or was fetched by an older
+ * Tessera (its [Weather.dataVersion]), or the last refresh failed.
  */
 fun needsRefresh(location: WeatherLocation?, cache: WeatherCache, now: Long): Boolean {
     val target = targetCoordinates(location, cache) ?: return false
     val weather = cache.weather?.takeIf { it.coordinates == target } ?: return true
-    return cache.refreshFailed || weather.isOlderThan(WEATHER_STALE_AFTER_MS, now)
+    return cache.refreshFailed || weather.isOlderThan(WEATHER_STALE_AFTER_MS, now) || weather.dataVersion < WEATHER_DATA_VERSION
 }

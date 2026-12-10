@@ -79,6 +79,9 @@ data class DayForecast(
  * @property windDirection where the wind comes from now, in degrees clockwise from north.
  *
  * The last four are null in caches written before the weather screen showed them.
+ * @property dataVersion which fields the fetch filled in; below [WEATHER_DATA_VERSION] the data came from
+ *   an older Tessera and is fetched again as soon as the launcher is in front ([needsRefresh]), so new
+ *   fields don't wait for the data to grow old.
  */
 @Serializable
 data class Weather(
@@ -96,6 +99,7 @@ data class Weather(
     val humidity: Int? = null,
     val windSpeed: Double? = null,
     val windDirection: Int? = null,
+    val dataVersion: Int = 0,
 ) {
 
     /**
@@ -120,6 +124,12 @@ data class Weather(
     /** Whether the data was fetched more than [maxAgeMillis] before [now] (epoch milliseconds). */
     fun isOlderThan(maxAgeMillis: Long, now: Long): Boolean = now - fetchedAt > maxAgeMillis
 }
+
+/**
+ * The [Weather.dataVersion] of data fetched by this build. Raise it whenever the request starts asking
+ * for more: 1 added feels like, humidity, wind, chances of rain, UV, sunrise and sunset.
+ */
+const val WEATHER_DATA_VERSION = 1
 
 /** A temperature as shown on a tile: rounded to whole degrees with a degree sign, e.g. "12°". */
 fun formatTemperature(degrees: Double): String = "${degrees.roundToInt()}°"

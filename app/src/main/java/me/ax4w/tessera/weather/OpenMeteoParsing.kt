@@ -80,6 +80,7 @@ fun parseForecast(body: String, coordinates: Coordinates, scale: TemperatureScal
         humidity = response.current.humidity?.roundToInt(),
         windSpeed = response.current.windSpeed,
         windDirection = response.current.windDirection?.roundToInt(),
+        dataVersion = WEATHER_DATA_VERSION,
     )
 }
 
