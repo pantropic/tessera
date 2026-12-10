@@ -24,7 +24,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val FIX_TIMEOUT_MS = 10_000L
 
 /** A position the system already has that is at most this old is used as is: weather needs no fresher one. */
-private const val RECENT_FIX_MS = 30 * 60 * 1000L
+internal const val RECENT_FIX_MS = 30 * 60 * 1000L
+
+/**
+ * The same for a refresh the user asked for: they may have moved since the last fix, so only a
+ * position from the last moments is taken as is.
+ */
+internal const val ON_DEMAND_FIX_MS = 2 * 60 * 1000L
 
 /** A position at most this old still beats switching on GPS, the costliest way to get a new one. */
 private const val USABLE_FIX_MS = 24 * 60 * 60 * 1000L
@@ -53,13 +59,16 @@ class DeviceLocationProvider(private val context: Context) {
      * provider is enabled or no position could be had. Cheapest first, since a town-level position is
      * all weather needs: a position the system got in the last half hour (from any app), else a fresh
      * low-power one from the network, else one from the last day, else GPS, else any old one.
+     *
+     * @param recentFixMs how old a position the system has may be to be used without asking for a
+     *   fresh one; [ON_DEMAND_FIX_MS] when the user asked for a refresh.
      */
-    suspend fun currentCoordinates(): Coordinates? {
+    suspend fun currentCoordinates(recentFixMs: Long = RECENT_FIX_MS): Coordinates? {
         if (!hasPermission() || manager == null) return null
         val known = LAST_KNOWN_PROVIDERS.filter(::isEnabled).mapNotNull(::lastKnown)
         val now = SystemClock.elapsedRealtimeNanos()
         val age = { location: Location -> (now - location.elapsedRealtimeNanos) / 1_000_000 }
-        val location = freshestWithin(known, age, RECENT_FIX_MS)
+        val location = freshestWithin(known, age, recentFixMs)
             ?: NETWORK_PROVIDERS.filter(::isEnabled).firstNotNullOfOrNull { freshFix(it) }
             ?: freshestWithin(known, age, USABLE_FIX_MS)
             ?: LocationManager.GPS_PROVIDER.takeIf(::isEnabled)?.let { freshFix(it) }

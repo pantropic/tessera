@@ -146,6 +146,20 @@ class WeatherRepository(
         return !needsRefresh(settings.weatherLocation, cache.data.first(), clock()) || refresh(settings)
     }
 
+    /**
+     * The refresh the user asked for on the weather screen: for "current location" it first finds
+     * the device's position anew, as they may have moved since the launcher last looked; the screen
+     * is in the foreground, so reading the position is allowed. Returns false if the fetch failed.
+     */
+    suspend fun refreshOnDemand(): Boolean {
+        permissionGranted.value = deviceLocation.hasPermission()
+        val settings = settingsRepository.settings.first()
+        if (settings.weatherLocation == WeatherLocation.Automatic && permissionGranted.value) {
+            resolveDeviceLocation(force = true, recentFixMs = ON_DEMAND_FIX_MS)
+        }
+        return refresh(settings)
+    }
+
     /** [refresh] for the given [settings]. */
     private suspend fun refresh(settings: LauncherSettings): Boolean {
         val location = settings.weatherLocation ?: return true
@@ -170,13 +184,14 @@ class WeatherRepository(
 
     /**
      * Reads the device position and the town's name and saves them for the worker and settings,
-     * unless they were resolved recently and [force] is false.
+     * unless they were resolved recently and [force] is false. A position the system already has is
+     * used if it is at most [recentFixMs] old (see [DeviceLocationProvider.currentCoordinates]).
      */
-    private suspend fun resolveDeviceLocation(force: Boolean = false) {
+    private suspend fun resolveDeviceLocation(force: Boolean = false, recentFixMs: Long = RECENT_FIX_MS) {
         val saved = cache.data.first()
         val recent = saved.deviceLocation != null && clock() - saved.deviceLocationAt < WEATHER_STALE_AFTER_MS
         if (recent && !force) return
-        val position = deviceLocation.currentCoordinates()
+        val position = deviceLocation.currentCoordinates(recentFixMs)
         // Only look the name up again when the position moved.
         val name = when {
             position == null -> null

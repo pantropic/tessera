@@ -51,13 +51,16 @@ class WeatherViewModel(
     /** Whether a refresh asked for on this screen is running. */
     val refreshing: StateFlow<Boolean> = refreshingFlow.asStateFlow()
 
-    /** Fetches the weather now, unless a fetch from this screen is already running. */
+    /**
+     * Fetches the weather now, finding the device's position anew for "current location", unless a
+     * fetch from this screen is already running.
+     */
     fun refresh() {
         if (refreshingFlow.value) return
         refreshingFlow.value = true
         viewModelScope.launch {
             try {
-                weatherRepository.refresh()
+                weatherRepository.refreshOnDemand()
             } finally {
                 refreshingFlow.value = false
             }
