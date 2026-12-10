@@ -29,18 +29,21 @@ import androidx.window.layout.WindowInfoTracker
 data class FoldLine(val left: Int, val right: Int, val vertical: Boolean, val occludes: Boolean = false)
 
 /**
- * Whether a window [windowWidth] pixels wide is spread into two halves by one of [folds], and if
- * so, how wide the gap between the halves is (zero for a flexible screen, the hinge for two screens).
+ * Whether a window [windowWidth] pixels wide is spread into two halves by one of [folds], or by its
+ * width alone, and if so, how wide the gap between the halves is (zero for a flexible screen, the hinge
+ * for two screens, [gutter] without a fold).
  *
  * A vertical fold splits the window at the fold, if that leaves at least [minPaneWidth] on both
  * sides. A foldable's inner screen held sideways has a horizontal crease instead; it is still split
  * into a left and a right half, down the middle with no gap (the crease runs under the tiles), if the
  * halves are wide enough. A horizontal hinge between two screens would hide tiles, so it keeps one page.
+ * Without a fold (a tablet), a window at least [splitWidth] wide is split down the middle with a
+ * [gutter] between the halves, so one grid doesn't stretch its tiles to twice a phone's size.
  *
  * @return the gap in pixels, or null for a single page.
  */
-fun spreadGap(windowWidth: Int, folds: List<FoldLine>, minPaneWidth: Int): Int? {
-    val fold = folds.firstOrNull() ?: return null
+fun spreadGap(windowWidth: Int, folds: List<FoldLine>, minPaneWidth: Int, splitWidth: Int, gutter: Int): Int? {
+    val fold = folds.firstOrNull() ?: return gutter.takeIf { windowWidth >= splitWidth }
     return when {
         fold.vertical -> (fold.right - fold.left).takeIf { fold.left >= minPaneWidth && windowWidth - fold.right >= minPaneWidth }
         fold.occludes -> null
@@ -48,12 +51,21 @@ fun spreadGap(windowWidth: Int, folds: List<FoldLine>, minPaneWidth: Int): Int? 
     }
 }
 
+/**
+ * Narrowest window that is split in two without a fold: Material's "expanded" width, tablets in
+ * landscape and large ones upright. Narrower, two grids would be too narrow for their tiles.
+ */
+private val SPLIT_WIDTH = 840.dp
+
+/** The gap between the two halves of a window split without a fold, so they read as two grids. */
+private val SPLIT_GUTTER = 24.dp
+
 /** Narrowest half that still gets a page of its own: about a small phone's width. */
 private val MIN_PANE_WIDTH = 300.dp
 
 /**
- * The gap between the two halves of an unfolded screen, or null while the launcher shows one page
- * (folded or not a foldable). Follows folding, unfolding and turning as it happens.
+ * The gap between the two halves of an unfolded screen or a wide window, or null while the launcher
+ * shows one page (folded, or a window narrower than [SPLIT_WIDTH] without a fold). Follows folding, unfolding and turning as it happens.
  */
 @Composable
 fun rememberSpreadGap(): Dp? {
@@ -61,8 +73,10 @@ fun rememberSpreadGap(): Dp? {
     val layoutInfo by remember(activity) {
         WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity)
     }.collectAsStateWithLifecycle(initialValue = null)
+    // Until the system reports its folds, a wide unfolded screen would pass for a tablet.
+    val info = layoutInfo ?: return null
     val density = LocalDensity.current
-    val folds = layoutInfo?.displayFeatures.orEmpty().filterIsInstance<FoldingFeature>().map {
+    val folds = info.displayFeatures.filterIsInstance<FoldingFeature>().map {
         FoldLine(
             left = it.bounds.left,
             right = it.bounds.right,
@@ -74,6 +88,8 @@ fun rememberSpreadGap(): Dp? {
         windowWidth = LocalWindowInfo.current.containerSize.width,
         folds = folds,
         minPaneWidth = with(density) { MIN_PANE_WIDTH.roundToPx() },
+        splitWidth = with(density) { SPLIT_WIDTH.roundToPx() },
+        gutter = with(density) { SPLIT_GUTTER.roundToPx() },
     ) ?: return null
     return with(density) { gap.toDp() }
 }

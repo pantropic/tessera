@@ -295,7 +295,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   bundled as assets by the `bundleChangelogs` task with `fastlane/changelog-versions.properties` for
   the version names: one text for the store, the release page and the app. Every release adds both.
 - Units °C/°F (default °C), no "follow system".
-- Foldables: the unfolded inner screen shows two grids side by side, also when turned sideways (split
+- Foldables and tablets: the unfolded inner screen shows two grids side by side, also when turned sideways (split
   down the middle): `TilePane.Extra` on the left, only there, and `TilePane.Main` on the right, the
   same grid the cover screen and phones show. The app list stays one swipe to the right and never
   shows unless the user swiped (or tapped "All apps", which closes it again while it is beside the
@@ -305,6 +305,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`). The
   status bar can't be blurred (the system draws it), so it hides while the phone is part-way open
   (`hidesStatusBar`); layouts measure it with `statusBarsIgnoringVisibility` so nothing moves.
+  A window without a fold splits too from 840 dp wide (tablets; `SPLIT_WIDTH`, halves `SPLIT_GUTTER` apart).
   "Close apps into their tiles" asks both grids (`ClosingAppResponder`s); the best match wins (`closeRank`:
   activity, app, folder; the main grid on a tie), placed where its page rests at home (`pageLeftAtHome`).
   Opening an app from one grid (and closing one into it) moves both grids' tiles as one wave across the crease:
