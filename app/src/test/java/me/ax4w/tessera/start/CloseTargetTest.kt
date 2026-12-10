@@ -61,4 +61,12 @@ class CloseTargetTest {
         assertFalse(isWhollyOnScreen(10f, -50f, 300f, 250f, width = 1080f, height = 2400f))
         assertFalse(isWhollyOnScreen(10f, 100f, 10f, 100f, width = 1080f, height = 2400f))
     }
+
+    /** A layout from before the screen changed (unfolded or turned with the app open) is no place to land. */
+    @Test
+    fun `only a layout for the current window counts`() {
+        assertTrue(isLaidOutFor(1080, 2424, 1080, 2424))
+        assertFalse(isLaidOutFor(1080, 2424, 2076, 2152))
+        assertFalse(isLaidOutFor(1080, 2424, 2424, 1080))
+    }
 }

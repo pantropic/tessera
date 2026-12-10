@@ -39,3 +39,13 @@ fun closeTargetTileId(tiles: List<Tile>, packageName: String, className: String,
  */
 fun isWhollyOnScreen(left: Float, top: Float, right: Float, bottom: Float, width: Float, height: Float): Boolean =
     left < right && top < bottom && left >= 0f && top >= 0f && right <= width && bottom <= height
+
+/**
+ * Whether the launcher's last layout, [laidOutWidth] by [laidOutHeight], is for its window as it is now,
+ * [windowWidth] by [windowHeight] (all in pixels). While an app is open the launcher is stopped and
+ * isn't laid out; if the screen changed meanwhile (a foldable opened or closed, a tablet turned), its
+ * tiles' places and pictures are those of the old screen until the next frame, and landing an app there
+ * jumps. The system's own animation is better then.
+ */
+fun isLaidOutFor(laidOutWidth: Int, laidOutHeight: Int, windowWidth: Int, windowHeight: Int): Boolean =
+    laidOutWidth == windowWidth && laidOutHeight == windowHeight

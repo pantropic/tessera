@@ -13,6 +13,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -117,7 +118,8 @@ internal fun Modifier.recordInto(picture: GraphicsLayer): Modifier = drawWithCon
  * top, back to the start page) only lands in the next frame, so the tile's place is worked out as it
  * will be then. The tile hides while a surface showing it flies in from the app's window, and shows again
  * when the system is done. Stays silent when the app has no tile, the tile won't be wholly on screen or
- * isn't recorded, or a folder is open; the system then plays its usual animation.
+ * isn't recorded, a folder is open, or the screen changed while the app was open ([isLaidOutFor]); the
+ * system then plays its usual animation.
  *
  * @param tiles the grid's tiles, in order.
  * @param scroll how far the start screen is scrolled now, in pixels; the reset takes it back to 0.
@@ -143,8 +145,12 @@ internal fun CloseIntoTileHandler(
     val currentScroll by rememberUpdatedState(scroll)
     val currentOnClosingInto by rememberUpdatedState(onClosingInto)
     DisposableEffect(closingApps, view, anchors) {
+        val windowManager = view.context.getSystemService(WindowManager::class.java)
         val handler: (GestureNavContract) -> Unit = handler@{ contract ->
             if (!currentEnabled || currentFolderOpen) return@handler
+            val laidOut = view.rootView
+            val windowBounds = windowManager.currentWindowMetrics.bounds
+            if (!isLaidOutFor(laidOut.width, laidOut.height, windowBounds.width(), windowBounds.height())) return@handler
             val tileId = closeTargetTileId(
                 tiles = currentTiles.map { it.tile },
                 packageName = contract.component.packageName,
