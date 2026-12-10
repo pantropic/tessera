@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -72,6 +73,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
@@ -333,6 +335,10 @@ private fun ArrowTemperature(@DrawableRes icon: Int, text: String, modifier: Mod
 /**
  * One line of [text] at up to [maxSize], shrinking to fit the space it is given: the shapes don't
  * grow with the font scale, so large text must give way inside them.
+ *
+ * The line is as tall as the fitted font needs. The theme's line height is a fixed 24 sp, which grows
+ * with the font scale but not with the shrinking: at scale 2.0 a 48 dp line never fit the smaller rows,
+ * however small the text got, and was cut off.
  */
 @Composable
 private fun FittedText(text: String, maxSize: Float, modifier: Modifier = Modifier, weight: FontWeight? = null) {
@@ -342,6 +348,7 @@ private fun FittedText(text: String, maxSize: Float, modifier: Modifier = Modifi
             maxLines = 1,
             fontWeight = weight,
             textAlign = TextAlign.Center,
+            style = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified),
             autoSize = TextAutoSize.StepBased(minFontSize = MIN_FITTED_SIZE.sp, maxFontSize = maxSize.sp),
         )
     }
@@ -696,8 +703,8 @@ private const val LABEL_MAX_SIZE = 18f
 private const val FEELS_LIKE_MAX_SIZE = LABEL_MAX_SIZE
 private const val HIGH_LOW_MAX_SIZE = 36f
 
-/** Smallest text size FittedText shrinks to, in sp. */
-private const val MIN_FITTED_SIZE = 10f
+/** Smallest text size FittedText shrinks to, in sp: 16 at font scale 2.0, still fitting the smallest rows. */
+private const val MIN_FITTED_SIZE = 8f
 
 /** How strongly a day's low shows next to its high. */
 private const val LOW_ALPHA = 0.7f
