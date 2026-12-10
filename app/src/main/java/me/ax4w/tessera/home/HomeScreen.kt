@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
+import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
@@ -79,11 +80,19 @@ private const val APP_LIST_POSITION = 1
  * app list. A tile can be dragged from one grid to the other across the crease.
  *
  * @param homeSignal changes every time the user goes home (button or gesture), whether Tessera
- *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to the top of the start screen; the child screens
+ *   was showing or not; [HomeSignal.animate] says if the reset may animate. Each change returns to
+ *   the top of the start screen; the child screens
  *   receive it too so they can reset their own state (scroll position, search text, edit mode).
+ * @param closingApps where the system asks where an app swiped away should go; the start screen answers.
+ * @param enterAnimations when the system is done animating the launcher's window in; the start screen's tiles enter then.
  */
 @Composable
-fun HomeScreen(homeSignal: HomeSignal) {
+fun HomeScreen(
+    homeSignal: HomeSignal,
+    closingApps: ClosingAppRelay,
+    enterAnimations: EnterAnimationSignal,
+    modifier: Modifier = Modifier,
+) {
     val spreadGap = rememberSpreadGap()
     val pages = if (spreadGap != null) HomePage.entries else listOf(HomePage.Start, HomePage.AppList)
     val currentPages by rememberUpdatedState(pages)
@@ -128,8 +137,11 @@ fun HomeScreen(homeSignal: HomeSignal) {
     WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
 
     HomeSignalEffect(homeSignal) { animate ->
-        if (animate) pagerState.animateScrollToPage(HOME_POSITION)
-        else pagerState.scrollToPage(HOME_POSITION)
+        if (animate) {
+            pagerState.animateScrollToPage(HOME_POSITION)
+        } else {
+            pagerState.scrollToPage(HOME_POSITION)
+        }
     }
 
     // Back from the app list returns to the start screen. On the start screen, back is
@@ -140,9 +152,12 @@ fun HomeScreen(homeSignal: HomeSignal) {
 
     val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
 
-    CompositionLocalProvider(LocalPageSwipeRelay provides pageSwipeRelay) {
+    CompositionLocalProvider(
+        LocalPageSwipeRelay provides pageSwipeRelay,
+        LocalExpressiveMotion provides settings.expressiveMotion,
+    ) {
         Box(
-            Modifier
+            modifier
                 .fillMaxSize()
                 .then(if (spreadGap != null) Modifier.startSpreadDrag(startSpread, rtl) else Modifier)
                 .graphicsLayer {
@@ -161,6 +176,8 @@ fun HomeScreen(homeSignal: HomeSignal) {
                     val spread = currentSpreadGap != null
                     StartScreen(
                         homeSignal = currentHomeSignal,
+                        closingApps = closingApps,
+                        enterAnimations = enterAnimations,
                         onOpenAppList = { scope.launch { pagerState.animateScrollToPage(APP_LIST_POSITION) } },
                         onEditModeChange = { startEditing = it },
                         appListBeside = spread && pagerState.currentPage >= APP_LIST_POSITION,
@@ -191,6 +208,8 @@ fun HomeScreen(homeSignal: HomeSignal) {
                     when (page) {
                         HomePage.ExtraStart -> StartScreen(
                             homeSignal = homeSignal,
+                            closingApps = closingApps,
+                            enterAnimations = enterAnimations,
                             onOpenAppList = {},
                             pane = TilePane.Extra,
                             spread = startSpread,
@@ -203,6 +222,7 @@ fun HomeScreen(homeSignal: HomeSignal) {
                             focusSearch = settings.searchOnOpen && pagerState.settledPage >= APP_LIST_POSITION,
                             blurBehind = blur.appList,
                             webSearch = settings.webSearch,
+                            letterSlider = settings.letterSlider,
                             onDragToStart = if (spreadGap != null) startSpread::dragIn else null,
                         )
                     }

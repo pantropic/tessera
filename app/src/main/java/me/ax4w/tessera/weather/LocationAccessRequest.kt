@@ -27,24 +27,24 @@ fun Context.hasCoarseLocationPermission(): Boolean =
 
 /**
  * Remembers a function that makes sure the approximate location permission is there: it calls
- * [onGranted] right away if it is, asks for it otherwise, and, when the system will no longer
+ * [onGrant] right away if it is, asks for it otherwise, and, when the system will no longer
  * show the prompt, shows a dialog that leads to Tessera's system settings. The dialog is part of
  * the composition this is called from.
  *
  * @param blockedText what the dialog says; differs where a city can be chosen instead.
- * @param onGranted called once the permission is held.
+ * @param onGrant called once the permission is held.
  */
 @Composable
 fun rememberLocationAccessRequest(
     @StringRes blockedText: Int = R.string.weather_permission_denied_text,
-    onGranted: () -> Unit,
+    onGrant: () -> Unit,
 ): () -> Unit {
     val context = LocalContext.current
     var blocked by rememberSaveable { mutableStateOf(false) }
-    val currentOnGranted by rememberUpdatedState(onGranted)
+    val currentOnGrant by rememberUpdatedState(onGrant)
     val ask = rememberPermissionRequest(arrayOf(COARSE_LOCATION)) { outcome ->
         when (outcome) {
-            PermissionOutcome.Granted -> currentOnGranted()
+            PermissionOutcome.Granted -> currentOnGrant()
             PermissionOutcome.PermanentlyDenied -> blocked = true
             PermissionOutcome.Denied -> Unit
         }
@@ -52,5 +52,5 @@ fun rememberLocationAccessRequest(
     if (blocked) {
         PermissionSettingsDialog(R.string.weather_permission_denied_title, blockedText, onDismiss = { blocked = false })
     }
-    return remember(context, ask) { { if (context.hasCoarseLocationPermission()) currentOnGranted() else ask() } }
+    return remember(context, ask) { { if (context.hasCoarseLocationPermission()) currentOnGrant() else ask() } }
 }

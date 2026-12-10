@@ -16,22 +16,13 @@ or tilt).
   Location uses `LocationManager`, weather uses Open-Meteo (no API key, CC BY 4.0 credit in About).
 - Privacy: nothing leaves the device except weather requests. No tracking, ever.
 
-## Code quality rules (from the project owner)
+## Code style and quality
 
-- **Clean, maintainable code.** Document every class and function with KDoc, matching the
-  density and tone of the surrounding code (explain *why*, not the obvious *what*).
-- **No duplication.** If you are about to copy code, extract a shared module, composable or
-  helper instead (examples: `settingsViewModel()`, `ui/PermissionSettingsDialog.kt`,
-  `apps/DefaultHandlers.kt`).
-- Keep **pure logic free of Android/Compose types** so it can be unit-tested (tile packing,
-  sizing, filters, settings decoding, "should we show X" decisions). Android glue stays thin.
-- Every new source file starts with `// SPDX-License-Identifier: Apache-2.0`.
-- User-visible strings go in topic files under `res/values/` (`strings_start.xml`,
-  `strings_weather.xml`, …), never hard-coded. Sentence case, short, friendly.
-- Every interactive element needs a meaningful content description or merged semantics; edit
-  operations also exist as custom accessibility actions. Text in `sp`; layouts must survive font
-  scale 2.0.
-- Match existing naming and idioms; read neighbouring files before writing new ones.
+The rules for writing code are in **[CODE_STYLE.md](CODE_STYLE.md)**: read it before changing
+anything. In short: clean code with KDoc on everything, no duplication, pure logic free of Android types
+and unit-tested, strings in topic resource files, accessible and font-scale-2.0-proof UI, and the
+formatting that `./gradlew spotlessCheck` enforces. Change a rule there, with its reason, rather than
+working around it.
 
 ## Layout
 
@@ -45,11 +36,14 @@ app/src/main/java/me/ax4w/tessera/
   tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
                folder operations (FolderOps: pure create/add/remove/ungroup/rename)
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
+  clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
+  colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
+  motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
   apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
   iconpacks/   icon pack discovery, appfilter.xml parsing, icon resolution order, settings sync
-  weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache
+  weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache, weather screen
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
   photos/      MediaStore slideshow, photo source setting, permission handling
@@ -59,7 +53,7 @@ app/src/main/java/me/ax4w/tessera/
   onboarding/  first-run flow (home role, optional permissions)
   ui/          theme, system bars/scrim, shared permission UI, helpers
 baselineprofile/   macrobenchmark module that generates the baseline profile
-fastlane/metadata/ store texts and images for F-Droid / IzzyOnDroid
+fastlane/metadata/ store texts and images (F-Droid reads them)
 ```
 
 Persistence: DataStore only (tile layout as one JSON document via kotlinx.serialization,
@@ -71,12 +65,13 @@ never a reset. Any new field must have a default so old layouts keep loading; ad
 ```sh
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME=/Users/alex/Workspaces/Dev/SDK/Android
-./gradlew assembleDebug lintDebug testDebugUnitTest --console=plain
-tail -1 app/build/reports/lint-results-debug.txt   # baseline: "0 errors, 1 warning"
+./gradlew spotlessCheck assembleDebug lintDebug testDebugUnitTest --console=plain
+tail -1 app/build/reports/lint-results-debug.txt   # baseline: "No issues found."
 ```
 
-A change is done only when this passes with all tests green and lint at the baseline. Add unit
-tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signed, see below).
+A change is done only when this passes with all tests green and lint at the baseline (new-version
+hints from lint are fine to leave for a separate update). `./gradlew spotlessApply` fixes formatting.
+Add unit tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signed, see below).
 
 ### Testing on the emulator
 
@@ -103,21 +98,27 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 
 - Never use `graphicsLayer { shadowElevation }` on concave tile shapes: the platform's concave
   shadow tessellation hangs the render thread (ANR). Use Compose `Modifier.dropShadow`.
-- A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`).
+- The wallpaper blur (`ui/WindowBlur.kt`) lives on the window's dim layer. Never drop the blur flags
+  while the radius is above 0: the system fades the layer out with its blur intact and can leave the
+  wallpaper blurred until a force stop. Radius to 0 first, flags off a moment later.
+- A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`, `clockFace`).
   If a source starts reading another tile field, add it to that `remember` key in `StartScreen`
   (`GridTile`). A folder's face flow depends on its children through `kind`.
 - Folder children are tiles with derived ids (`FolderApp.tileId`: folder tile id + app key). They
   appear only in the open panel's `StartUiState.openFolder`, never in `StartUiState.tiles`; the view
   model resolves such ids with `findFolderChild` before treating an id as a grid tile.
-- An open panel is a pass after packing (`start/PanelLayout.kt`): tiles from the insertion row down
-  shift by the panel height in `TileGrid`. Anything that maps pixels to grid tiles while a panel is
+- An open panel is a pass after packing (`start/PanelLayout.kt`): every tile not entirely above the
+  insertion row shifts by `PanelPlan.shift` in `TileGrid` (the panel height, plus `lift` when a taller
+  neighbour starts above the row). Anything that maps pixels to grid tiles while a panel is
   open (drag start) must add `PanelPlan.shiftOf`; dragging a grid tile closes the panel, while dragging an app
   inside the panel keeps it open (its drag coordinates are the panel grid's, see `panelDragBounds`).
 - Widgets swallow touches: `TesseraWidgetHostView` steals vertical drags (→ grid scroll) and clear
   horizontal drags (→ pager); long-press (→ edit + drag, one continuous gesture) is detected in
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
   loses the finger when edit mode starts mid-gesture. Keep all of that working.
-- Media covers override notification faces and the badge while playing (`FaceStack.of`).
+- Media covers override notification faces and the badge while playing (`FaceStack.of`). Media sessions are
+  followed only while a tile collects `nowPlaying` (its `subscriptionCount`, 5 s grace), from the callbacks'
+  own data; a cover is scaled only when the item changes. Never re-query sessions per callback.
 - Home signal (`home/HomeSignal`, `HomeSignalEffect`): UI resets snap (no animation) when the user
   returns to the launcher from another task, and animate only when the launcher was already on screen
   (`isAlreadyOnHome`, Launcher3 style); never animate under the system's own home transition. Settings
@@ -134,7 +135,8 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   `CONFIG_SETTLE_MS` (the Clock stopwatch came out cut off on the cover screen without either).
 - Live cycling runs only while the launcher is at least STARTED; nothing may poll in the
   background (no wake locks, no timers). Weather: WorkManager hourly, plus on foreground if
-  older than 30 minutes; location only while visible.
+  older than 30 minutes, both only while a Weather tile exists, and the worker skips data that is still fresh;
+  location only while visible, cheapest first (a recent cached fix, then low power, GPS last).
 
 ## Git, commits and releases
 
@@ -147,8 +149,16 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   owner's home directory. **Never read, print, copy or commit it.** Without it, release builds are
   unsigned on purpose (F-Droid). CI signs tagged releases with the same key from protected CI/CD
   variables; see RELEASING.md. Never print or echo those variables.
-- Distribution: Obtainium from GitLab releases. Later either IzzyOnDroid or the F-Droid main repo
-  (not both), once the owner has tested Tessera enough in daily use. See RELEASING.md.
+- Distribution: Obtainium from GitLab releases. F-Droid main repo from 2027-02-21: the merge request
+  was closed until Tessera has 3 months of public development (inclusion policy, quality point 6),
+  the recipe is ready (reproducible). IzzyOnDroid is out: its policy rejects apps written with
+  generative AI. See RELEASING.md (local, git-ignored) for the release routine and F-Droid details.
+- F-Droid ships our own signed APK only if its build of the tag is **identical apart from the
+  signature** (reproducible build, verified for 0.10.1); otherwise that version never appears there.
+  Never put build times, host names or absolute paths into the APK, never post-process it, keep
+  dependency versions pinned, and never move or delete a `vX.Y.Z` tag; every tag needs a published
+  release. After changing the build setup (Gradle, AGP, Kotlin, JDK, CI image), the owner reruns
+  the reproducibility check in RELEASING.md.
 
 ## Working with subagents
 
@@ -162,7 +172,24 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
 ## Product decisions to respect
 
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
-  which become live (cover while playing, photo slideshow on gallery apps).
+  which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
+- Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
+  two overlapping Material shapes (current weather in one that suits the sky, `heroShape`; today's high/low
+  in a 4-sided cookie), a forecast card (24 hours,
+  7 days) and the place, in the launcher's theme; pull to refresh, gear to the weather settings. While the
+  tile shows a prompt (no location, no permission) it opens the settings instead.
+- Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
+  (`DefaultHandlers.clockIntent`, SHOW_ALARMS) rests on the time in place of its icon: time alone on
+  small, plus the date on medium, plus the next alarm (within a week, weekday if not today) on wide and
+  large. Big digits drop AM/PM. Per tile, "Show the icon"/"Show the time" in "Tile options"
+  (`Tile.clockFace`, null = automatic: on for the default clock app, off for other clock apps; kept on
+  `FolderApp` like `photoSlideshow`). No global setting. `ClockRepository` listens to TIME_TICK, time,
+  zone and next-alarm broadcasts only while a clock tile is collected (so only while the launcher is
+  visible) and drops its last reading on stop. `HandlerApps`/`HandlerInfo` (apps/) serve both the
+  gallery and the clock app lookups and the per-tile "on for the default handler" rule.
+- App tiles' "Tile options" menu (top-start in edit mode): Rename, "Choose shortcuts" (large), the photo
+  switch (gallery apps) and the clock switch (clock apps). Per-tile choices go through
+  `StartViewModel.editAppTile` (grid tile or folder child).
 - "Theme app icons" (key `theme_all_app_icons`, on by default) tints icons: the app's own
   monochrome glyph, else a generated duotone mask. Off shows every app's full-color icon. Tiles and
   list rows use the same icons. A third-party icon pack (setting "Icon pack", discovered through the
@@ -182,8 +209,9 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   Face: mini grid of the children's icons (2x2 on medium/wide, 3x3 on large, first icon plus count
   on small); label is the folder name; the badge is the sum of the children's notification counts.
   Message previews and media covers of children are deliberately not shown on the folder.
-  Tapping opens an inline panel below the folder's row (waiting for taller neighbours to end) that
-  pushes later rows down; it closes on outside tap, scroll drag, back, home and launch, one at a time.
+  Tapping opens an inline panel right below the folder's row that pushes everything below it down;
+  a taller neighbour reaching past that row (a large tile or widget beside the folder) moves down
+  with the rest, as one piece, leaving a gap beside the folder while it is open. It closes on outside tap, scroll drag, back, home and launch, one at a time.
   Edit mode: a folder has Rename and Ungroup in an overflow menu (top-start corner); an app in the
   open panel can be unpinned or removed from the folder, and reordered by dragging within the panel (the
   drag is clamped to the panel, never leaves it; Move earlier/later actions work too). A folder emptied by removals disappears,
@@ -195,11 +223,77 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
   follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
+- Renaming apps: one name per app (`AppKey`, so per profile) in the setting `app_names` (JSON array,
+  tolerant per entry, `apps/AppNames.kt`). `AppRepository.apps` applies it (`AppEntry.label` is the shown
+  name, `originalLabel` the app's own) and sorts by it, so the list, tiles, folders and every other
+  screen follow. Search matches both names (`ListEntry.searchAlias`). A blank name, or the app's own,
+  removes the entry. Renamed from the open card's pencil button (beside the close chevron, not a fifth
+  card button: three in a row break words at font scale 2.0) and from an app tile's "Tile options" menu in
+  edit mode (also inside a folder), through the shared `AppNameDialog`. That menu now always exists on
+  app tiles, so the gallery tile's photo switch lives there too. Pinned shortcut tiles can't be renamed.
 - Every tile the user adds (pinned app, shortcut, Weather, widget slot, new folder) gets a random shape
   among those its size allows (`randomShape`); starter tiles keep their defaults. The shape is stored
   like a picked one and can be changed in edit mode. Folder children have no shape of their own.
 - App list: pulling the list down while it is already at the top focuses search and opens the keyboard
   (`applist/PullToSearch.kt`; drags only, once per gesture, never flings).
+- Letter slider (App list page, "Letter slider", on by default; asked for as Niagara's "app slider"): a strip
+  of the sections that have entries, packed and centered down the list's end edge (`applist/LetterSlider.kt`),
+  beside the list rather than over it, kept above the round folder button. The touch area is the whole edge
+  beside the list (above the letters picks the first, below the last); the letters stay compact. Touch and slide: the list jumps live to the
+  letter under the thumb (with a segment tick), a bubble beside the thumb shows it; the slider consumes the
+  whole gesture (no list scroll, no page swipe). Hidden while searching or choosing apps for a folder; search,
+  pull to search and the jump grid stay. Letters shrink to fit their slot (font scale 2.0); screen readers
+  get one adjustable element. Expressive effect `LetterSlider`: letters bulge out in a wave around the thumb.
+- Expressive motion (Appearance → "Expressive motion", on by default since 0.10.0; the stored key wins,
+  so users who switched it off keep it off): springier, bouncier animations
+  on top of the standard Material motion scheme. One "Bounciness" slider (Gentle, Lively, Bouncy, Wild:
+  `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:
+  live tiles grow a little while a live face is up and faces pop in; folders spring open and their apps
+  pop in; the app list stretches under a pull to search, which pops the search field; tiles squish on
+  press and bounce into place; tiles spring in as a wave when the start screen comes back into view,
+  `start/HomeEntrance.kt`: armed on stop, played once the system finished animating the launcher in (`home/EnterAnimationSignal`,
+  `onEnterAnimationComplete`, or 200 ms after start, whichever is first: starting on start hid it under the
+  closing app, waiting for the whole animation felt late), so unlock, return from an app or settings, and
+  screen on alike; outward ring by ring from the tile an app opened from or closes into, which settles from
+  its grown size); "Opening apps" (`OpenApps`, `start/HomeMotion.kt`, the one opt-in effect: `onByDefault = false`,
+  stored in `expressive_motion_on`, because it delays every launch): before an app or shortcut opens from
+  a tile, the other tiles shrink and fade ring by ring while it grows, and only then does the launch start
+  ("Delay before an app opens", a slider under the switch while it is on: 0.1 to 0.5 s in 0.1 s steps,
+  default 0.2 s, key `open_apps_delay_ms`; the exit's own timeline `LAUNCH_EXIT_TOTAL_MS` is stretched to fit, `launchExitTimeline`), since Android 17 won't let a launcher animate the app window; the
+  tiles stay gone until stop, and come back on resume or after 1 s if nothing covered the launcher.
+  `HomeMotion` ties both to the lifecycle. Both live in the tile's own layer, inside its launch anchor, and the picture for
+  "Close apps into their tiles" is recorded inside that layer, so both still see the tile at rest. Effects read `expressiveIntensity(effect)` (null = standard motion, also
+  when system animations are off). New effects go into that enum, never as separate settings.
+- Color themes (Appearance → "Use wallpaper colors", on by default): off draws a `colorthemes/` theme
+  instead of the dynamic scheme, in `TesseraTheme` only. Built-ins (`BuiltInColorTheme`, ids persisted)
+  are MIT palettes with a light and a dark flavor that follow the Theme setting; users can copy any
+  theme into a custom one (both variants) and edit its seven colors in the editor's HSV/hex picker.
+  Every Material role is derived from those seven (`deriveScheme`), with on-colors nudged to 4.5:1, so
+  any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per
+  color). A color theme can't reach the system, other apps or their widgets; the theme list's info
+  tooltip says so. No new third-party dependency: the color math is our own.
+- Shortcuts on large tiles (Tiles page, "Shortcuts on large tiles", on by default): a large app tile
+  shows its app's shortcuts (manifest and dynamic, `AppShortcuts.load` without a limit) as round buttons
+  along the bottom of its face area (`start/TileShortcuts.kt`, `TileShortcutRow`), as many as fit, in
+  the app's order; the face and text live faces reserve `StartDimens.ShortcutReserve` above them, photos
+  and covers still fill the tile. Icons follow "Theme app icons" through `FittedShortcutIcon`, unless
+  "Theme shortcut icons" (`themeTileShortcuts`, on by default, shown only while both apply) is off, which
+  keeps the buttons in their own colors (`IconSubject.Shortcut.followTheme`) so contacts can be told
+  apart; pinned shortcut tiles always follow "Theme app icons". A quick
+  tap launches; a hold falls through to the tile (edit mode, drag), so the buttons never use
+  `clickable`. Per tile, edit mode's top-start menu ("Tile options", which also takes a gallery app's
+  photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a
+  checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
+  (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
+- The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
+  by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
+- App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
+  (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP
+  `Transition.shouldApplyAnimOptionsToTask` needs the hidden `overrideTaskTransition`), so an "opening
+  animation" setting can't work there; the attempt is parked on the local branch `launch-animation-choice`.
+- Settings > About > "What's new" shows the store changelogs (fastlane `changelogs/<versionCode>.txt`),
+  bundled as assets by the `bundleChangelogs` task with `fastlane/changelog-versions.properties` for
+  the version names: one text for the store, the release page and the app. Every release adds both.
 - Units °C/°F (default °C), no "follow system".
 - Foldables: the unfolded inner screen shows two grids side by side, also when turned sideways (split
   down the middle): `TilePane.Extra` on the left, only there, and `TilePane.Main` on the right, the
@@ -211,6 +305,18 @@ tests for new pure logic. Release build: `./gradlew :app:assembleRelease` (signe
   closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`). The
   status bar can't be blurred (the system draws it), so it hides while the phone is part-way open
   (`hidesStatusBar`); layouts measure it with `statusBarsIgnoringVisibility` so nothing moves.
+  "Close apps into their tiles" answers from the main grid only (`ClosingAppRelay` holds one handler).
+- Settings → "Experimental" holds features that depend on undocumented system behavior, each off by
+  default. First: "Close apps into their tiles" (`closeAppsIntoTiles`): Launcher3's recents (Pixel and
+  AOSP Quickstep, also when a third-party launcher is home) puts a `GestureNavContract` into the home
+  intent on swipe home; Tessera answers with the app's tile (exact activity, else same package, else the
+  folder holding it; `start/CloseTarget.kt`). Current recents slides the window away and lands only the
+  launcher's *surface*, so the answer includes a `SurfaceView` showing the tile's recorded picture
+  (`start/CloseIntoTile.kt`); the tile hides meanwhile and comes back on the finish callback or after a
+  1.5 s timeout. The answer must be sent synchronously in `onNewIntent` (through `ClosingAppRelay`): an
+  answer a frame later is ignored. Tile bounds are predicted for the home state (pager on the start page,
+  scrolled to the top) and must not be clipped to the window. Not gated by Android version (the contract
+  exists since API 30); on systems whose recents never ask, nothing happens.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

@@ -5,19 +5,25 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.colorthemes.ColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorThemes
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
-import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherLocation
+import me.ax4w.tessera.weather.WeatherRepository
 
 /** The [SettingsViewModel] shared by the settings screens of the current activity. */
 @Composable
@@ -61,6 +67,37 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setThemeMode(mode) }
     }
 
+    /** Turns taking Tessera's colors from the wallpaper on or off. */
+    fun setUseWallpaperColors(enabled: Boolean) {
+        viewModelScope.launch { repository.setUseWallpaperColors(enabled) }
+    }
+
+    /** Chooses the color theme drawn while wallpaper colors are off. */
+    fun setColorTheme(id: String) {
+        viewModelScope.launch { repository.setColorTheme(id) }
+    }
+
+    /**
+     * Makes a custom theme called [name] as a copy of [base] and chooses it, so the whole settings UI
+     * previews it while it is edited. Returns its id at once, before it is stored, so the editor can
+     * open right away; the editor waits for the theme to appear.
+     */
+    fun createColorTheme(base: ColorTheme, name: String): String {
+        val theme = CustomColorThemes.create(id = CustomColorThemes.ID_PREFIX + UUID.randomUUID(), name = name, base = base)
+        viewModelScope.launch { repository.saveCustomColorTheme(theme, select = true) }
+        return theme.id
+    }
+
+    /** Stores the edited custom [theme]. */
+    fun saveColorTheme(theme: CustomColorTheme) {
+        viewModelScope.launch { repository.saveCustomColorTheme(theme) }
+    }
+
+    /** Deletes the custom theme with [id]. */
+    fun deleteColorTheme(id: String) {
+        viewModelScope.launch { repository.deleteCustomColorTheme(id) }
+    }
+
     /** Sets whether the start screen shows the wallpaper or a solid color. */
     fun setBackgroundMode(mode: BackgroundMode) {
         viewModelScope.launch { repository.setBackgroundMode(mode) }
@@ -79,6 +116,31 @@ class SettingsViewModel(
     /** Shows or hides the name on every tile. */
     fun setShowTileLabels(show: Boolean) {
         viewModelScope.launch { repository.setShowTileLabels(show) }
+    }
+
+    /** Turns closing apps into their tiles (experimental) on or off. */
+    fun setCloseAppsIntoTiles(enabled: Boolean) {
+        viewModelScope.launch { repository.setCloseAppsIntoTiles(enabled) }
+    }
+
+    /** Shows or hides the round settings button below the start screen's tiles. */
+    fun setShowSettingsButton(show: Boolean) {
+        viewModelScope.launch { repository.setShowSettingsButton(show) }
+    }
+
+    /** Shows or hides the "All apps" button below the start screen's tiles. */
+    fun setShowAllAppsButton(show: Boolean) {
+        viewModelScope.launch { repository.setShowAllAppsButton(show) }
+    }
+
+    /** Shows or hides the app's shortcuts on large app tiles. */
+    fun setLargeTileShortcuts(show: Boolean) {
+        viewModelScope.launch { repository.setLargeTileShortcuts(show) }
+    }
+
+    /** Themes the icons of large tiles' shortcut buttons, or keeps them in their own colors. */
+    fun setThemeTileShortcuts(themed: Boolean) {
+        viewModelScope.launch { repository.setThemeTileShortcuts(themed) }
     }
 
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
@@ -114,6 +176,31 @@ class SettingsViewModel(
     /** Turns the web search row below app search results on or off. */
     fun setWebSearch(enabled: Boolean) {
         viewModelScope.launch { repository.setWebSearch(enabled) }
+    }
+
+    /** Shows or hides the app list's letter slider. */
+    fun setLetterSlider(enabled: Boolean) {
+        viewModelScope.launch { repository.setLetterSlider(enabled) }
+    }
+
+    /** Turns expressive (springier, bouncier) motion on or off. */
+    fun setExpressiveMotion(enabled: Boolean) {
+        viewModelScope.launch { repository.setExpressiveMotion(enabled) }
+    }
+
+    /** Sets how bouncy expressive motion is. */
+    fun setMotionIntensity(intensity: MotionIntensity) {
+        viewModelScope.launch { repository.setMotionIntensity(intensity) }
+    }
+
+    /** Sets how long "Opening apps" holds a launch while the tiles leave. */
+    fun setOpenAppsDelay(millis: Int) {
+        viewModelScope.launch { repository.setOpenAppsDelay(millis) }
+    }
+
+    /** Turns one expressive [effect] on or off. */
+    fun setExpressiveEffect(effect: ExpressiveEffect, enabled: Boolean) {
+        viewModelScope.launch { repository.setExpressiveEffect(effect, enabled) }
     }
 
     /** Sets what app tiles show of their notifications. */

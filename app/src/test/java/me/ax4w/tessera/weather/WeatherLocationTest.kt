@@ -51,4 +51,11 @@ class WeatherLocationTest {
     fun cityCoordinatesMatchItsFields() {
         assertEquals(Coordinates(1.0, 2.0), WeatherLocation.City("X", 1.0, 2.0).coordinates)
     }
+
+    @Test
+    fun placeNameIsTheCityOrTheDetectedTown() {
+        assertEquals("Berlin", WeatherLocation.City("Berlin", 52.52, 13.41).placeName(detectedPlace = "Potsdam"))
+        assertEquals("Potsdam", WeatherLocation.Automatic.placeName(detectedPlace = "Potsdam"))
+        assertNull(WeatherLocation.Automatic.placeName(detectedPlace = null))
+    }
 }

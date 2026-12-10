@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import androidx.core.net.toUri
 
@@ -16,7 +17,7 @@ private val RESOLVER_PACKAGES = setOf("android", "com.android.intentresolver")
 
 /**
  * Finds which apps handle an intent: the one the system would open without asking (the user's
- * default), and all that could. Shared by the starter layout and the photo slideshow.
+ * default), and all that could. Shared by the starter layout, the photo slideshow and the clock face.
  *
  * @param packageManager used to resolve intents; call from a background thread.
  */
@@ -50,6 +51,9 @@ class DefaultHandlers(private val packageManager: PackageManager) {
 
         /** Intent for opening a web page, whose default handler is the browser. */
         fun browserIntent(): Intent = Intent(Intent.ACTION_VIEW, "https://".toUri())
+
+        /** Intent for showing the alarms, whose default handler is the clock app. */
+        fun clockIntent(): Intent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
 
         /** Intent for viewing an image, whose default handler is the gallery app. */
         fun imageViewIntent(): Intent =

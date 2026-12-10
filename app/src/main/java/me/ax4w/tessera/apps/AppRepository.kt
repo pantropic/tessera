@@ -16,7 +16,6 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
 import java.text.Collator
-import me.ax4w.tessera.iconpacks.IconPackRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -25,11 +24,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import me.ax4w.tessera.iconpacks.IconPackRepository
 
 /**
  * Source of truth for installed, launchable apps.
@@ -40,10 +41,12 @@ import kotlinx.coroutines.flow.update
  *
  * @param context application context.
  * @param scope long-lived scope that keeps [apps] collected.
+ * @param appNames the names the user gave apps ([AppNames]); applied to [apps], so every screen shows them.
  */
 class AppRepository(
     private val context: Context,
     scope: CoroutineScope,
+    appNames: Flow<Map<AppKey, String>>,
 ) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
@@ -65,10 +68,21 @@ class AppRepository(
      */
     val shortcutRevision: StateFlow<Int> = _shortcutRevision
 
-    /** All launchable apps across profiles, sorted by label. Tessera itself is excluded. */
-    val apps: StateFlow<List<AppEntry>> = packageChanges()
-        .map { loadApps() }
-        .flowOn(Dispatchers.IO)
+    /**
+     * All launchable apps across profiles, under the names the user gave them and sorted by those.
+     * Tessera itself is excluded.
+     */
+    val apps: StateFlow<List<AppEntry>> = combine(
+        packageChanges().map { loadApps() }.flowOn(Dispatchers.IO),
+        appNames,
+    ) { apps, names ->
+        if (names.isEmpty()) {
+            apps
+        } else {
+            apps.map { it.copy(label = AppNames.labelOf(it.key, it.originalLabel, names)) }.sortedByLabel()
+        }
+    }
+        .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -118,9 +132,8 @@ class AppRepository(
             .isSuccess
     }
 
-    /** Queries every profile for launcher activities. Runs on an IO thread. */
+    /** Queries every profile for launcher activities, sorted by their own names. Runs on an IO thread. */
     private fun loadApps(): List<AppEntry> {
-        val collator = Collator.getInstance()
         val mainUser = Process.myUserHandle()
         return userManager.userProfiles
             .flatMap { user -> launcherApps.getActivityList(null, user) }
@@ -133,7 +146,13 @@ class AppRepository(
                     isSecondaryProfile = info.user != mainUser,
                 )
             }
-            .sortedWith { a, b -> collator.compare(a.label, b.label) }
+            .sortedByLabel()
+    }
+
+    /** These apps in the locale's alphabetical order of their shown names. */
+    private fun List<AppEntry>.sortedByLabel(): List<AppEntry> {
+        val collator = Collator.getInstance()
+        return sortedWith { a, b -> collator.compare(a.label, b.label) }
     }
 
     /**

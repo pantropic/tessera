@@ -3,6 +3,7 @@ package me.ax4w.tessera.applist
 
 import java.text.Normalizer
 
+/** The accents and other marks that Unicode decomposition splits off their base letter. */
 private val COMBINING_MARKS = Regex("\\p{Mn}+")
 
 /**

@@ -141,6 +141,18 @@
         </activity>
 
         <!--
+            The weather screen, opened by tapping the Weather tile. Its own task like the settings,
+            and opaque like them, so it shares their window theme.
+        -->
+        <activity
+            android:name=".weather.WeatherActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/weather_screen_title"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tessera.Settings" />
+
+        <!--
             "Add to home screen" requests from other apps (a browser's page shortcut, a widget's
             "add" button). The system sends them to the default home app only; the activity asks
             the user and finishes right away if it is not in charge.

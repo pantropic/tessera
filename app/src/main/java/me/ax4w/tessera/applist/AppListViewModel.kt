@@ -14,11 +14,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
+import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.apps.HiddenApps
-import me.ax4w.tessera.R
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.OWN_TILES
@@ -199,6 +199,27 @@ class AppListViewModel(
         viewModelScope.launch { settingsRepository.setAppHidden(key, hidden = false) }
     }
 
+    /** Asks for a new name for [entry]'s app; closes the card. */
+    fun startRename(entry: AppEntry) {
+        collapse()
+        _state.update { it.copy(renaming = entry) }
+    }
+
+    /**
+     * Gives the app being renamed the name [name], shown in the list and on its tiles; a blank name gives
+     * it back its own. Closes the dialog.
+     */
+    fun rename(name: String) {
+        val app = _state.value.renaming ?: return
+        viewModelScope.launch { settingsRepository.setAppName(app.key, name, app.originalLabel) }
+        stopRename()
+    }
+
+    /** Closes the rename dialog without changing the name. */
+    fun stopRename() {
+        _state.update { it.copy(renaming = null) }
+    }
+
     /** The user has seen [message]; forget it. */
     fun hideMessageShown(message: HiddenMessage) {
         _state.update { if (it.hideMessage == message) it.copy(hideMessage = null) else it }
@@ -273,5 +294,5 @@ class AppListViewModel(
     }
 
     /** Ranked matches of [query] among Tessera's own tiles and the current apps. */
-    private fun search(query: String): List<ListEntry> = searchRanked(entries, query) { it.label }
+    private fun search(query: String): List<ListEntry> = searchRanked(entries, query, alias = { it.searchAlias }) { it.label }
 }

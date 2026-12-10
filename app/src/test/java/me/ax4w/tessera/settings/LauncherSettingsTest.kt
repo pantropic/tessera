@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.colorthemes.BuiltInColorTheme
 import me.ax4w.tessera.photos.PhotoSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,11 +11,20 @@ import org.junit.Test
 /** Tests for the defaults of [LauncherSettings]. */
 class LauncherSettingsTest {
 
-    /** A fresh install shows labels, keeps the keyboard closed in the app list, themes every app icon and has live photos and media on. */
+    /**
+     * A fresh install shows both buttons below the tiles, leaves experiments off, shows labels, keeps the
+     * keyboard closed in the app list, themes every app icon, uses wallpaper colors and has live photos
+     * and media on.
+     */
     @Test
     fun `defaults show labels theme all icons and are live`() {
         val defaults = LauncherSettings()
         assertTrue(defaults.showTileLabels)
+        assertTrue(defaults.showSettingsButton)
+        assertTrue(defaults.showAllAppsButton)
+        assertFalse(defaults.closeAppsIntoTiles)
+        assertTrue(defaults.largeTileShortcuts)
+        assertTrue(defaults.themeTileShortcuts)
         assertTrue(defaults.themeAllAppIcons)
         assertTrue(defaults.livePhotos)
         assertTrue(defaults.liveMedia)
@@ -24,9 +34,14 @@ class LauncherSettingsTest {
         assertFalse(defaults.glassTiles)
         assertFalse(defaults.appListBlur)
         assertFalse(defaults.webSearch)
+        assertTrue(defaults.letterSlider)
+        assertTrue(defaults.expressiveMotion.enabled)
         assertEquals(null, defaults.iconPack)
         assertTrue(defaults.hiddenApps.isEmpty())
         assertEquals(ThemeMode.System, defaults.themeMode)
+        assertTrue(defaults.useWallpaperColors)
+        assertEquals(BuiltInColorTheme.Default.id, defaults.colorTheme)
+        assertTrue(defaults.customColorThemes.isEmpty())
         assertEquals(PhotoSource.Recent, defaults.photoSource)
     }
 
@@ -45,5 +60,13 @@ class LauncherSettingsTest {
         for (mode in ThemeMode.entries) assertEquals(mode, ThemeMode.fromName(mode.name))
         assertEquals(ThemeMode.System, ThemeMode.fromName(null))
         assertEquals(ThemeMode.System, ThemeMode.fromName("Sepia"))
+    }
+
+    /** Theming shortcut buttons is only offered while there are buttons and icons are themed at all. */
+    @Test
+    fun shortcutThemingIsOfferedOnlyWhenItMatters() {
+        assertTrue(LauncherSettings().offersShortcutTheming)
+        assertFalse(LauncherSettings(largeTileShortcuts = false).offersShortcutTheming)
+        assertFalse(LauncherSettings(themeAllAppIcons = false).offersShortcutTheming)
     }
 }

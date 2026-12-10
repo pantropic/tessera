@@ -3,11 +3,18 @@ package me.ax4w.tessera.applist
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -28,6 +35,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +50,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -56,10 +65,15 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.home.APP_LIST_BLUR_SURFACE_ALPHA
 import me.ax4w.tessera.home.HomeSignal
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.pop
+import me.ax4w.tessera.motion.searchBarStretch
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.tiles.TileKind
-import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
+import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
 
@@ -105,14 +119,18 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  *   a tile of the given kind onto the grid, the finger at the given root position, and returns
  *   whether it did. A long-pressed row is dragged out by moving the finger on (see [ListDragOut]).
  *   Null where the grid is not beside the list.
+ * @param letterSlider whether the [LetterSlider] runs down the list's end edge (hidden while searching
+ *   or choosing apps for a folder, when the list has no sections).
  */
 @Composable
 fun AppListScreen(
     homeSignal: HomeSignal,
     isVisible: Boolean,
+    modifier: Modifier = Modifier,
     focusSearch: Boolean = false,
     blurBehind: Boolean = false,
     webSearch: Boolean = false,
+    letterSlider: Boolean = true,
     onDragToStart: ((TileKind, Offset) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
@@ -142,6 +160,7 @@ fun AppListScreen(
             onInfo = { entry, source -> viewModel.openAppInfo(entry.key, source.bounds) },
             onUninstall = { entry -> context.startUninstall(viewModel, entry) },
             onHide = viewModel::hide,
+            onRename = viewModel::startRename,
             onLaunchShortcut = { entry, shortcut, source ->
                 viewModel.launchShortcut(entry.key, shortcut.id, source.bounds, source.options)
             },
@@ -175,6 +194,7 @@ fun AppListScreen(
         viewModel.clearQuery()
         viewModel.collapse()
         viewModel.stopSelection()
+        viewModel.stopRename()
         overlayOpen = false
         dismissKeyboard(focusManager, keyboard)
         listState.scrollToItem(0)
@@ -212,6 +232,14 @@ fun AppListScreen(
         searchFocus.requestFocus()
         keyboard?.show()
     }
+    // Expressive motion: the list stretches under a pull, and search pops when the pull opens it.
+    val pullBounce = expressiveIntensity(ExpressiveEffect.PullToSearch)
+    val searchPop = remember { Animatable(1f) }
+    val pullStretch = remember { PullStretch() }
+    val openSearchByPull: () -> Unit = {
+        openSearch()
+        pullBounce?.let { scope.launch { searchPop.pop(it) } }
+    }
     LaunchedEffect(focusSearch) {
         if (focusSearch) openSearch()
     }
@@ -237,7 +265,7 @@ fun AppListScreen(
     // dense enough to keep the list readable.
     val surfaceColor = MaterialTheme.colorScheme.surface
     Surface(
-        Modifier.fillMaxSize(),
+        modifier.fillMaxSize(),
         color = if (blurBehind) surfaceColor.copy(alpha = APP_LIST_BLUR_SURFACE_ALPHA) else surfaceColor,
     ) {
         Box(Modifier.fillMaxSize().dragOutOfList(dragOut, dragToStart.takeUnless { state.isSelecting })) {
@@ -249,25 +277,57 @@ fun AppListScreen(
                     onClear = viewModel::clearQuery,
                     // With nothing to open, "Go" searches the web instead, if that is on.
                     onGo = { if (webSearch && state.results.isEmpty()) searchWeb() else viewModel.openTopResult() },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .graphicsLayer {
+                            scaleX = searchPop.value
+                            scaleY = searchPop.value
+                        }
+                        .focusRequester(searchFocus),
+                    // Stretches down with a pull, into the room the list leaves as it moves away.
+                    stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
                 )
-                AppListContent(
-                    state = state,
-                    listState = listState,
-                    actions = actions,
-                    onHeaderClick = {
-                        dismissKeyboard(focusManager, keyboard)
-                        overlayOpen = true
-                    },
-                    onSearchWeb = searchWeb.takeIf { webSearch },
-                    contentPadding = PaddingValues(
-                        bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
-                            SELECTION_BOTTOM_CLEARANCE,
-                    ),
-                    headerBand = if (blurBehind) Color.Transparent else surfaceColor,
-                    // Pulling down at the top of the list opens search, like the search field just above.
-                    modifier = Modifier.pullToSearch(openSearch),
-                )
+                // Room below the list's end for the navigation bar and the round folder button.
+                val bottomClearance = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
+                    SELECTION_BOTTOM_CLEARANCE
+                Row(Modifier.weight(1f)) {
+                    AppListContent(
+                        state = state,
+                        listState = listState,
+                        actions = actions,
+                        onHeaderClick = {
+                            dismissKeyboard(focusManager, keyboard)
+                            overlayOpen = true
+                        },
+                        onSearchWeb = searchWeb.takeIf { webSearch },
+                        contentPadding = PaddingValues(bottom = bottomClearance),
+                        headerBand = if (blurBehind) Color.Transparent else surfaceColor,
+                        // Pulling down at the top of the list opens search, like the search field just above.
+                        modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
+                    )
+                    AnimatedVisibility(
+                        visible = letterSlider && !state.isSearching && !state.isSelecting,
+                        // Unclipped: the letter bubble is drawn beside the slider, over the list.
+                        enter = fadeIn() + expandHorizontally(clip = false),
+                        exit = fadeOut() + shrinkHorizontally(clip = false),
+                    ) {
+                        val sliderSections = remember(state.availableSections) { sliderSections(state.availableSections) }
+                        val currentSection by remember(state.sections) {
+                            derivedStateOf { sectionAtIndex(state.sections, listState.firstVisibleItemIndex) }
+                        }
+                        LetterSlider(
+                            sections = sliderSections,
+                            current = currentSection,
+                            onSection = { id -> headerIndexOf(state.sections, id)?.let { listState.requestScrollToItem(it) } },
+                            onSlideStart = {
+                                viewModel.collapse()
+                                dismissKeyboard(focusManager, keyboard)
+                            },
+                            // Ends above the round folder button in the bottom-end corner.
+                            modifier = Modifier.padding(bottom = bottomClearance),
+                        )
+                    }
+                }
             }
             if (state.isSelecting) {
                 SelectionActionBar(
@@ -306,7 +366,7 @@ fun AppListScreen(
         }
     }
     if (namingFolder) {
-        FolderNameDialog(
+        NameDialog(
             title = R.string.folder_dialog_new_title,
             confirmLabel = R.string.folder_dialog_create,
             initialName = stringResource(R.string.folder_default_name),
@@ -315,6 +375,14 @@ fun AppListScreen(
                 namingFolder = false
             },
             onDismiss = { namingFolder = false },
+        )
+    }
+    state.renaming?.let { app ->
+        AppNameDialog(
+            name = app.label,
+            originalName = app.originalLabel,
+            onConfirm = viewModel::rename,
+            onDismiss = viewModel::stopRename,
         )
     }
     if (addingToFolder) {

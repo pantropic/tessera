@@ -73,6 +73,8 @@ class WeatherStateTest {
         assertEquals(50.0, loaded.weather.temperature, 1e-9)
         assertEquals(53.6, loaded.weather.high, 1e-9)
         assertEquals(listOf(48.2, 46.4, 44.6, 42.8, 41.0, 39.2), loaded.weather.nextHours.map { it.temperature })
+        assertEquals(listOf(53.6, 57.2), loaded.weather.days.map { it.high })
+        assertEquals(listOf(39.2, 42.8), loaded.weather.days.map { it.low })
     }
 
     @Test
@@ -103,7 +105,12 @@ class WeatherStateTest {
 
     @Test
     fun cacheFileRoundTrips() = runTest {
-        val cache = WeatherCache(weather(berlinPoint, fetchedAt = 99), deviceLocation = berlinPoint, deviceLocationAt = 5, refreshFailed = true)
+        val cache = WeatherCache(
+            weather(berlinPoint, fetchedAt = 99),
+            deviceLocation = berlinPoint,
+            deviceLocationAt = 5,
+            refreshFailed = true,
+        )
         val bytes = ByteArrayOutputStream().also { WeatherCacheSerializer.writeTo(cache, it) }.toByteArray()
         assertEquals(cache, WeatherCacheSerializer.readFrom(ByteArrayInputStream(bytes)))
     }

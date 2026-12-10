@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -15,17 +16,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.ax4w.tessera.live.ClockFace
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.MediaFace
 import me.ax4w.tessera.live.NotificationBadge
@@ -36,6 +40,10 @@ import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
 import me.ax4w.tessera.live.faceStartDelayMillis
 import me.ax4w.tessera.live.nextFaceSlot
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.expressiveIntensity
+import me.ax4w.tessera.motion.faceEnterScale
+import me.ax4w.tessera.motion.spring
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.ui.rememberReducedMotion
 
@@ -59,22 +67,30 @@ private data class FaceSlot(val frontKey: String?, val index: Int)
  * derived from [tileId], so tiles don't flip in sync. With animations turned off nothing cycles and
  * the front face stays up. Without live faces only [front] shows.
  *
+ * Under expressive motion ([ExpressiveEffect.LiveTiles]) an incoming face pops in, growing from a
+ * little smaller on a bouncy spring, and [onShowingLiveFace] lets the tile grow while it is up.
+ *
  * @param tileId the tile's stable id, which seeds the timing.
  * @param stack the tile's live faces, arranged by [FaceStack.of].
  * @param paused whether cycling is suspended and the front face shown.
  * @param front draws the icon face, shown when the stack has no resting face.
+ * @param onShowingLiveFace told whether a cycling face is up (true) or the front or resting face (false).
  * @param face draws one live face, resting or cycling.
  */
+// Each face is composed for its own AnimatedContent target, so no slot state needs to move between branches.
+@Suppress("ktlint:compose:content-slot-reused")
 @Composable
 internal fun CyclingFaces(
     tileId: String,
     stack: FaceStack,
     paused: Boolean,
-    modifier: Modifier = Modifier,
     front: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    onShowingLiveFace: (Boolean) -> Unit = {},
     face: @Composable (TileFace) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
+    val bounce = expressiveIntensity(ExpressiveEffect.LiveTiles)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reducedMotion = rememberReducedMotion()
     val faceCount = stack.cycling.size
@@ -95,11 +111,21 @@ internal fun CyclingFaces(
 
     // The list may shrink between a recomposition and the effect above resetting the slot.
     val shown = if (slot > faceCount) 0 else slot
+    val showingLive = shown > 0
+    val currentOnShowingLiveFace by rememberUpdatedState(onShowingLiveFace)
+    LaunchedEffect(showingLive) { currentOnShowingLiveFace(showingLive) }
     AnimatedContent(
         targetState = FaceSlot(stack.resting?.key, shown),
         modifier = modifier.fillMaxSize(),
         transitionSpec = {
-            (fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / SLIDE_FRACTION }) togetherWith
+            val enter = if (bounce == null) {
+                fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / SLIDE_FRACTION }
+            } else {
+                fadeIn(motion.defaultEffectsSpec()) +
+                    slideInVertically(bounce.spring()) { it / SLIDE_FRACTION } +
+                    scaleIn(bounce.spring(), initialScale = faceEnterScale(bounce))
+            }
+            enter togetherWith
                 (fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { -it / SLIDE_FRACTION }) using
                 SizeTransform(clip = false)
         },
@@ -119,10 +145,15 @@ internal fun CyclingFaces(
  *
  * @param frame the shape's current [TileFaceFrame].
  * @param padding inset from the tile's edge on rounded squares.
+ * @param bottomReserve height kept free at the bottom, for the tile's shortcut buttons.
  */
-internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.faceBounds(
+    frame: () -> TileFaceFrame,
+    padding: Dp,
+    bottomReserve: Dp = 0.dp,
+): Modifier = layout { measurable, constraints ->
     val tile = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-    val bounds = faceContentBounds(tile, frame(), padding.toPx())
+    val bounds = faceContentBounds(tile, frame(), padding.toPx(), bottomReserve.toPx())
     val placeable = measurable.measure(
         Constraints.fixed(bounds.width.roundToInt().coerceAtLeast(0), bounds.height.roundToInt().coerceAtLeast(0)),
     )
@@ -138,14 +169,25 @@ internal fun Modifier.faceBounds(frame: () -> TileFaceFrame, padding: Dp): Modif
  * @param size the tile's size class, which picks the face's arrangement.
  * @param frame the shape's current [TileFaceFrame].
  * @param photoCursor the tile's slideshow position, for a [PhotoFace].
+ * @param bottomReserve height text faces leave free at the bottom, for the tile's shortcut buttons.
  */
 @Composable
-internal fun LiveFaceContent(face: TileFace, size: TileSize, frame: () -> TileFaceFrame, photoCursor: PhotoCursor) {
+internal fun LiveFaceContent(
+    face: TileFace,
+    size: TileSize,
+    frame: () -> TileFaceFrame,
+    photoCursor: PhotoCursor,
+    bottomReserve: Dp = 0.dp,
+) {
     when (face) {
         is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
+        is ClockFace -> ClockFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve))
         // Previews never show on small tiles, so they get the same inset as the tile's name.
-        is NotificationFace -> NotificationFaceContent(face, size, frame, Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding))
+        is NotificationFace -> NotificationFaceContent(
+            face, size, frame,
+            Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve),
+        )
         is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }

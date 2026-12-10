@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.weather
 
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
@@ -24,6 +26,25 @@ data class HourForecast(
 )
 
 /**
+ * The forecast for one day.
+ *
+ * @property epochDay the day at the forecast's place, as [LocalDate.toEpochDay].
+ * @property high the day's highest temperature in the weather's [Weather.scale].
+ * @property low the day's lowest temperature.
+ * @property condition the day's most significant sky (Open-Meteo's daily weather code).
+ */
+@Serializable
+data class DayForecast(
+    val epochDay: Long,
+    val high: Double,
+    val low: Double,
+    val condition: WeatherCondition,
+) {
+    /** The day as a date. */
+    val date: LocalDate get() = LocalDate.ofEpochDay(epochDay)
+}
+
+/**
  * Current conditions and a short forecast for one place, free of any UI or network types so it can
  * be cached as JSON and tested on the JVM.
  *
@@ -35,6 +56,8 @@ data class HourForecast(
  * @property high today's highest temperature.
  * @property low today's lowest temperature.
  * @property nextHours the hours after now, soonest first; see [selectNextHours].
+ * @property days today and the days after it, earliest first; empty in caches written before
+ *   the weather screen existed.
  * @property fetchedAt when the data was fetched, in epoch milliseconds.
  */
 @Serializable
@@ -48,6 +71,7 @@ data class Weather(
     val low: Double,
     val nextHours: List<HourForecast>,
     val fetchedAt: Long,
+    val days: List<DayForecast> = emptyList(),
 ) {
 
     /** This weather with every temperature converted to [target]; unchanged if it already is in it. */
@@ -60,6 +84,7 @@ data class Weather(
             high = high.convert(),
             low = low.convert(),
             nextHours = nextHours.map { it.copy(temperature = it.temperature.convert()) },
+            days = days.map { it.copy(high = it.high.convert(), low = it.low.convert()) },
         )
     }
 
@@ -76,3 +101,17 @@ fun formatTemperature(degrees: Double): String = "${degrees.roundToInt()}°"
  */
 fun formatHour(hour: Int, is24Hour: Boolean, locale: Locale = Locale.getDefault()): String =
     LocalTime.of(hour, 0).format(DateTimeFormatter.ofPattern(if (is24Hour) "HH" else "h a", locale))
+
+/**
+ * The name of [date] in a daily forecast whose first day is [today]: null for today itself (the
+ * caller shows its own "Today"), otherwise the short weekday, e.g. "Tue" (localized by [locale]).
+ */
+fun formatDay(date: LocalDate, today: LocalDate, locale: Locale = Locale.getDefault()): String? =
+    if (date == today) null else date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+
+/**
+ * The days of [days] from [today] on. A forecast fetched yesterday still starts with yesterday,
+ * which the weather screen must not list as today.
+ */
+fun upcomingDays(days: List<DayForecast>, today: LocalDate): List<DayForecast> =
+    days.filter { !it.date.isBefore(today) }

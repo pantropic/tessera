@@ -5,10 +5,10 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.pm.LauncherApps.PinItemRequest
+import android.os.Bundle
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
-import androidx.core.os.bundleOf
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
@@ -79,7 +79,7 @@ class PinRequestHandler(
             widgetHost.deleteId(appWidgetId)
             return null
         }
-        if (!request.accept(bundleOf(AppWidgetManager.EXTRA_APPWIDGET_ID to appWidgetId))) {
+        if (!request.accept(Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId) })) {
             widgetHost.deleteId(appWidgetId)
             return null
         }

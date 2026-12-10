@@ -19,8 +19,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
-import me.ax4w.tessera.tiles.TileKind
 import kotlin.math.roundToInt
+import me.ax4w.tessera.tiles.TileKind
 
 /** How much larger than in its row the icon is while it is dragged. */
 private const val DRAGGED_ICON_SCALE = 1.25f

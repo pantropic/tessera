@@ -10,6 +10,8 @@
     <!-- Section above the apps listing Tessera's own tiles (e.g. Weather), which can be pinned to start. -->
     <string name="applist_section_tiles">Tessera tiles</string>
     <string name="applist_jump_to">Jump to %1$s</string>
+    <!-- Screen reader name of the strip of letters beside the app list. -->
+    <string name="applist_letter_slider">Letter slider</string>
     <string name="applist_show_options">Show options</string>
     <string name="applist_pin_to_start">Pin to start</string>
     <string name="applist_unpin_from_start">Unpin from start</string>
@@ -21,4 +23,10 @@
     <string name="applist_hide">Hide</string>
     <string name="applist_hidden">%1$s hidden</string>
     <string name="applist_undo">Undo</string>
+    <!-- Giving an app a name of the user's own, shown in the app list and on its tiles. -->
+    <string name="applist_rename">Rename</string>
+    <string name="app_rename_title">Rename app</string>
+    <string name="app_rename_field">App name</string>
+    <!-- Below the name field; %1$s is the app's own name. -->
+    <string name="app_rename_hint">Leave empty to use “%1$s”</string>
 </resources>

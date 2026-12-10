@@ -115,7 +115,13 @@ class PinRequestActivity : ComponentActivity() {
                 )
             },
             confirmButton = {
-                TextButton(enabled = !adding, onClick = { adding = true; accept(request, item.isWidget) }) {
+                TextButton(
+                    enabled = !adding,
+                    onClick = {
+                        adding = true
+                        accept(request, item.isWidget)
+                    },
+                ) {
                     Text(stringResource(R.string.pin_add))
                 }
             },
@@ -141,7 +147,7 @@ class PinRequestActivity : ComponentActivity() {
     }
 
     /** Receives the result of the widget's configuration screen (see [WidgetHost.startConfiguration]). */
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val widget = configuring
         if (requestCode == WidgetHost.REQUEST_CONFIGURE && widget != null) {

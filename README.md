@@ -5,21 +5,32 @@ folders, and keep an alphabetical app list one swipe away. Everything is styled 
 colors come from your wallpaper, and the look follows Android's own design.
 
 <p align="center">
-  <img src="assets/mockup_home.png" alt="Tessera's start screen in a phone frame" width="360">
+  <img src="assets/tessera.gif" alt="Tessera in action: live tiles cycle through weather, photos and messages, a folder opens in place, pulling the app list down opens search, and tiles are dragged and resized" width="360">
 </p>
+
+<p align="center"><a href="assets/tessera-keynote.mp4">Watch the 27-second tour (video)</a></p>
 
 ## Features
 
 - **Live tiles:** notification previews and counts, the cover of what's playing on your music
-  app's tile, a photo slideshow on your gallery's tile, and a weather tile
+  app's tile, a photo slideshow on your gallery's tile, the time (and next alarm) on your clock's
+  tile, and a weather tile
 - **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more;
   new tiles get a random one), and Android widgets right between the tiles
+- **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent
+  contacts…) as buttons; choose them per tile
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
   notifications of its apps
 - **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
   colors
-- **A–Z app list** with search, letter jump and app shortcuts. Pull the list down at the top to start
-  typing.
+- **A–Z app list** with search, a letter slider along the edge, letter jump and app shortcuts. Pull
+  the list down at the top to start typing. Give any app a name of your own; it shows in the list
+  and on its tiles.
+- **Color themes** (optional): turn off wallpaper colors to give Tessera a Gruvbox, Catppuccin,
+  Rosé Pine, Tokyo Night, Everforest, Nord or Solarized look, or make your own. They recolor Tessera
+  only; Android doesn't let apps change the system's colors.
+- **Expressive motion** (on by default): springy, bouncy animations for live tiles, folders, pull to
+  search and tiles coming back home, with one bounciness slider and a switch for each effect
 - **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
 
 <p align="center">
@@ -34,7 +45,8 @@ colors come from your wallpaper, and the look follows Android's own design.
 - **Search:** swipe left to the app list and type. When the list is at the top, pull it down to open
   the keyboard.
 - **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the buttons on
-  the selected tile to unpin, resize or change its shape. Tap **Back** when you're done.
+  the selected tile to unpin, resize or change its shape. The **⋮** button on an app tile renames
+  the app. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
   you already have.
@@ -50,9 +62,11 @@ colors come from your wallpaper, and the look follows Android's own design.
 
 Tessera needs Android 12 or newer. Google Play services are not required.
 
-- **Obtainium:** add `https://gitlab.com/tessera-foss/tessera` as a source. It installs and updates from
-  the GitLab releases.
-- **IzzyOnDroid** and **F-Droid:** coming soon.
+[![Get it on Obtainium](assets/badge_obtainium.png)](obtainium://app/%7B%22id%22%3A%22me.ax4w.tessera%22%2C%22url%22%3A%22https%3A%2F%2Fgitlab.com%2Ftessera-foss%2Ftessera%22%2C%22author%22%3A%22tessera-foss%22%2C%22name%22%3A%22Tessera%22%7D)
+
+- **Obtainium:** tap the badge on your phone, or add `https://gitlab.com/tessera-foss/tessera` as a
+  source. It installs and updates from the GitLab releases.
+- **F-Droid:** coming soon.
 
 When the app is installed from a file, Android may mark notification access as a restricted
 setting. Tessera shows you how to allow it.
@@ -82,7 +96,8 @@ Every permission is optional. A tile that's missing its permission says so and l
 
 3. Press the home button and choose **Tessera** as your home app.
 
-Run the unit tests with `./gradlew test`.
+Run the unit tests with `./gradlew test`. Changes follow [CODE_STYLE.md](CODE_STYLE.md); `./gradlew spotlessCheck`
+checks the formatting and `./gradlew spotlessApply` fixes most of it.
 
 ## About this project
 

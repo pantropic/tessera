@@ -3,7 +3,9 @@ package me.ax4w.tessera.start
 
 import androidx.compose.runtime.Immutable
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.apps.ShortcutKey
+import me.ax4w.tessera.clock.tileClockChoice
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
@@ -18,9 +20,9 @@ import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.assignColorRoles
-import me.ax4w.tessera.tiles.isShortcutVisible
-import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.effectiveShape
+import me.ax4w.tessera.tiles.folderChildTiles
+import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
@@ -40,6 +42,8 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  * @property prompt what the tile asks the user to do instead of showing its name, or null.
  * @property slideshowChoice for an app tile that can show photos, whether its photo slideshow is
  *   switched on (the edit-mode switch's state); null if the tile has no such switch.
+ * @property clockChoice for a clock app's tile, whether it shows the time (the edit-mode switch's state);
+ *   null if the tile has no such switch.
  * @property allowedSizes for a widget slot, the sizes its widget allows (all of them while the slot
  *   is empty), smallest first; null for tiles that use the normal size cycle.
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
@@ -54,6 +58,7 @@ data class StartTileUi(
     val appLabel: String?,
     val prompt: TilePrompt? = null,
     val slideshowChoice: Boolean? = null,
+    val clockChoice: Boolean? = null,
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
     val parentFolderId: String? = null,
@@ -110,7 +115,12 @@ data class OpenFolderUi(
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
+ * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
+ * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
+ * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
+ * @property themeTileShortcuts whether those shortcut buttons' icons follow the icon theme (a user setting).
  * @property tileSpacing the gap between tiles (a user setting).
+ * @property closeAppsIntoTiles whether apps swiped away land on their tiles (an experimental user setting).
  * @property backgroundMode what is drawn behind the tiles (a user setting).
  * @property wallpaperDimPercent how much the wallpaper is darkened behind the tiles (a user setting).
  * @property glassTiles whether grid tiles and an open folder's panel are see-through over the wallpaper
@@ -131,7 +141,12 @@ data class StartUiState(
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
+    val showSettingsButton: Boolean = true,
+    val showAllAppsButton: Boolean = true,
+    val largeTileShortcuts: Boolean = true,
+    val themeTileShortcuts: Boolean = true,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val closeAppsIntoTiles: Boolean = false,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
     val glassTiles: Boolean = false,
@@ -152,11 +167,12 @@ data class StartUiState(
     fun isGlass(tile: StartTileUi): Boolean = glassTiles && tile.parentFolderId == null
 
     /** The tile being edited, or null outside edit mode. */
-    val selectedTile: StartTileUi?
-        get() = selectedTileId?.let { id ->
-            tiles.firstOrNull { it.tile.id == id } ?: extraTiles.firstOrNull { it.tile.id == id }
-                ?: openFolder?.children?.firstOrNull { it.tile.id == id }
-        }
+    val selectedTile: StartTileUi? get() = selectedTileId?.let(::tileOf)
+
+    /** The tile [id] on either grid or in the open folder's panel, or null if none shows it. */
+    fun tileOf(id: String): StartTileUi? =
+        tiles.firstOrNull { it.tile.id == id } ?: extraTiles.firstOrNull { it.tile.id == id }
+            ?: openFolder?.children?.firstOrNull { it.tile.id == id }
 }
 
 /**
@@ -197,15 +213,19 @@ internal fun visibleTiles(
     appLabels: Map<AppKey, String>,
     shortcuts: Map<ShortcutKey, String>? = null,
 ): List<Tile> =
-    if (appLabels.isEmpty() && shortcuts == null) stored else stored.mapNotNull { tile ->
-        when (val kind = tile.kind) {
-            is TileKind.App -> tile.takeIf { appLabels.isEmpty() || kind.app in appLabels }
-            is TileKind.Shortcut -> tile.takeIf { isShortcutVisible(kind.shortcut, shortcuts) }
-            is TileKind.Folder -> {
-                val installed = kind.apps.filter { appLabels.isEmpty() || it.app in appLabels }
-                tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
+    if (appLabels.isEmpty() && shortcuts == null) {
+        stored
+    } else {
+        stored.mapNotNull { tile ->
+            when (val kind = tile.kind) {
+                is TileKind.App -> tile.takeIf { appLabels.isEmpty() || kind.app in appLabels }
+                is TileKind.Shortcut -> tile.takeIf { isShortcutVisible(kind.shortcut, shortcuts) }
+                is TileKind.Folder -> {
+                    val installed = kind.apps.filter { appLabels.isEmpty() || it.app in appLabels }
+                    tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
+                }
+                else -> tile
             }
-            else -> tile
         }
     }
 
@@ -216,6 +236,7 @@ internal fun visibleTiles(
  * [grid] turns tile sizes into the dp a widget gets, which decides the sizes it allows.
  * [openFolderId] names the folder tile whose panel is open; if it is not a visible folder, none is.
  * [shortcuts] holds the launchable pinned shortcuts and their current labels (null while unknown).
+ * [clockApps] are the clock apps, whose tiles can show the time.
  *
  * Each [TilePane] is packed on its own. Positions follow the drag preview, in which a dragged grid
  * tile may already sit on the other grid ([EditState.dragTargetPane]); color roles follow the
@@ -236,6 +257,7 @@ internal fun buildStartUiState(
     columns: Int = START_GRID_COLUMNS,
     openFolderId: String? = null,
     shortcuts: Map<ShortcutKey, String>? = null,
+    clockApps: HandlerInfo = HandlerInfo(),
 ): StartUiState {
     val visible = visibleTiles(stored, appLabels, shortcuts)
     val openFolderTile = visible.firstOrNull { it.id == openFolderId && it.kind is TileKind.Folder }
@@ -287,6 +309,7 @@ internal fun buildStartUiState(
                 TilePrompt.ShowPhotos.takeIf { photos.needsAccessPrompt(placement.tile, settings.livePhotos) }
             },
             slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
+            clockChoice = clockApps.tileClockChoice(placement.tile),
             allowedSizes = widget?.let {
                 when {
                     it.isEmpty -> WIDGET_SIZES
@@ -325,7 +348,12 @@ internal fun buildStartUiState(
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,
         showTileLabels = settings.showTileLabels,
+        showSettingsButton = settings.showSettingsButton,
+        showAllAppsButton = settings.showAllAppsButton,
+        largeTileShortcuts = settings.largeTileShortcuts,
+        themeTileShortcuts = settings.themeTileShortcuts,
         tileSpacing = settings.tileSpacing,
+        closeAppsIntoTiles = settings.closeAppsIntoTiles,
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,
         glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,

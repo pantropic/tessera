@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.widgets
 
-import android.appwidget.AppWidgetHostView
 import android.annotation.SuppressLint
+import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.os.Bundle
 import android.util.SizeF

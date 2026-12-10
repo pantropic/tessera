@@ -40,12 +40,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,23 +79,23 @@ private enum class OnboardingStep { Home, Extras }
 private const val SLIDE_DIVISOR = 4
 
 /** Side of the cookie behind the first step's icon. */
-private val HeroSize = 144.dp
+private val HERO_SIZE = 144.dp
 
 /** Side of the round badge behind a card's icon. */
-private val BadgeSize = 48.dp
+private val BADGE_SIZE = 48.dp
 
 /** Space between a card's icon badge and its text. */
-private val BadgeGap = 16.dp
+private val BADGE_GAP = 16.dp
 
 /**
  * The first-run setup, shown instead of the start screen until it is finished: first making
  * Tessera the home app, then the optional permissions that switch on live tile features. Back from
  * the second step returns to the first (when there is a first step to return to).
  *
- * @param onFinished called when the user is done; the start screen follows.
+ * @param onFinish called when the user is done; the start screen follows.
  */
 @Composable
-fun OnboardingScreen(onFinished: () -> Unit) {
+fun OnboardingScreen(onFinish: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var homeRoleHeld by remember { mutableStateOf(context.isHomeRoleHeld()) }
     var step by rememberSaveable { mutableStateOf(if (homeRoleHeld) OnboardingStep.Extras else OnboardingStep.Home) }
@@ -111,7 +111,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     }
     SystemBarIconsEffect(darkIcons = !isSystemInDarkTheme())
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         AnimatedContent(
             targetState = step,
             transitionSpec = {
@@ -123,7 +123,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         ) { current ->
             when (current) {
                 OnboardingStep.Home -> HomeStep(onNext = { step = OnboardingStep.Extras })
-                OnboardingStep.Extras -> ExtrasStep(onDone = onFinished)
+                OnboardingStep.Extras -> ExtrasStep(onDone = onFinish)
             }
         }
     }
@@ -154,7 +154,7 @@ private fun HomeStep(onNext: () -> Unit) {
         Box(
             Modifier
                 .align(Alignment.CenterHorizontally)
-                .size(HeroSize)
+                .size(HERO_SIZE)
                 .clip(MaterialShapes.Cookie9Sided.toShape())
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
@@ -163,7 +163,7 @@ private fun HomeStep(onNext: () -> Unit) {
                 painter = painterResource(R.drawable.ic_onboarding_home),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(HeroSize / 2),
+                modifier = Modifier.size(HERO_SIZE / 2),
             )
         }
         Spacer(Modifier.height(32.dp))
@@ -313,9 +313,9 @@ private fun ExtraCard(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { stateDescription = state },
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BadgeGap)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BADGE_GAP)) {
                 Box(
-                    Modifier.size(BadgeSize).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.secondaryContainer),
+                    Modifier.size(BADGE_SIZE).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -329,7 +329,7 @@ private fun ExtraCard(
                     )
                 }
             }
-            Box(Modifier.padding(start = BadgeSize + BadgeGap)) { extra() }
+            Box(Modifier.padding(start = BADGE_SIZE + BADGE_GAP)) { extra() }
             Spacer(Modifier.height(8.dp))
             if (granted) {
                 Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {

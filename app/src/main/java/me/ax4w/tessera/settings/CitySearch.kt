@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -117,10 +116,10 @@ class CitySearchViewModel(search: suspend (String) -> List<GeocodedCity>) : View
  * saves it as the weather location and returns to the main settings.
  *
  * @param onBack called when the back arrow is tapped.
- * @param onPicked called after a city was saved.
+ * @param onPick called after a city was saved.
  */
 @Composable
-fun CitySearchScreen(onBack: () -> Unit, onPicked: () -> Unit) {
+fun CitySearchScreen(onBack: () -> Unit, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val search = tesseraViewModel { CitySearchViewModel(it.weatherRepository::searchCities) }
     val settings = settingsViewModel()
     val query by search.query.collectAsStateWithLifecycle()
@@ -131,7 +130,7 @@ fun CitySearchScreen(onBack: () -> Unit, onPicked: () -> Unit) {
         focus.requestFocus()
     }
 
-    SettingsScaffold(title = stringResource(R.string.weather_city_search_title), onBack = onBack) {
+    SettingsScaffold(title = stringResource(R.string.weather_city_search_title), onBack = onBack, modifier = modifier) {
         AppSearchField(
             query = query,
             onQueryChange = search::setQuery,
@@ -152,7 +151,7 @@ fun CitySearchScreen(onBack: () -> Unit, onPicked: () -> Unit) {
                         supportingText = city.description.ifEmpty { null },
                         onClick = {
                             settings.setWeatherLocation(city.toLocation())
-                            onPicked()
+                            onPick()
                         },
                     )
                 }

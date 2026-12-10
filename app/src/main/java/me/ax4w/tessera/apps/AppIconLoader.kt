@@ -44,8 +44,11 @@ sealed interface IconSubject {
         override val packageName: String get() = key.packageName
     }
 
-    /** The icon of a pinned app shortcut. */
-    data class Shortcut(val key: ShortcutKey) : IconSubject {
+    /**
+     * The icon of an app shortcut. [followTheme] off keeps it in its own colors even while icons are
+     * themed (shortcut buttons on large tiles, where contacts would otherwise all look alike).
+     */
+    data class Shortcut(val key: ShortcutKey, val followTheme: Boolean = true) : IconSubject {
         override val packageName: String get() = key.packageName
     }
 }
@@ -113,7 +116,7 @@ class AppIconLoader internal constructor(
             val sizePx = (cacheKey.bucketDp * scale).toInt()
             when (subject) {
                 is IconSubject.App -> renderApp(subject.key, sizePx, cacheKey.style)
-                is IconSubject.Shortcut -> renderShortcut(subject.key, sizePx, cacheKey.style)
+                is IconSubject.Shortcut -> renderShortcut(subject.key, sizePx, themed = cacheKey.style.themed && subject.followTheme)
             }?.also { cache.put(cacheKey, it) }
         }
     }
@@ -146,12 +149,12 @@ class AppIconLoader internal constructor(
     }
 
     /**
-     * Renders the pinned shortcut [key]'s icon: the duotone mask of its artwork while themed, else
-     * the icon as the app published it (the platform already badges work profile shortcuts).
+     * Renders the shortcut [key]'s icon: the duotone mask of its artwork while [themed], else the icon
+     * as the app published it (the platform already badges work profile shortcuts).
      */
-    private fun renderShortcut(key: ShortcutKey, sizePx: Int, style: IconStyleConfig): AppIcons? {
+    private fun renderShortcut(key: ShortcutKey, sizePx: Int, themed: Boolean): AppIcons? {
         val icon = shortcuts.iconDrawable(key, density) ?: return null
-        val source = IconSource.resolve(hasPackIcon = false, hasMonochrome = false, themed = style.themed)
+        val source = IconSource.resolve(hasPackIcon = false, hasMonochrome = false, themed = themed)
         return styled(source, icon, monochrome = null, packIcon = null, sizePx) { icon }
     }
 

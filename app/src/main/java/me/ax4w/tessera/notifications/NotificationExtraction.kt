@@ -24,15 +24,23 @@ fun StatusBarNotification.toRawNotification(ranking: NotificationListenerService
         isGroupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
         isOngoing = isOngoing || notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
         isSecret = notification.visibility == Notification.VISIBILITY_SECRET,
-        importance = ranking?.importance ?: NotificationManager.IMPORTANCE_DEFAULT,
-        isSensitive = ranking?.isSensitive() ?: false,
         conversationTitle = extras.text(Notification.EXTRA_CONVERSATION_TITLE),
         lastSender = lastMessage?.senderPerson?.name?.toString(),
         lastMessage = lastMessage?.text?.toString(),
         title = extras.text(Notification.EXTRA_TITLE),
         text = extras.text(Notification.EXTRA_BIG_TEXT) ?: extras.text(Notification.EXTRA_TEXT),
-    )
+    ).ranked(ranking)
 }
+
+/**
+ * This notification with what [ranking] (its entry in the current ranking, or null if the system has none
+ * for it) says about it: importance and sensitivity. A ranking update changes only these, so the listener
+ * re-applies them without reading the notification again.
+ */
+fun RawNotification.ranked(ranking: NotificationListenerService.Ranking?): RawNotification = copy(
+    importance = ranking?.importance ?: NotificationManager.IMPORTANCE_DEFAULT,
+    isSensitive = ranking?.isSensitive() ?: false,
+)
 
 /**
  * Whether the system flags this notification's content as sensitive (`Ranking.hasSensitiveContent()`,

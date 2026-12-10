@@ -25,18 +25,24 @@ private object SettingsLinks {
 }
 
 /**
- * The About page: version, license, the open-source libraries, the weather data credit, and links
- * to the source code and the issue tracker.
+ * The About page: version, what's new, license, the open-source libraries, the weather data credit,
+ * and links to the source code and the issue tracker.
  *
  * @param onBack called when the back arrow is tapped.
+ * @param onOpenChangelog opens the release notes ("What's new").
  * @param onOpenLibraries opens the open-source libraries list.
  */
 @Composable
-internal fun AboutSettingsScreen(onBack: () -> Unit, onOpenLibraries: () -> Unit) {
+internal fun AboutSettingsScreen(onBack: () -> Unit, onOpenChangelog: () -> Unit, onOpenLibraries: () -> Unit) {
     val context = LocalContext.current
     val versionName = remember(context) { context.versionName() }
     SettingsTopicScreen(SettingsPage.About, onBack) {
         SettingsItem(title = stringResource(R.string.settings_version), supportingText = versionName)
+        NavigationSettingItem(
+            title = stringResource(R.string.settings_changelog),
+            supportingText = stringResource(R.string.settings_changelog_summary),
+            onClick = onOpenChangelog,
+        )
         SettingsItem(
             title = stringResource(R.string.settings_license),
             supportingText = stringResource(R.string.settings_license_summary),

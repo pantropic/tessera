@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.weather
 
+import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
@@ -27,8 +28,12 @@ class OpenMeteoParsingTest {
             "weather_code": [3, 2, 2, 3, 61, 61, 63, 63],
             "is_day": [1, 1, 1, 1, 0, 0, 0, 0]
           },
-          "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C"},
-          "daily": {"time": ["2026-11-21", "2026-11-22"], "temperature_2m_max": [5.6, 7.1], "temperature_2m_min": [1.2, 2.9]}
+          "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "weather_code": "wmo code"},
+          "daily": {
+            "time": ["2026-11-21", "2026-11-22", "2026-11-23"],
+            "temperature_2m_max": [5.6, 7.1, 6.0], "temperature_2m_min": [1.2, 2.9, 0.4],
+            "weather_code": [61, 3, null]
+          }
         }
     """.trimIndent()
 
@@ -60,6 +65,26 @@ class OpenMeteoParsingTest {
     }
 
     @Test
+    fun daysAreReadWithTheirConditionsAndADayWithAGapIsSkipped() {
+        val days = parseForecast(forecastJson, berlin, TemperatureScale.Celsius, 0L).days
+        assertEquals(listOf(LocalDate.of(2026, 11, 21), LocalDate.of(2026, 11, 22)), days.map { it.date })
+        assertEquals(listOf(5.6, 7.1), days.map { it.high })
+        assertEquals(listOf(1.2, 2.9), days.map { it.low })
+        assertEquals(listOf(WeatherCondition.Rain, WeatherCondition.Cloudy), days.map { it.condition })
+    }
+
+    @Test
+    fun aResponseWithoutDailyDatesStillGivesTodaysHighAndLow() {
+        val oldStyle = forecastJson.replace(
+            Regex(""""daily": \{[^}]*\}"""),
+            """"daily": {"temperature_2m_max": [5.6], "temperature_2m_min": [1.2]}""",
+        )
+        val weather = parseForecast(oldStyle, berlin, TemperatureScale.Celsius, 0L)
+        assertEquals(5.6, weather.high, 1e-9)
+        assertTrue(weather.days.isEmpty())
+    }
+
+    @Test
     fun selectNextHoursSkipsTheCurrentHourAndHoursWithGaps() {
         val hourly = (10..14).map { TimedHour(LocalDateTime.of(2026, 11, 21, it, 0), it.toDouble(), WeatherCondition.Clear, true) }
         val now = LocalDateTime.of(2026, 11, 21, 12, 0)
@@ -87,8 +112,8 @@ class OpenMeteoParsingTest {
         assertTrue(url.startsWith("https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.40&"))
         assertTrue(url.contains("current=temperature_2m,weather_code,is_day"))
         assertTrue(url.contains("hourly=temperature_2m,weather_code,is_day"))
-        assertTrue(url.contains("daily=temperature_2m_max,temperature_2m_min"))
-        assertTrue(url.contains("forecast_days=2&timezone=auto"))
+        assertTrue(url.contains("daily=temperature_2m_max,temperature_2m_min,weather_code"))
+        assertTrue(url.contains("forecast_days=7&timezone=auto"))
         assertTrue(url.endsWith("temperature_unit=fahrenheit"))
     }
 

@@ -70,7 +70,12 @@ class WidgetCleanupTest {
 
     @Test
     fun idsBeingBoundAreKept() {
-        val cleanup = cleanUpWidgets(listOf(filled("a", 1, clock)), hostIds = listOf(1, 7), keepIds = setOf(7), isProviderAvailable = everythingInstalled)
+        val cleanup = cleanUpWidgets(
+            listOf(filled("a", 1, clock)),
+            hostIds = listOf(1, 7),
+            keepIds = setOf(7),
+            isProviderAvailable = everythingInstalled,
+        )
         assertEquals(emptyList<Int>(), cleanup.idsToDelete)
     }
 

@@ -56,14 +56,14 @@ import me.ax4w.tessera.widgets.WidgetProviderEntry
 import me.ax4w.tessera.widgets.defaultWidgetSize
 
 /** Size of the box a widget preview is drawn in. */
-private val PreviewWidth = 112.dp
-private val PreviewHeight = 72.dp
+private val PREVIEW_WIDTH = 112.dp
+private val PREVIEW_HEIGHT = 72.dp
 
 /** Size of an app's icon in its header. */
-private val GroupIconSize = 28.dp
+private val GROUP_ICON_SIZE = 28.dp
 
 /** Space around and between the parts of the picker. */
-private val PickerPadding = 16.dp
+private val PICKER_PADDING = 16.dp
 
 /**
  * A modal bottom sheet listing every widget that can be put into a slot, grouped under the app
@@ -91,12 +91,12 @@ internal fun WidgetPicker(
         Text(
             text = stringResource(R.string.widget_picker_title),
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = PickerPadding).semantics { heading() },
+            modifier = Modifier.padding(horizontal = PICKER_PADDING).semantics { heading() },
         )
         when {
             groups == null -> PickerMessage(R.string.widget_picker_loading)
             groups.isEmpty() -> PickerMessage(R.string.widget_picker_empty)
-            else -> LazyColumn(contentPadding = PaddingValues(vertical = PickerPadding)) {
+            else -> LazyColumn(contentPadding = PaddingValues(vertical = PICKER_PADDING)) {
                 for (group in groups) {
                     item(key = "app-${group.widgets.first().provider.packageName}-${group.widgets.first().provider.userSerial}") {
                         GroupHeader(group)
@@ -117,7 +117,7 @@ private fun PickerMessage(text: Int) {
         text = stringResource(text),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(PickerPadding),
+        modifier = Modifier.padding(PICKER_PADDING),
     )
 }
 
@@ -127,12 +127,12 @@ private fun GroupHeader(group: WidgetAppGroup) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PickerPadding, vertical = 8.dp)
+            .padding(horizontal = PICKER_PADDING, vertical = 8.dp)
             .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        group.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(GroupIconSize)) }
+        group.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(GROUP_ICON_SIZE)) }
         Text(
             text = group.appLabel,
             style = MaterialTheme.typography.titleMedium,
@@ -150,9 +150,9 @@ private fun WidgetEntryRow(entry: WidgetProviderEntry, appIcon: ImageBitmap?, gr
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = PickerPadding, vertical = 8.dp),
+            .padding(horizontal = PICKER_PADDING, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PickerPadding),
+        horizontalArrangement = Arrangement.spacedBy(PICKER_PADDING),
     ) {
         WidgetPreview(entry, appIcon)
         Column {
@@ -183,7 +183,7 @@ private fun WidgetPreview(entry: WidgetProviderEntry, appIcon: ImageBitmap?) {
     }
     Box(
         modifier = Modifier
-            .size(PreviewWidth, PreviewHeight)
+            .size(PREVIEW_WIDTH, PREVIEW_HEIGHT)
             .clearAndSetSemantics {}
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -198,7 +198,7 @@ private fun WidgetPreview(entry: WidgetProviderEntry, appIcon: ImageBitmap?) {
                 Image(
                     bitmap = shown,
                     contentDescription = null,
-                    modifier = if (isIcon) Modifier.size(GroupIconSize * 1.5f) else Modifier.fillMaxSize().padding(4.dp),
+                    modifier = if (isIcon) Modifier.size(GROUP_ICON_SIZE * 1.5f) else Modifier.fillMaxSize().padding(4.dp),
                     contentScale = ContentScale.Fit,
                 )
             }

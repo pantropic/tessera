@@ -20,8 +20,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.live.ClockFace
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.PhotoFace
@@ -42,7 +45,8 @@ internal fun tileLabel(tile: StartTileUi): String =
 
 /**
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
- * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", and, if it
+ * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", or the time
+ * and date of a clock face, e.g. "Clock, 5:47 PM, Sat, Dec 5", and, if it
  * has notifications, their number, e.g. "WhatsApp, 3 notifications". A folder adds its number of apps
  * and the sum of its apps' notifications: "Games, 3 apps, 5 notifications". A widget slot is "Widget
  * slot, empty" or "Widget, <its name>".
@@ -71,6 +75,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
                 stringResource(it.condition.label).lowercase(),
             )
         }
+        ?: faces.firstNotNullOfOrNull { it as? ClockFace }?.let { spokenClock(it) }
         ?: tile.folder?.apps?.size?.let { pluralStringResource(R.plurals.folder_app_count, it, it) }
     val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count
         ?.let { pluralStringResource(R.plurals.notification_count, it, it) }
@@ -90,6 +95,9 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
  * @param paused whether cycling is suspended (edit mode), which shows the front face.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
  *   moves the face without recomposing it.
+ * @param onShowingLiveFace told whether a cycling live face (rather than the front face) is up.
+ * @param bottomReserve height the face leaves free at its bottom, for the tile's shortcut buttons;
+ *   photos and covers still fill the whole tile.
  */
 @Composable
 internal fun TileContent(
@@ -99,6 +107,8 @@ internal fun TileContent(
     paused: Boolean,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
+    onShowingLiveFace: (Boolean) -> Unit = {},
+    bottomReserve: Dp = 0.dp,
 ) {
     val size = tile.tile.size
     val prompt = tile.prompt?.let { stringResource(it.label) }
@@ -113,9 +123,10 @@ internal fun TileContent(
         tileId = tile.tile.id,
         stack = stack,
         paused = paused,
+        front = { FrontFace(tile, label, labelLines, frame, bottomReserve) },
         modifier = modifier,
-        front = { FrontFace(tile, label, labelLines, frame) },
-        face = { LiveFaceContent(it, size, frame, photoCursor) },
+        onShowingLiveFace = onShowingLiveFace,
+        face = { LiveFaceContent(it, size, frame, photoCursor, bottomReserve) },
     )
 }
 
@@ -124,7 +135,7 @@ private const val PROMPT_MAX_LINES = 2
 
 /**
  * The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one,
- * on at most [labelLines] lines.
+ * on at most [labelLines] lines, above [bottomReserve].
  */
 @Composable
 private fun FrontFace(
@@ -132,13 +143,14 @@ private fun FrontFace(
     label: String?,
     labelLines: Int,
     frame: () -> TileFaceFrame,
+    bottomReserve: Dp,
 ) {
     val size = tile.tile.size
     when (val kind = tile.tile.kind) {
         is TileKind.Folder -> StaticFace(size, label, labelLines, frame, iconFraction = StartDimens.FOLDER_ICON_FRACTION) { iconModifier ->
             FolderGlyph(kind.apps, size, iconModifier)
         }
-        is TileKind.App -> StaticFace(size, label, labelLines, frame) { iconModifier ->
+        is TileKind.App -> StaticFace(size, label, labelLines, frame, bottomReserve = bottomReserve) { iconModifier ->
             FittedAppIcon(
                 key = kind.app,
                 tint = LocalContentColor.current,
@@ -174,6 +186,7 @@ private enum class TileFacePart { Icon, Label }
  * @param labelLines the most lines [label] may wrap to.
  * @param iconFraction the glyph's side as a fraction of the tile's shorter side; null for the usual
  *   proportion of the tile size. A folder's mini grid asks for more, as its icons are small.
+ * @param bottomReserve height left free at the bottom; the face is arranged on the tile above it.
  * @param icon draws the glyph using the given modifier, which sizes and places it.
  */
 @Composable
@@ -184,6 +197,7 @@ private fun StaticFace(
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
     iconFraction: Float? = null,
+    bottomReserve: Dp = 0.dp,
     icon: @Composable (Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -214,7 +228,7 @@ private fun StaticFace(
             }
         },
     ) { measurables, constraints ->
-        val tileSize = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        val tileSize = Size(constraints.maxWidth.toFloat(), (constraints.maxHeight - bottomReserve.toPx()).coerceAtLeast(0f))
         val currentFrame = frame()
         val labelPlaceable = measurables.firstOrNull { it.layoutId == TileFacePart.Label }?.measure(
             Constraints(maxWidth = tileLabelMaxWidth(tileSize, currentFrame, metrics).roundToInt()),

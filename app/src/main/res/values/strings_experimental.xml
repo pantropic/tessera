@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of the Experimental settings page. -->
+<resources>
+    <string name="experimental_section">Experimental</string>
+    <string name="experimental_summary">Features that may not work on every phone</string>
+    <string name="experimental_close_into_tiles">Close apps into their tiles</string>
+    <string name="experimental_close_into_tiles_summary">Swiping home shrinks the app back into its tile or folder. Needs gesture navigation and works on Pixel and similar phones; on others nothing changes.</string>
+</resources>

@@ -36,6 +36,15 @@ sealed interface WeatherLocation {
         val coordinates: Coordinates get() = Coordinates(latitude, longitude)
     }
 
+    /**
+     * The place's name for the weather screen: the city's own, or for the current location the
+     * [detectedPlace] ([WeatherRepository.detectedPlace]), null while that isn't known yet.
+     */
+    fun placeName(detectedPlace: String?): String? = when (this) {
+        Automatic -> detectedPlace
+        is City -> name
+    }
+
     companion object {
 
         private val json = Json { ignoreUnknownKeys = true }

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of color themes: the switch on the Appearance page, the theme list, the editor and the color picker. -->
+<resources>
+    <string name="color_wallpaper_colors">Use wallpaper colors</string>
+    <string name="color_wallpaper_colors_summary">Match your system\'s colors. Turn off to pick a color theme for Tessera.</string>
+    <string name="color_theme">Color theme</string>
+
+    <!-- The theme list. -->
+    <string name="color_themes_title">Color themes</string>
+    <string name="color_themes_limits_button">What color themes change</string>
+    <string name="color_themes_limits_title">Only Tessera changes color</string>
+    <string name="color_themes_limits">A color theme recolors Tessera: tiles, icons, the app list, folders and settings. Android doesn\'t let apps change the system\'s colors, so quick settings, notifications, other apps and widgets keep your wallpaper colors.</string>
+    <string name="color_themes_built_in">Themes</string>
+    <string name="color_themes_yours">Your themes</string>
+    <string name="color_theme_create">Create theme</string>
+    <!-- %1$s is the name of the theme the new one copies, e.g. "Gruvbox". -->
+    <string name="color_theme_create_summary">Starts as a copy of %1$s</string>
+    <!-- Name of a new theme. %1$s is the name of the theme it copies, e.g. "My Gruvbox". -->
+    <string name="color_theme_new_name">My %1$s</string>
+    <!-- Content description of a custom theme's edit button. %1$s is the theme's name. -->
+    <string name="color_theme_edit">Edit %1$s</string>
+    <string name="color_theme_untitled">Untitled theme</string>
+    <string name="color_themes_credit">Palettes from Catppuccin, Everforest, Gruvbox, Nord, Rosé Pine, Solarized and Tokyo Night, used under the MIT license.</string>
+
+    <!-- Names of the built-in themes: proper names, never translated. -->
+    <string name="color_theme_catppuccin" translatable="false">Catppuccin</string>
+    <string name="color_theme_everforest" translatable="false">Everforest</string>
+    <string name="color_theme_gruvbox" translatable="false">Gruvbox</string>
+    <string name="color_theme_nord" translatable="false">Nord</string>
+    <string name="color_theme_rose_pine" translatable="false">Rosé Pine</string>
+    <string name="color_theme_solarized" translatable="false">Solarized</string>
+    <string name="color_theme_tokyo_night" translatable="false">Tokyo Night</string>
+
+    <!-- The theme editor. -->
+    <string name="color_theme_editor_title">Edit theme</string>
+    <string name="color_theme_name">Name</string>
+    <string name="color_theme_variant">Colors for</string>
+    <string name="color_theme_variant_summary">Tessera uses the one that matches your light or dark theme.</string>
+    <string name="color_theme_variant_light">Light</string>
+    <string name="color_theme_variant_dark">Dark</string>
+    <string name="color_theme_preview_light">Preview of the light colors</string>
+    <string name="color_theme_preview_dark">Preview of the dark colors</string>
+    <!-- Sample letters on the preview's tiles. -->
+    <string name="color_theme_preview_tile" translatable="false">Aa</string>
+    <string name="color_theme_preview_text">Text</string>
+    <string name="color_theme_preview_muted">Muted text</string>
+    <string name="color_theme_colors">Colors</string>
+    <string name="color_theme_low_contrast">Text and background are hard to tell apart</string>
+    <string name="color_theme_delete">Delete theme</string>
+    <!-- %1$s is the theme's name. -->
+    <string name="color_theme_delete_title">Delete %1$s?</string>
+    <string name="color_theme_delete_confirm">Delete</string>
+    <string name="color_theme_dialog_cancel">Cancel</string>
+
+    <!-- The colors of a theme, as listed in the editor. -->
+    <string name="color_slot_background">Background</string>
+    <string name="color_slot_background_summary">Screens and the solid start background</string>
+    <string name="color_slot_text">Text</string>
+    <string name="color_slot_text_summary">Titles and icons</string>
+    <string name="color_slot_muted_text">Muted text</string>
+    <string name="color_slot_muted_text_summary">Summaries and hints</string>
+    <string name="color_slot_primary">Accent</string>
+    <string name="color_slot_primary_summary">Switches, buttons and some tiles</string>
+    <string name="color_slot_secondary">Second tile color</string>
+    <string name="color_slot_secondary_summary">Mixed with the accent across tiles</string>
+    <string name="color_slot_tertiary">Third tile color</string>
+    <string name="color_slot_tertiary_summary">Mixed with the accent across tiles</string>
+    <string name="color_slot_error">Error</string>
+    <string name="color_slot_error_summary">Warnings and delete buttons</string>
+
+    <!-- The color picker. -->
+    <string name="color_picker_hue">Hue</string>
+    <string name="color_picker_saturation">Saturation</string>
+    <string name="color_picker_brightness">Brightness</string>
+    <!-- The hue slider's value. %1$d is degrees on the color wheel. -->
+    <string name="color_picker_degrees">%1$d°</string>
+    <string name="color_picker_hex">Hex code</string>
+    <string name="color_picker_hex_invalid">Use six hex digits, like #FABD2F</string>
+    <!-- Content description of the picker's swatch. %1$s is the color as a hex code. -->
+    <string name="color_picker_swatch">Chosen color %1$s</string>
+    <string name="color_picker_done">Done</string>
+</resources>

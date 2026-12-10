@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Tile options of a clock app's tile: the tile shows the current time in place of its icon. -->
+    <string name="clock_action_turn_on">Show the time</string>
+    <string name="clock_action_turn_off">Show the icon</string>
+</resources>

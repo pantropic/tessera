@@ -17,8 +17,8 @@ android {
         applicationId = "me.ax4w.tessera"
         minSdk = 31 // Android 12: first version with Material You dynamic color.
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.7.3"
+        versionCode = 19
+        versionName = "0.10.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -55,6 +55,45 @@ android {
     buildFeatures {
         compose = true
     }
+    // No dependency metadata block in the APK: it is encrypted with a key only Google holds, so nobody
+    // else can read it, and F-Droid and IzzyOnDroid flag it. The dependencies are in the open source anyway.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+/**
+ * Copies the store changelogs (fastlane/metadata/android/en-US/changelogs/<versionCode>.txt) and their
+ * version names (fastlane/changelog-versions.properties) into the assets' "changelogs" folder, so the
+ * app's "What's new" page shows the very text the store and the release page show.
+ */
+abstract class BundleChangelogs : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val changelogs: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val versionNames: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val target = outputDir.get().asFile.resolve("changelogs")
+        target.deleteRecursively()
+        target.mkdirs()
+        changelogs.get().asFile.listFiles { file -> file.extension == "txt" }.orEmpty()
+            .forEach { it.copyTo(target.resolve(it.name)) }
+        versionNames.get().asFile.copyTo(target.resolve("versions.properties"))
+    }
+}
+
+val bundleChangelogs = tasks.register<BundleChangelogs>("bundleChangelogs") {
+    changelogs.set(layout.projectDirectory.dir("../fastlane/metadata/android/en-US/changelogs"))
+    versionNames.set(layout.projectDirectory.file("../fastlane/changelog-versions.properties"))
 }
 
 // The baseline profile plugin derives "nonMinifiedRelease" (what the profile is recorded against)
@@ -63,6 +102,10 @@ android {
 // carried R8's obfuscated names, which the real release build cannot match. Switch R8 off for the
 // derived variants once the DSL is final, so the profile is recorded with Tessera's real names.
 androidComponents {
+    // Every variant carries the store changelogs as assets, for the "What's new" page.
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleChangelogs, BundleChangelogs::outputDir)
+    }
     finalizeDsl { extension ->
         extension.buildTypes
             .filter { it.name.startsWith("nonMinified") || it.name.startsWith("benchmark") }

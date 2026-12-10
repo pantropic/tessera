@@ -181,9 +181,12 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(shape = shape) }
     }
 
-    /** Stores the user's photo slideshow choice for the tile with [id]; null restores the automatic choice. */
-    suspend fun setPhotoSlideshow(id: String, enabled: Boolean?) = edit { tiles ->
-        tiles.withTileUpdated(id) { it.copy(photoSlideshow = enabled) }
+    /** Replaces the tile with [id] by [transform] of it, for per-tile choices (photo slideshow, clock face). */
+    suspend fun updateTile(id: String, transform: (Tile) -> Tile) = edit { tiles -> tiles.withTileUpdated(id, transform) }
+
+    /** Sets whether the app tile [id] shows shortcut buttons ([show]) and which shortcuts are kept off them. */
+    suspend fun setTileShortcuts(id: String, show: Boolean, hidden: Set<String>) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }
     }
 
     /**

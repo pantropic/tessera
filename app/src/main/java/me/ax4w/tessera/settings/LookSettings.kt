@@ -15,14 +15,16 @@ import me.ax4w.tessera.apps.HiddenApps
 private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
 /**
- * The Appearance page: light or dark theme, and what is behind the start screen's tiles. The
- * wallpaper's dim, blur and glass tiles only show with the wallpaper background, as a solid one
- * hides the wallpaper.
+ * The Appearance page: light or dark theme, wallpaper colors or a color theme, what is behind the
+ * start screen's tiles, and expressive motion. The wallpaper's dim, blur and glass tiles only show with the wallpaper background, as a
+ * solid one hides the wallpaper; the way to customize motion only shows while it is on.
  *
  * @param onBack called when the back arrow is tapped.
+ * @param onChooseColorTheme opens the color theme list.
+ * @param onCustomizeMotion opens the expressive motion page.
  */
 @Composable
-internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
+internal fun AppearanceSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> Unit, onCustomizeMotion: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsTopicScreen(SettingsPage.Appearance, onBack) {
@@ -33,6 +35,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
             onSelect = viewModel::setThemeMode,
             label = { stringResource(it.labelRes()) },
         )
+        ColorThemeSettingItems(settings, onChooseTheme = onChooseColorTheme)
         SingleChoiceSettingItem(
             title = stringResource(R.string.settings_background),
             options = BackgroundMode.entries,
@@ -62,11 +65,12 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = viewModel::setGlassTiles,
             )
         }
+        ExpressiveMotionSettingItems(settings.expressiveMotion, onCustomize = onCustomizeMotion)
     }
 }
 
 /**
- * The Tiles page: spacing, icon style and pack, and names on tiles.
+ * The Tiles page: spacing, icon style and pack, names on tiles, and the buttons below them.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseIconPack opens the icon pack picker.
@@ -100,11 +104,37 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             checked = settings.showTileLabels,
             onCheckedChange = viewModel::setShowTileLabels,
         )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_large_tile_shortcuts),
+            supportingText = stringResource(R.string.settings_large_tile_shortcuts_summary),
+            checked = settings.largeTileShortcuts,
+            onCheckedChange = viewModel::setLargeTileShortcuts,
+        )
+        if (settings.offersShortcutTheming) {
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_theme_tile_shortcuts),
+                supportingText = stringResource(R.string.settings_theme_tile_shortcuts_summary),
+                checked = settings.themeTileShortcuts,
+                onCheckedChange = viewModel::setThemeTileShortcuts,
+            )
+        }
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_settings_button),
+            supportingText = stringResource(R.string.settings_show_settings_button_summary),
+            checked = settings.showSettingsButton,
+            onCheckedChange = viewModel::setShowSettingsButton,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_all_apps_button),
+            supportingText = stringResource(R.string.settings_show_all_apps_button_summary),
+            checked = settings.showAllAppsButton,
+            onCheckedChange = viewModel::setShowAllAppsButton,
+        )
     }
 }
 
 /**
- * The App list page: the keyboard on opening, web search, and the blurred wallpaper behind the list.
+ * The App list page: the keyboard on opening, web search, the letter slider, and the blurred wallpaper behind the list.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onOpenHiddenApps opens the list of hidden apps.
@@ -125,6 +155,12 @@ internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> U
             supportingText = stringResource(R.string.settings_web_search_summary),
             checked = settings.webSearch,
             onCheckedChange = viewModel::setWebSearch,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_letter_slider),
+            supportingText = stringResource(R.string.settings_letter_slider_summary),
+            checked = settings.letterSlider,
+            onCheckedChange = viewModel::setLetterSlider,
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_app_list_blur),

@@ -15,11 +15,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.AppNames
 import me.ax4w.tessera.apps.HiddenApps
 import me.ax4w.tessera.backup.BackupSetting
 import me.ax4w.tessera.backup.applyTo
 import me.ax4w.tessera.backup.toBackupSettings
+import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.iconpacks.IconPackInfo
+import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.motion.ExpressiveMotion
+import me.ax4w.tessera.motion.MotionIntensity
+import me.ax4w.tessera.motion.openAppsDelayMillis
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -42,12 +49,20 @@ class SettingsRepository(context: Context) {
         val defaults = LauncherSettings()
         LauncherSettings(
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
+            useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: defaults.useWallpaperColors,
+            colorTheme = prefs[Keys.COLOR_THEME] ?: defaults.colorTheme,
+            customColorThemes = CustomColorThemes.decode(prefs[Keys.CUSTOM_COLOR_THEMES]),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
+            showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
+            showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
+            largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
+            themeTileShortcuts = prefs[Keys.THEME_TILE_SHORTCUTS] ?: defaults.themeTileShortcuts,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
             appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
             webSearch = prefs[Keys.WEB_SEARCH] ?: defaults.webSearch,
+            letterSlider = prefs[Keys.LETTER_SLIDER] ?: defaults.letterSlider,
             notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
             livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
             photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
@@ -60,7 +75,16 @@ class SettingsRepository(context: Context) {
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
+            expressiveMotion = ExpressiveMotion(
+                enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
+                intensity = MotionIntensity.fromName(prefs[Keys.EXPRESSIVE_MOTION_INTENSITY]),
+                turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
+                turnedOn = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_ON].orEmpty()),
+                openAppsDelayMillis = openAppsDelayMillis(prefs[Keys.OPEN_APPS_DELAY]),
+            ),
+            closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
+            appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
         )
     }
@@ -84,9 +108,65 @@ class SettingsRepository(context: Context) {
         uiModeManager.setApplicationNightMode(settings.first().themeMode.nightMode)
     }
 
+    /** Turns taking Tessera's colors from the wallpaper on or off; off draws the chosen color theme. */
+    suspend fun setUseWallpaperColors(enabled: Boolean) {
+        store.edit { it[Keys.USE_WALLPAPER_COLORS] = enabled }
+    }
+
+    /** Chooses the color theme drawn while wallpaper colors are off, by its id. */
+    suspend fun setColorTheme(id: String) {
+        store.edit { it[Keys.COLOR_THEME] = id }
+    }
+
+    /**
+     * Stores [theme], replacing the custom theme with its id or adding it after the others, and
+     * chooses it too if [select]. One transaction, so concurrent edits never lose a theme.
+     */
+    suspend fun saveCustomColorTheme(theme: CustomColorTheme, select: Boolean = false) {
+        store.edit {
+            val themes = CustomColorThemes.decode(it[Keys.CUSTOM_COLOR_THEMES])
+            it[Keys.CUSTOM_COLOR_THEMES] = CustomColorThemes.encode(CustomColorThemes.upsert(themes, theme))
+            if (select) it[Keys.COLOR_THEME] = theme.id
+        }
+    }
+
+    /** Deletes the custom theme with [id]; if it was chosen, the choice goes back to the default theme. */
+    suspend fun deleteCustomColorTheme(id: String) {
+        store.edit {
+            val themes = CustomColorThemes.decode(it[Keys.CUSTOM_COLOR_THEMES])
+            it[Keys.CUSTOM_COLOR_THEMES] = CustomColorThemes.encode(themes.filterNot { theme -> theme.id == id })
+            if (it[Keys.COLOR_THEME] == id) it.remove(Keys.COLOR_THEME)
+        }
+    }
+
     /** Shows or hides the name on every tile. */
     suspend fun setShowTileLabels(show: Boolean) {
         store.edit { it[Keys.SHOW_TILE_LABELS] = show }
+    }
+
+    /** Turns closing apps into their tiles (experimental) on or off. */
+    suspend fun setCloseAppsIntoTiles(enabled: Boolean) {
+        store.edit { it[Keys.CLOSE_APPS_INTO_TILES] = enabled }
+    }
+
+    /** Shows or hides the round settings button below the start screen's tiles. */
+    suspend fun setShowSettingsButton(show: Boolean) {
+        store.edit { it[Keys.SHOW_SETTINGS_BUTTON] = show }
+    }
+
+    /** Shows or hides the "All apps" button below the start screen's tiles. */
+    suspend fun setShowAllAppsButton(show: Boolean) {
+        store.edit { it[Keys.SHOW_ALL_APPS_BUTTON] = show }
+    }
+
+    /** Shows or hides the app's shortcuts on large app tiles. */
+    suspend fun setLargeTileShortcuts(show: Boolean) {
+        store.edit { it[Keys.LARGE_TILE_SHORTCUTS] = show }
+    }
+
+    /** Themes the icons of large tiles' shortcut buttons, or keeps them in their own colors. */
+    suspend fun setThemeTileShortcuts(themed: Boolean) {
+        store.edit { it[Keys.THEME_TILE_SHORTCUTS] = themed }
     }
 
     /** Turns themed (tinted) app icons on or off; off shows every app's full-color icon. */
@@ -122,6 +202,11 @@ class SettingsRepository(context: Context) {
     /** Turns the web search row below app search results on or off. */
     suspend fun setWebSearch(enabled: Boolean) {
         store.edit { it[Keys.WEB_SEARCH] = enabled }
+    }
+
+    /** Shows or hides the app list's letter slider. */
+    suspend fun setLetterSlider(enabled: Boolean) {
+        store.edit { it[Keys.LETTER_SLIDER] = enabled }
     }
 
     /** Sets what app tiles show of their notifications. */
@@ -177,12 +262,54 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.TILE_SPACING] = spacing.name }
     }
 
+    /** Turns expressive (springier, bouncier) motion on or off. */
+    suspend fun setExpressiveMotion(enabled: Boolean) {
+        store.edit { it[Keys.EXPRESSIVE_MOTION] = enabled }
+    }
+
+    /** Sets how bouncy expressive motion is. */
+    suspend fun setMotionIntensity(intensity: MotionIntensity) {
+        store.edit { it[Keys.EXPRESSIVE_MOTION_INTENSITY] = intensity.name }
+    }
+
+    /** Sets how long "Opening apps" holds a launch, put on the nearest fixed point ([openAppsDelayMillis]). */
+    suspend fun setOpenAppsDelay(millis: Int) {
+        store.edit { it[Keys.OPEN_APPS_DELAY] = openAppsDelayMillis(millis) }
+    }
+
+    /**
+     * Turns one expressive [effect] on or off, in one transaction: an effect on by default is kept in the set
+     * of turned-off effects, one off by default in the set of turned-on effects.
+     */
+    suspend fun setExpressiveEffect(effect: ExpressiveEffect, enabled: Boolean) {
+        store.edit {
+            if (effect.onByDefault) {
+                val off = ExpressiveEffect.decodeAll(it[Keys.EXPRESSIVE_MOTION_OFF].orEmpty())
+                it[Keys.EXPRESSIVE_MOTION_OFF] = ExpressiveEffect.encodeAll(if (enabled) off - effect else off + effect)
+            } else {
+                val on = ExpressiveEffect.decodeAll(it[Keys.EXPRESSIVE_MOTION_ON].orEmpty())
+                it[Keys.EXPRESSIVE_MOTION_ON] = ExpressiveEffect.encodeAll(if (enabled) on + effect else on - effect)
+            }
+        }
+    }
+
     /** Hides [key] from the app list, or shows it again; the set is edited in one transaction. */
     suspend fun setAppHidden(key: AppKey, hidden: Boolean) {
         val stored = HiddenApps.encode(key)
         store.edit {
             val current = it[Keys.HIDDEN_APPS].orEmpty()
             it[Keys.HIDDEN_APPS] = if (hidden) current + stored else current - stored
+        }
+    }
+
+    /**
+     * Names [key] [name] everywhere it is shown; a blank name, or the app's own [original] name, gives it
+     * back its own. The names are edited in one transaction.
+     */
+    suspend fun setAppName(key: AppKey, name: String, original: String) {
+        store.edit {
+            val names = AppNames.withName(AppNames.decode(it[Keys.APP_NAMES]), key, name, original)
+            if (names.isEmpty()) it.remove(Keys.APP_NAMES) else it[Keys.APP_NAMES] = AppNames.encode(names)
         }
     }
 
@@ -211,12 +338,20 @@ class SettingsRepository(context: Context) {
     /** DataStore keys. Their names are persisted, so never rename them. */
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val USE_WALLPAPER_COLORS = booleanPreferencesKey("use_wallpaper_colors")
+        val COLOR_THEME = stringPreferencesKey("color_theme")
+        val CUSTOM_COLOR_THEMES = stringPreferencesKey("custom_color_themes")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
+        val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
+        val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
+        val LARGE_TILE_SHORTCUTS = booleanPreferencesKey("large_tile_shortcuts")
+        val THEME_TILE_SHORTCUTS = booleanPreferencesKey("theme_tile_shortcuts")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val ICON_PACK = stringPreferencesKey("icon_pack")
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
         val APP_LIST_BLUR = booleanPreferencesKey("app_list_blur")
         val WEB_SEARCH = booleanPreferencesKey("web_search")
+        val LETTER_SLIDER = booleanPreferencesKey("letter_slider")
         val NOTIFICATION_DISPLAY = stringPreferencesKey("notification_display")
         val LIVE_PHOTOS = booleanPreferencesKey("live_photos")
         val PHOTO_SOURCE = stringPreferencesKey("photo_source")
@@ -229,7 +364,14 @@ class SettingsRepository(context: Context) {
         val START_BLUR = booleanPreferencesKey("start_blur")
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
+        val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
+        val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")
+        val EXPRESSIVE_MOTION_OFF = stringSetPreferencesKey("expressive_motion_off")
+        val EXPRESSIVE_MOTION_ON = stringSetPreferencesKey("expressive_motion_on")
+        val OPEN_APPS_DELAY = intPreferencesKey("open_apps_delay_ms")
+        val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
+        val APP_NAMES = stringPreferencesKey("app_names")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

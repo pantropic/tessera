@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.colorthemes.BuiltInColorTheme
+import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -12,7 +16,20 @@ import me.ax4w.tessera.weather.WeatherLocation
  * DataStore key.
  *
  * @property themeMode light, dark, or following the device.
+ * @property useWallpaperColors whether Tessera takes its colors from the wallpaper (Material You); off
+ *   draws [colorTheme] instead. On by default.
+ * @property colorTheme id of the chosen color theme, built-in or custom; only used with
+ *   [useWallpaperColors] off. An id that no longer exists shows the default theme
+ *   ([me.ax4w.tessera.colorthemes.resolveColorTheme]).
+ * @property customColorThemes the color themes the user made, in the order they were created.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
+ * @property showSettingsButton whether the start screen shows the round settings button below the tiles.
+ *   Without it, settings open by touching and holding an empty spot.
+ * @property showAllAppsButton whether the start screen shows the "All apps" button below the tiles.
+ *   Without it, the app list is a swipe away.
+ * @property largeTileShortcuts whether large app tiles show the app's shortcuts ("New message") as buttons.
+ * @property themeTileShortcuts whether those buttons' icons are themed like app icons (while [themeAllAppIcons]
+ *   is on); off keeps them in their own colors, so contacts can be told apart.
  * @property searchOnOpen whether swiping to the app list focuses its search field and opens the
  *   keyboard, so typing can start right away.
  * @property appListBlur whether the app list lets the wallpaper show through, blurred by the
@@ -20,6 +37,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   cross-window blur.
  * @property webSearch whether app search offers to search DuckDuckGo for the query in the default
  *   browser. Nothing is sent until the user picks that row.
+ * @property letterSlider whether the app list shows a strip of its section letters beside the list, to
+ *   slide a thumb along and jump to a letter (as in Niagara); the jump grid and search stay either way.
  * @property themeAllAppIcons whether app icons are themed: tinted glyphs (the app's own themed icon,
  *   else one Tessera generates) instead of the app's full-color icon. The stored key keeps its
  *   old name; the setting is called "Theme app icons".
@@ -45,18 +64,34 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property glassTiles whether start tiles are see-through over the wallpaper, like glass (frosted
  *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
  * @property tileSpacing the gap between tiles on the start screen.
+ * @property expressiveMotion whether animations are springier and bouncier than the standard
+ *   Material motion, how much so, and where (see [ExpressiveMotion]). On by default, every effect on; a
+ *   user who switched it off keeps it off.
+ * @property closeAppsIntoTiles whether swiping home from an app shrinks its window into the app's tile
+ *   (experimental: answers the system's unofficial GestureNavContract, which only some systems ask).
+ *   Off by default.
  * @property hiddenApps the apps hidden from the app list, as serialized keys (see
  *   [me.ax4w.tessera.apps.HiddenApps]). Hiding never touches the start screen.
+ * @property appNames the names the user gave apps, shown in place of their own (see
+ *   [me.ax4w.tessera.apps.AppNames]).
  * @property onboardingCompleted whether the first-run setup was finished (or skipped because the
  *   start screen already existed).
  */
 data class LauncherSettings(
     val themeMode: ThemeMode = ThemeMode.System,
+    val useWallpaperColors: Boolean = true,
+    val colorTheme: String = BuiltInColorTheme.Default.id,
+    val customColorThemes: List<CustomColorTheme> = emptyList(),
     val showTileLabels: Boolean = true,
+    val showSettingsButton: Boolean = true,
+    val showAllAppsButton: Boolean = true,
+    val largeTileShortcuts: Boolean = true,
+    val themeTileShortcuts: Boolean = true,
     val themeAllAppIcons: Boolean = true,
     val searchOnOpen: Boolean = false,
     val appListBlur: Boolean = false,
     val webSearch: Boolean = false,
+    val letterSlider: Boolean = true,
     val iconPack: String? = null,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,
@@ -70,6 +105,12 @@ data class LauncherSettings(
     val startBlur: Boolean = false,
     val glassTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
+    val expressiveMotion: ExpressiveMotion = ExpressiveMotion(enabled = true),
+    val closeAppsIntoTiles: Boolean = false,
     val hiddenApps: Set<String> = emptySet(),
+    val appNames: Map<AppKey, String> = emptyMap(),
     val onboardingCompleted: Boolean = false,
-)
+) {
+    /** Whether the shortcut button theming switch means anything: buttons are on and icons themed. */
+    val offersShortcutTheming: Boolean get() = largeTileShortcuts && themeAllAppIcons
+}

@@ -59,6 +59,7 @@ class OnboardingViewModel(
  * Shows the [OnboardingScreen] on first run and [content] (the home screen) otherwise. The start
  * screen is not composed during the setup, so its starter layout is created only afterwards.
  */
+@Suppress("ktlint:compose:modifier-missing-check") // Wraps the whole app; content brings its own layout.
 @Composable
 fun OnboardingGate(content: @Composable () -> Unit) {
     val viewModel = tesseraViewModel { OnboardingViewModel(it.settingsRepository, it.tileRepository) }
@@ -66,7 +67,7 @@ fun OnboardingGate(content: @Composable () -> Unit) {
     when (show) {
         // Both stores are read within a moment; the wallpaper shows until then.
         null -> Box(Modifier.fillMaxSize())
-        true -> OnboardingScreen(onFinished = viewModel::finish)
+        true -> OnboardingScreen(onFinish = viewModel::finish)
         false -> content()
     }
 }

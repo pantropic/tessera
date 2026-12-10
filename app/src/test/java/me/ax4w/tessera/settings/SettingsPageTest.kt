@@ -28,11 +28,14 @@ class SettingsPageTest {
         }
     }
 
-    /** Backup is a topic of its own, listed right before About. */
+    /** Backup and Experimental are topics of their own, listed in that order right before About. */
     @Test
-    fun backupComesBeforeAbout() {
+    fun backupAndExperimentalComeBeforeAbout() {
         assertEquals(SettingsPage.Main, SettingsPage.Backup.parent)
-        assertEquals(SettingsPage.topics.indexOf(SettingsPage.About) - 1, SettingsPage.topics.indexOf(SettingsPage.Backup))
+        assertEquals(SettingsPage.Main, SettingsPage.Experimental.parent)
+        val about = SettingsPage.topics.indexOf(SettingsPage.About)
+        assertEquals(about - 1, SettingsPage.topics.indexOf(SettingsPage.Experimental))
+        assertEquals(about - 2, SettingsPage.topics.indexOf(SettingsPage.Backup))
     }
 
     /** A picker returns to the topic it was opened from. */
@@ -42,7 +45,12 @@ class SettingsPageTest {
         assertEquals(SettingsPage.LiveTiles, SettingsPage.PhotoFolders.parent)
         assertEquals(SettingsPage.Weather, SettingsPage.CitySearch.parent)
         assertEquals(SettingsPage.About, SettingsPage.Libraries.parent)
+        assertEquals(SettingsPage.About, SettingsPage.Changelog.parent)
         assertEquals(SettingsPage.AppList, SettingsPage.HiddenApps.parent)
+        assertEquals(SettingsPage.Appearance, SettingsPage.Motion.parent)
+        assertEquals(SettingsPage.Appearance, SettingsPage.ColorThemes.parent)
+        assertEquals(SettingsPage.ColorThemes, SettingsPage.ColorThemeEditor.parent)
+        assertEquals(3, SettingsPage.ColorThemeEditor.depth)
         assertEquals(2, SettingsPage.CitySearch.depth)
     }
 

@@ -28,7 +28,8 @@ enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = f
     FullWidth(START_GRID_COLUMNS, 2, widgetOnly = true),
 
     /** A whole row, three units tall. */
-    FullWidthTall(START_GRID_COLUMNS, 3, widgetOnly = true);
+    FullWidthTall(START_GRID_COLUMNS, 3, widgetOnly = true),
+    ;
 
     /**
      * The next size in the resize cycle of app tiles and own tiles (small → medium → wide → large →
@@ -98,6 +99,7 @@ data class GridOrigin(
  *   nothing when it moves into a folder and back (see [Tile.photoSlideshow]).
  * @property origin the grid tile the app was before it moved in, or null if it was never pinned
  *   (old saved folders have none and behave like that).
+ * @property clockFace the app tile's clock face choice, kept like [photoSlideshow] (see [Tile.clockFace]).
  */
 @Serializable
 data class FolderApp(
@@ -105,12 +107,14 @@ data class FolderApp(
     val size: TileSize = TileSize.Medium,
     val photoSlideshow: Boolean? = null,
     val origin: GridOrigin? = null,
+    val clockFace: Boolean? = null,
 )
 
 /**
  * What a tile shows and what tapping it does.
  *
- * App tiles open their app, shortcut tiles their pinned shortcut and folders open inline; the other kinds are Tessera's own live tiles and widget slots. New kinds must get a
+ * App tiles open their app, shortcut tiles their pinned shortcut and folders open inline; the other
+ * kinds are Tessera's own live tiles and widget slots. New kinds must get a
  * stable [SerialName] because the name is written to disk. Removed kinds (`"music"`, `"clock"`,
  * `"photos"`) are skipped when an old layout is loaded; never reuse their names.
  */
@@ -194,6 +198,13 @@ sealed interface TileKind {
  *   for automatic (on for the default gallery app, off for other apps). Ignored by other kinds and
  *   overridden by the global "Photo slideshow" setting.
  * @property pane the grid the tile is on. Each grid's order is the order of its tiles in the list.
+ * @property showShortcuts whether a large app tile shows its app's shortcut buttons at all (the user can
+ *   switch them off per tile, under the global "Shortcuts on large tiles" setting).
+ * @property hiddenShortcuts ids of the app's shortcuts the user took off the tile's buttons ("Choose
+ *   shortcuts"); every other shortcut shows, so ones the app adds later appear on their own.
+ * @property clockFace whether a clock app's tile shows the time in place of its icon: the user's choice,
+ *   or null for automatic (on for the default clock app, off for other clock apps). Ignored by other
+ *   apps and kinds.
  */
 @Serializable
 data class Tile(
@@ -203,6 +214,9 @@ data class Tile(
     val shape: TileShape? = null,
     val photoSlideshow: Boolean? = null,
     val pane: TilePane = TilePane.Main,
+    val showShortcuts: Boolean = true,
+    val hiddenShortcuts: Set<String> = emptySet(),
+    val clockFace: Boolean? = null,
 )
 
 /**

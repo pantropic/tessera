@@ -8,23 +8,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -35,21 +28,6 @@ import me.ax4w.tessera.weather.HourForecast
 import me.ax4w.tessera.weather.Weather
 import me.ax4w.tessera.weather.formatHour
 import me.ax4w.tessera.weather.formatTemperature
-
-/**
- * Sizes derived from the room a face has, so the same face fits every tile size and shape.
- *
- * @property unit the face's reference length, normally the shorter side of its area.
- */
-private class Proportions(private val unit: Dp, private val density: Density) {
-
-    /** [fraction] of the reference length. */
-    fun length(fraction: Float): Dp = unit * fraction
-
-    /** A font size of [fraction] of the reference length, but at least [min]. */
-    fun text(fraction: Float, min: Dp = 0.dp): TextUnit =
-        with(density) { (unit * fraction).coerceAtLeast(min).toSp() }
-}
 
 /**
  * Draws one weather face, arranged for the tile's [size]. Fills the area it is given, which the
@@ -86,18 +64,21 @@ private fun CurrentFace(weather: Weather, size: TileSize, p: Proportions) {
     when (size) {
         TileSize.Small -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             FaceIcon(icon, p.length(SMALL_ICON))
-            FaceText(temperature, p.text(SMALL_TEMPERATURE), FontWeight.Medium)
+            FaceText(temperature, p.text(SMALL_TEMPERATURE), weight = FontWeight.Medium)
         }
-        TileSize.Wide -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP))) {
+        TileSize.Wide -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP)),
+        ) {
             FaceIcon(icon, p.length(WIDE_ICON))
             Column {
-                FaceText(temperature, p.text(WIDE_TEMPERATURE), FontWeight.Medium)
+                FaceText(temperature, p.text(WIDE_TEMPERATURE), weight = FontWeight.Medium)
                 FaceText(condition, p.text(CONDITION_TEXT, min = MIN_CONDITION_TEXT), maxLines = 2)
             }
         }
         else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             FaceIcon(icon, p.length(STACK_ICON))
-            FaceText(temperature, p.text(STACK_TEMPERATURE), FontWeight.Medium)
+            FaceText(temperature, p.text(STACK_TEMPERATURE), weight = FontWeight.Medium)
             FaceText(condition, p.text(CONDITION_TEXT, min = MIN_CONDITION_TEXT))
         }
     }
@@ -128,7 +109,7 @@ private fun HighLowFace(weather: Weather, wide: Boolean, p: Proportions) {
 private fun ArrowTemperature(@DrawableRes icon: Int, text: String, textSize: TextUnit, iconSize: Dp) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         FaceIcon(icon, iconSize)
-        FaceText(text, textSize, FontWeight.Medium)
+        FaceText(text, textSize, weight = FontWeight.Medium)
     }
 }
 
@@ -147,7 +128,11 @@ private fun HourlyFace(rows: List<List<HourForecast>>, p: Proportions) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         FaceText(formatHour(hour.hour, is24Hour), p.text(HOUR_TEXT, min = MIN_HOUR_TEXT))
                         FaceIcon(hour.condition.icon(hour.isDay), p.length(HOUR_ICON))
-                        FaceText(formatTemperature(hour.temperature), p.text(HOUR_TEMPERATURE, min = MIN_HOUR_TEXT), FontWeight.Medium)
+                        FaceText(
+                            formatTemperature(hour.temperature),
+                            p.text(HOUR_TEMPERATURE, min = MIN_HOUR_TEXT),
+                            weight = FontWeight.Medium,
+                        )
                     }
                 }
                 // A short last row keeps its columns the same width as the rows above it.
@@ -157,29 +142,7 @@ private fun HourlyFace(rows: List<List<HourForecast>>, p: Proportions) {
     }
 }
 
-/** A glyph in the content color. */
-@Composable
-private fun FaceIcon(@DrawableRes icon: Int, size: Dp) {
-    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(size))
-}
-
-/** One line of face text in the content color; its line height hugs the font size so stacks stay tight. */
-@Composable
-private fun FaceText(text: String, size: TextUnit, weight: FontWeight? = null, maxLines: Int = 1) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        fontSize = size,
-        lineHeight = size * LINE_HEIGHT_FACTOR,
-        fontWeight = weight,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
 // Proportions of the face's reference length (its area's shorter side, or one hourly column).
-private const val LINE_HEIGHT_FACTOR = 1.15f
 private const val SMALL_ICON = 0.5f
 private const val SMALL_TEMPERATURE = 0.34f
 private const val STACK_ICON = 0.36f

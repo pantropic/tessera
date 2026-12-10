@@ -54,4 +54,15 @@ class AppSearchTest {
     fun nonMatchesDropped() {
         assertTrue(search("zzz", "Maps", "Mail").isEmpty())
     }
+
+    /** A renamed app is found by its new name and by its own name, ranked by the better match. */
+    @Test
+    fun aliasMatchesToo() {
+        val apps = listOf("Notas" to "Material Notes", "Maps" to null, "Gamma" to null)
+        val found = { query: String -> searchRanked(apps, query, alias = { it.second }) { it.first }.map { it.first } }
+        assertEquals(listOf("Notas"), found("notas"))
+        assertEquals(listOf("Notas"), found("material"))
+        // "ma": "Material Notes" is a prefix match, so it ranks with "Maps", ahead of the substring in "Gamma".
+        assertEquals(listOf("Notas", "Maps", "Gamma"), found("ma"))
+    }
 }

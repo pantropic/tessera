@@ -52,6 +52,24 @@ internal object StartDimens {
     /** Space between icon and label on shaped tiles, where the label sits under the icon. */
     val LabelGap = 4.dp
 
+    /** Side of a shortcut button on a large tile ([TileShortcutRow]); a full touch target. */
+    val ShortcutButtonSize = 48.dp
+
+    /** Side of the (themed) icon inside a shortcut button. */
+    val ShortcutIconSize = 28.dp
+
+    /** Side of a full-color icon inside a shortcut button; it brings its own round background. */
+    val ShortcutColorIconSize = 44.dp
+
+    /** Space between shortcut buttons, and between them and the face above. */
+    val ShortcutGap = 6.dp
+
+    /** Height a large tile's face leaves free at its bottom for the shortcut buttons. */
+    val ShortcutReserve = ShortcutButtonSize + ShortcutGap
+
+    /** How far a shortcut button's color moves from the tile's color towards its content color. */
+    const val SHORTCUT_BUTTON_TONE = 0.16f
+
     /** Inset of live faces from the tile's edge on rounded squares; small, as small tiles have little room. */
     val FacePadding = 6.dp
 

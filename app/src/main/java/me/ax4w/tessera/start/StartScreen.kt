@@ -4,7 +4,6 @@ package me.ax4w.tessera.start
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.Intent
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -55,10 +54,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -81,22 +84,31 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
+import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.DefaultHandlers
+import me.ax4w.tessera.apps.ShortcutKey
+import me.ax4w.tessera.home.ClosingAppRelay
+import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.HomeSignal
+import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePane
-import me.ax4w.tessera.ui.FolderNameDialog
+import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
+import me.ax4w.tessera.ui.NameDialog
 import me.ax4w.tessera.ui.appContainer
+import me.ax4w.tessera.ui.rememberLaunchAnchor
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
+import me.ax4w.tessera.weather.WeatherActivity
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WidgetHost
 import me.ax4w.tessera.widgets.WidgetRequest
@@ -119,6 +131,8 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * buttons below the grid, dialogs and pickers, back handling, widget binding).
  *
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
+ * @param closingApps where the system asks where an app swiped away should go ("Close apps into their tiles").
+ * @param enterAnimations when the system is done animating the launcher in, which the returning tiles wait for.
  * @param onOpenAppList switches the pager to the app list.
  * @param appListBeside whether the app list is open beside this grid (an unfolded screen, where the
  *   start screen stays in view). The "All apps" button then closes it again, its arrow turned back.
@@ -131,7 +145,10 @@ import me.ax4w.tessera.widgets.WidgetRequest
 @Composable
 fun StartScreen(
     homeSignal: HomeSignal,
+    closingApps: ClosingAppRelay,
+    enterAnimations: EnterAnimationSignal,
     onOpenAppList: () -> Unit,
+    modifier: Modifier = Modifier,
     onEditModeChange: (Boolean) -> Unit = {},
     appListBeside: Boolean = false,
     onCloseAppList: () -> Unit = {},
@@ -148,6 +165,7 @@ fun StartScreen(
             weatherRepository = it.weatherRepository,
             liveSource = it.liveSource,
             galleryApps = it.galleryApps,
+            clockApps = it.clockApps,
             photoRepository = it.photoRepository,
             starterLayout = StarterLayout(DefaultHandlers(packageManager)),
             widgetHost = it.widgetHost,
@@ -157,7 +175,8 @@ fun StartScreen(
     val scrollState = rememberScrollState()
     val ownDragState = rememberTileDragState()
     val dragState = spread?.dragState ?: ownDragState
-    var renamingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var renamingTileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosingShortcutsId by rememberSaveable { mutableStateOf<String?>(null) }
     val isMain = pane == TilePane.Main
     val tiles = state.tilesOf(pane)
     if (isMain) {
@@ -169,7 +188,14 @@ fun StartScreen(
         BackHandler(enabled = state.inEditMode) { viewModel.exitEditMode() }
         LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
         // A drag carried by the parent of both grids ends here, where the view model is.
-        if (spread != null) SideEffect { spread.endHandedOffDrag = { dragState.stop(); viewModel.endDrag() } }
+        if (spread != null) {
+            SideEffect {
+                spread.endHandedOffDrag = {
+                    dragState.stop()
+                    viewModel.endDrag()
+                }
+            }
+        }
     } else {
         // Folding hides this grid: nothing on it may stay selected, open or dragged.
         DisposableEffect(viewModel, dragState) {
@@ -194,11 +220,26 @@ fun StartScreen(
         viewModel.closeFolder()
         if (animate) scrollState.animateScrollTo(0) else scrollState.scrollTo(0)
     }
+    val tileAnchors = remember { TileAnchors() }
+    val motion = rememberHomeMotion(editing = state.inEditMode, enterAnimations = enterAnimations)
+    // The system asks one launcher surface; the main grid answers (the extra grid only shows unfolded).
+    if (isMain) {
+        CloseIntoTileHandler(
+            closingApps = closingApps,
+            enabled = state.closeAppsIntoTiles,
+            tiles = state.tiles,
+            folderOpen = state.openFolder != null,
+            scroll = { scrollState.value },
+            anchors = tileAnchors,
+            onClosingInto = motion::closingInto,
+        )
+    }
 
     BoxWithConstraints(
-        Modifier
+        modifier
             .fillMaxSize()
             .startBackground(state.backgroundMode, state.wallpaperDimPercent)
+            .trackStartPage(tileAnchors)
             .then(if (spread != null) Modifier.onGloballyPositioned { spread.viewports[pane] = it.boundsInRoot() } else Modifier),
     ) {
         val density = LocalDensity.current
@@ -240,12 +281,18 @@ fun StartScreen(
             safeTop = with(density) { statusBarTop.toPx() },
             safeBottom = with(density) { navigationBarBottom.toPx() },
         )
+        motion.entrance.topRow = { (scrollState.value / (metrics.cellSize + metrics.gap)).toInt() }
         val requestPhotoAccess = rememberPhotoAccessRequest()
         val currentPanelPlan by rememberUpdatedState(panelPlan)
         val actions = rememberStartTileActions(
-            viewModel, dragState, metrics, scrollState, requestPhotoAccess,
+            viewModel, dragState, metrics, scrollState, requestPhotoAccess, motion,
             panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
-            onRename = { tile -> renamingFolderId = tile.tile.id },
+            areaOf = { tile ->
+                val inPanel = tile.parentFolderId != null
+                tile.placement.area(rowOffset = if (inPanel) currentPanelPlan?.insertionRow ?: 0 else 0)
+            },
+            onRename = { tile -> renamingTileId = tile.tile.id },
+            onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
             pane = pane,
             canMoveToOtherSide = spread != null,
         )
@@ -322,13 +369,16 @@ fun StartScreen(
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
                             FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
-                                GridTile(viewModel, state, child, dragState, actions, gridDp, slot)
+                                GridTile(
+                                    viewModel, state, child, child.placement.area(plan.insertionRow), dragState, actions, gridDp, slot,
+                                    tileAnchors, motion,
+                                )
                             }
                         }
                     }
                 },
             ) { tile, slot ->
-                GridTile(viewModel, state, tile, dragState, actions, gridDp, slot)
+                GridTile(viewModel, state, tile, tile.placement.area(), dragState, actions, gridDp, slot, tileAnchors, motion)
             }
             if (isMain) {
                 Row(
@@ -338,31 +388,26 @@ fun StartScreen(
                     horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SettingsButton(onClick = openSettings)
-                    AllAppsButton(
-                        closes = appListBeside,
-                        onClick = {
-                            viewModel.exitEditMode()
-                            if (appListBeside) onCloseAppList() else onOpenAppList()
-                        },
-                    )
+                    if (state.showSettingsButton) SettingsButton(onClick = openSettings)
+                    // Beside the app list the button is the way back, so it stays even when hidden.
+                    if (state.showAllAppsButton || appListBeside) {
+                        AllAppsButton(
+                            closes = appListBeside,
+                            onClick = {
+                                viewModel.exitEditMode()
+                                if (appListBeside) onCloseAppList() else onOpenAppList()
+                            },
+                        )
+                    }
                 }
             }
             Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
         }
     }
 
-    tiles.firstOrNull { it.tile.id == renamingFolderId && it.folder != null }?.let { tile ->
-        FolderNameDialog(
-            title = R.string.folder_dialog_rename_title,
-            confirmLabel = R.string.folder_dialog_save,
-            initialName = tile.folder?.name.orEmpty(),
-            onConfirm = {
-                viewModel.renameFolder(tile.tile.id, it)
-                renamingFolderId = null
-            },
-            onDismiss = { renamingFolderId = null },
-        )
+    renamingTileId?.let { id -> RenameDialog(viewModel, state, id, onDone = { renamingTileId = null }) }
+    choosingShortcutsId?.let(state::tileOf)?.let { tile ->
+        ChooseShortcuts(viewModel, tile, themed = state.themeTileShortcuts, onDone = { choosingShortcutsId = null })
     }
     if (!isMain) return
     state.selectedTile?.takeIf { state.isPickingShape }?.let { tile ->
@@ -385,24 +430,41 @@ fun StartScreen(
 
 /**
  * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as
- * the screen is started, in a [StartTile].
+ * the screen is started, in a [StartTile]. Its position (and, while closing apps into tiles is on, its
+ * picture) is kept in [anchors] for closing apps into it. It (and its badge) leaves and springs back in
+ * with [motion], as the tile covering [area].
  */
 @Composable
 private fun GridTile(
     viewModel: StartViewModel,
     state: StartUiState,
     tile: StartTileUi,
+    area: GridArea,
     dragState: TileDragState,
     actions: StartTileActions,
     grid: GridDp,
     slot: SlotModifiers,
+    anchors: TileAnchors,
+    motion: HomeMotion,
 ) {
     // Keyed on what the live sources read, so a change restarts them; the shape is left
     // out, as restarting would briefly drop the faces while the tile morphs.
-    val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow) {
+    val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow, tile.tile.clockFace) {
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
     val emphasis = state.emphasisOf(tile, dragState)
+    val showsShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, state.largeTileShortcuts)
+    val allShortcuts by remember(viewModel, tile.tile.kind, showsShortcuts) {
+        if (showsShortcuts) viewModel.shortcuts(tile.tile) else flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    val shortcuts = remember(allShortcuts, tile.tile) { shownShortcuts(allShortcuts, tile.tile) }
+    val anchor = rememberLaunchAnchor()
+    val enterLayer: GraphicsLayerScope.() -> Unit = remember(motion, area) { { with(motion) { applyTo(area) } } }
+    // Only recorded while closing apps into tiles is on, as that's the only reader.
+    val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
+    RegisterTileAnchor(anchors, tile.tile.id, anchor, picture)
+    // Hidden while the system flies the closing app into it as a picture of the tile.
+    val hidden = anchors.hiddenTileId == tile.tile.id
     StartTile(
         tile = tile,
         emphasis = emphasis,
@@ -411,9 +473,50 @@ private fun GridTile(
         actions = actions,
         grid = grid,
         glass = state.isGlass(tile),
-        modifier = slot.body,
+        modifier = if (hidden) slot.body.alpha(0f) else slot.body,
+        anchor = anchor,
+        picture = picture,
+        shortcuts = shortcuts,
+        canChooseShortcuts = allShortcuts.isNotEmpty(),
+        themedShortcuts = state.themeTileShortcuts,
+        enterLayer = enterLayer,
     )
-    TileBadge(tile, emphasis, faces, slot.overlay)
+    TileBadge(tile, emphasis, faces, slot.overlay.graphicsLayer(enterLayer), hidden = hidden)
+}
+
+/**
+ * Asks for a new name for the tile [id]: a folder's own name, or the name of an app tile's app (on the
+ * grid or in the open folder), which then shows everywhere. Shows nothing, and the caller should forget
+ * [id], once the tile is gone.
+ *
+ * @param onDone closes the dialog.
+ */
+@Composable
+private fun RenameDialog(viewModel: StartViewModel, state: StartUiState, id: String, onDone: () -> Unit) {
+    val tile = state.tileOf(id)
+    val folder = tile?.folder
+    val app = (tile?.tile?.kind as? TileKind.App)?.app?.let(viewModel::appEntry)
+    when {
+        tile != null && folder != null -> NameDialog(
+            title = R.string.folder_dialog_rename_title,
+            confirmLabel = R.string.folder_dialog_save,
+            initialName = folder.name,
+            onConfirm = {
+                viewModel.renameFolder(tile.tile.id, it)
+                onDone()
+            },
+            onDismiss = onDone,
+        )
+        app != null -> AppNameDialog(
+            name = app.label,
+            originalName = app.originalLabel,
+            onConfirm = {
+                viewModel.renameApp(app.key, it)
+                onDone()
+            },
+            onDismiss = onDone,
+        )
+    }
 }
 
 /**
@@ -626,6 +729,8 @@ private fun AutoScrollWhileDragging(
  * Remembers the [StartTileActions] that connect the tiles to [viewModel] and [dragState];
  * [requestPhotoAccess] asks for the photo permission.
  */
+// Not a UI layer: it only bundles the view model's operations for the tiles, so it takes the view model.
+@Suppress("ktlint:compose:vm-forwarding-check")
 @Composable
 private fun rememberStartTileActions(
     viewModel: StartViewModel,
@@ -633,8 +738,11 @@ private fun rememberStartTileActions(
     metrics: GridMetrics,
     scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
+    motion: HomeMotion,
     panelShift: (StartTileUi) -> Float,
+    areaOf: (StartTileUi) -> GridArea,
     onRename: (StartTileUi) -> Unit,
+    onChooseShortcuts: (StartTileUi) -> Unit,
     pane: TilePane,
     canMoveToOtherSide: Boolean,
 ): StartTileActions {
@@ -644,12 +752,14 @@ private fun rememberStartTileActions(
     val scope = rememberCoroutineScope()
     val flingBehavior = ScrollableDefaults.flingBehavior()
     return remember(
-        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior, requestPhotoAccess, panelShift,
-        onRename, pane, canMoveToOtherSide,
+        viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
+        requestPhotoAccess, motion, panelShift,
+        areaOf, onRename, onChooseShortcuts, pane, canMoveToOtherSide,
     ) {
         StartScreenActions(
-            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection, requestPhotoAccess, panelShift,
-            onRename, pane, canMoveToOtherSide,
+            viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
+            requestPhotoAccess, motion, panelShift,
+            areaOf, onRename, onChooseShortcuts, pane, canMoveToOtherSide,
         )
     }
 }
@@ -663,8 +773,11 @@ private fun rememberStartTileActions(
  * @param view the hosting view, used for launch animations and starting activities.
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
+ * @param motion lets the other tiles leave before an app opens from a tile.
  * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
+ * @param areaOf the cells a tile covers, an open panel's apps counted below the folder's row.
  * @param onRename asks the user for a new name for a folder tile.
+ * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
  * @param pane the grid these actions belong to; drags start in its coordinates.
  * @param canMoveToOtherSide whether a second grid is shown beside this one (an unfolded screen).
  */
@@ -679,14 +792,27 @@ private class StartScreenActions(
     private val haptics: HapticFeedback,
     private val layoutDirection: LayoutDirection,
     private val requestPhotoAccess: () -> Unit,
+    private val motion: HomeMotion,
     private val panelShift: (StartTileUi) -> Float,
+    private val areaOf: (StartTileUi) -> GridArea,
     private val onRename: (StartTileUi) -> Unit,
+    private val onChooseShortcuts: (StartTileUi) -> Unit,
     private val pane: TilePane,
     override val canMoveToOtherSide: Boolean,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
         if (viewModel.uiState.value.inEditMode) viewModel.toggleSelection(tile.tile.id) else open(tile, anchor)
+    }
+
+    override fun onChooseShortcuts(tile: StartTileUi) = onChooseShortcuts.invoke(tile)
+
+    override fun onShortcut(tile: StartTileUi, shortcut: AppShortcut, anchor: LaunchAnchor) {
+        val app = (tile.tile.kind as? TileKind.App)?.app ?: return
+        motion.launch(areaOf(tile)) {
+            val source = anchor.launchSource(view)
+            viewModel.launchShortcut(ShortcutKey(app.packageName, shortcut.id, app.userSerial), source.bounds, source.options)
+        }
     }
 
     override fun onCustomize(tile: StartTileUi) = viewModel.select(tile.tile.id)
@@ -749,25 +875,49 @@ private class StartScreenActions(
     override fun onTogglePhotos(tile: StartTileUi) =
         viewModel.setPhotoSlideshow(tile.tile.id, enabled = tile.slideshowChoice != true)
 
+    override fun onToggleClock(tile: StartTileUi) =
+        viewModel.setClockFace(tile.tile.id, enabled = tile.clockChoice != true)
+
     /** Opens the part of the launcher settings named by [target]. */
     private fun openSettings(target: SettingsTarget) {
         viewModel.exitEditMode()
         view.context.startActivitySafely(SettingsActivity.intent(view.context, target))
     }
 
-    /** Opens what [tile] stands for, animating out of the tile at [anchor]. */
+    /**
+     * Opens what [tile] stands for, animating out of the tile at [anchor]. Apps and shortcuts open through
+     * [motion], so the other tiles can leave first; an open panel stays until then, and launching closes it.
+     */
     private fun open(tile: StartTileUi, anchor: LaunchAnchor) {
-        val source = anchor.launchSource(view)
+        val kind = tile.tile.kind
+        // A gallery tile waiting for photo access asks for it instead of opening the app.
+        val asksForPhotos = kind is TileKind.App && tile.prompt == TilePrompt.ShowPhotos
         // Opening anything but the folder's own panel leaves the open panel behind.
-        if (tile.tile.kind !is TileKind.Folder) viewModel.closeFolder()
-        when (val kind = tile.tile.kind) {
-            // A gallery tile waiting for photo access asks for it instead of opening the app.
+        if (kind !is TileKind.Folder && (kind !is TileKind.App || asksForPhotos)) viewModel.closeFolder()
+        when (kind) {
             is TileKind.App ->
-                if (tile.prompt == TilePrompt.ShowPhotos) requestPhotoAccess() else viewModel.launch(kind.app, source.bounds, source.options)
-            is TileKind.Shortcut -> viewModel.launchShortcut(kind.shortcut, source.bounds, source.options)
-            // The weather tile opens its settings page, where the location is chosen (and, while
-            // it waits for one, is the way to set it).
-            TileKind.Weather -> openSettings(SettingsTarget.Weather)
+                if (asksForPhotos) {
+                    requestPhotoAccess()
+                } else {
+                    motion.launch(areaOf(tile)) {
+                        val source = anchor.launchSource(view)
+                        viewModel.launch(kind.app, source.bounds, source.options)
+                    }
+                }
+            is TileKind.Shortcut -> motion.launch(areaOf(tile)) {
+                val source = anchor.launchSource(view)
+                viewModel.launchShortcut(kind.shortcut, source.bounds, source.options)
+            }
+            // The weather tile opens the weather screen, or, while it asks for a location or the
+            // permission to read it, the settings page where that is given.
+            TileKind.Weather ->
+                if (tile.prompt != null) {
+                    openSettings(SettingsTarget.Weather)
+                } else {
+                    motion.launch(areaOf(tile)) {
+                        view.context.startActivitySafely(WeatherActivity.intent(view.context), anchor.launchSource(view))
+                    }
+                }
             // A widget slot only reacts to being held (edit mode); an empty one gives press feedback.
             is TileKind.Widget -> Unit
             is TileKind.Folder -> viewModel.toggleFolder(tile.tile.id)
@@ -810,4 +960,26 @@ private fun AllAppsButton(closes: Boolean, onClick: () -> Unit, modifier: Modifi
             modifier = Modifier.size(ButtonDefaults.IconSize).rotate(arrowTurn),
         )
     }
+}
+
+/**
+ * The "Choose shortcuts" dialog for the large app [tile], once its app's shortcuts are loaded; saves the
+ * user's choice through [viewModel]. Icons are [themed] as on the tile. [onDone] closes it, saved or cancelled.
+ */
+@Composable
+private fun ChooseShortcuts(viewModel: StartViewModel, tile: StartTileUi, themed: Boolean, onDone: () -> Unit) {
+    val app = (tile.tile.kind as? TileKind.App)?.app ?: return
+    val shortcuts by remember(viewModel, tile.tile.kind) { viewModel.shortcuts(tile.tile) }.collectAsStateWithLifecycle(null)
+    TileShortcutsDialog(
+        app = app,
+        shortcuts = shortcuts ?: return,
+        show = tile.tile.showShortcuts,
+        hidden = tile.tile.hiddenShortcuts,
+        themed = themed,
+        onConfirm = { show, hidden ->
+            viewModel.setTileShortcuts(tile.tile.id, show, hidden)
+            onDone()
+        },
+        onDismiss = onDone,
+    )
 }

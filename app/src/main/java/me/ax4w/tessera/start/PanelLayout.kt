@@ -10,47 +10,48 @@ import me.ax4w.tessera.tiles.alignToBlockRow
 /**
  * Where an open folder's panel goes and how far it pushes the tiles below it, in pixels.
  *
- * The panel is inserted into the packed grid between two rows: every tile that starts at or below
- * [insertionRow] slides down by [shift], everything above stays. This is a pass after packing, so
- * packing itself never knows about panels.
+ * The panel opens right below its folder, between two rows: every tile that is not entirely above
+ * [insertionRow] slides down by [shift], everything above stays. A taller tile beside the folder that
+ * reaches across that row moves along (it can't be cut in two), so the tiles that move go down as one
+ * piece by enough to clear the panel with that tile too: [lift] is how far above the row the highest
+ * of them starts. This is a pass after packing, so packing itself never knows about panels.
  *
  * @property anchorTileId the folder tile the panel belongs to.
- * @property insertionRow the first row below the panel; the panel sits where this row would start.
+ * @property insertionRow the row the panel's top sits at, right below the folder.
  * @property height the panel's own height.
  * @property gap the gap between tiles; the tiles below keep it to the panel's bottom edge.
+ * @property lift how far above [insertionRow] the highest moving tile starts (0 without a taller
+ *   neighbour).
  */
 internal data class PanelPlan(
     val anchorTileId: String,
     val insertionRow: Int,
     val height: Float,
     val gap: Float,
+    val lift: Float = 0f,
 ) {
-    /** How far tiles below the panel move down: the panel and the gap that follows it. */
-    val shift: Float get() = height + gap
+    /** How far the tiles that move go down: past the panel and the gap after it, plus [lift]. */
+    val shift: Float get() = height + gap + lift
 
-    /** How far a tile whose top is in [row] moves down. */
-    fun shiftOfRow(row: Int): Float = if (row >= insertionRow) shift else 0f
-
-    /** How far [placement] moves down. */
-    fun shiftOf(placement: TilePlacement): Float = shiftOfRow(placement.row)
+    /** How far [placement] moves down: [shift] unless it ends at or above [insertionRow]. */
+    fun shiftOf(placement: TilePlacement): Float = if (placement.endRow > insertionRow) shift else 0f
 }
 
 /**
- * The row the panel of the folder tile [anchorTileId] follows, i.e. the first row of the tiles that
- * slide down: the row after the folder tile. If a taller tile beside the folder reaches across that
- * line (a large tile next to a medium folder), the panel waits until that tile ends, since a panel
- * must never cut a tile in two. The line is rounded up to the block alignment (even distance from the
- * end of the last full-width tile above, see `alignToBlockRow`), so a small folder tile never lets
- * the panel split its 2×2 block. Null if [anchorTileId] is not placed.
+ * The row the panel of the folder tile [anchorTileId] opens at: the row after the folder tile, rounded
+ * up to the block alignment (even distance from the end of the last full-width tile above, see
+ * `alignToBlockRow`), so a small folder tile never lets the panel split its 2×2 block. Null if
+ * [anchorTileId] is not placed.
  */
-internal fun panelInsertionRow(placements: List<TilePlacement>, anchorTileId: String): Int? {
-    var line = placements.firstOrNull { it.tile.id == anchorTileId }
-        ?.endRow?.let { placements.alignToBlockRow(it) } ?: return null
-    while (true) {
-        val straddler = placements.firstOrNull { it.row < line && it.endRow > line } ?: return line
-        line = straddler.endRow
-    }
-}
+internal fun panelInsertionRow(placements: List<TilePlacement>, anchorTileId: String): Int? =
+    placements.firstOrNull { it.tile.id == anchorTileId }?.endRow?.let { placements.alignToBlockRow(it) }
+
+/**
+ * The first row of the tiles that move for a panel at [insertionRow]: the row itself, or the top of a
+ * taller tile that reaches across it from above (the highest one, if several do).
+ */
+internal fun panelMovingTop(placements: List<TilePlacement>, insertionRow: Int): Int =
+    placements.filter { it.row < insertionRow && it.endRow > insertionRow }.minOfOrNull { it.row } ?: insertionRow
 
 /**
  * The height of an open folder's panel: [chrome] (the name above the tiles and the padding around
@@ -72,7 +73,8 @@ internal fun planPanel(
     chrome: Float,
 ): PanelPlan? {
     val row = panelInsertionRow(placements, anchorTileId) ?: return null
-    return PanelPlan(anchorTileId, row, panelHeight(metrics, childRows, chrome), metrics.gap)
+    val lift = metrics.cellOffset(row) - metrics.cellOffset(panelMovingTop(placements, row))
+    return PanelPlan(anchorTileId, row, panelHeight(metrics, childRows, chrome), metrics.gap, lift)
 }
 
 /**

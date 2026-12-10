@@ -19,6 +19,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -85,7 +86,10 @@ private val TILE_GLYPH_SIZE = 24.dp
 /** Gap between a row's icon column and its label; shortcut labels line up with app names. */
 internal val ICON_LABEL_GAP = 16.dp
 
+/** Least height of a list row, the Material list item height. */
 internal val ROW_HEIGHT = 56.dp
+
+/** Space between a row's content and the list's sides. */
 internal val ROW_PADDING = 16.dp
 
 /** How far the card reaches past the row's padding on each side; also its inner padding. */
@@ -114,6 +118,7 @@ private val HEADER_CORNER = CARD_CORNER - CARD_INSET
  * @property onInfo opens the app info page, animating out of the given source.
  * @property onUninstall starts the uninstall flow.
  * @property onHide hides the app from the list (the start screen is untouched).
+ * @property onRename asks for a name of the user's own for the app, shown in the list and on its tiles.
  * @property onLaunchShortcut starts one of the app's shortcuts, animating out of its row.
  * @property onOpenSettings opens the given part of the settings, for own tiles that have settings.
  * @property onRemoveFromFolder takes an app out of its folder, back onto the start screen.
@@ -130,6 +135,7 @@ class EntryRowActions(
     val onInfo: (AppEntry, LaunchSource) -> Unit,
     val onUninstall: (AppEntry) -> Unit,
     val onHide: (AppEntry) -> Unit,
+    val onRename: (AppEntry) -> Unit,
     val onLaunchShortcut: (AppEntry, AppShortcut, LaunchSource) -> Unit,
     val onOpenSettings: (SettingsTarget) -> Unit,
     val onRemoveFromFolder: (ListEntry) -> Unit,
@@ -231,7 +237,7 @@ fun EntryRow(
                 folder = folder,
                 actions = actions,
                 isOpen = { content.isIdle && content.currentState },
-                onSettled = { requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + revealPx)) },
+                onSettle = { requester.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + revealPx)) },
             )
         }
     }
@@ -244,7 +250,7 @@ fun EntryRow(
  *
  * @param shortcuts an app's shortcuts; null while the card closes, which keeps the last ones.
  * @param isOpen whether the card has finished opening.
- * @param onSettled called whenever the card is open and its shortcuts have finished appearing.
+ * @param onSettle called whenever the card is open and its shortcuts have finished appearing.
  */
 @Composable
 private fun CardBody(
@@ -254,18 +260,20 @@ private fun CardBody(
     folder: FolderRef?,
     actions: EntryRowActions,
     isOpen: () -> Boolean,
-    onSettled: suspend () -> Unit,
+    onSettle: suspend () -> Unit,
 ) {
     val app = (entry as? ListEntry.App)?.app
     val motion = MaterialTheme.motionScheme
     val shown = rememberLastNonNull(shortcuts, emptyList())
     val shortcutsShown = remember { MutableTransitionState(shown.isNotEmpty()) }
         .apply { targetState = shown.isNotEmpty() }
-    val currentOnSettled by rememberUpdatedState(onSettled)
+    // Both read through updated state: the effect runs once, but the caller may pass new lambdas.
+    val currentOnSettle by rememberUpdatedState(onSettle)
+    val currentIsOpen by rememberUpdatedState(isOpen)
     LaunchedEffect(Unit) {
-        snapshotFlow { isOpen() && shortcutsShown.isIdle }
+        snapshotFlow { currentIsOpen() && shortcutsShown.isIdle }
             .filter { it }
-            .collect { currentOnSettled() }
+            .collect { currentOnSettle() }
     }
     Column(Modifier.padding(top = CARD_PART_GAP, bottom = CARD_PADDING_BOTTOM)) {
         AnimatedVisibility(shortcutsShown, enter = motion.cardContentEnter(), exit = motion.cardContentExit()) {
@@ -300,7 +308,8 @@ private fun CardBody(
  * Closed, it is the plain list row, with "show options" as its long-press label and the card's
  * actions offered as accessibility actions, so TalkBack users never need the long press. An app's
  * header launches the app on tap; an own tile's header opens the card on tap and closes it again
- * while open.
+ * while open. Open, an app's header has a rename button beside the close chevron, next to the name it
+ * changes (a fifth card button would squeeze the labels at large font sizes).
  *
  * @param open how far the card has opened, 0 to 1; insets the header so the icon stays put.
  */
@@ -354,30 +363,52 @@ private fun EntryRowHeader(
             .padding(horizontal = ROW_PADDING * (1f - open)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EntryIcon(entry)
-        Spacer(Modifier.width(ICON_LABEL_GAP))
-        Text(
-            text = entry.label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (expanded) FontWeight.Medium else null,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        IconAndLabel(icon = { EntryIcon(entry) }, label = entry.label, fontWeight = if (expanded) FontWeight.Medium else null)
         AnimatedVisibility(
             visible = expanded,
             enter = fadeIn(motion.defaultEffectsSpec()),
             exit = fadeOut(motion.fastEffectsSpec()),
         ) {
-            IconButton(onClick = actions.onCollapse) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_applist_expand_less),
-                    contentDescription = stringResource(R.string.applist_close_options),
-                )
+            Row {
+                if (entry is ListEntry.App) {
+                    IconButton(onClick = { actions.onRename(entry.app) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings_edit),
+                            contentDescription = stringResource(R.string.applist_rename),
+                        )
+                    }
+                }
+                IconButton(onClick = actions.onCollapse) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_applist_expand_less),
+                        contentDescription = stringResource(R.string.applist_close_options),
+                    )
+                }
             }
         }
     }
+}
+
+/**
+ * A row's leading [icon] and its [label], which takes the rest of the row: the same gap and text style
+ * in every kind of row, so labels line up down the list.
+ *
+ * @param fontWeight the label's weight, null for the style's own.
+ * @param maxLines lines the label may take before it is cut off with an ellipsis.
+ */
+@Composable
+internal fun RowScope.IconAndLabel(icon: @Composable () -> Unit, label: String, fontWeight: FontWeight? = null, maxLines: Int = 1) {
+    icon()
+    Spacer(Modifier.width(ICON_LABEL_GAP))
+    Text(
+        text = label,
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = fontWeight,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**
@@ -427,22 +458,17 @@ fun WebSearchRow(query: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .padding(horizontal = ROW_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphCircle(R.drawable.ic_applist_search)
-        Spacer(Modifier.width(ICON_LABEL_GAP))
-        Text(
-            text = stringResource(R.string.applist_search_web, query.trim()),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+        IconAndLabel(
+            icon = { GlyphCircle(R.drawable.ic_applist_search) },
+            label = stringResource(R.string.applist_search_web, query.trim()),
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 /**
  * The card's actions as accessibility actions of the closed row: pin/unpin (or "Remove from folder"
- * for an app inside a folder), plus app info, uninstall and hide for apps, or the settings action of an
+ * for an app inside a folder), plus rename, app info, uninstall and hide for apps, or the settings action of an
  * own tile that has one.
  */
 @Composable
@@ -465,8 +491,12 @@ private fun rowAccessibilityActions(
     val infoLabel = stringResource(R.string.applist_app_info)
     val uninstallLabel = stringResource(R.string.applist_uninstall)
     val hideLabel = stringResource(R.string.applist_hide)
+    val renameLabel = stringResource(R.string.applist_rename)
     val settingsLabel = (entry as? ListEntry.OwnTile)?.tile?.settings?.let { stringResource(it.label) }
-    return remember(entry, folder, actions, anchor, view, pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, settingsLabel) {
+    return remember(
+        entry, folder, actions, anchor, view,
+        pinLabel, removeLabel, infoLabel, uninstallLabel, hideLabel, renameLabel, settingsLabel,
+    ) {
         val pin = if (folder != null) {
             CustomAccessibilityAction(removeLabel) {
                 actions.onRemoveFromFolder(entry)
@@ -490,6 +520,10 @@ private fun rowAccessibilityActions(
             )
             is ListEntry.App -> listOf(
                 pin,
+                CustomAccessibilityAction(renameLabel) {
+                    actions.onRename(entry.app)
+                    true
+                },
                 CustomAccessibilityAction(infoLabel) {
                     actions.onInfo(entry.app, anchor.launchSource(view))
                     true

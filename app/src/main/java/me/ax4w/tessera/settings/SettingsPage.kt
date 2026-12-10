@@ -22,17 +22,24 @@ internal enum class SettingsPage {
     CitySearch,
     Libraries,
     HiddenApps,
+    Motion,
+    ColorThemes,
+    ColorThemeEditor,
+    Experimental,
+    Changelog,
     ;
 
     /** The page back leads to, or null for the main list, where back leaves settings. */
     val parent: SettingsPage?
         get() = when (this) {
             Main -> null
-            Appearance, Tiles, AppList, LiveTiles, Weather, Backup, About -> Main
+            Appearance, Tiles, AppList, LiveTiles, Weather, Backup, Experimental, About -> Main
             IconPacks -> Tiles
+            Motion, ColorThemes -> Appearance
+            ColorThemeEditor -> ColorThemes
             PhotoFolders -> LiveTiles
             CitySearch -> Weather
-            Libraries -> About
+            Libraries, Changelog -> About
             HiddenApps -> AppList
         }
 
@@ -41,7 +48,7 @@ internal enum class SettingsPage {
 
     companion object {
         /** The topic pages the main list leads to, in order. */
-        val topics: List<SettingsPage> = listOf(Appearance, Tiles, AppList, LiveTiles, Weather, Backup, About)
+        val topics: List<SettingsPage> = listOf(Appearance, Tiles, AppList, LiveTiles, Weather, Backup, Experimental, About)
 
         /**
          * Where back leads from [page] when settings was opened on [entry]: nowhere (leave

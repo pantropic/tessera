@@ -36,6 +36,8 @@ private const val SLIDE_DIVISOR = 8
 fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
     val entry = SettingsPage.forTarget(initialTarget)
     var page by rememberSaveable { mutableStateOf(entry) }
+    // The custom theme the editor page shows; set when the editor is opened.
+    var editingTheme by rememberSaveable { mutableStateOf<String?>(null) }
     val back = { SettingsPage.backFrom(page, entry)?.let { page = it } ?: onExit() }
     BackHandler(enabled = page != entry) { back() }
 
@@ -50,18 +52,37 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
     ) { current ->
         when (current) {
             SettingsPage.Main -> SettingsMainScreen(onBack = onExit, onOpen = { page = it })
-            SettingsPage.Appearance -> AppearanceSettingsScreen(onBack = back)
+            SettingsPage.Appearance -> AppearanceSettingsScreen(
+                onBack = back,
+                onChooseColorTheme = { page = SettingsPage.ColorThemes },
+                onCustomizeMotion = { page = SettingsPage.Motion },
+            )
             SettingsPage.Tiles -> TileSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
             SettingsPage.AppList -> AppListSettingsScreen(onBack = back, onOpenHiddenApps = { page = SettingsPage.HiddenApps })
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
             SettingsPage.Backup -> BackupSettingsScreen(onBack = back)
-            SettingsPage.About -> AboutSettingsScreen(onBack = back, onOpenLibraries = { page = SettingsPage.Libraries })
+            SettingsPage.Experimental -> ExperimentalSettingsScreen(onBack = back)
+            SettingsPage.About -> AboutSettingsScreen(
+                onBack = back,
+                onOpenChangelog = { page = SettingsPage.Changelog },
+                onOpenLibraries = { page = SettingsPage.Libraries },
+            )
             SettingsPage.IconPacks -> IconPackScreen(onBack = back)
-            SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPicked = back)
-            SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPicked = back)
+            SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPick = back)
+            SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPick = back)
             SettingsPage.Libraries -> LibrariesScreen(onBack = back)
+            SettingsPage.Changelog -> ChangelogScreen(onBack = back)
             SettingsPage.HiddenApps -> HiddenAppsScreen(onBack = back)
+            SettingsPage.Motion -> MotionSettingsScreen(onBack = back)
+            SettingsPage.ColorThemes -> ColorThemesScreen(
+                onBack = back,
+                onEdit = {
+                    editingTheme = it
+                    page = SettingsPage.ColorThemeEditor
+                },
+            )
+            SettingsPage.ColorThemeEditor -> ColorThemeEditorScreen(themeId = editingTheme, onBack = back)
         }
     }
 }
@@ -109,6 +130,7 @@ internal fun SettingsPage.titleRes(): Int = when (this) {
     SettingsPage.LiveTiles -> R.string.settings_section_live_tiles
     SettingsPage.Weather -> R.string.weather_settings_section
     SettingsPage.Backup -> R.string.settings_section_backup
+    SettingsPage.Experimental -> R.string.experimental_section
     SettingsPage.About -> R.string.settings_section_about
     else -> R.string.settings_screen_title
 }
@@ -122,6 +144,7 @@ private fun SettingsPage.summaryRes(): Int = when (this) {
     SettingsPage.LiveTiles -> R.string.settings_live_tiles_summary
     SettingsPage.Weather -> R.string.weather_settings_summary
     SettingsPage.Backup -> R.string.settings_backup_summary
+    SettingsPage.Experimental -> R.string.experimental_summary
     SettingsPage.About -> R.string.settings_about_summary
     else -> R.string.settings_screen_title
 }

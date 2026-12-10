@@ -5,19 +5,18 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -25,20 +24,19 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,10 +45,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 
-private val SectionCornerRadius = 24.dp
+private val SECTION_CORNER_RADIUS = 24.dp
 
 /** Gap between the items of a section; lets the screen background show through as a hairline. */
-private val ItemSpacing = 2.dp
+private val ITEM_SPACING = 2.dp
 
 /**
  * A titled group of settings items on rounded cards, like the system settings.
@@ -77,8 +75,8 @@ fun SettingsSection(
             )
         }
         Column(
-            verticalArrangement = Arrangement.spacedBy(ItemSpacing),
-            modifier = Modifier.clip(RoundedCornerShape(SectionCornerRadius)),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+            modifier = Modifier.clip(RoundedCornerShape(SECTION_CORNER_RADIUS)),
             content = content,
         )
     }
@@ -243,19 +241,24 @@ fun SliderSettingItem(
     onValueChangeFinished: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    val shown = valueLabel(position.roundToInt())
+    // Starts over from the saved value whenever it changes; the label follows the thumb meanwhile.
+    val state = remember(value, valueRange, step) {
+        SliderState(
+            value = value.toFloat(),
+            steps = (valueRange.last - valueRange.first) / step - 1,
+            trackRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+        )
+    }
+    val shown = valueLabel(state.value.roundToInt())
     SettingsItem(
         title = title,
         modifier = modifier,
         trailing = { Text(shown, style = MaterialTheme.typography.labelLarge) },
         belowContent = {
             Slider(
-                value = position,
-                onValueChange = { position = it },
-                onValueChangeFinished = { onValueChangeFinished(position.roundToInt()) },
-                valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-                steps = (valueRange.last - valueRange.first) / step - 1,
+                state = state,
+                onValueChange = { state.value = it },
+                onValueChangeFinished = { onValueChangeFinished(state.value.roundToInt()) },
                 modifier = Modifier.semantics {
                     contentDescription = title
                     stateDescription = shown
@@ -293,14 +296,15 @@ fun NavigationSettingItem(
 
 /** Centers [content] in a band below a page's header, for its loading, empty and error states. */
 @Composable
-fun CenteredMessage(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { content() }
+fun CenteredMessage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 /** A line of secondary text for a page's empty and error states; see [CenteredMessage]. */
 @Composable
-fun MessageText(@StringRes text: Int) {
+fun MessageText(@StringRes text: Int, modifier: Modifier = Modifier) {
     Text(
+        modifier = modifier,
         text = stringResource(text),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

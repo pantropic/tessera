@@ -1,0 +1,5 @@
+- Large app tiles show the app's shortcuts as buttons. Choose them, or switch them off, per tile in edit mode
+- Color themes (Settings > Appearance): turn off wallpaper colors for Gruvbox, Catppuccin, Nord and more, or make your own
+- The settings and All apps buttons can be hidden (Settings > Tiles)
+- What's new (Settings > About) shows these notes
+- Experimental: swiping home shrinks the app back into its tile (Pixel and similar phones)

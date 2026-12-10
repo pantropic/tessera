@@ -2,9 +2,8 @@
 package me.ax4w.tessera.photos
 
 import kotlin.random.Random
-import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.tiles.Tile
-import me.ax4w.tessera.tiles.TileKind
 
 /*
  * The rules of the photo slideshow, free of Android so they can be unit-tested: which tiles show
@@ -15,33 +14,14 @@ import me.ax4w.tessera.tiles.TileKind
 const val PHOTO_LIMIT = 100
 
 /**
- * The apps that can show images, as found on the device.
- *
- * @property defaultPackage the package of the default image viewer (the gallery), or null if the
- *   user has none.
- * @property viewerPackages every package with an activity that views images.
+ * What the "Photo slideshow" switch of [tile] shows, for these image-viewing apps: whether the slideshow
+ * is on, or null if the tile cannot have one (not an image-viewing app). Ignores the global setting. An
+ * unset choice follows the default: on for the default gallery app, off for the rest.
  */
-data class GalleryInfo(
-    val defaultPackage: String? = null,
-    val viewerPackages: Set<String> = emptySet(),
-)
-
-/** Whether [app] can show images and so may get a photo slideshow. */
-fun GalleryInfo.canShowPhotos(app: AppKey): Boolean =
-    app.packageName == defaultPackage || app.packageName in viewerPackages
-
-/**
- * What the "Photo slideshow" switch of [tile] shows: whether the slideshow is on, or null if the
- * tile cannot have one (not an image-viewing app). Ignores the global setting. An unset choice
- * follows the default: on for the default gallery app, off for the rest.
- */
-fun GalleryInfo.tileSlideshowChoice(tile: Tile): Boolean? {
-    val app = (tile.kind as? TileKind.App)?.app?.takeIf { canShowPhotos(it) } ?: return null
-    return tile.photoSlideshow ?: (app.packageName == defaultPackage)
-}
+fun HandlerInfo.tileSlideshowChoice(tile: Tile): Boolean? = tileChoice(tile, tile.photoSlideshow)
 
 /** Whether [tile] shows photos: the global [livePhotos] setting is on and the tile's own choice is on. */
-fun GalleryInfo.showsPhotos(tile: Tile, livePhotos: Boolean): Boolean =
+fun HandlerInfo.showsPhotos(tile: Tile, livePhotos: Boolean): Boolean =
     livePhotos && tileSlideshowChoice(tile) == true
 
 /** A place to read photo addresses from; the MediaStore in the app, a fake in tests. */
@@ -109,7 +89,7 @@ fun groupFolders(rows: List<PhotoRow>): List<PhotoFolder> {
  * @property promptSuppressed whether the user already refused the permission this session.
  */
 data class PhotoTileState(
-    val gallery: GalleryInfo = GalleryInfo(),
+    val gallery: HandlerInfo = HandlerInfo(),
     val access: PhotoAccess = PhotoAccess.None,
     val promptSuppressed: Boolean = false,
 ) {

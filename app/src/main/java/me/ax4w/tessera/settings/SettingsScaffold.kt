@@ -4,6 +4,7 @@ package me.ax4w.tessera.settings
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -35,6 +36,7 @@ import me.ax4w.tessera.R
  * @param onBack called when the back arrow is tapped.
  * @param scrollState the body's scroll position; pass one to scroll it from outside.
  * @param snackbarHost where messages appear, for pages that report the result of an action.
+ * @param actions icon buttons at the end of the top bar, such as an info button.
  * @param content the page body, usually a few [SettingsSection]s.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,14 +44,16 @@ import me.ax4w.tessera.R
 fun SettingsScaffold(
     title: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
     snackbarHost: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = snackbarHost,
         topBar = {
             LargeTopAppBar(
@@ -59,6 +63,7 @@ fun SettingsScaffold(
                         Icon(painterResource(R.drawable.ic_settings_arrow_back), stringResource(R.string.settings_back))
                     }
                 },
+                actions = actions,
                 scrollBehavior = scrollBehavior,
             )
         },

@@ -1,0 +1,2 @@
+- Expressive motion (Settings > Appearance, off by default): springy, bouncy animations with one bounciness slider and a switch per effect. Live tiles grow while they cycle, folders spring open, the app list and search bar stretch when you pull to search, tiles squish and bounce
+- A folder's panel now always opens right under the folder; a taller tile beside it moves down with the rest

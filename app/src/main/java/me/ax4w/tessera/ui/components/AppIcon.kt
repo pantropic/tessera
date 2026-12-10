@@ -68,7 +68,7 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
 ) {
-    IconImage(IconSubject.App(key), size, modifier.size(size), tint)
+    IconImage(IconSubject.App(key), size, tint, modifier.size(size))
 }
 
 /**
@@ -84,21 +84,25 @@ fun FittedAppIcon(
     FittedIcon(IconSubject.App(key), tint, modifier)
 }
 
-/** Like [FittedAppIcon], for the icon of the pinned shortcut [key]. */
+/**
+ * Like [FittedAppIcon], for the icon of the shortcut [key]; with [followTheme] off it keeps its own
+ * colors even while icons are themed.
+ */
 @Composable
 fun FittedShortcutIcon(
     key: ShortcutKey,
     tint: Color,
     modifier: Modifier = Modifier,
+    followTheme: Boolean = true,
 ) {
-    FittedIcon(IconSubject.Shortcut(key), tint, modifier)
+    FittedIcon(IconSubject.Shortcut(key, followTheme), tint, modifier)
 }
 
 /** An icon of [subject] that fills the size its parent gives it, rendered at that size. */
 @Composable
-private fun FittedIcon(subject: IconSubject, tint: Color, modifier: Modifier) {
+private fun FittedIcon(subject: IconSubject, tint: Color, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
-        IconImage(subject, maxWidth, Modifier.fillMaxSize(), tint)
+        IconImage(subject, maxWidth, tint, Modifier.fillMaxSize())
     }
 }
 
@@ -107,7 +111,7 @@ private fun FittedIcon(subject: IconSubject, tint: Color, modifier: Modifier) {
  * [tint], solid over the [LocalGlassBackdrop] on a glass tile.
  */
 @Composable
-private fun IconImage(subject: IconSubject, size: Dp, modifier: Modifier, tint: Color) {
+private fun IconImage(subject: IconSubject, size: Dp, tint: Color, modifier: Modifier = Modifier) {
     val icons = rememberIcons(subject, size)
     val backdrop = LocalGlassBackdrop.current
     val glyphFilter = remember(tint, backdrop) {

@@ -68,7 +68,9 @@ class BackgroundAndSpacingTest {
     /** Over a solid background the status bar icons follow the theme, whatever the wallpaper says. */
     @Test
     fun `solid background icons follow the theme`() {
-        assertTrue(startScreenUsesDarkIcons(BackgroundMode.SolidColor, wallpaperSupportsDarkText = false, dimPercent = 0, darkTheme = false))
+        assertTrue(
+            startScreenUsesDarkIcons(BackgroundMode.SolidColor, wallpaperSupportsDarkText = false, dimPercent = 0, darkTheme = false),
+        )
         assertFalse(startScreenUsesDarkIcons(BackgroundMode.SolidColor, wallpaperSupportsDarkText = true, dimPercent = 0, darkTheme = true))
     }
 
@@ -77,7 +79,11 @@ class BackgroundAndSpacingTest {
     fun `wallpaper icons follow the hint and the dim`() {
         assertTrue(startScreenUsesDarkIcons(BackgroundMode.Wallpaper, wallpaperSupportsDarkText = true, dimPercent = 0, darkTheme = true))
         assertTrue(startScreenUsesDarkIcons(BackgroundMode.Wallpaper, wallpaperSupportsDarkText = true, dimPercent = 25, darkTheme = false))
-        assertFalse(startScreenUsesDarkIcons(BackgroundMode.Wallpaper, wallpaperSupportsDarkText = true, dimPercent = 40, darkTheme = false))
-        assertFalse(startScreenUsesDarkIcons(BackgroundMode.Wallpaper, wallpaperSupportsDarkText = false, dimPercent = 0, darkTheme = false))
+        assertFalse(
+            startScreenUsesDarkIcons(BackgroundMode.Wallpaper, wallpaperSupportsDarkText = true, dimPercent = 40, darkTheme = false),
+        )
+        assertFalse(
+            startScreenUsesDarkIcons(BackgroundMode.Wallpaper, wallpaperSupportsDarkText = false, dimPercent = 0, darkTheme = false),
+        )
     }
 }

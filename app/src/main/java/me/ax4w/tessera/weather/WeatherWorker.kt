@@ -25,10 +25,10 @@ private const val REFRESH_INTERVAL_MINUTES = 60L
  */
 class WeatherWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    /** Refreshes the cache; asks to be retried later if the network failed. */
+    /** Refreshes the cache if it needs it; asks to be retried later if the network failed. */
     override suspend fun doWork(): Result {
         val repository = (applicationContext as TesseraApp).container.weatherRepository
-        return if (repository.refresh()) Result.success() else Result.retry()
+        return if (repository.backgroundRefresh()) Result.success() else Result.retry()
     }
 }
 

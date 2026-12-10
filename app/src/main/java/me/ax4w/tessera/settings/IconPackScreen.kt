@@ -35,8 +35,8 @@ import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.ui.tesseraViewModel
 
 /** Side of the pack's own icon and of each sample icon, in dp (also the size they are decoded at). */
-private val PackIconSize = 40.dp
-private val SampleIconSize = 36.dp
+private val PACK_ICON_SIZE = 40.dp
+private val SAMPLE_ICON_SIZE = 36.dp
 
 /** Number of sample icons shown under a pack's name. */
 private const val SAMPLE_COUNT = 4
@@ -89,13 +89,13 @@ class IconPackViewModel(private val apps: AppRepository) : ViewModel() {
  * @param onBack returns to the main settings list.
  */
 @Composable
-fun IconPackScreen(onBack: () -> Unit) {
+fun IconPackScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val picker = tesseraViewModel { IconPackViewModel(it.appRepository) }
     val settings = settingsViewModel()
     val packs by picker.packs.collectAsStateWithLifecycle()
     val selected by settings.settings.collectAsStateWithLifecycle()
 
-    SettingsScaffold(title = stringResource(R.string.iconpack_title), onBack = onBack) {
+    SettingsScaffold(title = stringResource(R.string.iconpack_title), onBack = onBack, modifier = modifier) {
         SettingsSection(null) {
             IconPackRow(
                 title = stringResource(R.string.iconpack_none),
@@ -134,12 +134,12 @@ private fun IconPackRow(
         title = title,
         supportingText = supportingText,
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-        leading = icon?.let { { Image(it, contentDescription = null, modifier = Modifier.size(PackIconSize)) } },
+        leading = icon?.let { { Image(it, contentDescription = null, modifier = Modifier.size(PACK_ICON_SIZE)) } },
         trailing = { RadioButton(selected = selected, onClick = null) },
         belowContent = samples.takeIf { it.isNotEmpty() }?.let {
             {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    it.forEach { sample -> Image(sample, contentDescription = null, modifier = Modifier.size(SampleIconSize)) }
+                    it.forEach { sample -> Image(sample, contentDescription = null, modifier = Modifier.size(SAMPLE_ICON_SIZE)) }
                 }
             }
         },

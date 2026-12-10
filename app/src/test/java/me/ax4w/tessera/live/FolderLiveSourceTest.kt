@@ -17,7 +17,8 @@ import org.junit.Test
 /** Tests for the folder badge: [folderBadgeFaces] and [FolderLiveSource]. */
 class FolderLiveSourceTest {
 
-    private val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")), FolderApp(appKey("c")))))
+    private val folder =
+        Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")), FolderApp(appKey("c")))))
 
     /** A source that gives each app tile a badge with the count named in [counts] (by package). */
     private fun source(counts: Map<String, Int>) = object : LiveSource {

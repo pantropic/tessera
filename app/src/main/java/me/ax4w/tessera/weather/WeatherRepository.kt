@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.SettingsRepository
@@ -22,15 +23,19 @@ import me.ax4w.tessera.settings.SettingsRepository
  * The user's choices (location and unit) live in [SettingsRepository]; the last result lives in
  * its own DataStore. Refreshing happens in three places: the hourly [WeatherWorker] (no location
  * access), [onForeground] when the launcher becomes visible (the only place that reads the device's
- * location), and straight away when the location or unit changes (see [start]).
+ * location), and straight away when the location or unit changes (see [start]). Without a Weather
+ * tile on the start screen nothing refreshes in the background and the location isn't read: nobody
+ * would see the result.
  *
  * @param context the application context.
  * @param settingsRepository where the location and unit come from.
+ * @param hasWeatherTile whether the start screen has a Weather tile.
  * @param client the network access, replaceable in tests.
  */
 class WeatherRepository(
     context: Context,
     private val settingsRepository: SettingsRepository,
+    private val hasWeatherTile: Flow<Boolean>,
     private val client: OpenMeteoClient = OpenMeteoClient(),
     private val deviceLocation: DeviceLocationProvider = DeviceLocationProvider(context),
     private val scheduler: WeatherScheduler = WeatherScheduler(context),
@@ -60,10 +65,27 @@ class WeatherRepository(
         .distinctUntilChanged()
 
     /**
-     * Reacts to the user changing the weather location or unit: starts or stops the hourly refresh
-     * and refreshes at once. Collects in [scope] for as long as it lives.
+     * Keeps the hourly refresh scheduled exactly while there is a place and a Weather tile (refreshing at
+     * once if a new tile shows old data), and reacts to the user changing the weather location or unit by
+     * refreshing at once. Collects in [scope] for as long as it lives.
      */
     fun start(scope: CoroutineScope) {
+        scope.launch {
+            combine(settingsRepository.settings.map { it.weatherLocation != null }, hasWeatherTile) { hasPlace, hasTile ->
+                hasPlace && hasTile
+            }
+                .distinctUntilChanged()
+                .withIndex()
+                .collect { (index, needed) ->
+                    if (needed) {
+                        scheduler.schedule()
+                        // Only for a tile pinned now; at startup the launcher may not even be visible.
+                        if (index > 0) refreshIfStale()
+                    } else {
+                        scheduler.cancel()
+                    }
+                }
+        }
         scope.launch {
             settingsRepository.settings
                 .map { it.weatherLocation to it.temperatureUnit }
@@ -71,10 +93,7 @@ class WeatherRepository(
                 .drop(1) // The value at startup is not a change; the foreground handles it.
                 .collect { (location, _) ->
                     permissionGranted.value = deviceLocation.hasPermission()
-                    if (location == null) {
-                        scheduler.cancel()
-                    } else {
-                        scheduler.schedule()
+                    if (location != null) {
                         // The choice is made in settings, so the launcher is in the foreground and
                         // may read the position; this gives the user feedback right away.
                         if (location == WeatherLocation.Automatic && permissionGranted.value) {
@@ -93,6 +112,7 @@ class WeatherRepository(
      */
     suspend fun onForeground() {
         permissionGranted.value = deviceLocation.hasPermission()
+        if (!hasWeatherTile.first()) return
         val settings = settingsRepository.settings.first()
         val location = settings.weatherLocation ?: return
         scheduler.schedule()
@@ -106,6 +126,39 @@ class WeatherRepository(
      * there is nothing to fetch.
      */
     suspend fun refresh(): Boolean = refresh(settingsRepository.settings.first())
+
+    /**
+     * The [WeatherWorker]'s refresh: fetches only if the data is missing, old or failed last time (the
+     * launcher may have refreshed it minutes ago), and stops the schedule if the Weather tile is gone.
+     * Returns false if the fetch failed, so the worker may retry.
+     */
+    suspend fun backgroundRefresh(): Boolean {
+        if (!hasWeatherTile.first()) {
+            scheduler.cancel()
+            return true
+        }
+        return refreshIfStale()
+    }
+
+    /** [refresh] if the data is missing, old or failed last time ([needsRefresh]); true if nothing was needed. */
+    private suspend fun refreshIfStale(): Boolean {
+        val settings = settingsRepository.settings.first()
+        return !needsRefresh(settings.weatherLocation, cache.data.first(), clock()) || refresh(settings)
+    }
+
+    /**
+     * The refresh the user asked for on the weather screen: for "current location" it first finds
+     * the device's position anew, as they may have moved since the launcher last looked; the screen
+     * is in the foreground, so reading the position is allowed. Returns false if the fetch failed.
+     */
+    suspend fun refreshOnDemand(): Boolean {
+        permissionGranted.value = deviceLocation.hasPermission()
+        val settings = settingsRepository.settings.first()
+        if (settings.weatherLocation == WeatherLocation.Automatic && permissionGranted.value) {
+            resolveDeviceLocation(force = true, recentFixMs = ON_DEMAND_FIX_MS)
+        }
+        return refresh(settings)
+    }
 
     /** [refresh] for the given [settings]. */
     private suspend fun refresh(settings: LauncherSettings): Boolean {
@@ -131,13 +184,14 @@ class WeatherRepository(
 
     /**
      * Reads the device position and the town's name and saves them for the worker and settings,
-     * unless they were resolved recently and [force] is false.
+     * unless they were resolved recently and [force] is false. A position the system already has is
+     * used if it is at most [recentFixMs] old (see [DeviceLocationProvider.currentCoordinates]).
      */
-    private suspend fun resolveDeviceLocation(force: Boolean = false) {
+    private suspend fun resolveDeviceLocation(force: Boolean = false, recentFixMs: Long = RECENT_FIX_MS) {
         val saved = cache.data.first()
         val recent = saved.deviceLocation != null && clock() - saved.deviceLocationAt < WEATHER_STALE_AFTER_MS
         if (recent && !force) return
-        val position = deviceLocation.currentCoordinates()
+        val position = deviceLocation.currentCoordinates(recentFixMs)
         // Only look the name up again when the position moved.
         val name = when {
             position == null -> null

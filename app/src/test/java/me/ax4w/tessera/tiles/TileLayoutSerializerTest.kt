@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
-import java.io.ByteArrayInputStream
 import androidx.datastore.core.CorruptionException
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -51,11 +51,46 @@ class TileLayoutSerializerTest {
     }
 
     @Test
-    fun photoSlideshowChoiceSurvivesARoundTrip() = runTest {
+    fun layoutWrittenBeforeClockFacesStillLoadsAsAutomatic() = runTest {
+        val layout = decode(
+            """{"tiles":[{"id":"a","kind":{"type":"app","app":{"packageName":"p","className":"C","userSerial":0}}},
+            {"id":"f","kind":{"type":"folder","folderId":"f","name":"F","apps":[{"app":{"packageName":"q","className":"C","userSerial":0}}]}}],
+            "seeded":true}""",
+        )
+        assertNull(layout.tiles.first().clockFace)
+        assertNull((layout.tiles.last().kind as TileKind.Folder).apps.single().clockFace)
+    }
+
+    @Test
+    fun layoutWrittenBeforeTileShortcutsShowsAllShortcuts() = runTest {
+        val layout = decode(
+            """{"tiles":[{"id":"a","kind":{"type":"weather"},"size":"Large","shape":"sunny"}],"seeded":true}""",
+        )
+        assertTrue(layout.tiles.single().showShortcuts)
+        assertTrue(layout.tiles.single().hiddenShortcuts.isEmpty())
+    }
+
+    @Test
+    fun tileShortcutChoicesSurviveARoundTrip() = runTest {
         val layout = TileLayout(
             tiles = listOf(
-                tile("on").copy(photoSlideshow = true),
-                tile("off").copy(photoSlideshow = false),
+                tile("off").copy(showShortcuts = false),
+                tile("some").copy(hiddenShortcuts = setOf("compose", "contact-1")),
+                tile("all"),
+            ),
+            seeded = true,
+        )
+        val output = ByteArrayOutputStream()
+        TileLayoutSerializer.writeTo(layout, output)
+        assertEquals(layout, decode(output.toByteArray().decodeToString()))
+    }
+
+    @Test
+    fun photoSlideshowAndClockChoicesSurviveARoundTrip() = runTest {
+        val layout = TileLayout(
+            tiles = listOf(
+                tile("on").copy(photoSlideshow = true, clockFace = true),
+                tile("off").copy(photoSlideshow = false, clockFace = false),
                 tile("auto"),
             ),
             seeded = true,
@@ -242,7 +277,7 @@ class TileLayoutSerializerTest {
     fun folderChildOriginSurvivesARoundTripAndOldChildrenHaveNone() = runTest {
         val origin = GridOrigin(3, TileSize.Large, TileShape.Circle)
         val layout = TileLayout(
-            tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b"))))))
+            tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b")))))),
         )
         val bytes = ByteArrayOutputStream().also { runBlocking { TileLayoutSerializer.writeTo(layout, it) } }.toByteArray()
         assertEquals(layout, decode(bytes.decodeToString()))

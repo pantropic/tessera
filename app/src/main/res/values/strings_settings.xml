@@ -6,7 +6,7 @@
     <string name="settings_back">Back</string>
 
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_appearance_summary">Theme, background, blur and glass</string>
+    <string name="settings_appearance_summary">Theme, background, glass and motion</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow device</string>
     <string name="settings_theme_light">Light</string>
@@ -27,11 +27,22 @@
     <string name="settings_tile_spacing_roomy">Roomy</string>
 
     <string name="settings_section_tiles">Tiles</string>
-    <string name="settings_tiles_summary">Spacing, icons and labels</string>
+    <string name="settings_tiles_summary">Spacing, icons, labels and buttons</string>
     <string name="settings_theme_all_icons">Theme app icons</string>
     <string name="settings_theme_all_icons_summary">Match icons to your colors. Off shows every app\'s own colorful icon.</string>
     <string name="settings_show_tile_labels">Show labels on tiles</string>
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
+    <string name="settings_show_settings_button">Settings button</string>
+    <string name="settings_show_settings_button_summary">The round button below your tiles. Without it, touch and hold an empty spot to open settings.</string>
+    <string name="settings_large_tile_shortcuts">Shortcuts on large tiles</string>
+    <string name="settings_large_tile_shortcuts_summary">Large app tiles show the app\'s shortcuts, like New message, as buttons</string>
+    <string name="settings_changelog">What\'s new</string>
+    <string name="settings_changelog_summary">What changed in each version</string>
+    <string name="settings_changelog_version">Version %1$s</string>
+    <string name="settings_theme_tile_shortcuts">Theme shortcut icons</string>
+    <string name="settings_theme_tile_shortcuts_summary">Match shortcut buttons to your colors. Off shows contacts and other shortcuts in their own colors.</string>
+    <string name="settings_show_all_apps_button">All apps button</string>
+    <string name="settings_show_all_apps_button_summary">The button below your tiles. Without it, swipe to reach your apps.</string>
 
     <string name="settings_section_app_list">App list</string>
     <string name="settings_app_list_summary">Search, web search, blur and hidden apps</string>
@@ -48,6 +59,8 @@
     <string name="settings_search_on_open_summary">The search field is ready to type in when you swipe to the app list</string>
     <string name="settings_web_search">Search the web</string>
     <string name="settings_web_search_summary">Search with DuckDuckGo in your browser</string>
+    <string name="settings_letter_slider">Letter slider</string>
+    <string name="settings_letter_slider_summary">Slide along the letters beside the list to jump to an app</string>
     <string name="settings_app_list_blur">Blur wallpaper</string>
     <string name="settings_app_list_blur_summary">Show your wallpaper blurred behind the app list</string>
 
