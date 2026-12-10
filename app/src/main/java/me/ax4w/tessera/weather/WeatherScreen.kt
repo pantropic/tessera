@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +32,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +69,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -71,6 +78,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -373,12 +381,7 @@ private fun ForecastCard(weather: Weather, today: LocalDate, modifier: Modifier 
         Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
             if (weather.nextHours.isNotEmpty()) {
                 CardHeading(R.string.weather_screen_hourly)
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(HOUR_GAP),
-                ) {
-                    weather.nextHours.forEach { HourColumn(it, is24Hour) }
-                }
+                HourRow(weather.nextHours, is24Hour)
             }
             if (days.isNotEmpty()) {
                 // Collapsed whenever the screen opens: the hours and the details matter more at a glance.
@@ -437,6 +440,46 @@ private fun CardHeading(@StringRes text: Int, modifier: Modifier = Modifier) {
 }
 
 /**
+ * The next hours side by side, scrolling sideways. As many whole hours as fit share the row's width
+ * ([fitColumns]) and a fling snaps to an hour, so neither edge ever shows half of one. An hour is as wide
+ * as the widest time, temperature or chance of rain needs, so large font sizes still fit.
+ */
+@Composable
+private fun HourRow(hours: List<HourForecast>, is24Hour: Boolean, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelStyle = MaterialTheme.typography.labelMedium
+    val temperatureStyle = MaterialTheme.typography.titleMedium
+    val widestChance = stringResource(R.string.weather_screen_percent, WIDEST_PERCENT)
+    val showsChance = hours.any { shownPrecipitationChance(it.precipitationChance) != null }
+    val minWidth = remember(hours, is24Hour, density, labelStyle, temperatureStyle, widestChance, showsChance) {
+        val texts = hours.maxOf { hour ->
+            maxOf(
+                measurer.measure(formatHour(hour.hour, is24Hour), labelStyle).size.width,
+                measurer.measure(formatTemperature(hour.temperature), temperatureStyle).size.width,
+            )
+        }
+        val chance = if (showsChance) {
+            measurer.measure(widestChance, labelStyle).size.width + with(density) { (DROP_SIZE + DROP_GAP).roundToPx() }
+        } else {
+            0
+        }
+        with(density) { maxOf(texts, chance).toDp() }.coerceAtLeast(HOUR_MIN_WIDTH)
+    }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val fit = fitColumns(available = maxWidth.value, minWidth = minWidth.value, gap = HOUR_GAP.value)
+        val listState = rememberLazyListState()
+        LazyRow(
+            state = listState,
+            flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
+            horizontalArrangement = Arrangement.spacedBy(HOUR_GAP),
+        ) {
+            items(hours) { HourColumn(it, is24Hour, Modifier.width(fit.width.dp)) }
+        }
+    }
+}
+
+/**
  * One hour of the forecast: its time, the sky's icon, the temperature and, last so the others stay in line
  * without it, the chance of rain; read as one item.
  */
@@ -450,9 +493,7 @@ private fun HourColumn(hour: HourForecast, is24Hour: Boolean, modifier: Modifier
         precipitation,
     )
     Column(
-        modifier
-            .widthIn(min = HOUR_MIN_WIDTH)
-            .clearAndSetSemantics { contentDescription = summary },
+        modifier.clearAndSetSemantics { contentDescription = summary },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(HOUR_ITEM_GAP),
     ) {
@@ -726,6 +767,9 @@ private val HOUR_GAP = 12.dp
 
 /** Space between an hour's time, icon and temperature. */
 private val HOUR_ITEM_GAP = 4.dp
+
+/** The widest chance of rain an hour can show, for measuring the hours' width. */
+private const val WIDEST_PERCENT = 100
 
 /** Narrowest an hour's column gets, so short labels don't crowd. */
 private val HOUR_MIN_WIDTH = 48.dp
