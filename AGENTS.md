@@ -98,6 +98,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 - Never use `graphicsLayer { shadowElevation }` on concave tile shapes: the platform's concave
   shadow tessellation hangs the render thread (ANR). Use Compose `Modifier.dropShadow`.
+- The wallpaper blur (`ui/WindowBlur.kt`) lives on the window's dim layer. Never drop the blur flags
+  while the radius is above 0: the system fades the layer out with its blur intact and can leave the
+  wallpaper blurred until a force stop. Radius to 0 first, flags off a moment later.
 - A tile's live-faces flow is keyed on what the sources read (id, kind, size, `photoSlideshow`, `clockFace`).
   If a source starts reading another tile field, add it to that `remember` key in `StartScreen`
   (`GridTile`). A folder's face flow depends on its children through `kind`.
