@@ -685,15 +685,15 @@ private const val SMALL_SHAPE_INSET = 0.02f
 private const val SHAPE_CONTENT_FRACTION = 0.6f
 
 // Shares of the large shape's content height; without a feels-like line the others share its part.
-private const val ICON_WEIGHT = 0.3f
-private const val TEMPERATURE_WEIGHT = 0.4f
-private const val LABEL_WEIGHT = 0.17f
-private const val FEELS_LIKE_WEIGHT = 0.13f
+private const val ICON_WEIGHT = 0.27f
+private const val TEMPERATURE_WEIGHT = 0.37f
+private const val LABEL_WEIGHT = 0.18f
+private const val FEELS_LIKE_WEIGHT = 0.18f
 
 // Largest text sizes inside the shapes, in sp; FittedText shrinks from there.
 private const val TEMPERATURE_MAX_SIZE = 72f
 private const val LABEL_MAX_SIZE = 18f
-private const val FEELS_LIKE_MAX_SIZE = 14f
+private const val FEELS_LIKE_MAX_SIZE = LABEL_MAX_SIZE
 private const val HIGH_LOW_MAX_SIZE = 36f
 
 /** Smallest text size FittedText shrinks to, in sp. */
