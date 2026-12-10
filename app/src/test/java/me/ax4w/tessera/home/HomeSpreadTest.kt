@@ -30,4 +30,20 @@ class HomeSpreadTest {
         assertNull(spreadGap(2000, listOf(FoldLine(0, 2000, vertical = false, occludes = true)), minPaneWidth = 800))
         assertNull(spreadGap(2000, listOf(FoldLine(600, 600, vertical = true)), minPaneWidth = 800))
     }
+
+    /** Folded, the start page is the whole pager and rests at its left edge either way. */
+    @Test
+    fun aSinglePageRestsAtTheLeftEdge() {
+        assertEquals(0, pageLeftAtHome(index = 0, pageSize = 1080, pageSpacing = 0, viewportWidth = 1080, rtl = false))
+        assertEquals(0, pageLeftAtHome(index = 0, pageSize = 1080, pageSpacing = 0, viewportWidth = 1080, rtl = true))
+    }
+
+    /** Unfolded, the main grid (page 1) rests right of the crease, or left of it in RTL. */
+    @Test
+    fun theMainGridRestsBesideTheCrease() {
+        assertEquals(0, pageLeftAtHome(index = 0, pageSize = 1000, pageSpacing = 80, viewportWidth = 2080, rtl = false))
+        assertEquals(1080, pageLeftAtHome(index = 1, pageSize = 1000, pageSpacing = 80, viewportWidth = 2080, rtl = false))
+        assertEquals(1080, pageLeftAtHome(index = 0, pageSize = 1000, pageSpacing = 80, viewportWidth = 2080, rtl = true))
+        assertEquals(0, pageLeftAtHome(index = 1, pageSize = 1000, pageSpacing = 80, viewportWidth = 2080, rtl = true))
+    }
 }

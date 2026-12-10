@@ -305,7 +305,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   closing blur the cover screen and the extra grid with the hinge angle (`home/HingeSweep.kt`). The
   status bar can't be blurred (the system draws it), so it hides while the phone is part-way open
   (`hidesStatusBar`); layouts measure it with `statusBarsIgnoringVisibility` so nothing moves.
-  "Close apps into their tiles" answers from the main grid only (`ClosingAppRelay` holds one handler).
+  "Close apps into their tiles" asks both grids (`ClosingAppResponder`s); the best match wins (`closeRank`:
+  activity, app, folder; the main grid on a tie), placed where its page rests at home (`pageLeftAtHome`).
 - Settings → "Experimental" holds features that depend on undocumented system behavior, each off by
   default. First: "Close apps into their tiles" (`closeAppsIntoTiles`): Launcher3's recents (Pixel and
   AOSP Quickstep, also when a third-party launcher is home) puts a `GestureNavContract` into the home

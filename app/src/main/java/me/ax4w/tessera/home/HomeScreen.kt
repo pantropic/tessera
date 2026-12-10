@@ -167,6 +167,17 @@ fun HomeScreen(
                     hingeBlur.applyTo(this, front, fromRight = !rtl)
                 },
         ) {
+            // Where a page will sit once the home reset has landed, for closing apps into its tiles.
+            val homeLeftOf = { page: HomePage ->
+                val layout = pagerState.layoutInfo
+                pageLeftAtHome(
+                    index = currentPages.indexOf(page),
+                    pageSize = layout.pageSize,
+                    pageSpacing = layout.pageSpacing,
+                    viewportWidth = layout.viewportSize.width,
+                    rtl = rtl,
+                )
+            }
             // The main grid is the first page folded and the second unfolded. As movable content it
             // moves to its new page when the phone folds or unfolds instead of being built anew, so
             // its state and its widgets' views stay (a fresh widget view can pick up the other
@@ -183,6 +194,7 @@ fun HomeScreen(
                         appListBeside = spread && pagerState.currentPage >= APP_LIST_POSITION,
                         onCloseAppList = { scope.launch { pagerState.animateScrollToPage(HOME_POSITION) } },
                         spread = startSpread.takeIf { spread },
+                        homePageLeft = { homeLeftOf(HomePage.Start) },
                     )
                 }
             }
@@ -213,6 +225,7 @@ fun HomeScreen(
                             onOpenAppList = {},
                             pane = TilePane.Extra,
                             spread = startSpread,
+                            homePageLeft = { homeLeftOf(HomePage.ExtraStart) },
                         )
                         HomePage.Start -> mainStart()
                         HomePage.AppList -> AppListScreen(

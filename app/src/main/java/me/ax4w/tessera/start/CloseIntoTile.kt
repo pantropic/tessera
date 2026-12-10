@@ -41,6 +41,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.ax4w.tessera.home.ClosingAppRelay
+import me.ax4w.tessera.home.ClosingAppResponder
+import me.ax4w.tessera.home.ClosingOffer
 import me.ax4w.tessera.home.GestureNavContract
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -113,13 +115,16 @@ internal fun Modifier.recordInto(picture: GraphicsLayer): Modifier = drawWithCon
 
 /**
  * Answers the system's question where the app being swiped away should go, on the spot, while
- * [enabled]: with its tile, or the folder holding it ([closeTargetTileId]). The home reset (scroll to
+ * [enabled]: with its tile, or the folder holding it ([closeTarget]). The home reset (scroll to
  * top, back to the start page) only lands in the next frame, so the tile's place is worked out as it
- * will be then. The tile hides while a surface showing it flies in from the app's window, and shows again
+ * will be then. On an unfolded screen each grid offers its tile to [closingApps], which lands the best. The tile hides while a surface showing it flies in from the app's window, and shows again
  * when the system is done. Stays silent when the app has no tile, the tile won't be wholly on screen or
  * isn't recorded, or a folder is open; the system then plays its usual animation.
  *
  * @param tiles the grid's tiles, in order.
+ * @param mainGrid whether this is the main grid, which wins a tie with the extra grid of an unfolded screen.
+ * @param homePageLeft how far right of the window's left edge this grid's page will sit once the home
+ *   reset has landed: 0 on a single grid, half the screen and the crease for the main grid when unfolded.
  * @param scroll how far the start screen is scrolled now, in pixels; the reset takes it back to 0.
  * @param onClosingInto told the cells of the tile an app is about to close into, so the start screen's
  *   returning tiles can spread out from it.
@@ -129,7 +134,9 @@ internal fun CloseIntoTileHandler(
     closingApps: ClosingAppRelay,
     enabled: Boolean,
     tiles: List<StartTileUi>,
+    mainGrid: Boolean,
     folderOpen: Boolean,
+    homePageLeft: () -> Int,
     scroll: () -> Int,
     anchors: TileAnchors,
     onClosingInto: (GridArea) -> Unit,
@@ -141,34 +148,38 @@ internal fun CloseIntoTileHandler(
     val currentTiles by rememberUpdatedState(tiles)
     val currentFolderOpen by rememberUpdatedState(folderOpen)
     val currentScroll by rememberUpdatedState(scroll)
+    val currentHomePageLeft by rememberUpdatedState(homePageLeft)
+    val currentMainGrid by rememberUpdatedState(mainGrid)
     val currentOnClosingInto by rememberUpdatedState(onClosingInto)
     DisposableEffect(closingApps, view, anchors) {
-        val handler: (GestureNavContract) -> Unit = handler@{ contract ->
-            if (!currentEnabled || currentFolderOpen) return@handler
-            val tileId = closeTargetTileId(
+        val responder = ClosingAppResponder responder@{ contract ->
+            if (!currentEnabled || currentFolderOpen) return@responder null
+            val target = closeTarget(
                 tiles = currentTiles.map { it.tile },
                 packageName = contract.component.packageName,
                 className = contract.component.className,
                 userSerial = userManager.getSerialNumberForUser(contract.user),
-            ) ?: return@handler
-            val now = anchors.boundsOf(tileId) ?: return@handler
-            val picture = anchors.pictureOf(tileId) ?: return@handler
-            // After the reset the start page sits at the window's left edge, scrolled to the top.
-            val atHome = Rect(now).apply { offset(-anchors.pageLeft(), currentScroll()) }
+            ) ?: return@responder null
+            val tileId = target.tileId
+            val now = anchors.boundsOf(tileId) ?: return@responder null
+            val picture = anchors.pictureOf(tileId) ?: return@responder null
+            // After the reset this grid's page sits at its home place, scrolled to the top.
+            val atHome = Rect(now).apply { offset(currentHomePageLeft() - anchors.pageLeft(), currentScroll()) }
             val window = view.rootView
-            val content = window.findViewById<FrameLayout>(android.R.id.content) ?: return@handler
+            val content = window.findViewById<FrameLayout>(android.R.id.content) ?: return@responder null
             val onWindow = isWhollyOnScreen(
                 atHome.left.toFloat(), atHome.top.toFloat(), atHome.right.toFloat(), atHome.bottom.toFloat(),
                 window.width.toFloat(), window.height.toFloat(),
             )
-            if (onWindow) {
+            if (!onWindow) return@responder null
+            ClosingOffer(rank = closeRank(target.match, currentMainGrid)) {
                 currentTiles.firstOrNull { it.tile.id == tileId }?.let { currentOnClosingInto(it.placement.area()) }
                 val finished = closeInto(contract, view, content, atHome, picture, anchors, tileId)
                 scope.launch { finished() }
             }
         }
-        closingApps.handler = handler
-        onDispose { if (closingApps.handler === handler) closingApps.handler = null }
+        closingApps.add(responder)
+        onDispose { closingApps.remove(responder) }
     }
 }
 

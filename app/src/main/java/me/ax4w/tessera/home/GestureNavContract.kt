@@ -19,18 +19,44 @@ private const val TAG = "GestureNavContract"
 
 /**
  * Hands the system's [GestureNavContract] from the home intent to whoever can answer it on the spot
- * (the start screen sets [handler] while it is shown). The answer can't wait for the UI's next frame: the
- * system picks where its animation goes moments after asking.
+ * (each start grid adds a [ClosingAppResponder] while it is shown). The answer can't wait for the UI's
+ * next frame: the system picks where its animation goes moments after asking.
+ *
+ * On an unfolded screen two grids are shown, and either may hold the closing app: every responder
+ * makes an offer and the one with the lowest [ClosingOffer.rank] lands it.
  */
 class ClosingAppRelay {
-    /** Answers a question synchronously, or ignores it; null while nobody can answer. */
-    var handler: ((GestureNavContract) -> Unit)? = null
+    private val responders = mutableListOf<ClosingAppResponder>()
 
-    /** Passes [contract] to the [handler], if any. */
+    /** Lets [responder] offer a place for closing apps until it is [remove]d. */
+    fun add(responder: ClosingAppResponder) {
+        responders += responder
+    }
+
+    /** Stops asking [responder]. */
+    fun remove(responder: ClosingAppResponder) {
+        responders -= responder
+    }
+
+    /** Lands [contract] with the best offer, if anyone has a place for the app. */
     fun answer(contract: GestureNavContract) {
-        handler?.invoke(contract)
+        responders.mapNotNull { it.offer(contract) }.minByOrNull { it.rank }?.land?.invoke()
     }
 }
+
+/** A start grid that may have a place for a closing app. */
+fun interface ClosingAppResponder {
+    /** This grid's place for the app [contract] names, or null if it has none (or won't answer now). */
+    fun offer(contract: GestureNavContract): ClosingOffer?
+}
+
+/**
+ * A grid's place for a closing app.
+ *
+ * @property rank how good a place it is; lower wins (see `closeRank` in the start screen).
+ * @property land sends the answer and starts the landing; run for the winning offer only.
+ */
+class ClosingOffer(val rank: Int, val land: () -> Unit)
 
 /**
  * The system's question "where does this app go?", asked when the user swipes home from an app

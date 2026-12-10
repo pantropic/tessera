@@ -83,3 +83,17 @@ internal object HalfPageSize : PageSize {
     override fun Density.calculateMainAxisPageSize(availableSpace: Int, pageSpacing: Int): Int =
         (availableSpace - pageSpacing) / 2
 }
+
+/**
+ * How far right of the pager's left edge page [index] sits when the pager rests at its home position
+ * (page 0 first in view), in pixels: what a grid's tiles will be offset by once the home reset has
+ * landed. Pages run from the start edge, so in RTL page 0 is at the right.
+ *
+ * @param pageSize the width of one page.
+ * @param pageSpacing the gap between pages (the crease on an unfolded screen).
+ * @param viewportWidth the pager's width.
+ */
+fun pageLeftAtHome(index: Int, pageSize: Int, pageSpacing: Int, viewportWidth: Int, rtl: Boolean): Int {
+    val fromStart = index * (pageSize + pageSpacing)
+    return if (rtl) viewportWidth - fromStart - pageSize else fromStart
+}

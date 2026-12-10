@@ -141,6 +141,8 @@ import me.ax4w.tessera.widgets.WidgetRequest
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
  * @param pane which grid this screen shows.
  * @param spread what the two grids of an unfolded screen share; null on a single grid.
+ * @param homePageLeft how far right of the window's left edge this grid will sit once the home reset
+ *   has landed, for closing apps into its tiles: 0 on a single grid.
  */
 @Composable
 fun StartScreen(
@@ -154,6 +156,7 @@ fun StartScreen(
     onCloseAppList: () -> Unit = {},
     pane: TilePane = TilePane.Main,
     spread: StartSpread? = null,
+    homePageLeft: () -> Int = { 0 },
 ) {
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
@@ -222,18 +225,17 @@ fun StartScreen(
     }
     val tileAnchors = remember { TileAnchors() }
     val motion = rememberHomeMotion(editing = state.inEditMode, enterAnimations = enterAnimations)
-    // The system asks one launcher surface; the main grid answers (the extra grid only shows unfolded).
-    if (isMain) {
-        CloseIntoTileHandler(
-            closingApps = closingApps,
-            enabled = state.closeAppsIntoTiles,
-            tiles = state.tiles,
-            folderOpen = state.openFolder != null,
-            scroll = { scrollState.value },
-            anchors = tileAnchors,
-            onClosingInto = motion::closingInto,
-        )
-    }
+    CloseIntoTileHandler(
+        closingApps = closingApps,
+        enabled = state.closeAppsIntoTiles,
+        tiles = tiles,
+        mainGrid = isMain,
+        folderOpen = state.openFolder != null,
+        homePageLeft = homePageLeft,
+        scroll = { scrollState.value },
+        anchors = tileAnchors,
+        onClosingInto = motion::closingInto,
+    )
 
     BoxWithConstraints(
         modifier
