@@ -4,6 +4,13 @@ package me.ax4w.tessera.weather
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -43,9 +51,14 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +68,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -360,12 +374,48 @@ private fun ForecastCard(weather: Weather, modifier: Modifier = Modifier) {
                 }
             }
             if (days.isNotEmpty()) {
-                CardHeading(R.string.weather_screen_daily)
-                Column(verticalArrangement = Arrangement.spacedBy(DAY_GAP)) {
-                    days.forEach { DayRow(it, today, dayPrecipitation) }
+                // Collapsed whenever the screen opens: the hours and the details matter more at a glance.
+                var daysExpanded by rememberSaveable { mutableStateOf(false) }
+                CollapsibleHeading(R.string.weather_screen_daily, daysExpanded, onToggle = { daysExpanded = !daysExpanded })
+                AnimatedVisibility(daysExpanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DAY_GAP)) {
+                        days.forEach { DayRow(it, today, dayPrecipitation) }
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * A heading inside the forecast card that shows or hides what follows it: the whole row is the button,
+ * with a chevron pointing where the content will go.
+ */
+@Composable
+private fun CollapsibleHeading(@StringRes text: Int, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val rotation by animateFloatAsState(if (expanded) 0f else HALF_TURN, label = "chevron")
+    val state = stringResource(if (expanded) R.string.weather_screen_expanded else R.string.weather_screen_collapsed)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = HEADING_MIN_HEIGHT)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(
+                onClickLabel = stringResource(if (expanded) R.string.weather_screen_collapse else R.string.weather_screen_expand),
+                onClick = onToggle,
+            )
+            .semantics {
+                heading()
+                stateDescription = state
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(text), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Icon(
+            painterResource(R.drawable.ic_applist_expand_less),
+            contentDescription = null,
+            modifier = Modifier.rotate(rotation),
+        )
     }
 }
 
@@ -678,6 +728,12 @@ private val HOUR_ITEM_GAP = 4.dp
 
 /** Narrowest an hour's column gets, so short labels don't crowd. */
 private val HOUR_MIN_WIDTH = 48.dp
+
+/** A collapsible heading's height, enough for a touch target. */
+private val HEADING_MIN_HEIGHT = 48.dp
+
+/** The chevron's turn while the content is hidden: pointing down. */
+private const val HALF_TURN = 180f
 
 /** Space between two days of the forecast. */
 private val DAY_GAP = 12.dp

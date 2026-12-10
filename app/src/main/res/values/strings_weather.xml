@@ -55,6 +55,11 @@
     <string name="weather_screen_back">Back</string>
     <string name="weather_screen_hourly">Next hours</string>
     <string name="weather_screen_daily">Next days</string>
+    <!-- Screen reader action and state of the "Next days" heading, which shows or hides the days. -->
+    <string name="weather_screen_expand">Show</string>
+    <string name="weather_screen_collapse">Hide</string>
+    <string name="weather_screen_expanded">Expanded</string>
+    <string name="weather_screen_collapsed">Collapsed</string>
     <!-- First row of the daily forecast. -->
     <string name="weather_screen_today">Today</string>
     <!-- Screen reader summary of an hour: %1$s the hour (e.g. "14" or "2 PM"), %2$s the temperature, %3$s the condition. -->
