@@ -241,6 +241,7 @@ private fun BuiltInColorTheme.nameRes(): Int = when (this) {
     BuiltInColorTheme.Catppuccin -> R.string.color_theme_catppuccin
     BuiltInColorTheme.Everforest -> R.string.color_theme_everforest
     BuiltInColorTheme.Gruvbox -> R.string.color_theme_gruvbox
+    BuiltInColorTheme.Monochrome -> R.string.color_theme_monochrome
     BuiltInColorTheme.Nord -> R.string.color_theme_nord
     BuiltInColorTheme.RosePine -> R.string.color_theme_rose_pine
     BuiltInColorTheme.Solarized -> R.string.color_theme_solarized

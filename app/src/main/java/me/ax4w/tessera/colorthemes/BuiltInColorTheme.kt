@@ -3,9 +3,10 @@ package me.ax4w.tessera.colorthemes
 
 /**
  * The color themes Tessera ships, in the order they are listed: popular editor and terminal palettes,
- * each with the flavor its authors made for light and for dark. All of them are MIT licensed; the
- * colors are taken from their published palettes. Accents are chosen so the three tile colors
- * ([PaletteColors.primary], secondary, tertiary) are clearly different hues.
+ * each with the flavor its authors made for light and for dark, plus Tessera's own [Monochrome]. The
+ * editor palettes are MIT licensed; their colors are taken from the published palettes. Accents are
+ * chosen so the three tile colors ([PaletteColors.primary], secondary, tertiary) are clearly
+ * different: different hues, or for [Monochrome] different greys.
  *
  * Ids are persisted (the selected theme is stored by [id]), so never change them.
  */
@@ -33,6 +34,18 @@ enum class BuiltInColorTheme(
         id = "gruvbox",
         light = palette(0xFBF1C7, 0x3C3836, 0x7C6F64, 0xB57614, 0x427B58, 0x8F3F71, 0x9D0006),
         dark = palette(0x282828, 0xEBDBB2, 0xA89984, 0xFABD2F, 0x8EC07C, 0xD3869B, 0xFB4934),
+    ),
+
+    /**
+     * Monochrome, Tessera's own: black, greys and white only, also for errors and badges. Pure white
+     * or pure black behind; the accent is the text color, and the other two tile colors are greys
+     * far enough apart to tell tiles apart. In light, all three tile greys stay darker than an open
+     * folder's panel, or the lightest would vanish on it.
+     */
+    Monochrome(
+        id = "monochrome",
+        light = palette(0xFFFFFF, 0x000000, 0x5E5E5E, 0x000000, 0x444444, 0x848484, 0x000000),
+        dark = palette(0x000000, 0xFFFFFF, 0xA3A3A3, 0xFFFFFF, 0xAAAAAA, 0x666666, 0xFFFFFF),
     ),
 
     /** Nord: Snow Storm when light, Polar Night when dark. Frost blue, Aurora green and purple. */

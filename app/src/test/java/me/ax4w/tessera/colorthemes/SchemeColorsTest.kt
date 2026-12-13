@@ -81,8 +81,47 @@ class SchemeColorsTest {
         }
     }
 
+    /**
+     * Monochrome promises black, greys and white only, everywhere (errors and badges too). Its three
+     * tile greys must still be far enough apart to tell neighboring tiles apart, and stand out from an
+     * open folder's panel (`surfaceContainerHigh`), where a grey hasn't got a hue to tell it apart.
+     */
+    @Test
+    fun `monochrome is grey throughout and its tile greys differ`() {
+        for (palette in listOf(BuiltInColorTheme.Monochrome.light, BuiltInColorTheme.Monochrome.dark)) {
+            val scheme = palette.deriveScheme()
+            val accents = listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.error)
+                .flatMap { listOf(it.color, it.onColor, it.container, it.onContainer) }
+            val surfaces = listOf(
+                scheme.background, scheme.onBackground, scheme.onSurfaceVariant,
+                scheme.surfaceContainerLowest, scheme.surfaceContainerLow, scheme.surfaceContainer,
+                scheme.surfaceContainerHigh, scheme.surfaceContainerHighest, scheme.surfaceDim, scheme.surfaceBright,
+                scheme.outline, scheme.outlineVariant, scheme.inverseSurface, scheme.inverseOnSurface, scheme.inversePrimary,
+            )
+            for (color in accents + surfaces) {
+                val channels = setOf(ColorMath.red(color), ColorMath.green(color), ColorMath.blue(color))
+                assertEquals("${ColorMath.toHex(color)} is grey", 1, channels.size)
+            }
+            val tiles = listOf(scheme.primary.container, scheme.secondary.container, scheme.tertiary.container)
+            for ((a, b) in tiles.zipWithNext()) {
+                val contrast = ColorMath.contrast(a, b)
+                assertTrue("tile greys ${ColorMath.toHex(a)} and ${ColorMath.toHex(b)}: $contrast", contrast >= MONOCHROME_TILE_CONTRAST)
+            }
+            for (tile in tiles) {
+                val contrast = ColorMath.contrast(tile, scheme.surfaceContainerHigh)
+                assertTrue("tile grey ${ColorMath.toHex(tile)} on the folder panel: $contrast", contrast >= MONOCHROME_PANEL_CONTRAST)
+            }
+        }
+    }
+
     private fun assertReadable(what: String, foreground: Int, background: Int) {
         val contrast = ColorMath.contrast(foreground, background)
         assertTrue("$what: contrast $contrast", contrast >= 4.5)
     }
 }
+
+/** How far apart Monochrome's neighboring tile greys must be at least, as a contrast ratio. */
+private const val MONOCHROME_TILE_CONTRAST = 1.2
+
+/** How far Monochrome's tile greys must be at least from an open folder's panel, as a contrast ratio. */
+private const val MONOCHROME_PANEL_CONTRAST = 1.1

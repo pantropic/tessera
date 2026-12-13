@@ -31,6 +31,8 @@
     <string name="color_theme_rose_pine" translatable="false">Rosé Pine</string>
     <string name="color_theme_solarized" translatable="false">Solarized</string>
     <string name="color_theme_tokyo_night" translatable="false">Tokyo Night</string>
+    <!-- Name of Tessera's own black, grey and white theme; a plain word, so it is translated. -->
+    <string name="color_theme_monochrome">Monochrome</string>
 
     <!-- The theme editor. -->
     <string name="color_theme_editor_title">Edit theme</string>

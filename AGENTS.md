@@ -266,7 +266,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   when system animations are off). New effects go into that enum, never as separate settings.
 - Color themes (Appearance → "Use wallpaper colors", on by default): off draws a `colorthemes/` theme
   instead of the dynamic scheme, in `TesseraTheme` only. Built-ins (`BuiltInColorTheme`, ids persisted)
-  are MIT palettes with a light and a dark flavor that follow the Theme setting; users can copy any
+  are MIT palettes plus our own Monochrome (black, greys and white only, errors and badges included; a test
+  keeps it grey), each with a light and a dark flavor that follow the Theme setting; users can copy any
   theme into a custom one (both variants) and edit its seven colors in the editor's HSV/hex picker.
   Every Material role is derived from those seven (`deriveScheme`), with on-colors nudged to 4.5:1, so
   any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per

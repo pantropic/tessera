@@ -29,7 +29,7 @@ colors come from your wallpaper, and the look follows Android's own design.
   the list down at the top to start typing. Give any app a name of your own; it shows in the list
   and on its tiles.
 - **Color themes** (optional): turn off wallpaper colors to give Tessera a Gruvbox, Catppuccin,
-  Rosé Pine, Tokyo Night, Everforest, Nord or Solarized look, or make your own. They recolor Tessera
+  Rosé Pine, Tokyo Night, Everforest, Nord, Solarized or black-and-white Monochrome look, or make your own. They recolor Tessera
   only; Android doesn't let apps change the system's colors.
 - **Expressive motion** (on by default): springy, bouncy animations for live tiles, folders, pull to
   search and tiles coming back home, with one bounciness slider and a switch for each effect
