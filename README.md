@@ -104,7 +104,8 @@ checks the formatting and `./gradlew spotlessApply` fixes most of it.
 ## About this project
 
 Built with AI assistance (Claude Code), directed, reviewed and tested by the maintainer. Found a
-bug? [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new).
+bug? [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new). The people who
+contributed are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## License
 

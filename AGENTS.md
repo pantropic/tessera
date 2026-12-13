@@ -148,6 +148,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   owner's home directory. **Never read, print, copy or commit it.** Without it, release builds are
   unsigned on purpose (F-Droid). CI signs tagged releases with the same key from protected CI/CD
   variables; see RELEASING.md. Never print or echo those variables.
+- Merging an outside MR: check it first for anything malicious (build files, CI, dependencies, hidden
+  characters, test code that does more than test: tag pipelines run the tests), keep the contributor's
+  commit as theirs (`git merge --no-ff`, follow-ups as separate commits), add them to `CONTRIBUTORS.md`
+  with the version it ships in, and credit them in that release's changelog.
 - Distribution: Obtainium from GitLab releases. F-Droid main repo from 2027-02-21: the merge request
   was closed until Tessera has 3 months of public development (inclusion policy, quality point 6),
   the recipe is ready (reproducible). IzzyOnDroid is out: its policy rejects apps written with
