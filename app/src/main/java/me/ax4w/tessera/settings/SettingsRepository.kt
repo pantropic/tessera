@@ -52,6 +52,7 @@ class SettingsRepository(context: Context) {
             useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: defaults.useWallpaperColors,
             colorTheme = prefs[Keys.COLOR_THEME] ?: defaults.colorTheme,
             customColorThemes = CustomColorThemes.decode(prefs[Keys.CUSTOM_COLOR_THEMES]),
+            tileColorMode = TileColorMode.fromStored(prefs[Keys.TILE_COLOR_MODE]),
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
@@ -137,6 +138,11 @@ class SettingsRepository(context: Context) {
             it[Keys.CUSTOM_COLOR_THEMES] = CustomColorThemes.encode(themes.filterNot { theme -> theme.id == id })
             if (it[Keys.COLOR_THEME] == id) it.remove(Keys.COLOR_THEME)
         }
+    }
+
+    /** Chooses how tiles and the buttons below the grid use the active palette. */
+    suspend fun setTileColorMode(mode: TileColorMode) {
+        store.edit { it[Keys.TILE_COLOR_MODE] = mode.name }
     }
 
     /** Shows or hides the name on every tile. */
@@ -341,6 +347,7 @@ class SettingsRepository(context: Context) {
         val USE_WALLPAPER_COLORS = booleanPreferencesKey("use_wallpaper_colors")
         val COLOR_THEME = stringPreferencesKey("color_theme")
         val CUSTOM_COLOR_THEMES = stringPreferencesKey("custom_color_themes")
+        val TILE_COLOR_MODE = stringPreferencesKey("tile_color_mode")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")

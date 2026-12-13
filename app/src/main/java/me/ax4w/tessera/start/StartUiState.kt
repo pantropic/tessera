@@ -109,6 +109,7 @@ data class OpenFolderUi(
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
+ * @property bottomButtonColorRole palette role for both buttons below the grid.
  * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
  * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
  * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
@@ -132,6 +133,7 @@ data class StartUiState(
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
+    val bottomButtonColorRole: TileColorRole = TileColorRole.Secondary,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
     val largeTileShortcuts: Boolean = true,
@@ -237,7 +239,8 @@ internal fun buildStartUiState(
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val dragIndex = edit.dragTargetIndex.takeIf { selectedId != null && visible.any { it.id == selectedId } }
     val childDragIndex = edit.dragTargetIndex.takeIf { selectedId != null && childTiles.any { it.id == selectedId } }
-    val roles = assignColorRoles(packTiles(visible, columns), columns)
+    val sharedColor = settings.tileColorMode.sharedRole
+    val roles = assignColorRoles(packTiles(visible, columns), columns, sharedColor)
     val placements = packTiles(
         if (selectedId != null && dragIndex != null) visible.withTileMoved(selectedId, dragIndex) else visible,
         columns,
@@ -281,7 +284,7 @@ internal fun buildStartUiState(
         if (selectedId != null && childDragIndex != null) childTiles.withTileMoved(selectedId, childDragIndex) else childTiles,
         columns,
     )
-    val childRoles = assignColorRoles(packTiles(childTiles, columns), columns)
+    val childRoles = assignColorRoles(packTiles(childTiles, columns), columns, sharedColor)
     return StartUiState(
         tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
         rowCount = placements.rowCount(),
@@ -299,6 +302,7 @@ internal fun buildStartUiState(
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,
         showTileLabels = settings.showTileLabels,
+        bottomButtonColorRole = sharedColor ?: TileColorRole.Secondary,
         showSettingsButton = settings.showSettingsButton,
         showAllAppsButton = settings.showAllAppsButton,
         largeTileShortcuts = settings.largeTileShortcuts,

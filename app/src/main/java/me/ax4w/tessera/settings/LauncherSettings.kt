@@ -22,6 +22,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   [useWallpaperColors] off. An id that no longer exists shows the default theme
  *   ([me.ax4w.tessera.colorthemes.resolveColorTheme]).
  * @property customColorThemes the color themes the user made, in the order they were created.
+ * @property tileColorMode how the palette colors are applied to tiles and the buttons below them.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
  * @property showSettingsButton whether the start screen shows the round settings button below the tiles.
  *   Without it, settings open by touching and holding an empty spot.
@@ -82,6 +83,7 @@ data class LauncherSettings(
     val useWallpaperColors: Boolean = true,
     val colorTheme: String = BuiltInColorTheme.Default.id,
     val customColorThemes: List<CustomColorTheme> = emptyList(),
+    val tileColorMode: TileColorMode = TileColorMode.Random,
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,

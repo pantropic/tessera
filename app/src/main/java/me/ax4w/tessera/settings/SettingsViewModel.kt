@@ -113,6 +113,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setTileSpacing(spacing) }
     }
 
+    /** Sets the tile color mode. */
+    fun setTileColorMode(mode: TileColorMode) {
+        viewModelScope.launch { repository.setTileColorMode(mode) }
+    }
+
     /** Shows or hides the name on every tile. */
     fun setShowTileLabels(show: Boolean) {
         viewModelScope.launch { repository.setShowTileLabels(show) }
