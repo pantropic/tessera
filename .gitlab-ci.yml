@@ -3,7 +3,10 @@
 # branch. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
 # GitLab release.
 
-image: eclipse-temurin:25-jdk
+# Pinned to the exact image the 0.12.0 release was built with, so the image can't change under a
+# release unnoticed. Moving to another digest changes the build setup: rerun the reproducibility
+# check in RELEASING.md afterwards.
+image: eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
 
 variables:
   ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
@@ -86,10 +89,14 @@ assemble-debug:
 # variable if GitLab won't mask a value that long), and
 # ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD, which Gradle reads as the
 # same properties a local build takes from ~/.gradle/gradle.properties.
+# Those variables are scoped to the environment "release", so this is the only job that gets them:
+# the other jobs on a tag run every unit test, contributed ones too, and must never see the key.
 release-apk:
   extends: [.android, .version-tag, .release-certificate]
   stage: build
   needs: [code-style, lint-and-test]
+  environment:
+    name: release
   script:
     - VERSION_NAME=$(sed -nE 's/^ *versionName = "(.*)"$/\1/p' app/build.gradle.kts)
     - VERSION_CODE=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
@@ -131,6 +138,9 @@ release-apk:
         printf '\nSigning certificate SHA-256: `%s`\n' "$RELEASE_CERT_SHA256"
       } > release-notes.md
     - echo "VERSION_NAME=$VERSION_NAME" > release.env
+  # Removes the key also when the build fails half way and the script never reaches its own cleanup.
+  after_script:
+    - rm -f "$CI_PROJECT_DIR/release.jks"
   artifacts:
     paths:
       - tessera-*.apk
@@ -143,7 +153,8 @@ release-apk:
 gitlab-release:
   extends: .version-tag
   stage: release
-  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  # Pinned to the image that published 0.12.0.
+  image: registry.gitlab.com/gitlab-org/release-cli@sha256:3f52d526f48e8d10625c722fa6d6423ee82aadeae1b1aa91f07b62551d96dacf
   needs: [release-apk]
   cache: []
   script:
