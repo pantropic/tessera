@@ -24,6 +24,14 @@ and unit-tested, strings in topic resource files, accessible and font-scale-2.0-
 formatting that `./gradlew spotlessCheck` enforces. Change a rule there, with its reason, rather than
 working around it.
 
+## Design
+
+How things look, move and read is in **[DESIGN.md](DESIGN.md)**: read it before adding or changing
+anything the user sees. In short: Windows Phone structure with a Material 3 Expressive look, every color
+from the theme, colors shown rather than named, motion through `ExpressiveEffect`, few settings built
+from the shared settings rows, and no jargon in the UI. Check a design in light and dark, with a color
+theme, with glass tiles, at font scale 2.0 and with TalkBack.
+
 ## Layout
 
 ```
