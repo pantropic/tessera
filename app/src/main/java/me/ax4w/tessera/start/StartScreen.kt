@@ -35,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +86,9 @@ import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
+import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -293,9 +296,11 @@ fun StartScreen(
                 horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (state.showSettingsButton) SettingsButton(onClick = openSettings)
+                val colors = state.bottomButtonColorRole.colors()
+                if (state.showSettingsButton) SettingsButton(colors, onClick = openSettings)
                 if (state.showAllAppsButton) {
                     AllAppsButton(
+                        colors,
                         onClick = {
                             viewModel.exitEditMode()
                             onOpenAppList()
@@ -749,8 +754,12 @@ private class StartScreenActions(
 
 /** The round settings button next to "All apps". */
 @Composable
-private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalIconButton(onClick = onClick, modifier = modifier) {
+private fun SettingsButton(colors: TileColors, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.container, contentColor = colors.content),
+    ) {
         Icon(
             painter = painterResource(R.drawable.ic_tile_settings),
             contentDescription = stringResource(R.string.start_settings),
@@ -760,8 +769,12 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /** The "All apps" button below the grid, with a trailing arrow towards the app list. */
 @Composable
-private fun AllAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalButton(onClick = onClick, modifier = modifier) {
+private fun AllAppsButton(colors: TileColors, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.container, contentColor = colors.content),
+    ) {
         Text(stringResource(R.string.start_all_apps))
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Icon(

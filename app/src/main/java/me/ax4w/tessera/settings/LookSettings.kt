@@ -70,7 +70,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onChooseColorTheme: ()
 }
 
 /**
- * The Tiles page: spacing, icon style and pack, names on tiles, and the buttons below them.
+ * The Tiles page: spacing, color, icon style and pack, names on tiles, and the buttons below them.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseIconPack opens the icon pack picker.
@@ -86,6 +86,14 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             selected = settings.tileSpacing,
             onSelect = viewModel::setTileSpacing,
             label = { stringResource(it.labelRes()) },
+        )
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_tile_color),
+            options = TileColorMode.entries,
+            selected = settings.tileColorMode,
+            onSelect = viewModel::setTileColorMode,
+            label = { stringResource(it.labelRes()) },
+            compact = true,
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_theme_all_icons),
@@ -202,4 +210,13 @@ private fun TileSpacing.labelRes(): Int = when (this) {
     TileSpacing.Compact -> R.string.settings_tile_spacing_compact
     TileSpacing.Normal -> R.string.settings_tile_spacing_normal
     TileSpacing.Roomy -> R.string.settings_tile_spacing_roomy
+}
+
+/** Short name of this color in the "Tile color" choice. */
+@StringRes
+private fun TileColorMode.labelRes(): Int = when (this) {
+    TileColorMode.Random -> R.string.settings_tile_color_random
+    TileColorMode.Primary -> R.string.settings_tile_color_primary
+    TileColorMode.Secondary -> R.string.settings_tile_color_secondary
+    TileColorMode.Tertiary -> R.string.settings_tile_color_tertiary
 }

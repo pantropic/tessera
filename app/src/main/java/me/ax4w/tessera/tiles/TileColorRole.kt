@@ -21,11 +21,15 @@ enum class TileColorRole { Primary, Secondary, Tertiary }
  * has that role, the role rotates to the next one that differs from all those neighbors, so
  * adjacent tiles rarely share a color. Tiles are visited in reading order, which guarantees their
  * start and top neighbors are decided first. The result depends only on the placements.
+ *
+ * With sharedRole, selected color is assigned to every tile/
  */
 fun assignColorRoles(
     placements: List<TilePlacement>,
     columns: Int = START_GRID_COLUMNS,
+    sharedRole: TileColorRole? = null,
 ): Map<String, TileColorRole> {
+    if (sharedRole != null) return placements.associate { it.tile.id to sharedRole }
     val owners = cellOwners(placements, columns)
     val roles = HashMap<String, TileColorRole>(placements.size)
     placements.sortedWith(compareBy({ it.row }, { it.column })).forEach { placement ->

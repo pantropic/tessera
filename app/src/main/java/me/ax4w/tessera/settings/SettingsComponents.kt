@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -160,6 +161,7 @@ fun SwitchSettingItem(
  * @param onSelect called with the option the user picked.
  * @param label short text of an option.
  * @param supportingText optional explanation, e.g. of the selected option.
+ * @param compact gives each segment more room for its label when there are several options.
  */
 @Composable
 fun <T> SingleChoiceSettingItem(
@@ -170,6 +172,7 @@ fun <T> SingleChoiceSettingItem(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
+    compact: Boolean = false,
 ) {
     SettingsItem(
         title = title,
@@ -185,8 +188,10 @@ fun <T> SingleChoiceSettingItem(
                             selected = option == selected,
                             onClick = { onSelect(option) },
                             shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                            contentPadding = if (compact) COMPACT_SEGMENT_PADDING else SegmentedButtonDefaults.ContentPadding,
+                            icon = { if (!compact) SegmentedButtonDefaults.Icon(active = option == selected) },
                         ) {
-                            Text(label(option), maxLines = 1)
+                            Text(label(option), maxLines = if (compact) 2 else 1)
                         }
                     }
                 }
@@ -197,6 +202,9 @@ fun <T> SingleChoiceSettingItem(
 
 /** From this font scale on, a segmented button's one-line label would no longer fit, so choices are stacked. */
 private const val STACKED_FONT_SCALE = 1.5f
+
+/** Horizontal inset for segments that rely on the selected fill and need more room for text. */
+private val COMPACT_SEGMENT_PADDING = PaddingValues(horizontal = 4.dp)
 
 /**
  * The choices of [SingleChoiceSettingItem] as a column of radio rows, which wrap their text,

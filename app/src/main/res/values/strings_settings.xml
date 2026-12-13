@@ -25,6 +25,11 @@
     <string name="settings_tile_spacing_compact">Compact</string>
     <string name="settings_tile_spacing_normal">Normal</string>
     <string name="settings_tile_spacing_roomy">Roomy</string>
+    <string name="settings_tile_color">Tile color</string>
+    <string name="settings_tile_color_random">Random</string>
+    <string name="settings_tile_color_primary">Primary</string>
+    <string name="settings_tile_color_secondary">Secondary</string>
+    <string name="settings_tile_color_tertiary">Tertiary</string>
 
     <string name="settings_section_tiles">Tiles</string>
     <string name="settings_tiles_summary">Spacing, icons, labels and buttons</string>

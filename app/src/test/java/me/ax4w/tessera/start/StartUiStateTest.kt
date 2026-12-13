@@ -7,8 +7,10 @@ import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.settings.TileColorMode
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileColorRole
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
@@ -281,6 +283,26 @@ class StartUiStateTest {
         // A medium and a small tile share the first band.
         assertEquals(2, open.rowCount)
         assertEquals(listOf(0, 2), open.children.map { it.placement.column })
+    }
+
+    @Test
+    fun fixedColorAppliesToGridFolderTilesAndButtonsBelowTheGrid() {
+        val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")))))
+        val tiles = listOf(folder, weather)
+        val defaults = buildStartUiState(tiles, labels, EditState(), openFolderId = "f")
+        assertTrue(defaults.tiles.map { it.colorRole }.toSet().size > 1)
+        assertTrue(defaults.openFolder!!.children.map { it.colorRole }.toSet().size > 1)
+
+        assertEquals(TileColorRole.Secondary, defaults.bottomButtonColorRole)
+
+        for (mode in TileColorMode.entries.filter { it != TileColorMode.Random }) {
+            val role = mode.sharedRole!!
+            val settings = LauncherSettings(tileColorMode = mode)
+            val uniform = buildStartUiState(tiles, labels, EditState(), settings, openFolderId = "f")
+            assertEquals(listOf(role, role), uniform.tiles.map { it.colorRole })
+            assertEquals(listOf(role, role), uniform.openFolder!!.children.map { it.colorRole })
+            assertEquals(role, uniform.bottomButtonColorRole)
+        }
     }
 
     @Test
