@@ -79,6 +79,8 @@ Kotlin follows IntelliJ's Kotlin coding conventions (`kotlin.code.style=official
 - Comments in code explain decisions, platform quirks and non-obvious consequences ("checked on the
   API 37 emulator", "an answer a frame later is ignored"). No commented-out code, no `TODO`s in
   `main`: open an issue instead.
+- A change updates every comment it makes wrong, including the ones it doesn't touch: a KDoc that
+  says "the result depends only on the placements" is wrong once a new parameter changes the result.
 
 ## Compose
 
@@ -122,6 +124,8 @@ Checked by the [Compose rules for ktlint](https://mrmans0n.github.io/compose-rul
   Add a KDoc line when the name alone doesn't say why the behaviour matters; new test classes have a
   KDoc saying what they cover.
 - Tests are deterministic: no real clock, network or device. Pass time and inputs in.
+- Test the new behaviour, not machinery that already has tests. A new setting needs no backup test:
+  backup copies every key generically, and that is tested once.
 
 ## When a rule doesn't fit
 

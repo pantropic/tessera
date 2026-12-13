@@ -88,6 +88,37 @@ for every control. In practice that means:
 - **Phones stay in portrait.** Large screens rotate with the system setting, so layouts must not
   assume portrait there.
 
+## Lessons from reviews
+
+Things reviews keep catching, each with the case it came from. Check your change against them before
+asking for a review.
+
+- **A name has to be true.** "Random" for the tile color mix was wrong: the mix is fixed, and it keeps
+  neighbors apart. It's "Mixed" now. If a label needs an explanation to be correct, it's the wrong label.
+- **Show the thing, not its technical name.** The first version of "Tile color" offered "Primary,
+  Secondary, Tertiary". Nobody can tell which color that is, especially with wallpaper colors. It shows
+  swatches now. The same goes for shapes, sizes and icons: if users choose a look, they should see it.
+- **When the controls are pictures, words explain them.** A row of swatches says nothing about what
+  happens. The supporting text under the title does ("Accent on every tile and the buttons below
+  them").
+- **Use the same name for the same thing everywhere.** The tile colors are called Accent, Second tile
+  color and Third tile color in the color theme editor, so the tile color setting uses those names too.
+- **Fix what you put into a shared component, don't weaken the component.** To fit four text options,
+  a `compact` flag on `SingleChoiceSettingItem` dropped the checkmark, so selection showed by color
+  alone, and let labels wrap, so words broke in the middle. Shorten the labels, show a picture, or give
+  the component a real new ability (like `glyph`) that keeps it working for every screen that uses it.
+- **Test just below the point where a layout switches.** Segmented choices turn into a list from font
+  scale 1.5, so 1.3 to 1.49 on a narrow phone is where they're most cramped. "Font scale 2.0" alone
+  misses that.
+- **Update everything that describes what you changed:**
+  - the page summary on the main settings screen (the Tiles page summary didn't mention color);
+  - supporting text;
+  - the feature's entry under "Product decisions" in AGENTS.md;
+  - at release, the changelog.
+
+  The code side of this (comments a change makes stale, tests that only repeat existing ones) is in
+  CODE_STYLE.md.
+
 ## Before calling a design done
 
 Look at it:
