@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDate
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileLayout
 import me.ax4w.tessera.tiles.TileSize
@@ -137,6 +138,13 @@ class BackupDocumentTest {
         target.clear()
         readable(text).settings.applyTo(target)
         assertEquals(source.asMap(), target.asMap())
+    }
+
+    @Test
+    fun tileCoordinatesSurviveBackupAndRestore() {
+        val placed = layout.copy(tiles = layout.tiles.mapIndexed { i, tile -> tile.copy(startCell = TileCell(0, i * 4)) })
+        val restored = readable(BackupDocument.encode(placed, emptyList(), "test")).layout
+        assertEquals(placed.tiles.map { it.startCell }, restored.withWidgetsEmptied().tiles.map { it.startCell })
     }
 
     /** The default file name carries the date. */

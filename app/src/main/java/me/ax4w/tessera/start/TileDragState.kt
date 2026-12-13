@@ -14,13 +14,17 @@ import androidx.compose.ui.geometry.Rect
  * Pixel-level state of a tile drag, updated on every pointer event.
  *
  * Kept in the UI rather than the view model because it changes every frame; the view model only
- * hears about the resulting target index.
+ * hears about the resulting grid cell or index inside a folder.
  */
 @Stable
 class TileDragState {
 
     /** Id of the dragged tile, or null when nothing is dragged. */
     var tileId: String? by mutableStateOf(null)
+        private set
+
+    /** The last drop, kept long enough for the grid to start its settle animation there. */
+    internal var lastDrop by mutableStateOf<TileDrop?>(null)
         private set
 
     /** Where the finger would put the tile's corner, before [bounds] are applied. */
@@ -60,11 +64,21 @@ class TileDragState {
         if (tileId != null) rawPosition += delta
     }
 
-    /** Ends the drag. */
+    /** Ends the drag and captures the final pointer position before moving the tile to its cell. */
     fun stop() {
+        val id = tileId ?: return
+        lastDrop = TileDrop(id, position)
         tileId = null
     }
 }
+
+/**
+ * The handoff from pointer tracking to the settle animation. Each release has its own identity.
+ *
+ * @property tileId id of the tile released.
+ * @property position the tile corner when the finger lifted, in grid pixels.
+ */
+internal class TileDrop(val tileId: String, val position: Offset)
 
 /** [position] moved into [bounds] (each axis clamped on its own). */
 internal fun clampToBounds(position: Offset, bounds: Rect): Offset = Offset(

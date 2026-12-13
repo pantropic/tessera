@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
@@ -221,7 +222,6 @@ fun StartScreen(
         val currentPanelPlan by rememberUpdatedState(panelPlan)
         val actions = rememberStartTileActions(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess, motion,
-            panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
             areaOf = { tile ->
                 val inPanel = tile.parentFolderId != null
                 tile.placement.area(rowOffset = if (inPanel) currentPanelPlan?.insertionRow ?: 0 else 0)
@@ -243,7 +243,6 @@ fun StartScreen(
             }
         }
 
-        ReorderWhileDragging(viewModel, dragState, metrics)
         // A dragged panel app's coordinates start at the panel's children, below the panel's top and header.
         val draggingPanelApp = state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
         val dragOriginTop = with(density) { gridPadding.calculateTopPadding().toPx() } +
@@ -274,39 +273,43 @@ fun StartScreen(
                 dragState = dragState,
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
+                showDropTarget = true,
+                footer = {
+                    Row(
+                        modifier = Modifier.padding(horizontal = StartDimens.OuterPadding),
+                        horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val colors = state.bottomButtonColorRole.colors()
+                        if (state.showSettingsButton) SettingsButton(colors, onClick = openSettings)
+                        if (state.showAllAppsButton) {
+                            AllAppsButton(
+                                colors,
+                                onClick = {
+                                    viewModel.exitEditMode()
+                                    onOpenAppList()
+                                },
+                            )
+                        }
+                    }
+                },
                 panel = panelPlan?.let { plan ->
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
                             FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
                                 GridTile(
-                                    viewModel, state, child, child.placement.area(plan.insertionRow), dragState, actions, gridDp, slot,
-                                    tileAnchors, motion,
+                                    viewModel, child, child.placement.area(plan.insertionRow), state.presentationOf(child, dragState),
+                                    actions, gridDp, slot, tileAnchors, motion,
                                 )
                             }
                         }
                     }
                 },
             ) { tile, slot ->
-                GridTile(viewModel, state, tile, tile.placement.area(), dragState, actions, gridDp, slot, tileAnchors, motion)
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(horizontal = StartDimens.OuterPadding),
-                horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val colors = state.bottomButtonColorRole.colors()
-                if (state.showSettingsButton) SettingsButton(colors, onClick = openSettings)
-                if (state.showAllAppsButton) {
-                    AllAppsButton(
-                        colors,
-                        onClick = {
-                            viewModel.exitEditMode()
-                            onOpenAppList()
-                        },
-                    )
-                }
+                GridTile(
+                    viewModel, tile, tile.placement.area(), state.presentationOf(tile, dragState),
+                    actions, gridDp, slot, tileAnchors, motion,
+                )
             }
             Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
         }
@@ -343,10 +346,9 @@ fun StartScreen(
 @Composable
 private fun GridTile(
     viewModel: StartViewModel,
-    state: StartUiState,
     tile: StartTileUi,
     area: GridArea,
-    dragState: TileDragState,
+    presentation: GridTilePresentation,
     actions: StartTileActions,
     grid: GridDp,
     slot: SlotModifiers,
@@ -358,8 +360,8 @@ private fun GridTile(
     val faces by remember(viewModel, tile.tile.id, tile.tile.kind, tile.tile.size, tile.tile.photoSlideshow, tile.tile.clockFace) {
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
-    val emphasis = state.emphasisOf(tile, dragState)
-    val showsShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, state.largeTileShortcuts)
+    val emphasis = presentation.emphasis
+    val showsShortcuts = presentation.showShortcuts
     val allShortcuts by remember(viewModel, tile.tile.kind, showsShortcuts) {
         if (showsShortcuts) viewModel.shortcuts(tile.tile) else flowOf(emptyList())
     }.collectAsStateWithLifecycle(emptyList())
@@ -367,24 +369,24 @@ private fun GridTile(
     val anchor = rememberLaunchAnchor()
     val enterLayer: GraphicsLayerScope.() -> Unit = remember(motion, area) { { with(motion) { applyTo(area) } } }
     // Only recorded while closing apps into tiles is on, as that's the only reader.
-    val picture = if (state.closeAppsIntoTiles) rememberGraphicsLayer() else null
+    val picture = if (presentation.recordPicture) rememberGraphicsLayer() else null
     RegisterTileAnchor(anchors, tile.tile.id, anchor, picture)
     // Hidden while the system flies the closing app into it as a picture of the tile.
     val hidden = anchors.hiddenTileId == tile.tile.id
     StartTile(
         tile = tile,
         emphasis = emphasis,
-        showLabel = state.showTileLabels,
+        showLabel = presentation.showLabel,
         faces = faces,
         actions = actions,
         grid = grid,
-        glass = state.isGlass(tile),
+        glass = presentation.glass,
         modifier = if (hidden) slot.body.alpha(0f) else slot.body,
         anchor = anchor,
         picture = picture,
         shortcuts = shortcuts,
         canChooseShortcuts = allShortcuts.isNotEmpty(),
-        themedShortcuts = state.themeTileShortcuts,
+        themedShortcuts = presentation.themeShortcuts,
         enterLayer = enterLayer,
     )
     TileBadge(tile, emphasis, faces, slot.overlay.graphicsLayer(enterLayer), hidden = hidden)
@@ -474,13 +476,42 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** How [tile] should be presented given the edit state and the drag in progress. */
-private fun StartUiState.emphasisOf(tile: StartTileUi, dragState: TileDragState): TileEmphasis = when {
-    dragState.tileId == tile.tile.id -> TileEmphasis.Dragged
-    selectedTileId == tile.tile.id -> TileEmphasis.Selected
-    inEditMode -> TileEmphasis.Dimmed
-    else -> TileEmphasis.Normal
-}
+/**
+ * The parts of screen state one tile draws, so other tiles can skip recomposition when the drag
+ * preview moves a neighbor.
+ *
+ * @property emphasis whether the tile is dragged, selected, dimmed or normal.
+ * @property showLabel whether to draw the app's name.
+ * @property showShortcuts whether the tile can show app shortcuts.
+ * @property themeShortcuts whether to use themed shortcut icons.
+ * @property glass whether to show the wallpaper through this tile.
+ * @property recordPicture whether to record for the close-into-tile animation.
+ */
+@Immutable
+private data class GridTilePresentation(
+    val emphasis: TileEmphasis,
+    val showLabel: Boolean,
+    val showShortcuts: Boolean,
+    val themeShortcuts: Boolean,
+    val glass: Boolean,
+    val recordPicture: Boolean,
+)
+
+/** Derives the drawing options for [tile] from the current launcher settings and edit state. */
+private fun StartUiState.presentationOf(tile: StartTileUi, dragState: TileDragState): GridTilePresentation =
+    GridTilePresentation(
+        emphasis = when {
+            dragState.tileId == tile.tile.id -> TileEmphasis.Dragged
+            selectedTileId == tile.tile.id -> TileEmphasis.Selected
+            inEditMode -> TileEmphasis.Dimmed
+            else -> TileEmphasis.Normal
+        },
+        showLabel = showTileLabels,
+        showShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, largeTileShortcuts),
+        themeShortcuts = themeTileShortcuts,
+        glass = isGlass(tile),
+        recordPicture = closeAppsIntoTiles,
+    )
 
 /**
  * Gestures on empty space, i.e. touches no tile, panel or button claims. A tap closes the open
@@ -500,24 +531,6 @@ private fun Modifier.emptySpaceGestures(
         }
     } else {
         detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress() })
-    }
-}
-
-/** Feeds the dragged tile's position into the reorder math and the result to [viewModel]. */
-@Composable
-private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragState, metrics: GridMetrics) {
-    LaunchedEffect(viewModel, dragState, metrics) {
-        snapshotFlow { dragState.tileId?.let { id -> id to dragState.position } }
-            .filterNotNull()
-            .collect { (id, position) ->
-                val ui = viewModel.uiState.value
-                // The dragged tile is ordered among the grid's tiles, or among its folder's apps.
-                val tiles = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } } ?: ui.tiles
-                val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
-                val center = position + metrics.boundsOf(dragged.placement).size.center
-                val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)
-                if (target >= 0) viewModel.updateDragTarget(target)
-            }
     }
 }
 
@@ -543,20 +556,23 @@ private fun AutoScrollWhileDragging(
         if (!dragging) return@LaunchedEffect
         val edge = with(density) { StartDimens.AutoScrollEdge.toPx() }
         val maxSpeed = with(density) { StartDimens.AutoScrollMaxSpeed.toPx() }
-        var lastFrame = withFrameNanos { it }
-        while (true) {
-            val frame = withFrameNanos { it }
-            val seconds = (frame - lastFrame) / 1_000_000_000f
-            lastFrame = frame
+        fun speedAtPointer(): Float {
             val fingerY = gridTop + dragState.position.y + dragState.grabY - scrollState.value
-            val speed = autoScrollSpeed(
+            return autoScrollSpeed(
                 pointerY = fingerY - safeTop,
                 viewportHeight = scrollState.viewportSize - safeTop - safeBottom,
                 edgeZone = edge,
                 maxSpeed = maxSpeed,
             )
-            if (speed != 0f) {
-                val scrolled = scrollState.scrollBy(speed * seconds)
+        }
+        snapshotFlow { speedAtPointer() != 0f }.collectLatest { nearEdge ->
+            if (!nearEdge) return@collectLatest
+            var lastFrame = withFrameNanos { it }
+            while (true) {
+                val frame = withFrameNanos { it }
+                val seconds = (frame - lastFrame) / 1_000_000_000f
+                lastFrame = frame
+                val scrolled = scrollState.scrollBy(speedAtPointer() * seconds)
                 dragState.moveBy(Offset(0f, scrolled))
             }
         }
@@ -577,7 +593,6 @@ private fun rememberStartTileActions(
     scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
     motion: HomeMotion,
-    panelShift: (StartTileUi) -> Float,
     areaOf: (StartTileUi) -> GridArea,
     onRename: (StartTileUi) -> Unit,
     onChooseShortcuts: (StartTileUi) -> Unit,
@@ -589,12 +604,12 @@ private fun rememberStartTileActions(
     val flingBehavior = ScrollableDefaults.flingBehavior()
     return remember(
         viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
-        requestPhotoAccess, motion, panelShift,
+        requestPhotoAccess, motion,
         areaOf, onRename, onChooseShortcuts,
     ) {
         StartScreenActions(
             viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
-            requestPhotoAccess, motion, panelShift,
+            requestPhotoAccess, motion,
             areaOf, onRename, onChooseShortcuts,
         )
     }
@@ -610,7 +625,6 @@ private fun rememberStartTileActions(
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
  * @param motion lets the other tiles leave before an app opens from a tile.
- * @param panelShift how far an open folder's panel has pushed the grid tile down, so a drag starts where the tile is drawn.
  * @param areaOf the cells a tile covers, an open panel's apps counted below the folder's row.
  * @param onRename asks the user for a new name for a folder tile.
  * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
@@ -627,7 +641,6 @@ private class StartScreenActions(
     private val layoutDirection: LayoutDirection,
     private val requestPhotoAccess: () -> Unit,
     private val motion: HomeMotion,
-    private val panelShift: (StartTileUi) -> Float,
     private val areaOf: (StartTileUi) -> GridArea,
     private val onRename: (StartTileUi) -> Unit,
     private val onChooseShortcuts: (StartTileUi) -> Unit,
@@ -658,7 +671,8 @@ private class StartScreenActions(
             val rows = viewModel.uiState.value.openFolder?.rowCount ?: return
             dragState.start(tile.tile.id, tileBounds.topLeft, grabY, panelDragBounds(metrics, rows, tileBounds.size))
         } else {
-            dragState.start(tile.tile.id, tileBounds.topLeft + Offset(0f, panelShift(tile)), grabY)
+            // Dragging a Start tile closes the folder, so its cell is measured in the collapsed grid.
+            dragState.start(tile.tile.id, tileBounds.topLeft, grabY)
         }
         viewModel.startDrag(tile.tile.id)
     }
@@ -669,8 +683,20 @@ private class StartScreenActions(
     }
 
     override fun onDragEnd() {
+        val id = dragState.tileId ?: return
+        val position = dragState.position
+        val state = viewModel.uiState.value
+        val tile = state.tileOf(id)
+        when {
+            tile == null -> viewModel.endDrag(id)
+            tile.parentFolderId == null -> viewModel.endDrag(id, cell = metrics.nearestCell(position))
+            else -> {
+                val center = position + metrics.boundsOf(tile.placement).size.center
+                val index = reorderTarget(state.openFolder?.children.orEmpty().map { it.tile }, id, center, metrics)
+                viewModel.endDrag(id, folderIndex = index.takeIf { it >= 0 })
+            }
+        }
         dragState.stop()
-        viewModel.endDrag()
     }
 
     override fun onUnpin(tile: StartTileUi) = viewModel.unpin(tile.tile.id)

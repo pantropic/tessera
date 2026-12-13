@@ -19,7 +19,7 @@ private const val TIE_EPSILON = 0.5f
  * other tiles only, so the answer depends on the finger position alone and cannot oscillate as
  * the preview reflows. On ties the tile's current index is kept, otherwise the lowest one wins.
  *
- * @param tiles tiles in their current (possibly preview) order, including the dragged one.
+ * @param tiles tiles in their current order, including the dragged one.
  * @param draggedId id of the dragged tile.
  * @param draggedCenter center of the dragged tile in grid pixels (see [GridMetrics]).
  * @return the target index, or -1 if [draggedId] is not in [tiles].

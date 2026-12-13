@@ -4,6 +4,7 @@ package me.ax4w.tessera.start
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.tile
@@ -12,6 +13,13 @@ import org.junit.Test
 
 /** Tests for [GridMetrics]. */
 class GridMetricsTest {
+
+    @Test
+    fun dragOffsetsSnapToIndividualCells() {
+        val metrics = GridMetrics(cellSize = 46f, gap = 4f)
+        assertEquals(TileCell(1, 2), metrics.nearestCell(Offset(49f, 93f)))
+        assertEquals(TileCell(2, 1), metrics.nearestCell(Offset(88f, 58f)))
+    }
 
     @Test
     fun cellSizeSplitsTheWidthAfterGaps() {

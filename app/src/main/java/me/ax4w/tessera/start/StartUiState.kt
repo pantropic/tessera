@@ -23,8 +23,8 @@ import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.packTiles
+import me.ax4w.tessera.tiles.placeStartTiles
 import me.ax4w.tessera.tiles.rowCount
-import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WIDGET_SIZES
@@ -165,14 +165,13 @@ data class StartUiState(
  * The view model's private edit-mode state.
  *
  * @property selectedTileId the selected tile, or null outside edit mode.
- * @property dragTargetIndex while dragging, the index among the visible tiles where the selected
- *   tile would land; null when not dragging.
+ * @property dragging whether a gesture is moving the selected tile.
  * @property pickingShape whether the shape picker is open for the selected tile.
  * @property pickingWidget whether the widget picker is open for the selected widget slot.
  */
 internal data class EditState(
     val selectedTileId: String? = null,
-    val dragTargetIndex: Int? = null,
+    val dragging: Boolean = false,
     val pickingShape: Boolean = false,
     val pickingWidget: Boolean = false,
 )
@@ -215,9 +214,8 @@ internal fun visibleTiles(
  * [shortcuts] holds the launchable pinned shortcuts and their current labels (null while unknown).
  * [clockApps] are the clock apps, whose tiles can show the time.
  *
- * Positions follow the drag preview; color roles follow the committed order so tiles keep their
- * colors while others reflow around a drag. An app in the open folder's panel can be the selected
- * and the dragged tile too; it reorders within the panel only.
+ * The grid and panel use their saved positions until the drop. The UI follows the pointer separately
+ * so moving one tile does not rebuild the rest of the screen.
  */
 internal fun buildStartUiState(
     stored: List<Tile>,
@@ -237,14 +235,9 @@ internal fun buildStartUiState(
     val openFolderTile = visible.firstOrNull { it.id == openFolderId && it.kind is TileKind.Folder }
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
-    val dragIndex = edit.dragTargetIndex.takeIf { selectedId != null && visible.any { it.id == selectedId } }
-    val childDragIndex = edit.dragTargetIndex.takeIf { selectedId != null && childTiles.any { it.id == selectedId } }
     val sharedColor = settings.tileColorMode.sharedRole
-    val roles = assignColorRoles(packTiles(visible, columns), columns, sharedColor)
-    val placements = packTiles(
-        if (selectedId != null && dragIndex != null) visible.withTileMoved(selectedId, dragIndex) else visible,
-        columns,
-    )
+    val placements = placeStartTiles(visible, columns)
+    val roles = assignColorRoles(placements, columns, sharedColor)
 
     /** The tile as the screen draws it, whether it sits on the grid or in the open panel. */
     fun uiOf(placement: TilePlacement, colorRole: TileColorRole, parentFolderId: String? = null): StartTileUi {
@@ -280,11 +273,8 @@ internal fun buildStartUiState(
         )
     }
 
-    val childPlacements = packTiles(
-        if (selectedId != null && childDragIndex != null) childTiles.withTileMoved(selectedId, childDragIndex) else childTiles,
-        columns,
-    )
-    val childRoles = assignColorRoles(packTiles(childTiles, columns), columns, sharedColor)
+    val childPlacements = packTiles(childTiles, columns)
+    val childRoles = assignColorRoles(childPlacements, columns, sharedColor)
     return StartUiState(
         tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
         rowCount = placements.rowCount(),
@@ -297,7 +287,7 @@ internal fun buildStartUiState(
             )
         },
         selectedTileId = selectedId,
-        isDragging = dragIndex != null || childDragIndex != null,
+        isDragging = edit.dragging && selectedId != null,
         isPickingShape = edit.pickingShape && selectedId != null,
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,

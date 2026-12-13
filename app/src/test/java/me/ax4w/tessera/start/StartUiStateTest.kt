@@ -10,13 +10,16 @@ import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileColorMode
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.WidgetProvider
 import me.ax4w.tessera.tiles.appKey
+import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.tile
+import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WIDGET_SIZES
@@ -79,11 +82,11 @@ class StartUiStateTest {
     }
 
     @Test
-    fun dragPreviewReordersButKeepsColors() {
+    fun draggingKeepsGridPlacementsAndColorsStableUntilDrop() {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
-        val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
+        val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragging = true))
 
-        assertEquals(listOf("b", "weather", "a"), dragging.ids())
+        assertEquals(resting.tiles.map { it.placement }, dragging.tiles.map { it.placement })
         assertTrue(dragging.isDragging)
         assertFalse(resting.isDragging)
         assertEquals(
@@ -169,11 +172,13 @@ class StartUiStateTest {
     }
 
     @Test
-    fun committedMoveMatchesThePreview() {
-        val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
-        val committedStored = listOf(tile("b"), weather, tile("a"), tile("gone"))
-        val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTargetIndex = 0))
-        assertEquals(preview.ids(), committed.ids())
+    fun committedDropUpdatesTheGrid() {
+        val duringDrag = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragging = true))
+        val committedStored = stored.withStartTileMoved("b", TileCell(1, 2), setOf("weather", "a", "b"))
+        val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b"))
+        assertEquals(TileCell(4, 0), duringDrag.tileOf("b")?.placement?.cell)
+        assertEquals(TileCell(1, 2), committed.tileOf("b")?.placement?.cell)
+        assertFalse(committed.isDragging)
     }
 
     @Test
@@ -306,16 +311,15 @@ class StartUiStateTest {
     }
 
     @Test
-    fun anAppInTheOpenPanelCanBeSelectedAndReordersWithinThePanelOnly() {
+    fun draggingInAnOpenPanelKeepsItsOrderUntilDrop() {
         val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")))))
         val childId = "f/com.example.a/com.example.a.Main/0"
-        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragTargetIndex = 1), openFolderId = "f")
+        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragging = true), openFolderId = "f")
         assertEquals(childId, state.selectedTileId)
         assertEquals(childId, state.selectedTile?.tile?.id)
         assertTrue(state.isDragging)
-        // The preview moves the app to the end of the panel; the grid itself does not change.
         assertEquals(
-            listOf("com.example.b", "com.example.a"),
+            listOf("com.example.a", "com.example.b"),
             state.openFolder!!.children.map { (it.tile.kind as TileKind.App).app.packageName },
         )
         assertEquals(listOf("f"), state.ids())

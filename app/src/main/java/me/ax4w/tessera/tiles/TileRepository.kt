@@ -154,9 +154,8 @@ class TileRepository(context: Context) {
      * Changes the size of the tile with [id]. Its stored shape is kept even if the new size does
      * not allow it; [effectiveShape] falls back meanwhile, and the shape returns on a size that fits.
      */
-    suspend fun resize(id: String, size: TileSize) = edit { tiles ->
-        tiles.withTileUpdated(id) { it.copy(size = size) }
-    }
+    internal suspend fun resize(id: String, size: TileSize, visibleIds: Set<String>) =
+        edit { it.withStartTileResized(id, size, visibleIds) }
 
     /** Stores [shape] for the tile with [id]; null restores the default shape. */
     suspend fun setShape(id: String, shape: TileShape?) = edit { tiles ->
@@ -171,8 +170,9 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }
     }
 
-    /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
-    suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex) }
+    /** Saves the moved tile and the positions of its neighbors in the same transaction. */
+    internal suspend fun moveOnStart(id: String, target: TileCell, visibleIds: Set<String>) =
+        edit { it.withStartTileMoved(id, target, visibleIds) }
 
     /**
      * Creates the starter layout on first run. Returns without changes if the layout was

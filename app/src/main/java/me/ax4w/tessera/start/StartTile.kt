@@ -303,12 +303,18 @@ internal fun StartTile(
                 // A blurred drop shadow rather than layer elevation: the platform's elevation
                 // shadow tessellates the outline, which can hang the render thread on concave
                 // shapes (cookies, flowers) and while one shape morphs into another.
-                .dropShadow(surfaceShape) {
-                    val lift = elevation.value.toPx()
-                    radius = lift * SHADOW_RADIUS_PER_ELEVATION
-                    offset = Offset(0f, lift * SHADOW_OFFSET_PER_ELEVATION)
-                    alpha = if (lift > 0f && !glass) SHADOW_ALPHA else 0f
-                }
+                .then(
+                    if (emphasis == TileEmphasis.Dragged || glass) {
+                        Modifier
+                    } else {
+                        Modifier.dropShadow(surfaceShape) {
+                            val lift = elevation.value.toPx()
+                            radius = lift * SHADOW_RADIUS_PER_ELEVATION
+                            offset = Offset(0f, lift * SHADOW_OFFSET_PER_ELEVATION)
+                            alpha = if (lift > 0f) SHADOW_ALPHA else 0f
+                        }
+                    },
+                )
                 .graphicsLayer {
                     shape = surfaceShape
                     clip = true
@@ -514,7 +520,7 @@ private val TileEmphasis.elevation: Dp
     get() = when (this) {
         TileEmphasis.Normal, TileEmphasis.Dimmed -> 0.dp
         TileEmphasis.Selected -> StartDimens.SelectedElevation
-        TileEmphasis.Dragged -> StartDimens.DraggedElevation
+        TileEmphasis.Dragged -> 0.dp
     }
 
 /**

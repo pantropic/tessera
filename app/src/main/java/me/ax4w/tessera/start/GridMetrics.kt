@@ -4,7 +4,9 @@ package me.ax4w.tessera.start
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import kotlin.math.roundToInt
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TilePlacement
 
 /**
@@ -20,6 +22,13 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
 
     /** Distance from the grid origin to the start of cell [index] along one axis. */
     fun cellOffset(index: Int): Float = index * (cellSize + gap)
+
+    /** The nearest grid cell to the dragged tile's top-start corner in pixels. */
+    internal fun nearestCell(position: Offset): TileCell {
+        val step = cellSize + gap
+        if (step <= 0f) return TileCell(0, 0)
+        return TileCell((position.x / step).roundToInt(), (position.y / step).roundToInt())
+    }
 
     /** Length covered by [span] cells, including the gaps between them. */
     fun spanExtent(span: Int): Float = if (span <= 0) 0f else span * cellSize + (span - 1) * gap

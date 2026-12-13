@@ -65,12 +65,14 @@ data class WidgetProvider(
  *   the list when it comes back.
  * @property size the tile's size on the grid (children themselves are only small or medium).
  * @property shape the tile's shape choice, see [Tile.shape].
+ * @property startCell the tile's saved Start position, for returning it to the grid.
  */
 @Serializable
 data class GridOrigin(
     val index: Int,
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
+    val startCell: TileCell? = null,
 )
 
 /**
@@ -169,8 +171,7 @@ sealed interface TileKind {
 /**
  * One tile on the start screen.
  *
- * Tiles are stored as an ordered list; their grid position is derived from that order by the
- * packing algorithm, never stored.
+ * Tiles with no saved cell use the default packing order until the Start grid is arranged.
  *
  * @property id unique, stable identifier; also seeds the tile's color role.
  * @property kind what the tile shows.
@@ -188,6 +189,7 @@ sealed interface TileKind {
  * @property clockFace whether a clock app's tile shows the time in place of its icon: the user's choice,
  *   or null for automatic (on for the default clock app, off for other clock apps). Ignored by other
  *   apps and kinds.
+ * @property startCell a manually chosen Start position, or null until one has been saved.
  */
 @Serializable
 data class Tile(
@@ -199,6 +201,7 @@ data class Tile(
     val showShortcuts: Boolean = true,
     val hiddenShortcuts: Set<String> = emptySet(),
     val clockFace: Boolean? = null,
+    val startCell: TileCell? = null,
 )
 
 /**
