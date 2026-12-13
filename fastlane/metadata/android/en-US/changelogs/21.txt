@@ -1,0 +1,2 @@
+- Tile color (Settings > Tiles): keep the usual mix or give every tile one color. Thanks to CmdCtrlDevic3 for Tessera's first outside contribution!
+- New color theme: Monochrome, just black, greys and white
