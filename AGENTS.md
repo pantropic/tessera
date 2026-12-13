@@ -277,6 +277,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a
   checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
   (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
+- Tile color (Tiles page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
+  (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
+  the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
+  theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
+  the stacked rows at large font sizes; the supporting text says what the chosen one does.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17

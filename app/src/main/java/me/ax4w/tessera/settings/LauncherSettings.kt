@@ -83,7 +83,7 @@ data class LauncherSettings(
     val useWallpaperColors: Boolean = true,
     val colorTheme: String = BuiltInColorTheme.Default.id,
     val customColorThemes: List<CustomColorTheme> = emptyList(),
-    val tileColorMode: TileColorMode = TileColorMode.Random,
+    val tileColorMode: TileColorMode = TileColorMode.Mixed,
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,

@@ -4,27 +4,28 @@ package me.ax4w.tessera.settings
 import me.ax4w.tessera.tiles.TileColorRole
 
 /**
- * The palette color shared by tiles and the buttons below the grid.
+ * Which palette colors the start screen's tiles, the apps in an open folder and the buttons below
+ * the grid use. Stored by name.
  *
- * @property sharedRole color for the whole grid, or null to vary tile colors by position.
+ * @property sharedRole the one color every tile gets, or null for the usual mix.
  */
 enum class TileColorMode(val sharedRole: TileColorRole?) {
-    /** Variety using the grid's normal per-tile color assignment. */
-    Random(null),
+    /** The usual mix of the three tile colors, chosen so neighboring tiles differ. */
+    Mixed(null),
 
-    /** Use the palette's primary container. */
+    /** Every tile in the accent color. */
     Primary(TileColorRole.Primary),
 
-    /** Use the palette's secondary container. */
+    /** Every tile in the second tile color. */
     Secondary(TileColorRole.Secondary),
 
-    /** Use the palette's tertiary container. */
+    /** Every tile in the third tile color. */
     Tertiary(TileColorRole.Tertiary),
     ;
 
     companion object {
-        /** Reads the saved choice, defaulting to Random for a missing or unknown name. */
+        /** Reads the saved choice; a missing or unknown name means [Mixed]. */
         internal fun fromStored(name: String?): TileColorMode =
-            entries.firstOrNull { it.name == name } ?: Random
+            entries.firstOrNull { it.name == name } ?: Mixed
     }
 }

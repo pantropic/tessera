@@ -295,7 +295,7 @@ class StartUiStateTest {
 
         assertEquals(TileColorRole.Secondary, defaults.bottomButtonColorRole)
 
-        for (mode in TileColorMode.entries.filter { it != TileColorMode.Random }) {
+        for (mode in TileColorMode.entries.filter { it != TileColorMode.Mixed }) {
             val role = mode.sharedRole!!
             val settings = LauncherSettings(tileColorMode = mode)
             val uniform = buildStartUiState(tiles, labels, EditState(), settings, openFolderId = "f")

@@ -54,12 +54,12 @@ class LauncherSettingsTest {
         assertEquals(NotificationDisplay.Previews, LauncherSettings().notificationDisplay)
     }
 
-    /** A backup without this setting uses Random, just like fresh install. */
+    /** Tile colors round-trip through their stored names; a missing or unknown name keeps the usual mix. */
     @Test
     fun tileColorModesAreStoredByName() {
-        assertEquals(TileColorMode.Random, LauncherSettings().tileColorMode)
-        assertEquals(TileColorMode.Random, TileColorMode.fromStored(null))
-        assertEquals(TileColorMode.Random, TileColorMode.fromStored("Unknown"))
+        assertEquals(TileColorMode.Mixed, LauncherSettings().tileColorMode)
+        assertEquals(TileColorMode.Mixed, TileColorMode.fromStored(null))
+        assertEquals(TileColorMode.Mixed, TileColorMode.fromStored("Unknown"))
         for (mode in TileColorMode.entries) {
             assertEquals(mode, TileColorMode.fromStored(mode.name))
         }

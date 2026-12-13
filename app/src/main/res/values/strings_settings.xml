@@ -26,13 +26,13 @@
     <string name="settings_tile_spacing_normal">Normal</string>
     <string name="settings_tile_spacing_roomy">Roomy</string>
     <string name="settings_tile_color">Tile color</string>
-    <string name="settings_tile_color_random">Random</string>
-    <string name="settings_tile_color_primary">Primary</string>
-    <string name="settings_tile_color_secondary">Secondary</string>
-    <string name="settings_tile_color_tertiary">Tertiary</string>
+    <string name="settings_tile_color_mixed">Mixed</string>
+    <string name="settings_tile_color_mixed_summary">Tiles next to each other get different colors</string>
+    <!-- %1$s is the chosen color's name, e.g. "Accent" or "Second tile color". -->
+    <string name="settings_tile_color_shared_summary">%1$s on every tile and the buttons below them</string>
 
     <string name="settings_section_tiles">Tiles</string>
-    <string name="settings_tiles_summary">Spacing, icons, labels and buttons</string>
+    <string name="settings_tiles_summary">Spacing, color, icons, labels and buttons</string>
     <string name="settings_theme_all_icons">Theme app icons</string>
     <string name="settings_theme_all_icons_summary">Match icons to your colors. Off shows every app\'s own colorful icon.</string>
     <string name="settings_show_tile_labels">Show labels on tiles</string>

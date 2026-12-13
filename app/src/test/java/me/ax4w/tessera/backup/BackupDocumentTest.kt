@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDate
-import me.ax4w.tessera.settings.TileColorMode
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileLayout
@@ -138,19 +137,6 @@ class BackupDocumentTest {
         target.clear()
         readable(text).settings.applyTo(target)
         assertEquals(source.asMap(), target.asMap())
-    }
-
-    @Test
-    fun tileColorModeSurvivesBackupAndRestore() {
-        val key = stringPreferencesKey("tile_color_mode")
-        for (mode in TileColorMode.entries) {
-            val source = mutablePreferencesOf(key to mode.name)
-            val backup = BackupDocument.encode(TileLayout(), source.toBackupSettings(), "test")
-            val restored = mutablePreferencesOf()
-            readable(backup).settings.applyTo(restored)
-            assertEquals(mode.name, restored[key])
-            assertEquals(mode, TileColorMode.fromStored(restored[key]))
-        }
     }
 
     /** The default file name carries the date. */

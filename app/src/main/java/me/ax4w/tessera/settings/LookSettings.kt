@@ -93,7 +93,8 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             selected = settings.tileColorMode,
             onSelect = viewModel::setTileColorMode,
             label = { stringResource(it.labelRes()) },
-            compact = true,
+            supportingText = settings.tileColorMode.summary(),
+            glyph = { TileColorSwatch(it) },
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_theme_all_icons),
@@ -212,11 +213,22 @@ private fun TileSpacing.labelRes(): Int = when (this) {
     TileSpacing.Roomy -> R.string.settings_tile_spacing_roomy
 }
 
-/** Short name of this color in the "Tile color" choice. */
+/**
+ * Name of this choice in "Tile color": what screen readers announce for its swatch, and the text of
+ * its row at large font sizes. The three colors keep the names the color theme editor gives them.
+ */
 @StringRes
 private fun TileColorMode.labelRes(): Int = when (this) {
-    TileColorMode.Random -> R.string.settings_tile_color_random
-    TileColorMode.Primary -> R.string.settings_tile_color_primary
-    TileColorMode.Secondary -> R.string.settings_tile_color_secondary
-    TileColorMode.Tertiary -> R.string.settings_tile_color_tertiary
+    TileColorMode.Mixed -> R.string.settings_tile_color_mixed
+    TileColorMode.Primary -> R.string.color_slot_primary
+    TileColorMode.Secondary -> R.string.color_slot_secondary
+    TileColorMode.Tertiary -> R.string.color_slot_tertiary
+}
+
+/** What this choice does, under the "Tile color" title; the swatches alone don't say it. */
+@Composable
+private fun TileColorMode.summary(): String = if (this == TileColorMode.Mixed) {
+    stringResource(R.string.settings_tile_color_mixed_summary)
+} else {
+    stringResource(R.string.settings_tile_color_shared_summary, stringResource(labelRes()))
 }

@@ -20,9 +20,10 @@ enum class TileColorRole { Primary, Secondary, Tertiary }
  * Each tile starts from a stable hash of its id. If a tile touching its start or top edge already
  * has that role, the role rotates to the next one that differs from all those neighbors, so
  * adjacent tiles rarely share a color. Tiles are visited in reading order, which guarantees their
- * start and top neighbors are decided first. The result depends only on the placements.
+ * start and top neighbors are decided first. The result depends only on the placements and
+ * [sharedRole].
  *
- * With sharedRole, selected color is assigned to every tile/
+ * @param sharedRole when set, every tile gets this role instead of the mix (the "Tile color" setting).
  */
 fun assignColorRoles(
     placements: List<TilePlacement>,

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -161,7 +160,8 @@ fun SwitchSettingItem(
  * @param onSelect called with the option the user picked.
  * @param label short text of an option.
  * @param supportingText optional explanation, e.g. of the selected option.
- * @param compact gives each segment more room for its label when there are several options.
+ * @param glyph optional picture of an option, such as a color swatch. Segments then show it in place
+ *   of the [label], which stays what screen readers announce; stacked rows show both.
  */
 @Composable
 fun <T> SingleChoiceSettingItem(
@@ -172,7 +172,7 @@ fun <T> SingleChoiceSettingItem(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
-    compact: Boolean = false,
+    glyph: (@Composable (T) -> Unit)? = null,
 ) {
     SettingsItem(
         title = title,
@@ -180,7 +180,7 @@ fun <T> SingleChoiceSettingItem(
         modifier = modifier,
         belowContent = {
             if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE) {
-                StackedChoice(options, selected, onSelect, label)
+                StackedChoice(options, selected, onSelect, label, glyph)
             } else {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     options.forEachIndexed { index, option ->
@@ -188,10 +188,13 @@ fun <T> SingleChoiceSettingItem(
                             selected = option == selected,
                             onClick = { onSelect(option) },
                             shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                            contentPadding = if (compact) COMPACT_SEGMENT_PADDING else SegmentedButtonDefaults.ContentPadding,
-                            icon = { if (!compact) SegmentedButtonDefaults.Icon(active = option == selected) },
                         ) {
-                            Text(label(option), maxLines = if (compact) 2 else 1)
+                            val name = label(option)
+                            if (glyph == null) {
+                                Text(name, maxLines = 1)
+                            } else {
+                                Box(Modifier.semantics { contentDescription = name }) { glyph(option) }
+                            }
                         }
                     }
                 }
@@ -203,15 +206,19 @@ fun <T> SingleChoiceSettingItem(
 /** From this font scale on, a segmented button's one-line label would no longer fit, so choices are stacked. */
 private const val STACKED_FONT_SCALE = 1.5f
 
-/** Horizontal inset for segments that rely on the selected fill and need more room for text. */
-private val COMPACT_SEGMENT_PADDING = PaddingValues(horizontal = 4.dp)
-
 /**
  * The choices of [SingleChoiceSettingItem] as a column of radio rows, which wrap their text,
- * used instead of the segmented buttons at large font scales.
+ * used instead of the segmented buttons at large font scales. A [glyph] sits between the radio
+ * button and the text.
  */
 @Composable
-private fun <T> StackedChoice(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
+private fun <T> StackedChoice(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    glyph: (@Composable (T) -> Unit)?,
+) {
     Column(Modifier.fillMaxWidth().selectableGroup().padding(top = 8.dp)) {
         options.forEach { option ->
             Row(
@@ -222,6 +229,7 @@ private fun <T> StackedChoice(options: List<T>, selected: T, onSelect: (T) -> Un
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = option == selected, onClick = null)
+                if (glyph != null) Box(Modifier.padding(start = 12.dp)) { glyph(option) }
                 Text(label(option), modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp))
             }
         }
