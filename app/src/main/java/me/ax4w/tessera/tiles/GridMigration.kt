@@ -7,22 +7,49 @@ package me.ax4w.tessera.tiles
  * the top. The 1×1 grid ([packTiles]) packs the same order differently, so a stored layout from before
  * is reordered once into the reading order of its old placement: packing that order on the 1×1 grid
  * gives the same placement wherever the old one had no gaps, which keeps the start screen users built.
+ * Like the old grid, only the tiles shown count (not uninstalled apps, which stay hidden in the list),
+ * so the start screen runs it once the app list is known ([TileRepository.migrateToOneByOneGrid]).
  */
 
 /** The layout version that packs on the 1×1 grid; layouts without a version are older. */
 internal const val ONE_BY_ONE_GRID_VERSION = 2
 
+/** The version of a stored layout that has none: from before the 1×1 grid. */
+internal const val LEGACY_GRID_VERSION = 1
+
 /**
- * These tiles (and every folder's apps) reordered into the reading order of their placement on the old
- * 2×2 grid. Hidden tiles cannot be told apart here, so they count as placed; tiles keep their ids,
- * sizes and saved cells.
+ * These stored tiles reordered for the 1×1 grid, given the [visible] ones (as the start screen shows
+ * them, folders with only their installed apps): the visible tiles take the reading order of their old
+ * 2×2 placement, and so do the shown apps of every folder, while hidden tiles and apps keep their place
+ * in the list. A layout with saved cells was already arranged on the 1×1 grid and stays as it is.
  */
-internal fun List<Tile>.inOneByOneGridOrder(): List<Tile> = legacyReadingOrder(this).map { tile ->
-    val folder = tile.kind as? TileKind.Folder ?: return@map tile
-    val children = tile.folderChildTiles()
-    val appsById = children.zip(folder.apps).associate { (child, app) -> child.id to app }
-    val apps = legacyReadingOrder(children).map { appsById.getValue(it.id) }
-    tile.copy(kind = folder.copy(apps = apps))
+internal fun List<Tile>.inOneByOneGridOrder(visible: List<Tile>): List<Tile> {
+    if (any { it.startCell != null }) return this
+    val visibleById = visible.associateBy { it.id }
+    return withVisibleOrder(legacyReadingOrder(visible).map { it.id }).map { tile ->
+        val folder = tile.kind as? TileKind.Folder ?: return@map tile
+        val shown = visibleById[tile.id] ?: return@map tile
+        tile.copy(kind = folder.copy(apps = folder.apps.withShownInLegacyOrder(shown)))
+    }
+}
+
+/**
+ * These folder apps with the ones [shownFolder] shows (a subsequence, the same instances) put into the
+ * reading order of their old 2×2 placement, in the positions they take; hidden apps keep theirs.
+ */
+private fun List<FolderApp>.withShownInLegacyOrder(shownFolder: Tile): List<FolderApp> {
+    val shown = (shownFolder.kind as? TileKind.Folder)?.apps.orEmpty()
+    val placements = legacyPackTiles(shownFolder.folderChildTiles())
+    val ordered = shown.indices.sortedWith(compareBy({ placements[it].row }, { placements[it].column })).map { shown[it] }.iterator()
+    var next = 0
+    return map { app ->
+        if (next < shown.size && app === shown[next]) {
+            next++
+            ordered.next()
+        } else {
+            app
+        }
+    }
 }
 
 /** [tiles] sorted by where the old 2×2 packing placed them, row by row. */
@@ -30,7 +57,7 @@ private fun legacyReadingOrder(tiles: List<Tile>): List<Tile> =
     legacyPackTiles(tiles).sortedWith(compareBy({ it.row }, { it.column })).map { it.tile }
 
 /**
- * The packing before the 1×1 grid, kept only for [inOneByOneGridOrder]. 2×2 cells; small tiles fill a
+ * The packing before the 1×1 grid (`packTiles` of 0.12, frozen), kept only for [inOneByOneGridOrder]. 2×2 cells; small tiles fill a
  * cell's quarters top-left, top-right, bottom-left, bottom-right; a full-width tile restarts the
  * alignment below it and closes the open small-tile cell.
  */

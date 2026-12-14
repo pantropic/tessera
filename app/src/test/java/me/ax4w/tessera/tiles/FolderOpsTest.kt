@@ -166,6 +166,15 @@ class FolderOpsTest {
         assertEquals(listOf(c, a, b), result.drop(1).take(3).map { (it.kind as TileKind.App).app })
     }
 
+    /** With gaps, the first app takes the folder's cell; the rest go below the arrangement. */
+    @Test
+    fun ungroupingPutsTheFirstAppOnTheFoldersCell() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(c, a, b))
+            .map { if (it.id == "f") it.copy(startCell = TileCell(2, 4)) else it }
+        val result = tiles.withFolderUngrouped("f")
+        assertEquals(listOf(null, TileCell(2, 4), null, null), result.map { it.startCell })
+    }
+
     @Test
     fun ungroupingRestoresSizeAndShapeOfChildrenThatCameFromTheGrid() {
         val pinned = tile("b", TileSize.Wide).copy(shape = TileShape.Circle)

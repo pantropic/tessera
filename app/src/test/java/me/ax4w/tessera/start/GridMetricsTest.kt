@@ -43,4 +43,15 @@ class GridMetricsTest {
         val bounds = metrics.boundsOf(TilePlacement(tile("w", TileSize.Wide), column = 2, row = 1))
         assertEquals(Rect(Offset(216f, 108f), Size(424f, 208f)), bounds)
     }
+
+    @Test
+    fun aDropCellStaysUntilTheTileIsClearlyPastIt() {
+        val metrics = GridMetrics(cellSize = 90f, gap = 10f)
+        val start = TileCell(0, 0)
+        assertEquals(start, metrics.dropCell(Offset(60f, 0f), start))
+        assertEquals(TileCell(1, 0), metrics.dropCell(Offset(75f, 0f), start))
+        assertEquals(TileCell(1, 0), metrics.dropCell(Offset(40f, 0f), TileCell(1, 0)))
+        assertEquals(start, metrics.dropCell(Offset(25f, 0f), TileCell(1, 0)))
+        assertEquals(TileCell(1, 2), metrics.dropCell(Offset(100f, 200f), null))
+    }
 }

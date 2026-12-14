@@ -71,18 +71,33 @@ internal fun moveStartTile(
 }
 
 /**
- * The order of the packed grid's tiles ([placements], from [packTiles]) after a drop of [id] at
- * [target]: the drop is worked out as on the grid with gaps ([moveStartTile]: a tile in the way swaps
- * or the tiles in the way move down) and the tiles take the reading order of the result, so packing
- * them again only closes the gaps it left. Dropping a wide tile above a row of small tiles keeps that
- * row below it, where an order picked by position alone would pack the small tiles beside it.
+ * The order of the packed grid's tiles ([placements], from [packTiles], in list order) after a drop of
+ * [id] at [target]: the drop is worked out as on the grid with gaps ([moveStartTile]: a tile in the way
+ * swaps or the tiles in the way move down). The tiles it did not move keep their order; each tile it
+ * moved goes right before the first unmoved one that now reads after it, so packing again only closes
+ * the gaps the drop left. Dropping a wide tile above a row of small tiles keeps that row below it, where
+ * an order picked by position alone would pack the small tiles beside it.
  */
 internal fun packedOrderAfterDrop(
     placements: List<TilePlacement>,
     id: String,
     target: TileCell,
     columns: Int = START_GRID_COLUMNS,
-): List<String> = moveStartTile(placements, id, target, columns).sortedWith(START_READING_ORDER).map { it.tile.id }
+): List<String> {
+    val after = moveStartTile(placements, id, target, columns)
+    if (after === placements) return placements.map { it.tile.id }
+    val before = placements.associate { it.tile.id to it.cell }
+    val (unmoved, moved) = after.partition { before[it.tile.id] == it.cell }
+    val unmovedIds = unmoved.mapTo(HashSet()) { it.tile.id }
+    val order = placements.map { it.tile }.filter { it.id in unmovedIds }.map { it.id }.toMutableList()
+    val cells = after.associate { it.tile.id to it.cell }
+    val reads = compareBy<TileCell>({ it.row }, { it.column })
+    for (slot in moved.sortedWith(START_READING_ORDER)) {
+        val index = order.indexOfFirst { it in unmovedIds && reads.compare(cells.getValue(it), slot.cell) > 0 }
+        if (index < 0) order += slot.tile.id else order.add(index, slot.tile.id)
+    }
+    return order
+}
 
 /**
  * These tiles with the ones named in [order] put into that order within the list positions they
@@ -230,12 +245,9 @@ private fun List<Tile>.withStartCells(placements: List<TilePlacement>): List<Til
  */
 internal fun List<Tile>.withWidgetFilled(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>?): List<Tile> {
     val filled = withTileUpdated(id) { it.copy(kind = widget) }
-    return if (visibleIds ==
-        null
-    ) {
-        filled.withTileUpdated(id) { it.copy(size = size) }
-    } else {
-        filled.withStartTileResized(id, size, visibleIds)
+    return when (visibleIds) {
+        null -> filled.withTileUpdated(id) { it.copy(size = size) }
+        else -> filled.withStartTileResized(id, size, visibleIds)
     }
 }
 

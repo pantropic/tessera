@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
@@ -38,9 +39,11 @@ import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.FolderApp
+import me.ax4w.tessera.tiles.ONE_BY_ONE_GRID_VERSION
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TileLayout
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.cell
@@ -175,7 +178,15 @@ class StartViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {
-        viewModelScope.launch { tileRepository.tiles.collect { storedTiles.value = it } }
+        // A layout from before the 1×1 grid shows only once it is reordered, so it never flashes in a new arrangement.
+        viewModelScope.launch {
+            tileRepository.layout.collect { layout ->
+                storedTiles.value = layout.tiles.takeIf { layout.gridVersion >= ONE_BY_ONE_GRID_VERSION }
+            }
+        }
+        viewModelScope.launch {
+            tileRepository.layout.filter { it.gridVersion < ONE_BY_ONE_GRID_VERSION }.collect { migrateGrid(it) }
+        }
         viewModelScope.launch { seedStarterLayout() }
         viewModelScope.launch { widgetHost.configureResults.collect { handle(binder.onConfigureResult(it)) } }
         // Whenever the app list changes (startup, installs, uninstalls) widgets may have lost their app.
@@ -550,7 +561,20 @@ class StartViewModel(
         editTiles({ tiles -> tiles.withTileUpdated(id, local) }, persist)
     }
 
+    /**
+     * Reorders [layout] (from before the 1×1 grid, also a restored old backup) so it looks as it did. The
+     * old grid packed only the tiles it showed, so this waits for the app list (briefly: without it every
+     * app tile counts) and looks up the pinned shortcuts itself, since [launchableShortcuts] needs tiles.
+     */
+    private suspend fun migrateGrid(layout: TileLayout) {
+        val apps = withTimeoutOrNull(MIGRATION_APP_WAIT_MS) { appRepository.apps.first { it.isNotEmpty() } }.orEmpty()
+        val shortcutTiles = layout.tiles.mapNotNull { it.kind as? TileKind.Shortcut }
+        val shortcuts = appRepository.shortcuts.resolve(shortcutTiles)
+        tileRepository.migrateToOneByOneGrid { tiles -> visibleTiles(tiles, apps.labels(), shortcuts) }
+    }
+
     /** Creates the starter layout on first run, once the app list is available to resolve it. */
+
     private suspend fun seedStarterLayout() {
         if (tileRepository.layout.first().seeded) return
         val apps = appRepository.apps.first { it.isNotEmpty() }
@@ -574,3 +598,6 @@ private data class ScreenInputs(
     val shortcuts: Map<ShortcutKey, String>?,
     val clockApps: HandlerInfo,
 )
+
+/** How long a layout from before the 1×1 grid waits for the app list before it is reordered anyway. */
+private const val MIGRATION_APP_WAIT_MS = 5_000L

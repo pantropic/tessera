@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TilePlacement
 
 /**
@@ -20,6 +21,18 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
 
     /** Distance from the grid origin to the start of cell [index] along one axis. */
     fun cellOffset(index: Int): Float = index * (cellSize + gap)
+
+    /**
+     * The cell a dragged tile's top-start corner at [position] (grid pixels) targets: the nearest cell,
+     * except that the [previous] target is kept on each axis until the corner is clearly past the halfway
+     * point ([STICKY_CELL]), so a finger resting near a boundary does not flip the preview back and forth.
+     */
+    internal fun dropCell(position: Offset, previous: TileCell?): TileCell {
+        val at = cellPosition(position)
+        fun axis(value: Float, kept: Int?): Int =
+            if (kept != null && kotlin.math.abs(value - kept) < STICKY_CELL) kept else kotlin.math.round(value).toInt()
+        return TileCell(axis(at.x, previous?.column), axis(at.y, previous?.row))
+    }
 
     /** [position] (grid pixels) in cells: x is the column, y the row, both fractional. */
     internal fun cellPosition(position: Offset): Offset {
@@ -46,3 +59,6 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
             GridMetrics(cellSize = ((width - (columns - 1) * gap) / columns).coerceAtLeast(0f), gap = gap)
     }
 }
+
+/** How far past a cell (in cells) a dragged tile's corner goes before the target leaves it. */
+private const val STICKY_CELL = 0.7f

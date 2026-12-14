@@ -92,6 +92,7 @@ import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
@@ -545,6 +546,8 @@ private fun Modifier.emptySpaceGestures(
 @Composable
 private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragState, metrics: GridMetrics) {
     LaunchedEffect(viewModel, dragState, metrics) {
+        var lastId: String? = null
+        var lastCell: TileCell? = null
         snapshotFlow { dragState.tileId?.let { id -> id to dragState.dropPosition } }
             .filterNotNull()
             .collect { (id, position) ->
@@ -553,8 +556,12 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
                 val tiles = inPanel ?: ui.tiles
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
                 if (inPanel == null) {
-                    val at = metrics.cellPosition(position)
-                    viewModel.updateDragTarget(DragTarget.Cell(TileCell(at.x.roundToInt(), at.y.roundToInt())))
+                    // Starts from the tile's own cell, then keeps a target until the finger is clearly past it.
+                    val previous = if (id == lastId) lastCell else dragged.placement.cell
+                    val cell = metrics.dropCell(position, previous)
+                    lastId = id
+                    lastCell = cell
+                    viewModel.updateDragTarget(DragTarget.Cell(cell))
                 } else {
                     val center = position + metrics.boundsOf(dragged.placement).size.center
                     val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)

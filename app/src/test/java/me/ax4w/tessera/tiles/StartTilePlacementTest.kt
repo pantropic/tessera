@@ -10,7 +10,7 @@ import org.junit.Test
 class StartTilePlacementTest {
 
     @Test
-    fun legacyLayoutsKeepTheirSlotsUntilATileActuallyMoves() {
+    fun layoutsWithoutSavedCellsKeepTheirSlotsUntilATileActuallyMoves() {
         val tiles = tiles(TileSize.Small, TileSize.Small, TileSize.Wide)
         val packed = packTiles(tiles)
         assertEquals(packed, placeStartTiles(tiles))
@@ -226,6 +226,30 @@ class StartTilePlacementTest {
         assertEquals(TileCell(0, 0), cells["t5"])
         assertEquals(TileCell(4, 0), cells["t4"])
         assertEquals((0..3).map { TileCell(it, 2) }, listOf("t0", "t1", "t2", "t3").map(cells::getValue))
+    }
+
+    /** A later tile that filled a hole above earlier ones stays there: picking a tile up changes nothing. */
+    @Test
+    fun aPackedDropInPlaceKeepsTheOrder() {
+        val tiles = tiles(TileSize.Small, TileSize.Small, TileSize.Small, TileSize.Wide, TileSize.Medium)
+        val packed = packTiles(tiles)
+        // abc.mm / wwwwmm: the medium tile filled the hole beside the small row, above the wide one.
+        assertEquals(TileCell(4, 0), packed.last().cell)
+        assertEquals(tiles.map { it.id }, packedOrderAfterDrop(packed, "t0", TileCell(0, 0)))
+    }
+
+    /** A swap of two small tiles leaves a tile that filled a hole above earlier ones in place. */
+    @Test
+    fun aPackedSwapMovesOnlyTheSwappedTiles() {
+        val tiles = tiles(TileSize.Small, TileSize.Small, TileSize.Small, TileSize.Wide, TileSize.Medium)
+        val packed = packTiles(tiles)
+        val order = packedOrderAfterDrop(packed, "t0", TileCell(1, 0))
+        val byId = tiles.associateBy { it.id }
+        val before = packed.associate { it.tile.id to it.cell }
+        val after = packTiles(order.map(byId::getValue)).associate { it.tile.id to it.cell }
+        assertEquals(before - "t0" - "t1", after - "t0" - "t1")
+        assertEquals(TileCell(1, 0), after["t0"])
+        assertEquals(TileCell(0, 0), after["t1"])
     }
 
     @Test

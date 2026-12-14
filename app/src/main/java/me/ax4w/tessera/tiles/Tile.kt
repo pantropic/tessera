@@ -211,7 +211,7 @@ data class Tile(
  * @property seeded true once the default starter layout has been created; stays true even if
  *   the user later unpins everything, so the defaults are never re-added.
  * @property gridVersion how [tiles] are ordered for packing; files without it come from before the
- *   1×1 grid and are reordered once when read ([inOneByOneGridOrder]).
+ *   1×1 grid and are reordered once ([TileRepository.migrateToOneByOneGrid]).
  */
 @Serializable
 data class TileLayout(

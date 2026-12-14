@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
@@ -146,10 +148,15 @@ class SettingsViewModel(
      */
     fun setTileGaps(enabled: Boolean) {
         viewModelScope.launch {
-            if (!enabled) tiles.forgetStartCells()
-            repository.setTileGaps(enabled)
+            tileGapsWrites.withLock {
+                if (!enabled) tiles.forgetStartCells()
+                repository.setTileGaps(enabled)
+            }
         }
     }
+
+    /** Keeps quick switches of the tile gaps setting in order, so the last one wins. */
+    private val tileGapsWrites = Mutex()
 
     /** Shows or hides the app's shortcuts on large app tiles. */
     fun setLargeTileShortcuts(show: Boolean) {

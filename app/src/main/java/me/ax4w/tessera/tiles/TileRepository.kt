@@ -74,6 +74,17 @@ class TileRepository(context: Context) {
     suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>? = null) =
         edit { it.withWidgetFilled(id, widget, size, visibleIds) }
 
+    /**
+     * Reorders a layout from before the 1×1 grid so it looks as it did ([inOneByOneGridOrder]), once:
+     * [visibleOf] gives the tiles the start screen shows. Does nothing for a current layout.
+     */
+    suspend fun migrateToOneByOneGrid(visibleOf: (List<Tile>) -> List<Tile>) {
+        store.updateData { layout ->
+            if (layout.gridVersion >= ONE_BY_ONE_GRID_VERSION) return@updateData layout
+            layout.copy(tiles = layout.tiles.inOneByOneGridOrder(visibleOf(layout.tiles)), gridVersion = ONE_BY_ONE_GRID_VERSION)
+        }
+    }
+
     /** Forgets every saved cell, so the grid with gaps starts from the packing next time. */
     suspend fun forgetStartCells() = edit { it.withoutStartCells() }
 
@@ -261,17 +272,14 @@ internal object TileLayoutSerializer : Serializer<TileLayout> {
 
     /**
      * Decodes a layout from its JSON object tile by tile, dropping the tiles that cannot be decoded.
-     * A layout from before the 1×1 grid (no `gridVersion`) is reordered so it looks as before
-     * ([inOneByOneGridOrder]); the next save stores the new version. Shared with the backup document.
+     * A layout without `gridVersion` is from before the 1×1 grid ([LEGACY_GRID_VERSION]); see
+     * [migrateToOneByOneGrid]. Shared with the backup document.
      */
-    fun fromJson(root: JsonObject): TileLayout {
-        val tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull)
-        val version = (root["gridVersion"] as? JsonPrimitive)?.intOrNull ?: 1
-        return TileLayout(
-            tiles = if (version < ONE_BY_ONE_GRID_VERSION) tiles.inOneByOneGridOrder() else tiles,
-            seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
-        )
-    }
+    fun fromJson(root: JsonObject): TileLayout = TileLayout(
+        tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull),
+        seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+        gridVersion = (root["gridVersion"] as? JsonPrimitive)?.intOrNull ?: LEGACY_GRID_VERSION,
+    )
 
     /** Encodes [layout] as the JSON object that is stored on disk; the backup document embeds it unchanged. */
     fun toJson(layout: TileLayout): JsonElement = json.encodeToJsonElement(TileLayout.serializer(), layout)

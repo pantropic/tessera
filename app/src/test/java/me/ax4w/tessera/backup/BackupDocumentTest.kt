@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDate
+import me.ax4w.tessera.tiles.LEGACY_GRID_VERSION
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
@@ -53,7 +54,8 @@ class BackupDocumentTest {
     @Test
     fun minimalDocumentLoads() {
         val backup = readable("""{"format":"tessera-backup","formatVersion":1,"layout":{"tiles":[]}}""")
-        assertEquals(Backup(1, "", TileLayout(), emptyList()), backup)
+        // Without a grid version the layout is from before the 1×1 grid; the start screen reorders it.
+        assertEquals(Backup(1, "", TileLayout(gridVersion = LEGACY_GRID_VERSION), emptyList()), backup)
     }
 
     /** A tile kind this build does not know is skipped, and the others survive. */
