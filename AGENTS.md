@@ -308,8 +308,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   ones they land on down their column; fully empty rows go, and a drop lands at most one row below the other
   tiles. Without saved cells the grid starts from the packing; new tiles go below the arranged ones. A move with
   gaps stores the tiles in reading order and a move without forgets the cells, so
-  switching either way starts from what is on screen. Both modes preview a drag live (tiles move out of
-  the way, `DragTarget.Index` or `DragTarget.Cell` in `EditState`); there is no drop outline.
+  switching either way starts from what is on screen. Both modes drop a tile on a cell (`DragTarget.Cell`):
+  the tiles in the way swap or move down as with gaps, and without gaps the result's reading order is packed
+  again (`packedOrderAfterDrop`), so a wide tile dropped on a row of small tiles goes above the row instead of
+  the small tiles packing beside it. Only apps in an open folder move by position (`DragTarget.Index`). The
+  drag previews live; there is no drop outline.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17

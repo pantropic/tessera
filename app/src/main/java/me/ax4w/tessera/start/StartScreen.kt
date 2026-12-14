@@ -539,7 +539,7 @@ private fun Modifier.emptySpaceGestures(
 
 /**
  * Feeds the dragged tile's position into the drop target and the result to [viewModel]: a cell on
- * the grid with gaps, otherwise a position in the order (of the grid, or of the open folder's apps).
+ * the grid (with or without gaps), or a position in the order of the open folder's apps.
  * Both depend on the finger alone, never on the preview, so the target cannot oscillate.
  */
 @Composable
@@ -552,7 +552,7 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
                 val inPanel = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } }
                 val tiles = inPanel ?: ui.tiles
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
-                if (inPanel == null && ui.tileGaps) {
+                if (inPanel == null) {
                     val at = metrics.cellPosition(position)
                     viewModel.updateDragTarget(DragTarget.Cell(TileCell(at.x.roundToInt(), at.y.roundToInt())))
                 } else {

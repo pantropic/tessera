@@ -47,6 +47,8 @@ import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.nextSize
+import me.ax4w.tessera.tiles.packTiles
+import me.ax4w.tessera.tiles.packedOrderAfterDrop
 import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated
@@ -57,6 +59,7 @@ import me.ax4w.tessera.tiles.withStartTileMovedBy
 import me.ax4w.tessera.tiles.withStartTileResized
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
+import me.ax4w.tessera.tiles.withVisibleOrder
 import me.ax4w.tessera.tiles.withoutStartCells
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherState
@@ -460,7 +463,7 @@ class StartViewModel(
         // is reordered within it, so the panel stays.
         val inFolder = stored.findFolderChild(id) != null
         if (!inFolder) closeFolder()
-        val target = if (!inFolder && ui.tileGaps) {
+        val target = if (!inFolder) {
             ui.tileOf(id)?.placement?.cell?.let(DragTarget::Cell)
         } else {
             visibleSiblings(stored, id).indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let(DragTarget::Index)
@@ -484,7 +487,7 @@ class StartViewModel(
         // the old layout in between.
         when (val target = state.dragTarget ?: return) {
             is DragTarget.Index -> moveVisible(id, target.index)
-            is DragTarget.Cell -> moveVisibleGridTile(id, target.cell)
+            is DragTarget.Cell -> if (uiState.value.tileGaps) moveVisibleGridTile(id, target.cell) else movePackedGridTile(id, target.cell)
         }
         edit.value = state.copy(dragTarget = null)
     }
@@ -517,7 +520,14 @@ class StartViewModel(
         saveGridMove(stored, stored.withStartTileMoved(id, cell, ids)) { tileRepository.moveOnStart(id, cell, ids) }
     }
 
-    /** Both grid-with-gaps moves return the original list when nothing moved; skips the write then. */
+    /** Saves a drop on the packed grid as the new order of the visible tiles (see [packedOrderAfterDrop]). */
+    private fun movePackedGridTile(id: String, cell: TileCell) {
+        val stored = storedTiles.value ?: return
+        val order = packedOrderAfterDrop(packTiles(visibleSiblings(stored, id)), id, cell)
+        saveGridMove(stored, stored.withVisibleOrder(order)) { tileRepository.reorderVisible(order) }
+    }
+
+    /** Grid moves return the original list when nothing moved; skips the write then. */
     private fun saveGridMove(stored: List<Tile>, updated: List<Tile>, persist: suspend () -> Unit) {
         if (updated === stored) return
         storedTiles.value = updated

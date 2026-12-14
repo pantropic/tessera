@@ -209,4 +209,28 @@ class StartTilePlacementTest {
         val moved = moveStartTile(grid, tile.id, TileCell(Int.MAX_VALUE, Int.MAX_VALUE))
         assertEquals(TileCell(2, 0), moved.single().cell)
     }
+
+    /** Without gaps: a wide tile dropped on a row of small tiles goes above it, the row stays a row. */
+    @Test
+    fun aPackedDropAboveARowOfSmallTilesPushesTheRowDown() {
+        val tiles = tiles(TileSize.Small, TileSize.Small, TileSize.Small, TileSize.Small, TileSize.Medium, TileSize.Wide)
+        val packed = packTiles(tiles)
+        assertEquals(TileCell(0, 1), packed.last().cell)
+        val order = packedOrderAfterDrop(packed, "t5", TileCell(0, 0))
+        assertEquals(listOf("t5", "t4", "t0", "t1", "t2", "t3"), order)
+        val byId = tiles.associateBy { it.id }
+        val cells = packTiles(order.map(byId::getValue)).associate { it.tile.id to it.cell }
+        assertEquals(TileCell(0, 0), cells["t5"])
+        assertEquals(TileCell(4, 0), cells["t4"])
+        assertEquals((0..3).map { TileCell(it, 2) }, listOf("t0", "t1", "t2", "t3").map(cells::getValue))
+    }
+
+    @Test
+    fun aVisibleOrderKeepsHiddenTilesInPlaceAndForgetsCells() {
+        val tiles = listOf(tile("a"), tile("hidden"), tile("b").copy(startCell = TileCell(0, 2)), tile("c"))
+        val reordered = tiles.withVisibleOrder(listOf("c", "a", "b"))
+        assertEquals(listOf("c", "hidden", "a", "b"), reordered.map { it.id })
+        assertEquals(null, reordered.single { it.id == "b" }.startCell)
+        assertSame(tiles, tiles.withVisibleOrder(listOf("a", "b", "c")))
+    }
 }

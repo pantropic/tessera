@@ -68,6 +68,33 @@ internal fun moveStartTile(
     return placeStartTileAt(placements, current, moved, columns)
 }
 
+/**
+ * The order of the packed grid's tiles ([placements], from [packTiles]) after a drop of [id] at
+ * [target]: the drop is worked out as on the grid with gaps ([moveStartTile]: a tile in the way swaps
+ * or the tiles in the way move down) and the tiles take the reading order of the result, so packing
+ * them again only closes the gaps it left. Dropping a wide tile above a row of small tiles keeps that
+ * row below it, where an order picked by position alone would pack the small tiles beside it.
+ */
+internal fun packedOrderAfterDrop(
+    placements: List<TilePlacement>,
+    id: String,
+    target: TileCell,
+    columns: Int = START_GRID_COLUMNS,
+): List<String> = moveStartTile(placements, id, target, columns).sortedWith(START_READING_ORDER).map { it.tile.id }
+
+/**
+ * These tiles with the ones named in [order] put into that order within the list positions they
+ * take, so tiles not named (hidden ones) keep their place; saved cells are dropped, as for any move
+ * on the packed grid. Returns this list itself when the order does not change.
+ */
+internal fun List<Tile>.withVisibleOrder(order: List<String>): List<Tile> {
+    val byId = associateBy { it.id }
+    val next = order.filter { it in byId }.iterator()
+    val named = order.toSet()
+    val reordered = map { if (it.id in named && next.hasNext()) byId.getValue(next.next()) else it }
+    return if (reordered.map { it.id } == map { it.id }) this else reordered.withoutStartCells()
+}
+
 /** [target] kept inside the grid, at most [lastRow] for its top. */
 internal fun TilePlacement.clampDropCell(target: TileCell, lastRow: Int, columns: Int = START_GRID_COLUMNS): TileCell =
     TileCell(target.column.coerceIn(0, lastColumn(tile, columns)), target.row.coerceIn(0, lastRow))

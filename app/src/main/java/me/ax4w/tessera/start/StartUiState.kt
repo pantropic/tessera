@@ -25,6 +25,7 @@ import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.moveStartTile
 import me.ax4w.tessera.tiles.packTiles
+import me.ax4w.tessera.tiles.packedOrderAfterDrop
 import me.ax4w.tessera.tiles.placeStartTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
@@ -184,14 +185,16 @@ internal data class EditState(
 internal sealed interface DragTarget {
 
     /**
-     * A position among the tile's visible siblings: the packed grid's tiles, or its folder's apps.
+     * A position among the apps of the open folder.
      *
      * @property index the position, counted without the dragged tile.
      */
     data class Index(val index: Int) : DragTarget
 
     /**
-     * A cell of the grid with gaps ([LauncherSettings.tileGaps]), kept inside the grid when applied.
+     * A cell of the grid, kept inside the grid when applied. With gaps ([LauncherSettings.tileGaps]) the
+     * tile stays there; without, the packing closes the gaps the drop leaves
+     * ([me.ax4w.tessera.tiles.packedOrderAfterDrop]).
      *
      * @property cell the cell for the tile's top-start corner.
      */
@@ -266,9 +269,11 @@ internal fun buildStartUiState(
     val draggedOnGrid = selectedId?.takeIf { id -> visible.any { it.id == id } }
     val draggedInPanel = selectedId?.takeIf { id -> childTiles.any { it.id == id } }
     val placements = when (val target = edit.dragTarget) {
-        is DragTarget.Index if draggedOnGrid != null && !settings.tileGaps ->
-            packTiles(visible.withTileMoved(draggedOnGrid, target.index), columns)
         is DragTarget.Cell if draggedOnGrid != null && settings.tileGaps -> moveStartTile(committed, draggedOnGrid, target.cell, columns)
+        is DragTarget.Cell if draggedOnGrid != null -> {
+            val byId = visible.associateBy { it.id }
+            packTiles(packedOrderAfterDrop(committed, draggedOnGrid, target.cell, columns).map(byId::getValue), columns)
+        }
         else -> committed
     }
 

@@ -21,6 +21,7 @@ import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.tile
 import me.ax4w.tessera.tiles.withStartTileMoved
+import me.ax4w.tessera.tiles.withVisibleOrder
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WIDGET_SIZES
@@ -85,9 +86,10 @@ class StartUiStateTest {
     @Test
     fun dragPreviewReordersButKeepsColors() {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
-        val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
+        // Dropped on the weather tile, the two swap.
+        val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
 
-        assertEquals(listOf("b", "weather", "a"), dragging.ids())
+        assertEquals(listOf("b", "a", "weather"), dragging.ids())
         assertEquals(
             resting.tiles.associate { it.tile.id to it.colorRole },
             dragging.tiles.associate { it.tile.id to it.colorRole },
@@ -172,9 +174,10 @@ class StartUiStateTest {
 
     @Test
     fun committedMoveMatchesThePreview() {
-        val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
-        val committedStored = listOf(tile("b"), weather, tile("a"), tile("gone"))
-        val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
+        val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
+        val committedStored = stored.withVisibleOrder(listOf("b", "a", "weather"))
+        val committed =
+            buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
         assertEquals(preview.ids(), committed.ids())
     }
 
@@ -375,13 +378,12 @@ class StartUiStateTest {
         assertEquals(packTiles(arranged.filter { it.id in shownIds }), state.tiles.map { it.placement })
     }
 
-    /** A target of the other mode's kind is ignored, so a setting change mid-drag cannot misplace tiles. */
+    /** A position in an order only moves apps inside the open folder; the grid ignores it. */
     @Test
-    fun aDragTargetOfTheOtherModeIsIgnored() {
+    fun theGridIgnoresAnIndexTarget() {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
-        val cell = EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0)))
-        val cellWithoutGaps = buildStartUiState(stored, labels, cell)
-        assertEquals(resting.tiles, cellWithoutGaps.tiles)
+        val index = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
+        assertEquals(resting.tiles, index.tiles)
         val restingGaps = buildStartUiState(stored, labels, EditState(selectedTileId = "b"), gaps)
         val indexWithGaps = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)), gaps)
         assertEquals(restingGaps.tiles, indexWithGaps.tiles)

@@ -181,6 +181,9 @@ class TileRepository(context: Context) {
      */
     suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex).withoutStartCells() }
 
+    /** Puts the visible tiles of the packed grid into [order] after a drop; hidden tiles keep their place. */
+    internal suspend fun reorderVisible(order: List<String>) = edit { it.withVisibleOrder(order) }
+
     /** Moves a tile on the grid with gaps in reading order, for screen readers. */
     internal suspend fun moveOnStartBy(id: String, delta: Int, visibleIds: Set<String>) =
         edit { it.withStartTileMovedBy(id, delta, visibleIds) }
