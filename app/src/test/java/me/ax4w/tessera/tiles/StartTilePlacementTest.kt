@@ -48,7 +48,7 @@ class StartTilePlacementTest {
     }
 
     @Test
-    fun mixedSizesCanLeaveGapsButBigTilesSnapToBlocks() {
+    fun mixedSizesCanLeaveGapsAndStartOnAnyCell() {
         val tiles = listOf(
             tile("top", TileSize.Small).copy(startCell = TileCell(0, 0)),
             tile("wide", TileSize.Wide).copy(startCell = TileCell(2, 0)),
@@ -57,27 +57,16 @@ class StartTilePlacementTest {
         val ids = setOf("top", "wide", "bottom")
         val gap = placeStartTiles(tiles.withStartTileMoved("bottom", TileCell(4, 2), ids)).associate { it.tile.id to it.cell }
         assertEquals(mapOf("top" to TileCell(0, 0), "wide" to TileCell(2, 0), "bottom" to TileCell(4, 2)), gap)
-        // A cell between two blocks snaps back onto one.
+        // Any cell works, also one between where two medium tiles would sit; rows stop below the grid.
         val between = placeStartTiles(tiles.withStartTileMoved("bottom", TileCell(3, 3), ids)).associate { it.tile.id to it.cell }
-        assertEquals(TileCell(2, 2), between["bottom"])
+        assertEquals(TileCell(3, 2), between["bottom"])
     }
 
     @Test
-    fun smallTilesTakeAnyQuarterOfABlock() {
+    fun smallTilesTakeAnyCell() {
         val tiles = listOf(tile("small", TileSize.Small), tile("medium")).mapIndexed { i, t -> t.copy(startCell = TileCell(2 * i, 0)) }
         val moved = placeStartTiles(tiles.withStartTileMoved("small", TileCell(1, 1), setOf("small", "medium")))
         assertEquals(TileCell(1, 1), moved.single { it.tile.id == "small" }.cell)
-    }
-
-    /** Layouts saved with half-block offsets (an earlier version of this change) come back on the blocks. */
-    @Test
-    fun savedHalfBlockCellsSnapBackOntoTheBlocks() {
-        val tiles = listOf(
-            tile("left").copy(startCell = TileCell(1, 1)),
-            tile("right", TileSize.Wide).copy(startCell = TileCell(2, 3)),
-        )
-        val cells = placeStartTiles(tiles).associate { it.tile.id to it.cell }
-        assertEquals(mapOf("left" to TileCell(0, 0), "right" to TileCell(2, 2)), cells)
     }
 
     /** No empty row shows below a three-row widget, wherever it sits; the tiles under it start right below. */
@@ -94,27 +83,6 @@ class StartTilePlacementTest {
         assertEquals(mapOf("widget" to TileCell(0, 0), "top" to TileCell(0, 3), "medium" to TileCell(0, 5)), widgetUp)
     }
 
-    /** A finger right under a left-out row targets the row below it on the block grid, never the empty row. */
-    @Test
-    fun dropCellsAddBackTheRowsLeftOutOnScreen() {
-        val arranged = arrangeStartTiles(listOf(tile("widget", TileSize.FullWidthTall), tile("medium")))
-        assertEquals(TileCell(2, 4), dropCell(arranged, TileSize.Medium, 2.2f, 3.1f))
-        assertEquals(TileCell(3, 4), dropCell(arranged, TileSize.Small, 3.2f, 2.6f))
-        assertEquals(TileCell(3, 2), dropCell(arranged, TileSize.Small, 3.2f, 2.4f))
-        assertEquals(TileCell(0, 0), dropCell(arranged, TileSize.FullWidthTall, 0f, 0.4f))
-    }
-
-    /** The block grid keeps a lone empty row above big tiles; the screen leaves it out. */
-    @Test
-    fun aLoneEmptyRowStaysOnTheBlockGridButNotOnScreen() {
-        val tiles = listOf(
-            tile("small", TileSize.Small).copy(startCell = TileCell(0, 0)),
-            tile("medium").copy(startCell = TileCell(2, 2)),
-        )
-        assertEquals(listOf(TileCell(0, 0), TileCell(2, 2)), arrangeStartTiles(tiles).map { it.cell })
-        assertEquals(listOf(TileCell(0, 0), TileCell(2, 1)), placeStartTiles(tiles).map { it.cell })
-    }
-
     /** As on Windows 10 Mobile: medium tiles right below a row of small tiles, a partly filled row keeps its gap. */
     @Test
     fun mediumTilesFollowARowOfSmallTilesDirectly() {
@@ -127,7 +95,7 @@ class StartTilePlacementTest {
     }
 
     @Test
-    fun movesStoreTheTilesInBlockOrderAndPackedMovesForgetTheCells() {
+    fun movesStoreTheTilesInReadingOrderAndPackedMovesForgetTheCells() {
         val tiles = tiles(TileSize.Medium, TileSize.Medium, TileSize.Medium)
         val ids = tiles.mapTo(HashSet()) { it.id }
         val moved = tiles.withStartTileMoved("t0", TileCell(4, 2), ids)
@@ -139,7 +107,7 @@ class StartTilePlacementTest {
     @Test
     fun droppingOnATileCanSwapTheirCellsWithoutMovingOtherTiles() {
         val tiles = tiles(TileSize.Medium, TileSize.Medium, TileSize.Medium)
-        val moved = moveStartTile(arrangeStartTiles(tiles), "t0", TileCell(4, 0))
+        val moved = moveStartTile(placeStartTiles(tiles), "t0", TileCell(4, 0))
         val cells = moved.associate { it.tile.id to it.cell }
         assertEquals(mapOf("t0" to TileCell(4, 0), "t1" to TileCell(2, 0), "t2" to TileCell(0, 0)), cells)
     }
@@ -152,7 +120,7 @@ class StartTilePlacementTest {
             tile("right").copy(startCell = TileCell(4, 0)),
             tile("wide", TileSize.Wide).copy(startCell = TileCell(0, 2)),
         )
-        val moved = moveStartTile(arrangeStartTiles(tiles), "wide", TileCell(-1, -1)).associate { it.tile.id to it.cell }
+        val moved = moveStartTile(placeStartTiles(tiles), "wide", TileCell(-1, -1)).associate { it.tile.id to it.cell }
         assertEquals(
             mapOf("wide" to TileCell(0, 0), "right" to TileCell(4, 0), "left" to TileCell(0, 2), "middle" to TileCell(2, 2)),
             moved,
@@ -195,8 +163,8 @@ class StartTilePlacementTest {
         val cells = placeStartTiles(resized + tile("new")).associate { it.tile.id to it.cell }
         assertEquals(mapOf("left" to TileCell(0, 0), "right" to TileCell(2, 2), "new" to TileCell(0, 4)), cells)
         val shrunk = resized.withStartTileResized("left", TileSize.Small, setOf("left", "right"))
-        // Row 1 is empty, but removing it alone would put the medium tile half a block off.
-        assertEquals(TileCell(2, 2), shrunk.single { it.id == "right" }.startCell)
+        // Row 1 is empty now, so it goes and the medium tile moves up.
+        assertEquals(TileCell(2, 1), shrunk.single { it.id == "right" }.startCell)
     }
 
     @Test
@@ -221,7 +189,7 @@ class StartTilePlacementTest {
 
     @Test
     fun aLargerTileSupportsTheNextRowAndKeepsPartialGaps() {
-        val placed = arrangeStartTiles(
+        val placed = placeStartTiles(
             listOf(
                 tile("medium").copy(startCell = TileCell(2, 3)),
                 tile("small", TileSize.Small).copy(startCell = TileCell(0, 7)),
@@ -236,7 +204,7 @@ class StartTilePlacementTest {
     @Test
     fun invalidSavedRowsFallBackAndHugeDragOffsetsAreClamped() {
         val tile = tile("wide", TileSize.Wide).copy(startCell = TileCell(Int.MAX_VALUE, Int.MAX_VALUE))
-        val grid = arrangeStartTiles(listOf(tile))
+        val grid = placeStartTiles(listOf(tile))
         assertEquals(TileCell(0, 0), grid.single().cell)
         val moved = moveStartTile(grid, tile.id, TileCell(Int.MAX_VALUE, Int.MAX_VALUE))
         assertEquals(TileCell(2, 0), moved.single().cell)

@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -88,10 +89,10 @@ import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.colors
-import me.ax4w.tessera.tiles.dropCell
 import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -553,7 +554,7 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
                 if (inPanel == null && ui.tileGaps) {
                     val at = metrics.cellPosition(position)
-                    viewModel.updateDragTarget(DragTarget.Cell(dropCell(ui.arrangedPlacements, dragged.tile.size, at.x, at.y)))
+                    viewModel.updateDragTarget(DragTarget.Cell(TileCell(at.x.roundToInt(), at.y.roundToInt())))
                 } else {
                     val center = position + metrics.boundsOf(dragged.placement).size.center
                     val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)

@@ -299,17 +299,15 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
 - Tile gaps (Tiles page, "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
-  second outside contribution, !2): off packs the tiles in their stored order (`packTiles`); on, each tile
-  keeps the cell it was dropped on (`Tile.startCell`, `tiles/StartTilePlacement.kt`), Windows Phone style:
-  medium and bigger tiles start on the 2x2 blocks (even column and row), small tiles on any quarter; a lone
-  tile in the way swaps into the dropped tile's old spot if it fits, otherwise tiles in the way land right
-  below the dropped tile and push the ones they land on down their column (in whole blocks); empty rows go (in pairs while a bigger tile is below,
-  never half a block), moves and saved cells work on a block grid (`arrangeStartTiles`, a three-row full-width widget keeps a spare
-  row under it there) and the screen leaves out every row empty across the whole width (`shownRows`; drop targets
-  are mapped back by `dropCell`), so the blocks restart right below a row of small tiles as on Windows 10 Mobile
-  and nothing shows free under a widget, and a drop lands at most one row
-  below the other tiles. Without saved cells the grid starts from the packing; new tiles go below the
-  arranged ones. A move with gaps stores the tiles in block order and a move without forgets the cells, so
+  second outside contribution, !2). The grid is 1x1: every tile may start on any cell, so small tiles line
+  up in rows and the next tiles follow a row of them directly, as on Windows 10 Mobile. Off packs the tiles in
+  their stored order (`packTiles`: each takes the first free spot from where the tile before it starts, so list
+  order is reading order and a later tile never fills a gap above an earlier one); on, each tile keeps the cell
+  it was dropped on (`Tile.startCell`, `tiles/StartTilePlacement.kt`): a lone tile in the way swaps into the
+  dropped tile's old spot if it fits, otherwise tiles in the way land right below the dropped tile and push the
+  ones they land on down their column; fully empty rows go, and a drop lands at most one row below the other
+  tiles. Without saved cells the grid starts from the packing; new tiles go below the arranged ones. A move with
+  gaps stores the tiles in reading order and a move without forgets the cells, so
   switching either way starts from what is on screen. Both modes preview a drag live (tiles move out of
   the way, `DragTarget.Index` or `DragTarget.Cell` in `EditState`); there is no drop outline.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown

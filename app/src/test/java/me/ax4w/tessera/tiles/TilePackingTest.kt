@@ -14,7 +14,7 @@ import org.junit.Test
 /** Tests for [packTiles] and [rowCount]. */
 class TilePackingTest {
 
-    /** A mixed layout that exercises back-filling and alignment. */
+    /** A mixed layout that exercises gaps beside bigger tiles. */
     private val mixed = tiles(Wide, Small, Medium, Large, Small, Small, Medium, Wide, Small, Large, Small, Medium)
 
     @Test
@@ -108,26 +108,25 @@ class TilePackingTest {
     }
 
     @Test
-    fun laterSmallTileFillsGapAboveEarlierTiles() {
-        // Two stacked wide tiles leave columns 4-5 empty; the small tile goes to the top of that
-        // hole, above the second wide tile even though it comes after it in the list.
+    fun aLaterTileNeverFillsAGapAboveAnEarlierOne() {
+        // Two stacked wide tiles leave columns 4-5 of row 0 free; the small tile comes after the
+        // second wide tile, so it goes beside that one.
         val placements = packTiles(tiles(Wide, Wide, Small))
         assertEquals(0 to 2, placements.of("t1").let { it.column to it.row })
-        assertEquals(4 to 0, placements.of("t2").let { it.column to it.row })
+        assertEquals(4 to 2, placements.of("t2").let { it.column to it.row })
     }
 
     @Test
-    fun multiColumnTilesStartOnEvenColumns() {
+    fun tilesReadInListOrder() {
         val placements = packTiles(tiles(Small, Medium, Small, Wide, Small, Medium, Large, Small, Wide))
-        for (placement in placements.filter { it.columnSpan >= 2 }) {
-            assertEquals("${placement.tile.id} at column ${placement.column}", 0, placement.column % 2)
-        }
+        val order = placements.sortedWith(compareBy({ it.row }, { it.column })).map { it.tile.id }
+        assertEquals(placements.map { it.tile.id }, order)
     }
 
     @Test
-    fun mediumAfterSmallSkipsToNextEvenColumn() {
+    fun aMediumStartsRightAfterASmallTile() {
         val placements = packTiles(tiles(Small, Medium))
-        assertEquals(2, placements.of("t1").column)
+        assertEquals(1, placements.of("t1").column)
         assertEquals(0, placements.of("t1").row)
     }
 
@@ -135,7 +134,7 @@ class TilePackingTest {
     fun rowCountCoversTheTallestColumn() {
         assertEquals(2, packTiles(tiles(Medium)).rowCount())
         assertEquals(6, packTiles(tiles(Large, Medium, Medium, Medium)).rowCount())
-        assertEquals(2, packTiles(tiles(Small, Small, Small)).rowCount())
+        assertEquals(1, packTiles(tiles(Small, Small, Small)).rowCount())
     }
 
     @Test
@@ -149,35 +148,23 @@ class TilePackingTest {
     private fun List<TilePlacement>.cellOf(id: String) = of(id).let { it.column to it.row }
 
     @Test
-    fun smallsClusterInABlockBesideAMedium() {
+    fun smallTilesLineUpInARow() {
         val placements = packTiles(tiles(Small, Small, Small, Medium))
-        assertEquals(listOf(0 to 0, 1 to 0, 0 to 1, 2 to 0), listOf("t0", "t1", "t2", "t3").map { placements.cellOf(it) })
+        assertEquals(listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0), listOf("t0", "t1", "t2", "t3").map { placements.cellOf(it) })
     }
 
     @Test
-    fun fourSmallsFillExactlyOneCell() {
-        val placements = packTiles(tiles(Small, Small, Small, Small))
-        assertEquals(listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1), placements.map { it.column to it.row })
-        assertEquals(2, placements.rowCount())
+    fun aFullRowOfSmallTilesIsFollowedDirectlyByTheNextTiles() {
+        val placements = packTiles(tiles(Small, Small, Small, Small, Small, Small, Medium))
+        assertEquals((0..5).map { it to 0 }, placements.take(6).map { it.column to it.row })
+        assertEquals(0 to 1, placements.cellOf("t6"))
+        assertEquals(3, placements.rowCount())
     }
 
     @Test
-    fun theFifthSmallOpensASecondBlock() {
-        val placements = packTiles(tiles(Small, Small, Small, Small, Small, Small))
-        assertEquals(2 to 0, placements.cellOf("t4"))
-        assertEquals(3 to 0, placements.cellOf("t5"))
-    }
-
-    @Test
-    fun aMediumBetweenSmallsDoesNotCloseTheOpenBlock() {
+    fun smallTilesFillTheRowBesideAMediumThenTheRowBelow() {
         val placements = packTiles(tiles(Small, Medium, Small, Small, Small, Small))
-        assertEquals(0 to 0, placements.cellOf("t0"))
-        assertEquals(2 to 0, placements.cellOf("t1"))
-        assertEquals(1 to 0, placements.cellOf("t2"))
-        assertEquals(0 to 1, placements.cellOf("t3"))
-        assertEquals(1 to 1, placements.cellOf("t4"))
-        // The block is full now, so the next small opens a new one beside the medium.
-        assertEquals(4 to 0, placements.cellOf("t5"))
+        assertEquals(listOf(0 to 0, 1 to 0, 3 to 0, 4 to 0, 5 to 0, 0 to 1), placements.map { it.column to it.row })
     }
 
     @Test
@@ -189,24 +176,15 @@ class TilePackingTest {
     }
 
     @Test
-    fun wideTilesStartOnEvenCellsAroundSmalls() {
+    fun wideTilesFitRightBesideASmallTile() {
         val placements = packTiles(tiles(Small, Wide, Wide))
         assertEquals(0 to 0, placements.cellOf("t0"))
-        // The wide tile fits beside the block (columns 2-5); the next one needs a free row pair.
-        assertEquals(2 to 0, placements.cellOf("t1"))
+        assertEquals(1 to 0, placements.cellOf("t1"))
         assertEquals(0 to 2, placements.cellOf("t2"))
     }
 
     @Test
-    fun multiCellTilesStartOnEvenRows() {
-        val placements = packTiles(tiles(Medium, Medium, Medium, Small, Medium, Wide, Small, Large, Small, Medium))
-        for (placement in placements.filter { it.tile.size != Small }) {
-            assertEquals("${placement.tile.id} at row ${placement.row}", 0, placement.row % 2)
-        }
-    }
-
-    @Test
-    fun aSixByThreeWidgetRestartsTheAlignmentRightBelowIt() {
+    fun tilesStartRightBelowASixByThreeWidget() {
         val placements = packTiles(tiles(TileSize.FullWidthTall, Medium, Small, Small))
         assertEquals(0 to 0, placements.cellOf("t0"))
         assertEquals(3, placements.of("t0").rowSpan)
@@ -223,21 +201,11 @@ class TilePackingTest {
     }
 
     @Test
-    fun aFullWidthTileClosesTheOpenSmallBlock() {
+    fun aFullWidthTileTakesRowsOfItsOwnAndLaterTilesStayBelowIt() {
         val placements = packTiles(tiles(Small, TileSize.FullWidthTall, Small))
         assertEquals(0 to 0, placements.cellOf("t0"))
-        assertEquals(0 to 2, placements.cellOf("t1"))
-        assertEquals(0 to 5, placements.cellOf("t2"))
-    }
-
-    @Test
-    fun alignmentFollowsTheLastFullWidthTile() {
-        val placements = packTiles(tiles(TileSize.FullWidthTall, Medium, Medium, Medium, Medium))
-        assertEquals(listOf(3, 3, 3, 5), placements.drop(1).map { it.row })
-        val aligned = packTiles(tiles(TileSize.FullWidthTall, Medium))
-        assertEquals(5, aligned.alignToBlockRow(5))
-        assertEquals(5, aligned.alignToBlockRow(4))
-        assertEquals(3, aligned.alignToBlockRow(3))
+        assertEquals(0 to 1, placements.cellOf("t1"))
+        assertEquals(0 to 4, placements.cellOf("t2"))
     }
 
     @Test
@@ -249,7 +217,6 @@ class TilePackingTest {
             for (placement in packTiles(list)) {
                 assertTrue(placement.column >= 0 && placement.row >= 0)
                 assertTrue(placement.endColumn <= START_GRID_COLUMNS)
-                if (placement.tile.size != Small) assertEquals(0, placement.column % 2)
                 for (row in placement.row until placement.endRow) {
                     for (column in placement.column until placement.endColumn) {
                         assertTrue("cell ($column, $row) used twice", taken.add(column to row))
@@ -264,11 +231,11 @@ class TilePackingTest {
         // Folder panels pack their children with the same function on the same six columns.
         val children = tiles(Small, Small, Small, Medium)
         assertEquals(packTiles(children), packTiles(children, START_GRID_COLUMNS))
-        assertEquals(2 to 0, packTiles(children, START_GRID_COLUMNS).cellOf("t3"))
+        assertEquals(3 to 0, packTiles(children, START_GRID_COLUMNS).cellOf("t3"))
     }
 
     @Test
-    fun smallsSkipQuadrantsOutsideAnOddWidthGrid() {
+    fun smallsWrapOnAnOddWidthGrid() {
         val placements = packTiles(tiles(Small, Small, Small, Small), columns = 3)
         assertTrue(placements.all { it.endColumn <= 3 })
         assertEquals(4, placements.map { it.column to it.row }.toSet().size)
