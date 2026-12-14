@@ -13,6 +13,7 @@ import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePlacement
@@ -22,9 +23,11 @@ import me.ax4w.tessera.tiles.assignColorRoles
 import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.isShortcutVisible
+import me.ax4w.tessera.tiles.moveStartTile
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.placeStartTiles
 import me.ax4w.tessera.tiles.rowCount
+import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WIDGET_SIZES
@@ -99,8 +102,8 @@ data class OpenFolderUi(
 /**
  * Everything the start screen renders.
  *
- * @property tiles visible tiles at their committed positions, which stay fixed until release.
- * @property rowCount rows occupied by the committed grid.
+ * @property tiles visible tiles at their positions, in preview positions while a tile is dragged.
+ * @property rowCount rows used by [tiles].
  * @property openFolder the folder whose panel is open, or null.
  * @property selectedTileId the tile being edited (a grid tile or an app in the open panel);
  *   non-null exactly while in edit mode.
@@ -120,6 +123,8 @@ data class OpenFolderUi(
  * @property glassTiles whether grid tiles and an open folder's panel are see-through over the wallpaper
  *   (the "Glass tiles" setting). Only over the wallpaper: on a solid background they would merely
  *   look paler.
+ * @property tileGaps whether grid tiles stay on the cells they were dropped on, gaps included (a user
+ *   setting); a drag then targets a cell instead of a position in the order.
  */
 @Immutable
 data class StartUiState(
@@ -141,6 +146,7 @@ data class StartUiState(
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
     val glassTiles: Boolean = false,
+    val tileGaps: Boolean = false,
 ) {
     /** Whether the grid is in edit mode. */
     val inEditMode: Boolean get() = selectedTileId != null
@@ -163,16 +169,34 @@ data class StartUiState(
  * The view model's private edit-mode state.
  *
  * @property selectedTileId the selected tile, or null outside edit mode.
- * @property dragging whether a gesture is moving the selected tile.
+ * @property dragTarget while dragging, where the selected tile would land; null when not dragging.
  * @property pickingShape whether the shape picker is open for the selected tile.
  * @property pickingWidget whether the widget picker is open for the selected widget slot.
  */
 internal data class EditState(
     val selectedTileId: String? = null,
-    val dragging: Boolean = false,
+    val dragTarget: DragTarget? = null,
     val pickingShape: Boolean = false,
     val pickingWidget: Boolean = false,
 )
+
+/** Where a dragged tile would land; the grid and the open panel preview it while the finger is down. */
+internal sealed interface DragTarget {
+
+    /**
+     * A position among the tile's visible siblings: the packed grid's tiles, or its folder's apps.
+     *
+     * @property index the position, counted without the dragged tile.
+     */
+    data class Index(val index: Int) : DragTarget
+
+    /**
+     * A cell of the grid with gaps ([LauncherSettings.tileGaps]), clamped and snapped when applied.
+     *
+     * @property cell the cell for the tile's top-start corner.
+     */
+    data class Cell(val cell: TileCell) : DragTarget
+}
 
 /**
  * Tiles that should be shown: everything except app tiles whose app is not installed and shortcut
@@ -212,8 +236,11 @@ internal fun visibleTiles(
  * [shortcuts] holds the launchable pinned shortcuts and their current labels (null while unknown).
  * [clockApps] are the clock apps, whose tiles can show the time.
  *
- * The grid and panel use their saved positions until the drop. The UI follows the pointer separately
- * so moving one tile does not rebuild the rest of the screen.
+ * Positions follow the drag preview; color roles follow the committed layout so tiles keep their
+ * colors while others move around a drag. With [LauncherSettings.tileGaps] the grid uses the saved
+ * cells and a drag targets a cell; otherwise it is packed in order and a drag targets a position in
+ * that order. An app in the open folder's panel can be the selected and the dragged tile too; it
+ * reorders within the panel only.
  */
 internal fun buildStartUiState(
     stored: List<Tile>,
@@ -234,8 +261,16 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
-    val placements = placeStartTiles(visible, columns)
-    val roles = assignColorRoles(placements, columns, sharedColor)
+    val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
+    val roles = assignColorRoles(committed, columns, sharedColor)
+    val draggedOnGrid = selectedId?.takeIf { id -> visible.any { it.id == id } }
+    val draggedInPanel = selectedId?.takeIf { id -> childTiles.any { it.id == id } }
+    val placements = when (val target = edit.dragTarget) {
+        is DragTarget.Index if draggedOnGrid != null && !settings.tileGaps ->
+            packTiles(visible.withTileMoved(draggedOnGrid, target.index), columns)
+        is DragTarget.Cell if draggedOnGrid != null && settings.tileGaps -> moveStartTile(committed, draggedOnGrid, target.cell, columns)
+        else -> committed
+    }
 
     /** The tile as the screen draws it, whether it sits on the grid or in the open panel. */
     fun uiOf(placement: TilePlacement, colorRole: TileColorRole, parentFolderId: String? = null): StartTileUi {
@@ -271,8 +306,12 @@ internal fun buildStartUiState(
         )
     }
 
-    val childPlacements = packTiles(childTiles, columns)
-    val childRoles = assignColorRoles(childPlacements, columns, sharedColor)
+    val childDragIndex = (edit.dragTarget as? DragTarget.Index)?.index?.takeIf { draggedInPanel != null }
+    val childPlacements = packTiles(
+        if (draggedInPanel != null && childDragIndex != null) childTiles.withTileMoved(draggedInPanel, childDragIndex) else childTiles,
+        columns,
+    )
+    val childRoles = assignColorRoles(packTiles(childTiles, columns), columns, sharedColor)
     return StartUiState(
         tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
         rowCount = placements.rowCount(),
@@ -299,5 +338,6 @@ internal fun buildStartUiState(
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,
         glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,
+        tileGaps = settings.tileGaps,
     )
 }

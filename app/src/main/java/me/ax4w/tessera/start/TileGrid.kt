@@ -4,7 +4,6 @@ package me.ax4w.tessera.start
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -14,14 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -35,27 +31,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.collectLatest
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.folderSpring
 import me.ax4w.tessera.motion.springOr
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
-import me.ax4w.tessera.tiles.TileShape
-import me.ax4w.tessera.tiles.clampDropCell
-import me.ax4w.tessera.tiles.lastDropRow
 
 /** Height a closed panel has shrunk to, as a fraction of its open height. */
 private const val PANEL_MIN_SCALE = 0.85f
-
-/** A contrasting inner edge keeps the outline visible over both light and dark wallpaper. */
-private val DROP_OUTLINE_BACKING_WIDTH = 3.dp
-
-/** Width of the outer stroke on the same tile shape. */
-private val DROP_OUTLINE_WIDTH = 2.dp
 
 /**
  * The animated on-screen bounds of one tile, in grid pixels.
@@ -147,7 +132,7 @@ private class PanelRetainer {
 }
 
 /**
- * The Start grid uses saved cells where available. Folder panels use automatic packing.
+ * The start screen's tile grid: a custom layout that places every tile at its position in [tiles].
  *
  * Tiles animate to new positions and sizes with Material springs when the layout changes
  * (resize, reorder, pin, unpin); the dragged tile follows [dragState] instead. The layout reports
@@ -168,7 +153,6 @@ private class PanelRetainer {
  * @param metrics converts grid units to pixels; must match the width left after [contentPadding].
  * @param selectedTileId tile drawn above its neighbors (the dragged tile is always on top).
  * @param panel the open folder's panel, or null.
- * @param showDropTarget whether to outline a drop cell on the Start grid.
  * @param footer the end-aligned controls below the grid, which follow height changes with a spring.
  * @param tileContent draws one tile into the grid with the given [SlotModifiers]: it emits the tile
  *   (with `body`) and, if it has one, an overlay (with `overlay`), each filling the slot,
@@ -185,7 +169,6 @@ internal fun TileGrid(
     slotOverflow: Dp,
     modifier: Modifier = Modifier,
     panel: PanelSlot? = null,
-    showDropTarget: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
@@ -219,40 +202,17 @@ internal fun TileGrid(
         }
     }
     val shownPanel = panel ?: retainer.slot.takeIf { retainer.alive }
-    val draggedTile = if (showDropTarget && draggedId != null) {
-        tiles.firstOrNull { it.tile.id == draggedId }?.placement
-    } else {
-        null
-    }
-    val lastRow = if (draggedTile != null) tiles.map { it.placement }.lastDropRow(draggedTile.tile.id) else 0
-    val dropCell = draggedTile?.let { placement ->
-        remember(placement, lastRow, metrics, dragState) {
-            derivedStateOf(structuralEqualityPolicy()) {
-                placement.clampDropCell(metrics.nearestCell(dragState.dropPosition), lastRow)
-            }
-        }
-    }
-    // Reserve room once at the start of the drag so targeting the last row never resizes the grid.
-    val layoutRows = draggedTile?.let { maxOf(rowCount, lastRow + it.rowSpan) } ?: rowCount
-    val gridHeight = metrics.gridHeight(layoutRows)
+    val gridHeight = metrics.gridHeight(rowCount)
+    // The controls below the grid ease to a new grid height (a drag preview growing or shrinking the
+    // grid, a resize) instead of jumping with it.
     val animatedGridHeight = if (footer != null) {
-        val footerMotion = remember { Animatable(metrics.gridHeight(rowCount)) }
+        val footerMotion = remember { Animatable(gridHeight) }
         val footerSpec = scheme.fastSpatialSpec<Float>()
-        val draggedRows = draggedTile?.rowSpan ?: 0
-        LaunchedEffect(metrics, rowCount, draggedRows, dropCell, footerSpec) {
-            snapshotFlow {
-                // A vacant row is reserved for scrolling, but the buttons only move when the
-                // current outline actually extends beyond the committed tiles.
-                val dropEnd = dropCell?.let { it.value.row + draggedRows } ?: 0
-                metrics.gridHeight(maxOf(rowCount, dropEnd))
-            }.collectLatest { footerMotion.animateTo(it, footerSpec) }
-        }
+        LaunchedEffect(gridHeight, footerSpec) { footerMotion.animateTo(gridHeight, footerSpec) }
         footerMotion
     } else {
         null
     }
-    val outlines = if (showDropTarget) rememberGridDropOutlines(draggedTile?.tile?.size) { dropCell?.value } else emptyList()
-    val colors = MaterialTheme.colorScheme
     Layout(
         modifier = modifier,
         content = {
@@ -282,17 +242,6 @@ internal fun TileGrid(
                     }
                     tileContent(tile, slot)
                 }
-            }
-            for (outline in outlines) {
-                val size = outline.size ?: continue
-                val shape = TileShapeGeometry.of(TileShape.Squircle, size).shape
-                Box(
-                    Modifier
-                        .layoutId(outline)
-                        .zIndex(1f)
-                        .border(DROP_OUTLINE_WIDTH, colors.onSurface, shape)
-                        .border(DROP_OUTLINE_BACKING_WIDTH, colors.surface, shape),
-                )
             }
             if (footer != null) {
                 Box(Modifier.layoutId(GridFooterPart)) { footer() }
@@ -325,16 +274,6 @@ internal fun TileGrid(
         val panelPlaceable = panelPlan?.let { plan ->
             panelMeasurable?.measure(Constraints.fixed(width, plan.height.roundToInt().coerceAtLeast(0)))
         }
-        val outlinePlaceables = measurables.mapNotNull { measurable ->
-            val outline = measurable.layoutId as? GridDropOutline ?: return@mapNotNull null
-            val size = outline.size ?: return@mapNotNull null
-            outline to measurable.measure(
-                Constraints.fixed(
-                    metrics.spanExtent(size.columns).roundToInt(),
-                    metrics.spanExtent(size.rows).roundToInt(),
-                ),
-            )
-        }
         val placeables = measurables.filter { it.layoutId is SlotPart }.map { measurable ->
             val part = measurable.layoutId as SlotPart
             val size = part.motion.size.value
@@ -360,14 +299,6 @@ internal fun TileGrid(
                 }
             }
             val xDirection = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
-            for ((outline, placeable) in outlinePlaceables) {
-                placeable.placeRelativeWithLayer(start, top) {
-                    val cell = outline.cell
-                    translationX = metrics.cellOffset(cell.column) * xDirection
-                    translationY = metrics.cellOffset(cell.row)
-                    alpha = outline.alpha.value
-                }
-            }
             for ((part, placeable) in placeables) {
                 if (part.dragged) {
                     // A pointer update changes only this layer, at subpixel precision.

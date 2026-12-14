@@ -8,6 +8,7 @@ import kotlin.math.roundToInt
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TilePlacement
+import me.ax4w.tessera.tiles.TileSize
 
 /**
  * Converts grid units to pixels. Shared by the grid layout and the drag/reorder math so both
@@ -23,11 +24,15 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
     /** Distance from the grid origin to the start of cell [index] along one axis. */
     fun cellOffset(index: Int): Float = index * (cellSize + gap)
 
-    /** The nearest grid cell to the dragged tile's top-start corner in pixels. */
-    internal fun nearestCell(position: Offset): TileCell {
-        val step = cellSize + gap
+    /**
+     * The cell nearest to a dragged tile's top-start corner at [position] (grid pixels) that a tile of
+     * [size] may start on: any cell for a small tile, a 2×2 block for bigger ones.
+     */
+    internal fun nearestCell(position: Offset, size: TileSize): TileCell {
+        val span = if (size == TileSize.Small) 1 else 2
+        val step = (cellSize + gap) * span
         if (step <= 0f) return TileCell(0, 0)
-        return TileCell((position.x / step).roundToInt(), (position.y / step).roundToInt())
+        return TileCell((position.x / step).roundToInt() * span, (position.y / step).roundToInt() * span)
     }
 
     /** Length covered by [span] cells, including the gaps between them. */

@@ -138,6 +138,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowAllAppsButton(show) }
     }
 
+    /** See [SettingsRepository.setTileGaps]. */
+    fun setTileGaps(enabled: Boolean) {
+        viewModelScope.launch { repository.setTileGaps(enabled) }
+    }
+
     /** Shows or hides the app's shortcuts on large app tiles. */
     fun setLargeTileShortcuts(show: Boolean) {
         viewModelScope.launch { repository.setLargeTileShortcuts(show) }

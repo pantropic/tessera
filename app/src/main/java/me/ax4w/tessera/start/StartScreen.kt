@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
@@ -244,6 +245,7 @@ fun StartScreen(
             }
         }
 
+        ReorderWhileDragging(viewModel, dragState, metrics)
         // A dragged panel app's coordinates start at the panel's children, below the panel's top and header.
         val draggingPanelApp = state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
         val dragOriginTop = with(density) { gridPadding.calculateTopPadding().toPx() } +
@@ -274,7 +276,6 @@ fun StartScreen(
                 dragState = dragState,
                 contentPadding = gridPadding,
                 slotOverflow = StartDimens.ControlsOverflow,
-                showDropTarget = true,
                 footer = {
                     Row(
                         modifier = Modifier.padding(horizontal = StartDimens.OuterPadding),
@@ -535,6 +536,32 @@ private fun Modifier.emptySpaceGestures(
 }
 
 /**
+ * Feeds the dragged tile's position into the drop target and the result to [viewModel]: a cell on
+ * the grid with gaps, otherwise a position in the order (of the grid, or of the open folder's apps).
+ * Both depend on the finger alone, never on the preview, so the target cannot oscillate.
+ */
+@Composable
+private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragState, metrics: GridMetrics) {
+    LaunchedEffect(viewModel, dragState, metrics) {
+        snapshotFlow { dragState.tileId?.let { id -> id to dragState.dropPosition } }
+            .filterNotNull()
+            .collect { (id, position) ->
+                val ui = viewModel.uiState.value
+                val inPanel = ui.openFolder?.children?.takeIf { children -> children.any { it.tile.id == id } }
+                val tiles = inPanel ?: ui.tiles
+                val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
+                if (inPanel == null && ui.tileGaps) {
+                    viewModel.updateDragTarget(DragTarget.Cell(metrics.nearestCell(position, dragged.tile.size)))
+                } else {
+                    val center = position + metrics.boundsOf(dragged.placement).size.center
+                    val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)
+                    if (target >= 0) viewModel.updateDragTarget(DragTarget.Index(target))
+                }
+            }
+    }
+}
+
+/**
  * Scrolls the grid while a tile is held near the top or bottom of the visible area, moving the
  * tile along so it stays under the finger.
  *
@@ -686,19 +713,7 @@ private class StartScreenActions(
     }
 
     override fun onDragEnd() {
-        val id = dragState.tileId ?: return
-        val position = dragState.position
-        val state = viewModel.uiState.value
-        val tile = state.tileOf(id)
-        when {
-            tile == null -> viewModel.endDrag(id)
-            tile.parentFolderId == null -> viewModel.endDrag(id, cell = metrics.nearestCell(dragState.dropPosition))
-            else -> {
-                val center = position + metrics.boundsOf(tile.placement).size.center
-                val index = reorderTarget(state.openFolder?.children.orEmpty().map { it.tile }, id, center, metrics)
-                viewModel.endDrag(id, folderIndex = index.takeIf { it >= 0 })
-            }
-        }
+        viewModel.endDrag()
         dragState.stop()
     }
 

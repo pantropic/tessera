@@ -18,6 +18,7 @@ import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.WidgetProvider
 import me.ax4w.tessera.tiles.appKey
 import me.ax4w.tessera.tiles.cell
+import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.tile
 import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.weather.WeatherState
@@ -82,11 +83,11 @@ class StartUiStateTest {
     }
 
     @Test
-    fun draggingKeepsGridPlacementsAndColorsStableUntilDrop() {
+    fun dragPreviewReordersButKeepsColors() {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
-        val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragging = true))
+        val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
 
-        assertEquals(resting.tiles.map { it.placement }, dragging.tiles.map { it.placement })
+        assertEquals(listOf("b", "weather", "a"), dragging.ids())
         assertEquals(
             resting.tiles.associate { it.tile.id to it.colorRole },
             dragging.tiles.associate { it.tile.id to it.colorRole },
@@ -170,12 +171,11 @@ class StartUiStateTest {
     }
 
     @Test
-    fun committedDropUpdatesTheGrid() {
-        val duringDrag = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragging = true))
-        val committedStored = stored.withStartTileMoved("b", TileCell(1, 2), setOf("weather", "a", "b"))
-        val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b"))
-        assertEquals(TileCell(4, 0), duringDrag.tileOf("b")?.placement?.cell)
-        assertEquals(TileCell(1, 2), committed.tileOf("b")?.placement?.cell)
+    fun committedMoveMatchesThePreview() {
+        val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
+        val committedStored = listOf(tile("b"), weather, tile("a"), tile("gone"))
+        val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)))
+        assertEquals(preview.ids(), committed.ids())
     }
 
     @Test
@@ -308,14 +308,16 @@ class StartUiStateTest {
     }
 
     @Test
-    fun draggingInAnOpenPanelKeepsItsOrderUntilDrop() {
+    fun anAppInTheOpenPanelCanBeSelectedAndReordersWithinThePanelOnly() {
         val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")))))
         val childId = "f/com.example.a/com.example.a.Main/0"
-        val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragging = true), openFolderId = "f")
+        val dragging = EditState(selectedTileId = childId, dragTarget = DragTarget.Index(1))
+        val state = buildStartUiState(listOf(folder), labels, dragging, openFolderId = "f")
         assertEquals(childId, state.selectedTileId)
         assertEquals(childId, state.selectedTile?.tile?.id)
+        // The preview moves the app to the end of the panel; the grid itself does not change.
         assertEquals(
-            listOf("com.example.a", "com.example.b"),
+            listOf("com.example.b", "com.example.a"),
             state.openFolder!!.children.map { (it.tile.kind as TileKind.App).app.packageName },
         )
         assertEquals(listOf("f"), state.ids())
@@ -341,5 +343,47 @@ class StartUiStateTest {
         val off = buildStartUiState(stored, labels, EditState(), LauncherSettings(livePhotos = false), photos = photoState)
         assertNull(off.tiles.single { it.tile.id == "a" }.prompt)
         assertNull(off.tiles.single { it.tile.id == "a" }.slideshowChoice)
+    }
+
+    private val gaps = LauncherSettings(tileGaps = true)
+    private val shownIds = setOf("weather", "a", "b")
+
+    /** With gaps, the drag preview is exactly what the drop saves, and colors stay put meanwhile. */
+    @Test
+    fun gapsPreviewMatchesTheCommittedDrop() {
+        val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"), gaps)
+        val dragging = EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(4, 2)))
+        val preview = buildStartUiState(stored, labels, dragging, gaps)
+        val committedStored = stored.withStartTileMoved("b", TileCell(4, 2), shownIds)
+        val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b"), gaps)
+        assertEquals(
+            committed.tiles.associate { it.tile.id to it.placement.cell },
+            preview.tiles.associate {
+                it.tile.id to
+                    it.placement.cell
+            },
+        )
+        assertEquals(TileCell(4, 2), committed.tileOf("b")?.placement?.cell)
+        assertEquals(resting.tiles.associate { it.tile.id to it.colorRole }, preview.tiles.associate { it.tile.id to it.colorRole })
+    }
+
+    /** Without gaps, saved cells are ignored: the grid is the packing of the stored order. */
+    @Test
+    fun withoutGapsSavedCellsAreIgnored() {
+        val arranged = stored.withStartTileMoved("b", TileCell(4, 2), shownIds)
+        val state = buildStartUiState(arranged, labels, EditState())
+        assertEquals(packTiles(arranged.filter { it.id in shownIds }), state.tiles.map { it.placement })
+    }
+
+    /** A target of the other mode's kind is ignored, so a setting change mid-drag cannot misplace tiles. */
+    @Test
+    fun aDragTargetOfTheOtherModeIsIgnored() {
+        val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
+        val cell = EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0)))
+        val cellWithoutGaps = buildStartUiState(stored, labels, cell)
+        assertEquals(resting.tiles, cellWithoutGaps.tiles)
+        val restingGaps = buildStartUiState(stored, labels, EditState(selectedTileId = "b"), gaps)
+        val indexWithGaps = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Index(0)), gaps)
+        assertEquals(restingGaps.tiles, indexWithGaps.tiles)
     }
 }

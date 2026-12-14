@@ -65,7 +65,7 @@ data class WidgetProvider(
  *   the list when it comes back.
  * @property size the tile's size on the grid (children themselves are only small or medium).
  * @property shape the tile's shape choice, see [Tile.shape].
- * @property startCell the tile's saved Start position, for returning it to the grid.
+ * @property startCell the tile's cell on the grid with gaps before it moved in ([Tile.startCell]).
  */
 @Serializable
 data class GridOrigin(
@@ -171,7 +171,8 @@ sealed interface TileKind {
 /**
  * One tile on the start screen.
  *
- * Tiles with no saved cell use the default packing order until the Start grid is arranged.
+ * Tiles are stored as an ordered list. The grid without gaps packs them in that order ([packTiles]);
+ * with "Keep tiles where you drop them" on, saved cells place them instead ([placeStartTiles]).
  *
  * @property id unique, stable identifier; also seeds the tile's color role.
  * @property kind what the tile shows.
@@ -189,7 +190,8 @@ sealed interface TileKind {
  * @property clockFace whether a clock app's tile shows the time in place of its icon: the user's choice,
  *   or null for automatic (on for the default clock app, off for other clock apps). Ignored by other
  *   apps and kinds.
- * @property startCell a manually chosen Start position, or null until one has been saved.
+ * @property startCell the tile's top-start cell on the grid with gaps, or null until a move there saved
+ *   one; the packed grid ignores it.
  */
 @Serializable
 data class Tile(
@@ -207,7 +209,7 @@ data class Tile(
 /**
  * The persisted start screen.
  *
- * @property tiles tiles in storage order. Saved cells determine their positions on Start.
+ * @property tiles tiles in display order; on the grid with gaps, their saved cells place them.
  * @property seeded true once the default starter layout has been created; stays true even if
  *   the user later unpins everything, so the defaults are never re-added.
  */

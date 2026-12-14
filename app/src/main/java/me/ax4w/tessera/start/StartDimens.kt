@@ -170,6 +170,9 @@ internal object StartDimens {
     /** Shadow of the selected tile. */
     val SelectedElevation = 6.dp
 
+    /** Shadow of a dragged tile. */
+    val DraggedElevation = 12.dp
+
     /** Smallest side of a shape preview in the shape picker. */
     val ShapePreviewMinSize = 64.dp
 

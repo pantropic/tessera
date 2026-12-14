@@ -43,6 +43,7 @@ import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.nextSize
@@ -54,7 +55,9 @@ import me.ax4w.tessera.tiles.withFolderUngrouped
 import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.tiles.withStartTileMovedBy
 import me.ax4w.tessera.tiles.withStartTileResized
+import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
+import me.ax4w.tessera.tiles.withoutStartCells
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.BindStep
@@ -301,8 +304,12 @@ class StartViewModel(
         }
         val tile = uiState.value.tiles.firstOrNull { it.tile.id == id } ?: return
         val size = tile.allowedSizes?.let { nextWidgetSize(tile.tile.size, it) } ?: tile.tile.size.next()
-        val visibleIds = uiState.value.tiles.mapTo(HashSet()) { it.tile.id }
-        editTiles({ it.withStartTileResized(id, size, visibleIds) }) { tileRepository.resize(id, size, visibleIds) }
+        if (uiState.value.tileGaps) {
+            val visibleIds = uiState.value.tiles.mapTo(HashSet()) { it.tile.id }
+            editTiles({ it.withStartTileResized(id, size, visibleIds) }) { tileRepository.resizeOnStart(id, size, visibleIds) }
+        } else {
+            editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
+        }
     }
 
     /** Opens the shape picker for the tile [id], selecting it (and entering edit mode) if needed. */
@@ -429,57 +436,92 @@ class StartViewModel(
         return visible.firstOrNull { it.id == folderId }?.folderChildTiles().orEmpty()
     }
 
-    /** Moves the tile [id] by [delta] positions among its visible siblings (for accessibility). */
+    /**
+     * Moves the tile [id] by [delta] positions among its visible siblings (for accessibility): in the
+     * order of the packed grid or its folder, or in reading order on a grid with gaps.
+     */
     fun moveBy(id: String, delta: Int) {
         val stored = storedTiles.value ?: return
         val visible = visibleSiblings(stored, id)
-        if (stored.findFolderChild(id) != null) {
-            val from = visible.indexOfFirst { it.id == id }
-            if (from >= 0) moveVisibleFolderChild(id, (from + delta).coerceIn(0, visible.lastIndex))
+        if (stored.findFolderChild(id) == null && uiState.value.tileGaps) {
+            val ids = visible.mapTo(HashSet()) { it.id }
+            saveGridMove(stored, stored.withStartTileMovedBy(id, delta, ids)) { tileRepository.moveOnStartBy(id, delta, ids) }
             return
         }
-        val ids = visible.mapTo(HashSet()) { it.id }
-        saveGridMove(stored, stored.withStartTileMovedBy(id, delta, ids)) { tileRepository.moveOnStartBy(id, delta, ids) }
+        val from = visible.indexOfFirst { it.id == id }
+        if (from >= 0) moveVisible(id, (from + delta).coerceIn(0, visible.lastIndex))
     }
 
-    /** Starts dragging [id]; selects it and closes the folder if the tile is on Start. */
+    /** Starts dragging [id]; selects it and enters edit mode if needed. */
     fun startDrag(id: String) {
-        val tile = uiState.value.tileOf(id) ?: return
-        if (tile.parentFolderId == null) closeFolder()
-        edit.value = EditState(selectedTileId = id, dragging = true)
+        val stored = storedTiles.value ?: return
+        val ui = uiState.value
+        // The grid reflows without the panel while a grid tile is dragged; an app inside the panel
+        // is reordered within it, so the panel stays.
+        val inFolder = stored.findFolderChild(id) != null
+        if (!inFolder) closeFolder()
+        val target = if (!inFolder && ui.tileGaps) {
+            ui.tileOf(id)?.placement?.cell?.let(DragTarget::Cell)
+        } else {
+            visibleSiblings(stored, id).indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let(DragTarget::Index)
+        }
+        if (target != null) edit.value = EditState(selectedTileId = id, dragTarget = target)
     }
 
-    /** Drops the tile on Start or at [folderIndex] in its open folder, and keeps it selected. */
-    internal fun endDrag(id: String, cell: TileCell? = null, folderIndex: Int? = null) {
+    /** Updates where the dragged tile would land; ignored unless a drag of the same kind is running. */
+    internal fun updateDragTarget(target: DragTarget) {
+        edit.update { state ->
+            val current = state.dragTarget
+            if (current == null || current::class != target::class) state else state.copy(dragTarget = target)
+        }
+    }
+
+    /** Drops the dragged tile at its current target; the tile stays selected. */
+    fun endDrag() {
         val state = edit.value
-        if (!state.dragging || state.selectedTileId != id) return
-        cell?.let { moveVisibleGridTile(id, it) }
-        folderIndex?.let { moveVisibleFolderChild(id, it) }
-        edit.value = state.copy(dragging = false)
+        val id = state.selectedTileId ?: return
+        // Commit first: the preview of the committed layout is the same, so the grid never shows
+        // the old layout in between.
+        when (val target = state.dragTarget ?: return) {
+            is DragTarget.Index -> moveVisible(id, target.index)
+            is DragTarget.Cell -> moveVisibleGridTile(id, target.cell)
+        }
+        edit.value = state.copy(dragTarget = null)
     }
 
-    /** Saves a Start move, preserving the coordinates of tiles that are currently hidden. */
+    /**
+     * Moves [id] to [visibleIndex] among its visible siblings (grid tiles, or the apps of its
+     * folder), keeping hidden ones in place. Does nothing (and writes nothing) if the tile is
+     * already there.
+     */
+    private fun moveVisible(id: String, visibleIndex: Int) {
+        val stored = storedTiles.value ?: return
+        val folder = stored.findFolderChild(id)?.first
+        if (folder != null) {
+            val children = folder.folderChildTiles()
+            val target = storedIndexFor(children, visibleSiblings(stored, id), id, visibleIndex)
+            if (children.indexOfFirst { it.id == id } == target) return
+            editTiles({ it.withFolderChildMoved(id, target) }) { tileRepository.moveFolderChild(id, target) }
+            return
+        }
+        val target = storedIndexFor(stored, visibleSiblings(stored, id), id, visibleIndex)
+        if (stored.indexOfFirst { it.id == id } == target) return
+        // The packed grid ignores saved cells; dropping them lets a later switch to gaps start from this order.
+        editTiles({ it.withTileMoved(id, target).withoutStartCells() }) { tileRepository.move(id, target) }
+    }
+
+    /** Saves a drop on the grid with gaps, keeping the cells of tiles that are currently hidden. */
     private fun moveVisibleGridTile(id: String, cell: TileCell) {
         val stored = storedTiles.value ?: return
         val ids = visibleSiblings(stored, id).mapTo(HashSet()) { it.id }
         saveGridMove(stored, stored.withStartTileMoved(id, cell, ids)) { tileRepository.moveOnStart(id, cell, ids) }
     }
 
-    /** Both move operations return the original list when nothing moved. Skip the write in that case. */
+    /** Both grid-with-gaps moves return the original list when nothing moved; skips the write then. */
     private fun saveGridMove(stored: List<Tile>, updated: List<Tile>, persist: suspend () -> Unit) {
         if (updated === stored) return
         storedTiles.value = updated
         viewModelScope.launch { persist() }
-    }
-
-    /** Reorders a folder app among visible siblings while keeping hidden children in order. */
-    private fun moveVisibleFolderChild(id: String, visibleIndex: Int) {
-        val stored = storedTiles.value ?: return
-        val folder = stored.findFolderChild(id)?.first ?: return
-        val children = folder.folderChildTiles()
-        val target = storedIndexFor(children, visibleSiblings(stored, id), id, visibleIndex)
-        if (children.indexOfFirst { it.id == id } == target) return
-        editTiles({ it.withFolderChildMoved(id, target) }) { tileRepository.moveFolderChild(id, target) }
     }
 
     /** Applies [local] to the in-memory tiles immediately and runs [persist] in the background. */

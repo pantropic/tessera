@@ -25,8 +25,10 @@ class StartTilePlacementTest {
         )
         val ids = setOf("small", "wide")
         val later = tiles.withStartTileMovedBy("small", 1, ids)
-        assertEquals(TileCell(0, 0), later[1].startCell)
-        assertEquals(TileCell(4, 0), later[0].startCell)
+        assertEquals(TileCell(0, 0), later.single { it.id == "wide" }.startCell)
+        assertEquals(TileCell(4, 0), later.single { it.id == "small" }.startCell)
+        // Stored in the new order, so the packed grid (gaps off) keeps it too.
+        assertEquals(listOf("wide", "small", "hidden"), later.map { it.id })
         assertSame(tiles.last(), later.last())
         assertSame(later, later.withStartTileMovedBy("small", 1, ids))
         val earlier = later.withStartTileMovedBy("small", -1, ids)
@@ -46,15 +48,64 @@ class StartTilePlacementTest {
     }
 
     @Test
-    fun mixedSizesCanLeaveGapsAtIndividualCells() {
+    fun mixedSizesCanLeaveGapsButBigTilesSnapToBlocks() {
         val tiles = listOf(
             tile("top", TileSize.Small).copy(startCell = TileCell(0, 0)),
             tile("wide", TileSize.Wide).copy(startCell = TileCell(2, 0)),
             tile("bottom", TileSize.Medium).copy(startCell = TileCell(0, 4)),
         )
-        val moved = tiles.withStartTileMoved("bottom", TileCell(1, 2), setOf("top", "wide", "bottom"))
-        val cells = placeStartTiles(moved).associate { it.tile.id to it.cell }
-        assertEquals(mapOf("top" to TileCell(0, 0), "wide" to TileCell(2, 0), "bottom" to TileCell(1, 2)), cells)
+        val ids = setOf("top", "wide", "bottom")
+        val gap = placeStartTiles(tiles.withStartTileMoved("bottom", TileCell(4, 2), ids)).associate { it.tile.id to it.cell }
+        assertEquals(mapOf("top" to TileCell(0, 0), "wide" to TileCell(2, 0), "bottom" to TileCell(4, 2)), gap)
+        // A cell between two blocks snaps back onto one.
+        val between = placeStartTiles(tiles.withStartTileMoved("bottom", TileCell(3, 3), ids)).associate { it.tile.id to it.cell }
+        assertEquals(TileCell(2, 2), between["bottom"])
+    }
+
+    @Test
+    fun smallTilesTakeAnyQuarterOfABlock() {
+        val tiles = listOf(tile("small", TileSize.Small), tile("medium")).mapIndexed { i, t -> t.copy(startCell = TileCell(2 * i, 0)) }
+        val moved = placeStartTiles(tiles.withStartTileMoved("small", TileCell(1, 1), setOf("small", "medium")))
+        assertEquals(TileCell(1, 1), moved.single { it.tile.id == "small" }.cell)
+    }
+
+    /** Layouts saved with half-block offsets (an earlier version of this change) come back on the blocks. */
+    @Test
+    fun savedHalfBlockCellsSnapBackOntoTheBlocks() {
+        val tiles = listOf(
+            tile("left").copy(startCell = TileCell(1, 1)),
+            tile("right", TileSize.Wide).copy(startCell = TileCell(2, 3)),
+        )
+        val cells = placeStartTiles(tiles).associate { it.tile.id to it.cell }
+        assertEquals(mapOf("left" to TileCell(0, 0), "right" to TileCell(2, 2)), cells)
+    }
+
+    /** A three-row widget keeps the row below it free, so the tiles under it stay on the blocks. */
+    @Test
+    fun aThreeRowWidgetKeepsTheTilesBelowOnTheBlocks() {
+        val tiles = listOf(tile("widget", TileSize.FullWidthTall), tile("medium"))
+        assertEquals(listOf(TileCell(0, 0), TileCell(0, 4)), placeStartTiles(tiles).map { it.cell })
+        val moved = placeStartTiles(tiles.withStartTileMoved("medium", TileCell(2, 9), setOf("widget", "medium")))
+        assertEquals(TileCell(2, 4), moved.single { it.tile.id == "medium" }.cell)
+    }
+
+    @Test
+    fun aLoneEmptyRowStaysAboveBigTilesSoTheyKeepTheirBlock() {
+        val tiles = listOf(
+            tile("small", TileSize.Small).copy(startCell = TileCell(0, 0)),
+            tile("medium").copy(startCell = TileCell(2, 2)),
+        )
+        assertEquals(listOf(TileCell(0, 0), TileCell(2, 2)), placeStartTiles(tiles).map { it.cell })
+    }
+
+    @Test
+    fun movesStoreTheTilesInBlockOrderAndPackedMovesForgetTheCells() {
+        val tiles = tiles(TileSize.Medium, TileSize.Medium, TileSize.Medium)
+        val ids = tiles.mapTo(HashSet()) { it.id }
+        val moved = tiles.withStartTileMoved("t0", TileCell(4, 2), ids)
+        assertEquals(listOf("t1", "t2", "t0"), moved.map { it.id })
+        assertEquals(List(3) { null }, moved.withoutStartCells().map { it.startCell })
+        assertSame(tiles, tiles.withoutStartCells())
     }
 
     @Test
@@ -90,7 +141,8 @@ class StartTilePlacementTest {
         val cells = placeStartTiles(resized + tile("new")).associate { it.tile.id to it.cell }
         assertEquals(mapOf("left" to TileCell(0, 0), "right" to TileCell(2, 2), "new" to TileCell(0, 4)), cells)
         val shrunk = resized.withStartTileResized("left", TileSize.Small, setOf("left", "right"))
-        assertEquals(TileCell(2, 1), shrunk.single { it.id == "right" }.startCell)
+        // Row 1 is empty, but removing it alone would put the medium tile half a block off.
+        assertEquals(TileCell(2, 2), shrunk.single { it.id == "right" }.startCell)
     }
 
     @Test

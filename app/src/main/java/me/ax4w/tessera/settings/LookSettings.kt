@@ -70,7 +70,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onChooseColorTheme: ()
 }
 
 /**
- * The Tiles page: spacing, color, icon style and pack, names on tiles, and the buttons below them.
+ * The Tiles page: spacing, gaps, color, icon style and pack, names on tiles, and the buttons below them.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseIconPack opens the icon pack picker.
@@ -86,6 +86,12 @@ internal fun TileSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             selected = settings.tileSpacing,
             onSelect = viewModel::setTileSpacing,
             label = { stringResource(it.labelRes()) },
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_tile_gaps),
+            supportingText = stringResource(R.string.settings_tile_gaps_summary),
+            checked = settings.tileGaps,
+            onCheckedChange = viewModel::setTileGaps,
         )
         SingleChoiceSettingItem(
             title = stringResource(R.string.settings_tile_color),

@@ -48,6 +48,8 @@
     <string name="settings_theme_tile_shortcuts_summary">Match shortcut buttons to your colors. Off shows contacts and other shortcuts in their own colors.</string>
     <string name="settings_show_all_apps_button">All apps button</string>
     <string name="settings_show_all_apps_button_summary">The button below your tiles. Without it, swipe to reach your apps.</string>
+    <string name="settings_tile_gaps">Keep tiles where you drop them</string>
+    <string name="settings_tile_gaps_summary">Empty spots between tiles stay empty. Off, tiles move up to fill them.</string>
 
     <string name="settings_section_app_list">App list</string>
     <string name="settings_app_list_summary">Search, web search, blur and hidden apps</string>

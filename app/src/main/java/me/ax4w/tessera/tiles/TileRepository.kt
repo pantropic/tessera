@@ -154,7 +154,12 @@ class TileRepository(context: Context) {
      * Changes the size of the tile with [id]. Its stored shape is kept even if the new size does
      * not allow it; [effectiveShape] falls back meanwhile, and the shape returns on a size that fits.
      */
-    internal suspend fun resize(id: String, size: TileSize, visibleIds: Set<String>) =
+    suspend fun resize(id: String, size: TileSize) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(size = size) }
+    }
+
+    /** Like [resize] on the grid with gaps: neighbors in the new footprint's way move and keep their new cells. */
+    internal suspend fun resizeOnStart(id: String, size: TileSize, visibleIds: Set<String>) =
         edit { it.withStartTileResized(id, size, visibleIds) }
 
     /** Stores [shape] for the tile with [id]; null restores the default shape. */
@@ -170,11 +175,17 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }
     }
 
-    /** Moves a Start tile in visual reading order for accessibility. */
+    /**
+     * Moves the tile with [id] to [toIndex] in the display order (clamped to the list), for the grid
+     * without gaps. Saved cells are dropped, so a later switch to gaps starts from this order.
+     */
+    suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex).withoutStartCells() }
+
+    /** Moves a tile on the grid with gaps in reading order, for screen readers. */
     internal suspend fun moveOnStartBy(id: String, delta: Int, visibleIds: Set<String>) =
         edit { it.withStartTileMovedBy(id, delta, visibleIds) }
 
-    /** Saves the moved tile and the positions of its neighbors in the same transaction. */
+    /** Drops a tile on the grid with gaps; saves its cell and its neighbors' in the same transaction. */
     internal suspend fun moveOnStart(id: String, target: TileCell, visibleIds: Set<String>) =
         edit { it.withStartTileMoved(id, target, visibleIds) }
 
