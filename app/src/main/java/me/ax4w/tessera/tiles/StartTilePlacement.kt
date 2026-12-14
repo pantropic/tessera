@@ -42,59 +42,66 @@ private val TilePlacement.reservedEndRow: Int
 /*
  * The arranged grid is worked out on the *block grid*, where every 2×2 block starts on an even row
  * and a three-row full-width widget reserves a spare fourth row below it (see [reservedEndRow]).
- * Saved cells and drop targets are block-grid cells. The screen leaves the spare rows out
- * ([shownRows]): nothing can sit beside a full-width tile, so removing its spare row moves
- * everything below it up by one without changing how the tiles fit together.
+ * Saved cells, moves and drop targets are block-grid cells. The screen leaves out every row that
+ * is empty across the whole width ([shownRows]), so the blocks below restart right under it, as on
+ * Windows 10 Mobile: a row of small tiles is followed directly by the next row of medium tiles, and
+ * nothing is left free under a three-row widget. Removing such a row never changes how the tiles fit
+ * together, because no tile reaches across it.
  */
 
-/** Whether a reserved spare row sits below this tile on the block grid: a three-row full-width widget. */
-private fun TilePlacement.hasSpareRow(columns: Int): Boolean = columnSpan >= columns && rowSpan % BLOCK != 0
-
-/** Block-grid placements as the screen shows them, without the spare rows below full-width widgets. */
-private fun List<TilePlacement>.shownRows(columns: Int): List<TilePlacement> {
-    val spare = filter { it.hasSpareRow(columns) }
-    if (spare.isEmpty()) return this
-    return map { slot -> slot.copy(row = slot.row - spare.count { it.tile.id != slot.tile.id && it.reservedEndRow <= slot.row }) }
+/** The rows on the block grid that no tile covers, ascending. */
+private fun List<TilePlacement>.emptyRows(): List<Int> {
+    val end = maxOfOrNull { it.endRow } ?: return emptyList()
+    val covered = BooleanArray(end)
+    for (slot in this) for (row in slot.row until slot.endRow) covered[row] = true
+    return (0 until end).filterNot { covered[it] }
 }
 
-/** Shown placements (or the default packing) on the block grid: the inverse of [shownRows]. */
-private fun List<TilePlacement>.blockRows(columns: Int): List<TilePlacement> {
-    val spare = filter { it.hasSpareRow(columns) }
-    if (spare.isEmpty()) return this
-    return map { slot -> slot.copy(row = slot.row + spare.count { it.tile.id != slot.tile.id && it.endRow <= slot.row }) }
+/** Block-grid placements as the screen shows them, without the rows that are empty across the whole width. */
+internal fun List<TilePlacement>.shownRows(): List<TilePlacement> {
+    val empty = emptyRows()
+    if (empty.isEmpty()) return this
+    return map { slot -> slot.copy(row = slot.row - empty.count { it < slot.row }) }
 }
 
 /**
- * Reads the arranged grid used while "Keep tiles where you drop them" is on, as the screen shows it.
- * Layouts without saved cells start from the default packing, so the grid looks the same until the
- * first move. Saved cells are snapped to the blocks, newly pinned tiles are packed below the
- * arranged ones, tiles whose saved cell is taken move down their column, and fully empty block rows
- * are removed.
+ * The default packing on the block grid: the packing restarts its blocks right below a three-row
+ * full-width widget, while the block grid keeps a spare row there.
+ */
+private fun List<TilePlacement>.packedOnBlocks(columns: Int): List<TilePlacement> {
+    val oddWidgets = filter { it.columnSpan >= columns && it.rowSpan % BLOCK != 0 }
+    if (oddWidgets.isEmpty()) return this
+    return map { slot -> slot.copy(row = slot.row + oddWidgets.count { it.endRow <= slot.row }) }
+}
+
+/**
+ * Reads the arranged grid used while "Keep tiles where you drop them" is on, as the screen shows it:
+ * [arrangeStartTiles] without its empty rows.
  */
 internal fun placeStartTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMNS): List<TilePlacement> =
-    placeOnBlocks(tiles, columns).shownRows(columns)
+    arrangeStartTiles(tiles, columns).shownRows()
 
 /**
  * The block-grid cell to drop a tile of [size] on when its top-start corner is at [column], [row]
- * of the [shown] grid at rest, in fractional cells: the nearest cell a tile of that size may start
- * on, counting the spare rows of full-width widgets above it (other than the dragged tile [draggedId]).
+ * of the shown grid, in fractional cells: the nearest cell a tile of that size may start on, after
+ * adding back the rows [arranged] (the block grid at rest) leaves out on screen. A position within
+ * half a row of a left-out row counts as below it, so a drop never lands in one.
  */
-internal fun dropCell(
-    shown: List<TilePlacement>,
-    draggedId: String,
-    size: TileSize,
-    column: Float,
-    row: Float,
-    columns: Int = START_GRID_COLUMNS,
-): TileCell {
-    val blockRow = row + shown.count { it.tile.id != draggedId && it.hasSpareRow(columns) && it.endRow <= row }
+internal fun dropCell(arranged: List<TilePlacement>, size: TileSize, column: Float, row: Float): TileCell {
+    var blockRow = row
+    for (empty in arranged.emptyRows()) if (empty <= blockRow + 0.5f) blockRow += 1f
     val span = if (size.isBlockSized) BLOCK else 1
     return TileCell((column / span).roundToInt() * span, (blockRow / span).roundToInt() * span)
 }
 
-/** [placeStartTiles] on the block grid, as saved and as moves work on it. */
-private fun placeOnBlocks(tiles: List<Tile>, columns: Int): List<TilePlacement> {
-    if (tiles.none { it.startCell != null }) return packTiles(tiles, columns).blockRows(columns)
+/**
+ * The arranged grid on the block grid, as saved and as moves work on it. Layouts without saved
+ * cells start from the default packing, so the grid looks the same until the first move. Saved
+ * cells are snapped to the blocks, newly pinned tiles are packed below the arranged ones, tiles
+ * whose saved cell is taken move down their column, and fully empty block rows are removed.
+ */
+internal fun arrangeStartTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMNS): List<TilePlacement> {
+    if (tiles.none { it.startCell != null }) return packTiles(tiles, columns).packedOnBlocks(columns)
     val placed = mutableListOf<TilePlacement>()
     val blocked = mutableListOf<TilePlacement>()
     val unplaced = mutableListOf<Tile>()
@@ -112,7 +119,7 @@ private fun placeOnBlocks(tiles: List<Tile>, columns: Int): List<TilePlacement> 
     }
     for (slot in blocked) placed += slot.firstFreeBelow(placed)
     val bottom = roundUpToBlock(placed.reservedRowCount())
-    placed += packTiles(unplaced, columns).blockRows(columns).map { it.copy(row = it.row + bottom) }
+    placed += packTiles(unplaced, columns).packedOnBlocks(columns).map { it.copy(row = it.row + bottom) }
     return placed.withoutEmptyRows()
 }
 
@@ -131,32 +138,17 @@ internal fun List<TilePlacement>.lastDropRow(draggedId: String): Int =
     filterNot { it.tile.id == draggedId }.reservedRowCount()
 
 /**
- * The shown grid [placements] with the tile [id] dropped on the block-grid cell [target] (see
- * [dropCell]), as the screen shows it; [placements] itself when nothing moves. See [moveOnBlocks].
- */
-internal fun moveStartTile(
-    placements: List<TilePlacement>,
-    id: String,
-    target: TileCell,
-    columns: Int = START_GRID_COLUMNS,
-): List<TilePlacement> {
-    val blocks = placements.blockRows(columns)
-    val moved = moveOnBlocks(blocks, id, target, columns)
-    return if (moved === blocks) placements else moved.shownRows(columns)
-}
-
-/**
  * The block-grid [placements] with the tile [id] dropped at [target] (clamped to the grid and
  * snapped to the blocks). A tile already there takes the cell just vacated if it is alone and fits
  * there; otherwise the tiles in the way move to just below the dropped tile, pushing whatever they
  * land on further down, as on Windows Phone. Empty block rows are then removed. Returns [placements]
  * itself when nothing moves.
  */
-private fun moveOnBlocks(
+internal fun moveStartTile(
     placements: List<TilePlacement>,
     id: String,
     target: TileCell,
-    columns: Int,
+    columns: Int = START_GRID_COLUMNS,
 ): List<TilePlacement> {
     val current = placements.firstOrNull { it.tile.id == id } ?: return placements
     val cell = current.clampDropCell(target, placements.lastDropRow(id), columns)
@@ -203,8 +195,8 @@ private fun MutableList<TilePlacement>.pushDown(slot: TilePlacement, row: Int) {
 
 /** Saves the drop on the block-grid cell [target] and any displaced neighbors, leaving hidden tiles untouched. */
 internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visibleIds: Set<String>): List<Tile> {
-    val placements = placeOnBlocks(filter { it.id in visibleIds }, START_GRID_COLUMNS)
-    val updated = moveOnBlocks(placements, id, target, START_GRID_COLUMNS)
+    val placements = arrangeStartTiles(filter { it.id in visibleIds }, START_GRID_COLUMNS)
+    val updated = moveStartTile(placements, id, target, START_GRID_COLUMNS)
     return if (updated === placements) this else withStartCells(updated)
 }
 
@@ -214,7 +206,7 @@ internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visible
  * existing slots instead, scanning forward only where a footprint no longer fits.
  */
 internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds: Set<String>): List<Tile> {
-    val slots = placeOnBlocks(filter { it.id in visibleIds }, START_GRID_COLUMNS).sortedWith(START_READING_ORDER)
+    val slots = arrangeStartTiles(filter { it.id in visibleIds }, START_GRID_COLUMNS).sortedWith(START_READING_ORDER)
     val from = slots.indexOfFirst { it.tile.id == id }
     if (from < 0) return this
     val to = (from + delta).coerceIn(0, slots.lastIndex)
@@ -243,7 +235,7 @@ internal fun List<Tile>.withStartTileResized(id: String, size: TileSize, visible
     val resized = withTileUpdated(id) { it.copy(size = size) }
     val visible = filter { it.id in visibleIds }
     if (visible.none { it.startCell != null }) return resized
-    val placements = placeOnBlocks(visible, START_GRID_COLUMNS)
+    val placements = arrangeStartTiles(visible, START_GRID_COLUMNS)
     val current = placements.firstOrNull { it.tile.id == id } ?: return resized
     val tile = current.tile.copy(size = size)
     val adjusted = current.copy(tile = tile, column = current.column.coerceAtMost(lastColumn(tile, START_GRID_COLUMNS))).aligned()
@@ -296,7 +288,8 @@ private fun TilePlacement.firstFreeBelow(placed: List<TilePlacement>): TilePlace
 
 /**
  * Removes fully empty rows. Where a bigger tile lies below, they go in pairs so it stays on the
- * blocks, and a lone empty row (the free half of a block holding small tiles) stays.
+ * blocks, and a lone empty row (the free half of a block holding small tiles) stays on the block
+ * grid; the screen leaves it out ([shownRows]).
  */
 private fun List<TilePlacement>.withoutEmptyRows(): List<TilePlacement> {
     val sorted = sortedWith(START_READING_ORDER)

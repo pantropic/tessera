@@ -304,8 +304,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   medium and bigger tiles start on the 2x2 blocks (even column and row), small tiles on any quarter; a lone
   tile in the way swaps into the dropped tile's old spot if it fits, otherwise tiles in the way land right
   below the dropped tile and push the ones they land on down their column (in whole blocks); empty rows go (in pairs while a bigger tile is below,
-  never half a block), a three-row full-width widget keeps a spare row under it on the block grid (saved cells and drop targets
-  are block-grid cells, `dropCell`) that the screen leaves out, so no empty row shows, and a drop lands at most one row
+  never half a block), moves and saved cells work on a block grid (`arrangeStartTiles`, a three-row full-width widget keeps a spare
+  row under it there) and the screen leaves out every row empty across the whole width (`shownRows`; drop targets
+  are mapped back by `dropCell`), so the blocks restart right below a row of small tiles as on Windows 10 Mobile
+  and nothing shows free under a widget, and a drop lands at most one row
   below the other tiles. Without saved cells the grid starts from the packing; new tiles go below the
   arranged ones. A move with gaps stores the tiles in block order and a move without forgets the cells, so
   switching either way starts from what is on screen. Both modes preview a drag live (tiles move out of

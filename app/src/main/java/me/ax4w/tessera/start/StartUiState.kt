@@ -19,14 +19,15 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.arrangeStartTiles
 import me.ax4w.tessera.tiles.assignColorRoles
 import me.ax4w.tessera.tiles.effectiveShape
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.moveStartTile
 import me.ax4w.tessera.tiles.packTiles
-import me.ax4w.tessera.tiles.placeStartTiles
 import me.ax4w.tessera.tiles.rowCount
+import me.ax4w.tessera.tiles.shownRows
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
@@ -104,7 +105,8 @@ data class OpenFolderUi(
  *
  * @property tiles visible tiles at their positions, in preview positions while a tile is dragged.
  * @property rowCount rows used by [tiles].
- * @property restingPlacements the grid's placements without the drag preview, which a drag targets.
+ * @property arrangedPlacements the grid with gaps at rest on its block grid ([arrangeStartTiles]), which a
+ *   drag targets; empty while gaps are off.
  * @property openFolder the folder whose panel is open, or null.
  * @property selectedTileId the tile being edited (a grid tile or an app in the open panel);
  *   non-null exactly while in edit mode.
@@ -131,7 +133,7 @@ data class OpenFolderUi(
 data class StartUiState(
     val tiles: List<StartTileUi> = emptyList(),
     val rowCount: Int = 0,
-    val restingPlacements: List<TilePlacement> = emptyList(),
+    val arrangedPlacements: List<TilePlacement> = emptyList(),
     val openFolder: OpenFolderUi? = null,
     val selectedTileId: String? = null,
     val isPickingShape: Boolean = false,
@@ -264,14 +266,16 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
-    val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
+    val arranged = if (settings.tileGaps) arrangeStartTiles(visible, columns) else null
+    val committed = arranged?.shownRows() ?: packTiles(visible, columns)
     val roles = assignColorRoles(committed, columns, sharedColor)
     val draggedOnGrid = selectedId?.takeIf { id -> visible.any { it.id == id } }
     val draggedInPanel = selectedId?.takeIf { id -> childTiles.any { it.id == id } }
     val placements = when (val target = edit.dragTarget) {
         is DragTarget.Index if draggedOnGrid != null && !settings.tileGaps ->
             packTiles(visible.withTileMoved(draggedOnGrid, target.index), columns)
-        is DragTarget.Cell if draggedOnGrid != null && settings.tileGaps -> moveStartTile(committed, draggedOnGrid, target.cell, columns)
+        is DragTarget.Cell if draggedOnGrid != null && arranged != null ->
+            moveStartTile(arranged, draggedOnGrid, target.cell, columns).shownRows()
         else -> committed
     }
 
@@ -318,7 +322,7 @@ internal fun buildStartUiState(
     return StartUiState(
         tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
         rowCount = placements.rowCount(),
-        restingPlacements = committed,
+        arrangedPlacements = arranged.orEmpty(),
         openFolder = (openFolderTile?.kind as? TileKind.Folder)?.let { folder ->
             OpenFolderUi(
                 tileId = openFolderTile.id,

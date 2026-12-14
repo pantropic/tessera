@@ -553,7 +553,7 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
                 if (inPanel == null && ui.tileGaps) {
                     val at = metrics.cellPosition(position)
-                    viewModel.updateDragTarget(DragTarget.Cell(dropCell(ui.restingPlacements, id, dragged.tile.size, at.x, at.y)))
+                    viewModel.updateDragTarget(DragTarget.Cell(dropCell(ui.arrangedPlacements, dragged.tile.size, at.x, at.y)))
                 } else {
                     val center = position + metrics.boundsOf(dragged.placement).size.center
                     val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)
