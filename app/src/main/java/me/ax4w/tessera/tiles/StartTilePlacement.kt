@@ -93,8 +93,9 @@ internal fun List<TilePlacement>.lastDropRow(draggedId: String): Int =
 /**
  * The arranged grid with the tile [id] dropped at [target] (clamped to the grid and snapped to the
  * blocks). A tile already there takes the cell just vacated if it is alone and fits there;
- * otherwise each tile in the way moves down its column to the first free spot. Empty block rows are
- * then removed. Returns [placements] itself when nothing moves.
+ * otherwise the tiles in the way move to just below the dropped tile, pushing whatever they land on
+ * further down, as on Windows Phone. Empty block rows are then removed. Returns [placements] itself
+ * when nothing moves.
  */
 internal fun moveStartTile(
     placements: List<TilePlacement>,
@@ -123,13 +124,26 @@ private fun placeStartTileAt(
     val (blocked, stationary) = placements.filterNot { it.tile.id == current.tile.id }.partition { it.overlaps(moved) }
     val result = stationary.toMutableList()
     result += moved
-    for (slot in blocked.sortedWith(START_READING_ORDER)) {
-        val vacated = slot.copy(column = current.column, row = current.row)
-        val fitsVacated = blocked.size == 1 && vacated == vacated.aligned() && vacated.endColumn <= columns &&
-            result.none { it.overlaps(vacated) }
-        result += if (fitsVacated) vacated else slot.firstFreeBelow(result)
+    val swap = blocked.singleOrNull()?.copy(column = current.column, row = current.row)
+    if (swap != null && swap == swap.aligned() && swap.endColumn <= columns && result.none { it.overlaps(swap) }) {
+        result += swap
+    } else {
+        for (slot in blocked.sortedWith(START_READING_ORDER)) result.pushDown(slot, moved.reservedEndRow)
     }
     return result.withoutEmptyRows()
+}
+
+/**
+ * Places [slot] in its column at [row] or the first row below it that its size may start on, and
+ * pushes the tiles it lands on to just below it, the same way. Everything moves down only, so this
+ * ends; tiles keep their column and their order within it.
+ */
+private fun MutableList<TilePlacement>.pushDown(slot: TilePlacement, row: Int) {
+    val placed = slot.copy(row = if (slot.tile.size.isBlockSized) roundUpToBlock(row) else row)
+    val hit = filter { it.overlaps(placed) }
+    removeAll(hit)
+    add(placed)
+    for (other in hit.sortedWith(START_READING_ORDER)) pushDown(other, placed.reservedEndRow)
 }
 
 /** Saves the drop and any displaced neighbors, leaving hidden tiles untouched. */

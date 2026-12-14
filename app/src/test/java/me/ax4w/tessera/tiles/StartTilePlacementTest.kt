@@ -131,6 +131,32 @@ class StartTilePlacementTest {
         )
     }
 
+    /** A wide tile that can't take a medium tile's old spot lands right below it and pushes the rest down. */
+    @Test
+    fun aDisplacedTileLandsRightBelowTheDropAndPushesTheTilesBelowDown() {
+        val tiles = listOf(
+            tile("photos", TileSize.Wide).copy(startCell = TileCell(0, 0)),
+            tile("folder").copy(startCell = TileCell(4, 0)),
+            tile("web", TileSize.Wide).copy(startCell = TileCell(0, 2)),
+            tile("phone").copy(startCell = TileCell(4, 2)),
+            tile("messaging").copy(startCell = TileCell(0, 4)),
+            tile("settings", TileSize.Small).copy(startCell = TileCell(2, 4)),
+        )
+        val cells = placeStartTiles(tiles.withStartTileMoved("folder", TileCell(0, 2), tiles.mapTo(HashSet()) { it.id }))
+            .associate { it.tile.id to it.cell }
+        assertEquals(
+            mapOf(
+                "photos" to TileCell(0, 0),
+                "folder" to TileCell(0, 2),
+                "phone" to TileCell(4, 2),
+                "web" to TileCell(0, 4),
+                "messaging" to TileCell(0, 6),
+                "settings" to TileCell(2, 6),
+            ),
+            cells,
+        )
+    }
+
     @Test
     fun resizingSavesDisplacedPositionsAndNewTilesGoBelowTheArrangement() {
         val tiles = listOf(
