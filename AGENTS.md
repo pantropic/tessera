@@ -120,6 +120,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   neighbour starts above the row). Anything that maps pixels to grid tiles while a panel is
   open (drag start) must add `PanelPlan.shiftOf`; dragging a grid tile closes the panel, while dragging an app
   inside the panel keeps it open (its drag coordinates are the panel grid's, see `panelDragBounds`).
+- The dragged tile is placed on its own layer (`placeRelativeWithLayer` in `TileGrid`) and moves by
+  translation only. Never move it through layout or recompose it per pointer event: its blurred shadow then
+  redraws every frame, which made a drag about ten times slower on a slowed emulator (benchmark for !2).
 - Widgets swallow touches: `TesseraWidgetHostView` steals vertical drags (→ grid scroll) and clear
   horizontal drags (→ pager); long-press (→ edit + drag, one continuous gesture) is detected in
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
@@ -174,11 +177,6 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 ## Product decisions to respect
 
-- Start tiles snap to individual grid cells. Keep the original packing until the first move,
-  then save positions in the layout and its backups. Allow gaps within rows, collapse empty
-  rows and allow a drop at most one row past the remaining tiles. Reflow on release.
-  Preview the new placement with a drop outline that uses the theme's fast effects spec for opacity.
-  Fade the previous target in place as the new one appears. Keep only these two outlines during a fast drag.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
@@ -300,6 +298,16 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
+- Tile gaps (Tiles page, "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
+  second outside contribution, !2): off packs the tiles in their stored order (`packTiles`); on, each tile
+  keeps the cell it was dropped on (`Tile.startCell`, `tiles/StartTilePlacement.kt`), Windows Phone style:
+  medium and bigger tiles start on the 2x2 blocks (even column and row), small tiles on any quarter, tiles
+  in the way move down their column in whole blocks, empty rows go (in pairs while a bigger tile is below,
+  never half a block), a three-row widget keeps the row under it free, and a drop lands at most one row
+  below the other tiles. Without saved cells the grid starts from the packing; new tiles go below the
+  arranged ones. A move with gaps stores the tiles in block order and a move without forgets the cells, so
+  switching either way starts from what is on screen. Both modes preview a drag live (tiles move out of
+  the way, `DragTarget.Index` or `DragTarget.Cell` in `EditState`); there is no drop outline.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
