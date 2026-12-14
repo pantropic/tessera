@@ -14,15 +14,11 @@ import org.junit.Test
 /** Tests for [GridMetrics]. */
 class GridMetricsTest {
 
-    /** Small tiles snap to any cell, bigger ones to the 2×2 blocks. */
     @Test
-    fun dragOffsetsSnapToCellsForSmallTilesAndToBlocksForBigOnes() {
+    fun cellPositionCountsCellsWithTheirGaps() {
         val metrics = GridMetrics(cellSize = 46f, gap = 4f)
-        assertEquals(TileCell(1, 2), metrics.nearestCell(Offset(49f, 93f), TileSize.Small))
-        assertEquals(TileCell(2, 1), metrics.nearestCell(Offset(88f, 58f), TileSize.Small))
-        assertEquals(TileCell(0, 2), metrics.nearestCell(Offset(49f, 93f), TileSize.Medium))
-        assertEquals(TileCell(0, 0), metrics.nearestCell(Offset(49f, 49f), TileSize.Wide))
-        assertEquals(TileCell(2, 2), metrics.nearestCell(Offset(101f, 101f), TileSize.Large))
+        assertEquals(Offset(0.98f, 1.86f), metrics.cellPosition(Offset(49f, 93f)))
+        assertEquals(Offset.Zero, GridMetrics(cellSize = 0f, gap = 0f).cellPosition(Offset(5f, 5f)))
     }
 
     @Test

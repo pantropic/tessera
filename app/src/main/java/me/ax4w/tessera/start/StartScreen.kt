@@ -91,6 +91,7 @@ import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.colors
+import me.ax4w.tessera.tiles.dropCell
 import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -551,7 +552,8 @@ private fun ReorderWhileDragging(viewModel: StartViewModel, dragState: TileDragS
                 val tiles = inPanel ?: ui.tiles
                 val dragged = tiles.firstOrNull { it.tile.id == id } ?: return@collect
                 if (inPanel == null && ui.tileGaps) {
-                    viewModel.updateDragTarget(DragTarget.Cell(metrics.nearestCell(position, dragged.tile.size)))
+                    val at = metrics.cellPosition(position)
+                    viewModel.updateDragTarget(DragTarget.Cell(dropCell(ui.restingPlacements, id, dragged.tile.size, at.x, at.y)))
                 } else {
                     val center = position + metrics.boundsOf(dragged.placement).size.center
                     val target = reorderTarget(tiles.map { it.tile }, id, center, metrics)

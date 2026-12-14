@@ -104,6 +104,7 @@ data class OpenFolderUi(
  *
  * @property tiles visible tiles at their positions, in preview positions while a tile is dragged.
  * @property rowCount rows used by [tiles].
+ * @property restingPlacements the grid's placements without the drag preview, which a drag targets.
  * @property openFolder the folder whose panel is open, or null.
  * @property selectedTileId the tile being edited (a grid tile or an app in the open panel);
  *   non-null exactly while in edit mode.
@@ -130,6 +131,7 @@ data class OpenFolderUi(
 data class StartUiState(
     val tiles: List<StartTileUi> = emptyList(),
     val rowCount: Int = 0,
+    val restingPlacements: List<TilePlacement> = emptyList(),
     val openFolder: OpenFolderUi? = null,
     val selectedTileId: String? = null,
     val isPickingShape: Boolean = false,
@@ -191,7 +193,8 @@ internal sealed interface DragTarget {
     data class Index(val index: Int) : DragTarget
 
     /**
-     * A cell of the grid with gaps ([LauncherSettings.tileGaps]), clamped and snapped when applied.
+     * A cell of the grid with gaps ([LauncherSettings.tileGaps]) on its block grid (from
+     * [me.ax4w.tessera.tiles.dropCell]), clamped and snapped when applied.
      *
      * @property cell the cell for the tile's top-start corner.
      */
@@ -315,6 +318,7 @@ internal fun buildStartUiState(
     return StartUiState(
         tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
         rowCount = placements.rowCount(),
+        restingPlacements = committed,
         openFolder = (openFolderTile?.kind as? TileKind.Folder)?.let { folder ->
             OpenFolderUi(
                 tileId = openFolderTile.id,

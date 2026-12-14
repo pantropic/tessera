@@ -80,13 +80,28 @@ class StartTilePlacementTest {
         assertEquals(mapOf("left" to TileCell(0, 0), "right" to TileCell(2, 2)), cells)
     }
 
-    /** A three-row widget keeps the row below it free, so the tiles under it stay on the blocks. */
+    /** No empty row shows below a three-row widget, wherever it sits; the tiles under it start right below. */
     @Test
-    fun aThreeRowWidgetKeepsTheTilesBelowOnTheBlocks() {
-        val tiles = listOf(tile("widget", TileSize.FullWidthTall), tile("medium"))
-        assertEquals(listOf(TileCell(0, 0), TileCell(0, 4)), placeStartTiles(tiles).map { it.cell })
-        val moved = placeStartTiles(tiles.withStartTileMoved("medium", TileCell(2, 9), setOf("widget", "medium")))
-        assertEquals(TileCell(2, 4), moved.single { it.tile.id == "medium" }.cell)
+    fun aThreeRowWidgetLeavesNoEmptyRowBelowIt() {
+        val tiles = listOf(tile("top"), tile("widget", TileSize.FullWidthTall), tile("medium"))
+        val ids = tiles.mapTo(HashSet()) { it.id }
+        assertEquals(listOf(TileCell(0, 0), TileCell(0, 2), TileCell(0, 5)), placeStartTiles(tiles).map { it.cell })
+        // Dropped far below: one row under the rest, right below the widget on screen.
+        val moved = tiles.withStartTileMoved("medium", TileCell(2, 99), ids)
+        assertEquals(TileCell(2, 5), placeStartTiles(moved).single { it.tile.id == "medium" }.cell)
+        // The widget moved to the top: the tiles below it follow right under it.
+        val widgetUp = placeStartTiles(tiles.withStartTileMoved("widget", TileCell(0, 0), ids)).associate { it.tile.id to it.cell }
+        assertEquals(mapOf("widget" to TileCell(0, 0), "top" to TileCell(0, 3), "medium" to TileCell(0, 5)), widgetUp)
+    }
+
+    /** A finger right under a widget targets the row right under it, on the block grid. */
+    @Test
+    fun dropCellsCountTheSpareRowsOfWidgetsAbove() {
+        val shown = placeStartTiles(listOf(tile("widget", TileSize.FullWidthTall), tile("medium")))
+        assertEquals(TileCell(2, 4), dropCell(shown, "medium", TileSize.Medium, 2.2f, 3.1f))
+        assertEquals(TileCell(3, 4), dropCell(shown, "medium", TileSize.Small, 3.2f, 3.1f))
+        // The dragged widget itself does not shift its own target.
+        assertEquals(TileCell(0, 4), dropCell(shown, "widget", TileSize.FullWidthTall, 0f, 4.4f))
     }
 
     @Test
