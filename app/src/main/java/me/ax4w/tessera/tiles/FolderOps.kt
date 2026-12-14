@@ -49,17 +49,18 @@ private fun Tile.asFolderApp(app: AppKey, gridIndex: Int): FolderApp = FolderApp
     app = app,
     size = if (size in CHILD_SIZES) size else TileSize.Medium,
     photoSlideshow = photoSlideshow,
-    origin = GridOrigin(gridIndex, size, shape, startCell),
+    origin = GridOrigin(gridIndex, size, shape),
     clockFace = clockFace,
 )
 
 /**
- * The child as the grid tile it was before it moved in (its saved cell, size and shape), or, without a
- * remembered origin, as a plain app tile of its child size.
+ * The child as the grid tile it was before it moved in (its size and shape), or, without a remembered
+ * origin, as a plain app tile of its child size. Its old cell is not restored: the grid may have been
+ * rearranged since, so on the grid with gaps it goes below the arrangement like a newly pinned tile.
  */
 private fun FolderApp.toGridTile(folderTileId: String): Tile =
     toTile(folderTileId).let { tile ->
-        origin?.let { tile.copy(size = it.size, shape = it.shape, startCell = it.startCell) } ?: tile
+        origin?.let { tile.copy(size = it.size, shape = it.shape) } ?: tile
     }
 
 /** The next size of a folder child: small and medium swap, as bigger sizes do not exist in folders. */

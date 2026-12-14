@@ -41,7 +41,7 @@ class TilePackingTest {
         assertEquals(2, placements.of("t1").row)
         assertEquals(2, placements.of("t1").rowSpan)
         assertEquals(6, placements.of("t1").columnSpan)
-        // The full-width tile separates: the small tile starts a new block right below it.
+        // The full-width tile separates: the small tile starts right below it, never above it.
         assertEquals(0, placements.of("t2").column)
         assertEquals(4, placements.of("t2").row)
     }
@@ -108,19 +108,12 @@ class TilePackingTest {
     }
 
     @Test
-    fun aLaterTileNeverFillsAGapAboveAnEarlierOne() {
-        // Two stacked wide tiles leave columns 4-5 of row 0 free; the small tile comes after the
-        // second wide tile, so it goes beside that one.
+    fun laterSmallTileFillsGapAboveEarlierTiles() {
+        // Two stacked wide tiles leave columns 4-5 empty; the small tile goes to the top of that
+        // hole, above the second wide tile even though it comes after it in the list.
         val placements = packTiles(tiles(Wide, Wide, Small))
         assertEquals(0 to 2, placements.of("t1").let { it.column to it.row })
-        assertEquals(4 to 2, placements.of("t2").let { it.column to it.row })
-    }
-
-    @Test
-    fun tilesReadInListOrder() {
-        val placements = packTiles(tiles(Small, Medium, Small, Wide, Small, Medium, Large, Small, Wide))
-        val order = placements.sortedWith(compareBy({ it.row }, { it.column })).map { it.tile.id }
-        assertEquals(placements.map { it.tile.id }, order)
+        assertEquals(4 to 0, placements.of("t2").let { it.column to it.row })
     }
 
     @Test

@@ -2,6 +2,7 @@
 package me.ax4w.tessera.tiles
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -29,10 +30,12 @@ class StartTilePlacementTest {
         assertEquals(TileCell(4, 0), later.single { it.id == "small" }.startCell)
         // Stored in the new order, so the packed grid (gaps off) keeps it too.
         assertEquals(listOf("wide", "small", "hidden"), later.map { it.id })
-        assertSame(tiles.last(), later.last())
+        // The hidden tile keeps its place in the list but forgets its cell, so it goes below the
+        // arrangement when it comes back instead of pushing tiles placed since.
+        assertNull(later.last().startCell)
         assertSame(later, later.withStartTileMovedBy("small", 1, ids))
         val earlier = later.withStartTileMovedBy("small", -1, ids)
-        assertEquals(tiles, earlier)
+        assertEquals(tiles.dropLast(1), earlier.dropLast(1))
     }
 
     @Test
@@ -232,5 +235,48 @@ class StartTilePlacementTest {
         assertEquals(listOf("c", "hidden", "a", "b"), reordered.map { it.id })
         assertEquals(null, reordered.single { it.id == "b" }.startCell)
         assertSame(tiles, tiles.withVisibleOrder(listOf("a", "b", "c")))
+    }
+
+    /** Nudging a tile onto part of a same-size neighbor swaps the two; nothing else moves. */
+    @Test
+    fun aNudgeOntoASameSizeNeighborSwapsThem() {
+        val packed = packTiles(tiles(TileSize.Medium, TileSize.Medium, TileSize.Medium))
+        assertEquals(listOf("t1", "t0", "t2"), packedOrderAfterDrop(packed, "t0", TileCell(1, 0)))
+        val ids = setOf("t0", "t1", "t2")
+        val arranged = tiles(TileSize.Medium, TileSize.Medium, TileSize.Medium).mapIndexed { i, t ->
+            t.copy(startCell = TileCell(2 * i, 0))
+        }
+        val cells = placeStartTiles(arranged.withStartTileMoved("t0", TileCell(1, 0), ids)).associate { it.tile.id to it.cell }
+        assertEquals(mapOf("t0" to TileCell(2, 0), "t1" to TileCell(0, 0), "t2" to TileCell(4, 0)), cells)
+    }
+
+    /** Tiles pushed down together keep their order in the column. */
+    @Test
+    fun tilesPushedDownKeepTheirOrder() {
+        val tiles = listOf(
+            tile("y", TileSize.Small).copy(startCell = TileCell(0, 0)),
+            tile("z", TileSize.Small).copy(startCell = TileCell(0, 1)),
+            tile("m").copy(startCell = TileCell(2, 0)),
+        )
+        val cells = placeStartTiles(tiles.withStartTileMoved("m", TileCell(0, 0), setOf("y", "z", "m"))).associate { it.tile.id to it.cell }
+        assertEquals(mapOf("m" to TileCell(0, 0), "y" to TileCell(0, 2), "z" to TileCell(0, 3)), cells)
+    }
+
+    /** With gaps, a filled widget slot grows like a resize: the slot stays, the neighbor in its way moves. */
+    @Test
+    fun aFilledWidgetSlotPushesItsNeighborLikeAResize() {
+        val tiles = listOf(
+            tile("left").copy(startCell = TileCell(0, 0)),
+            tile("mid").copy(startCell = TileCell(2, 0)),
+            Tile("slot", TileKind.Widget("slot"), TileSize.Medium, startCell = TileCell(4, 0)),
+        )
+        val widget = TileKind.Widget("slot", appWidgetId = 7)
+        val filled = tiles.withWidgetFilled("slot", widget, TileSize.Wide, setOf("left", "mid", "slot"))
+        val cells = placeStartTiles(filled).associate { it.tile.id to it.cell }
+        assertEquals(TileCell(2, 0), cells["slot"])
+        assertEquals(TileCell(2, 2), cells["mid"])
+        assertEquals(widget, filled.single { it.id == "slot" }.kind)
+        // Without gaps the size just changes in place.
+        assertEquals(TileSize.Wide, tiles.withWidgetFilled("slot", widget, TileSize.Wide, null).single { it.id == "slot" }.size)
     }
 }

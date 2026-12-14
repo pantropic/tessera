@@ -301,18 +301,21 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Tile gaps (Tiles page, "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
   second outside contribution, !2). The grid is 1x1: every tile may start on any cell, so small tiles line
   up in rows and the next tiles follow a row of them directly, as on Windows 10 Mobile. Off packs the tiles in
-  their stored order (`packTiles`: each takes the first free spot from where the tile before it starts, so list
-  order is reading order and a later tile never fills a gap above an earlier one); on, each tile keeps the cell
-  it was dropped on (`Tile.startCell`, `tiles/StartTilePlacement.kt`): a lone tile in the way swaps into the
-  dropped tile's old spot if it fits, otherwise tiles in the way land right below the dropped tile and push the
-  ones they land on down their column; fully empty rows go, and a drop lands at most one row below the other
-  tiles. Without saved cells the grid starts from the packing; new tiles go below the arranged ones. A move with
-  gaps stores the tiles in reading order and a move without forgets the cells, so
-  switching either way starts from what is on screen. Both modes drop a tile on a cell (`DragTarget.Cell`):
-  the tiles in the way swap or move down as with gaps, and without gaps the result's reading order is packed
-  again (`packedOrderAfterDrop`), so a wide tile dropped on a row of small tiles goes above the row instead of
-  the small tiles packing beside it. Only apps in an open folder move by position (`DragTarget.Index`). The
-  drag previews live; there is no drop outline.
+  their stored order (`packTiles`: each takes the first free spot from the top, so later tiles fill holes,
+  never above a full-width tile); on, each tile keeps the cell it was dropped on (`Tile.startCell`,
+  `tiles/StartTilePlacement.kt`). Both modes drop a tile on a cell (`DragTarget.Cell`): a lone tile in the
+  way swaps into the dropped tile's old spot if it fits, or trades places with it if it has the same size
+  (a nudge toward a neighbor swaps them); otherwise the tiles in the way move down together, in their order,
+  below the dropped tile and push what they land on further down. Fully empty rows go, and a drop lands at
+  most one row below the other tiles. Without gaps the result's reading order is packed again
+  (`packedOrderAfterDrop`), so a wide tile dropped on a row of small tiles goes above the row. Only apps in
+  an open folder move by position (`DragTarget.Index`). The drag previews live; there is no drop outline.
+  Without saved cells the grid starts from the packing; new tiles, tiles that were hidden and apps taken
+  out of a folder go below the arranged ones (their old cells are forgotten, so they never push aside tiles
+  placed since). A move with gaps stores the tiles in reading order; switching gaps off forgets every cell,
+  so switching back starts from what is on screen. Layouts from the old 2x2 grid (no `gridVersion` in
+  `TileLayout`) are reordered once when read into the reading order of their old placement
+  (`tiles/GridMigration.kt`), which looks the same on the 1x1 grid wherever rows were full.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17

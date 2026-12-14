@@ -118,14 +118,16 @@ class FolderOpsTest {
 
     @Test
     fun movingBetweenFoldersKeepsTheRememberedOrigin() {
+        // An app back from a folder keeps its size and shape, but not its old cell on the grid with
+        // gaps: the grid may have changed since, so it goes below the arrangement.
         val pinned = tile("a", TileSize.Wide).copy(startCell = TileCell(2, 1))
         val tiles = listOf(tile("x"), pinned).withFolderCreated("f1", "One", listOf(a, b))
             .withFolderCreated("f2", "Two", listOf(c))
         val moved = tiles.withAppsAddedToFolder("f2", listOf(a))
         val child = (moved.first { it.id == "f2" }.kind as TileKind.Folder).apps.first { it.app == a }
-        assertEquals(GridOrigin(1, TileSize.Wide, null, pinned.startCell), child.origin)
+        assertEquals(GridOrigin(1, TileSize.Wide, null), child.origin)
         val result = moved.withFolderChildRemoved(child.tileId("f2"))
-        assertEquals(pinned.startCell, result[1].startCell)
+        assertNull(result[1].startCell)
         assertEquals(TileSize.Wide, result[1].size)
     }
 

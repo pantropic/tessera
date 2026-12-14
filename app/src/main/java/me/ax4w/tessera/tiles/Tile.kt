@@ -65,14 +65,12 @@ data class WidgetProvider(
  *   the list when it comes back.
  * @property size the tile's size on the grid (children themselves are only small or medium).
  * @property shape the tile's shape choice, see [Tile.shape].
- * @property startCell the tile's cell on the grid with gaps before it moved in ([Tile.startCell]).
  */
 @Serializable
 data class GridOrigin(
     val index: Int,
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
-    val startCell: TileCell? = null,
 )
 
 /**
@@ -212,9 +210,12 @@ data class Tile(
  * @property tiles tiles in display order; on the grid with gaps, their saved cells place them.
  * @property seeded true once the default starter layout has been created; stays true even if
  *   the user later unpins everything, so the defaults are never re-added.
+ * @property gridVersion how [tiles] are ordered for packing; files without it come from before the
+ *   1×1 grid and are reordered once when read ([inOneByOneGridOrder]).
  */
 @Serializable
 data class TileLayout(
     val tiles: List<Tile> = emptyList(),
     val seeded: Boolean = false,
+    val gridVersion: Int = ONE_BY_ONE_GRID_VERSION,
 )

@@ -52,9 +52,11 @@ internal fun List<TilePlacement>.lastDropRow(draggedId: String): Int = filterNot
 
 /**
  * The arranged grid with the tile [id] dropped at [target] (kept inside the grid). A tile already
- * there takes the cell just vacated if it is alone and fits there; otherwise the tiles in the way
- * move to just below the dropped tile, pushing whatever they land on further down, as on Windows
- * Phone. Empty rows are then removed. Returns [placements] itself when nothing moves.
+ * there takes the cell just vacated if it is alone and fits there; a lone tile of the same size that
+ * the drop only partly covers trades places with the dropped tile instead, so nudging a tile toward
+ * its neighbor swaps the two. Otherwise the tiles in the way move to just below the dropped tile,
+ * together and in their order, pushing whatever they land on further down, as on Windows Phone. Empty
+ * rows are then removed. Returns [placements] itself when nothing moves.
  */
 internal fun moveStartTile(
     placements: List<TilePlacement>,
@@ -96,7 +98,7 @@ internal fun List<Tile>.withVisibleOrder(order: List<String>): List<Tile> {
 }
 
 /** [target] kept inside the grid, at most [lastRow] for its top. */
-internal fun TilePlacement.clampDropCell(target: TileCell, lastRow: Int, columns: Int = START_GRID_COLUMNS): TileCell =
+private fun TilePlacement.clampDropCell(target: TileCell, lastRow: Int, columns: Int = START_GRID_COLUMNS): TileCell =
     TileCell(target.column.coerceIn(0, lastColumn(tile, columns)), target.row.coerceIn(0, lastRow))
 
 /** Resolves the collisions caused by moving [current] to [moved], or by a changed footprint. */
@@ -110,13 +112,35 @@ private fun placeStartTileAt(
     val (blocked, stationary) = placements.filterNot { it.tile.id == current.tile.id }.partition { it.overlaps(moved) }
     val result = stationary.toMutableList()
     result += moved
-    val swap = blocked.singleOrNull()?.copy(column = current.column, row = current.row)
+    val lone = blocked.singleOrNull()
+    val swap = lone?.copy(column = current.column, row = current.row)
     if (swap != null && swap.endColumn <= columns && result.none { it.overlaps(swap) }) {
         result += swap
-    } else {
-        for (slot in blocked.sortedWith(START_READING_ORDER)) result.pushDown(slot, moved.endRow)
+        return result.withoutEmptyRows()
+    }
+    val traded = lone?.takeIf { it.tile.size == moved.tile.size }?.let { tradePlaces(stationary, current, moved, it) }
+    if (traded != null) return traded.withoutEmptyRows()
+    if (blocked.isNotEmpty()) {
+        val offset = moved.endRow - blocked.minOf { it.row }
+        for (slot in blocked.sortedWith(START_READING_ORDER)) result.pushDown(slot, slot.row + offset)
     }
     return result.withoutEmptyRows()
+}
+
+/**
+ * [stationary] with [moved] (the dropped tile, from [current]) and [lone] trading places: the dropped
+ * tile takes [lone]'s cell and [lone] its old one. Null if that leaves an overlap.
+ */
+private fun tradePlaces(
+    stationary: List<TilePlacement>,
+    current: TilePlacement,
+    moved: TilePlacement,
+    lone: TilePlacement,
+): List<TilePlacement>? {
+    val dropped = moved.copy(column = lone.column, row = lone.row)
+    val other = lone.copy(column = current.column, row = current.row)
+    if (dropped.overlaps(other) || stationary.any { it.overlaps(dropped) || it.overlaps(other) }) return null
+    return stationary + dropped + other
 }
 
 /**
@@ -182,7 +206,9 @@ internal fun List<Tile>.withStartTileResized(id: String, size: TileSize, visible
 /**
  * Saves the visible grid's cells and puts the visible tiles into [START_READING_ORDER] within the
  * list positions they already take, so hidden tiles keep their place and the default packing of the
- * stored order stays close to the arrangement.
+ * stored order stays close to the arrangement. Hidden tiles forget their cells: when they come back
+ * (an app reinstalled, a work profile resumed), they go below the arrangement like newly pinned tiles
+ * instead of pushing aside tiles placed since.
  */
 private fun List<Tile>.withStartCells(placements: List<TilePlacement>): List<Tile> {
     val cells = placements.associate { it.tile.id to it.cell }
@@ -190,11 +216,26 @@ private fun List<Tile>.withStartCells(placements: List<TilePlacement>): List<Til
     val byId = associateBy { it.id }
     return map { tile ->
         if (tile.id !in cells) {
-            tile
+            if (tile.startCell == null) tile else tile.copy(startCell = null)
         } else {
             val id = ordered.next()
             byId.getValue(id).copy(startCell = cells.getValue(id))
         }
+    }
+}
+
+/**
+ * These tiles with [widget] in the slot tile [id] at [size]. With [visibleIds] (the grid with gaps) the
+ * size changes like a resize ([withStartTileResized]); otherwise in place.
+ */
+internal fun List<Tile>.withWidgetFilled(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>?): List<Tile> {
+    val filled = withTileUpdated(id) { it.copy(kind = widget) }
+    return if (visibleIds ==
+        null
+    ) {
+        filled.withTileUpdated(id) { it.copy(size = size) }
+    } else {
+        filled.withStartTileResized(id, size, visibleIds)
     }
 }
 

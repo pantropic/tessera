@@ -125,7 +125,7 @@ data class OpenFolderUi(
  *   (the "Glass tiles" setting). Only over the wallpaper: on a solid background they would merely
  *   look paler.
  * @property tileGaps whether grid tiles stay on the cells they were dropped on, gaps included (a user
- *   setting); a drag then targets a cell instead of a position in the order.
+ *   setting); otherwise the grid is packed in order.
  */
 @Immutable
 data class StartUiState(
@@ -240,10 +240,10 @@ internal fun visibleTiles(
  * [clockApps] are the clock apps, whose tiles can show the time.
  *
  * Positions follow the drag preview; color roles follow the committed layout so tiles keep their
- * colors while others move around a drag. With [LauncherSettings.tileGaps] the grid uses the saved
- * cells and a drag targets a cell; otherwise it is packed in order and a drag targets a position in
- * that order. An app in the open folder's panel can be the selected and the dragged tile too; it
- * reorders within the panel only.
+ * colors while others move around a drag. A drag on the grid targets a cell: with
+ * [LauncherSettings.tileGaps] the grid uses the saved cells, otherwise it is packed in order and the
+ * drop picks the new order ([me.ax4w.tessera.tiles.packedOrderAfterDrop]). An app in the open folder's
+ * panel can be the selected and the dragged tile too; it moves by position within the panel only.
  */
 internal fun buildStartUiState(
     stored: List<Tile>,

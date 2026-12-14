@@ -74,7 +74,9 @@ private fun rememberTileMotion(
     positionSpec: FiniteAnimationSpec<Offset>,
     sizeSpec: FiniteAnimationSpec<Size>,
 ): TileMotion {
-    val motion = remember { TileMotion(target) }
+    // A tile that enters composition (a reopened folder, an app back on the grid) never takes over
+    // an earlier release: that drop has already been handed over by the tile that was dragged.
+    val motion = remember { TileMotion(target).also { it.animatedDrop = drop } }
     LaunchedEffect(target.size) { motion.size.animateTo(target.size, sizeSpec) }
     LaunchedEffect(target.topLeft, isDragged, drop) {
         if (isDragged) return@LaunchedEffect
@@ -208,7 +210,10 @@ internal fun TileGrid(
     val animatedGridHeight = if (footer != null) {
         val footerMotion = remember { Animatable(gridHeight) }
         val footerSpec = scheme.fastSpatialSpec<Float>()
-        LaunchedEffect(gridHeight, footerSpec) { footerMotion.animateTo(gridHeight, footerSpec) }
+        LaunchedEffect(gridHeight, footerSpec) {
+            // The first real layout (tiles loaded after an empty start) places the controls directly.
+            if (footerMotion.value <= 0f) footerMotion.snapTo(gridHeight) else footerMotion.animateTo(gridHeight, footerSpec)
+        }
         footerMotion
     } else {
         null

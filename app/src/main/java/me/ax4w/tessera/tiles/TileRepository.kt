@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.widgets.cleanUpWidgets as cleanUpWidgetSlots
 
@@ -66,10 +67,15 @@ class TileRepository(context: Context) {
         return id
     }
 
-    /** Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. */
-    suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize) = edit { tiles ->
-        tiles.withTileUpdated(id) { it.copy(kind = widget, size = size) }
-    }
+    /**
+     * Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. With
+     * [visibleIds] (the grid with gaps), the new size moves the tiles in its way, as a resize does.
+     */
+    suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>? = null) =
+        edit { it.withWidgetFilled(id, widget, size, visibleIds) }
+
+    /** Forgets every saved cell, so the grid with gaps starts from the packing next time. */
+    suspend fun forgetStartCells() = edit { it.withoutStartCells() }
 
     /**
      * Repairs the layout after apps came or went (see [cleanUpWidgets]): slots whose provider is
@@ -253,11 +259,19 @@ internal object TileLayoutSerializer : Serializer<TileLayout> {
         return fromJson(root)
     }
 
-    /** Decodes a layout from its JSON object tile by tile, dropping the tiles that cannot be decoded. Shared with the backup document. */
-    fun fromJson(root: JsonObject): TileLayout = TileLayout(
-        tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull),
-        seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
-    )
+    /**
+     * Decodes a layout from its JSON object tile by tile, dropping the tiles that cannot be decoded.
+     * A layout from before the 1×1 grid (no `gridVersion`) is reordered so it looks as before
+     * ([inOneByOneGridOrder]); the next save stores the new version. Shared with the backup document.
+     */
+    fun fromJson(root: JsonObject): TileLayout {
+        val tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull)
+        val version = (root["gridVersion"] as? JsonPrimitive)?.intOrNull ?: 1
+        return TileLayout(
+            tiles = if (version < ONE_BY_ONE_GRID_VERSION) tiles.inOneByOneGridOrder() else tiles,
+            seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+        )
+    }
 
     /** Encodes [layout] as the JSON object that is stored on disk; the backup document embeds it unchanged. */
     fun toJson(layout: TileLayout): JsonElement = json.encodeToJsonElement(TileLayout.serializer(), layout)

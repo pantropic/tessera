@@ -276,7 +276,7 @@ class TileLayoutSerializerTest {
 
     @Test
     fun folderChildOriginSurvivesARoundTripAndOldChildrenHaveNone() = runTest {
-        val origin = GridOrigin(3, TileSize.Large, TileShape.Circle, TileCell(1, 2))
+        val origin = GridOrigin(3, TileSize.Large, TileShape.Circle)
         val layout = TileLayout(
             tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b")))))),
         )

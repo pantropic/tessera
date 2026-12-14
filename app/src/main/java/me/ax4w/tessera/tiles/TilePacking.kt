@@ -36,10 +36,10 @@ data class TilePlacement(
  * Packs [tiles] onto a grid [columns] wide, Windows Phone style, in list order.
  *
  * Every tile may start on any cell. Each tile takes the first free spot where it fits, scanning row
- * by row from the cell where the tile before it starts, so the tiles read in list order (by their
- * top-start cells) and a later tile never fills a gap above an earlier one. Small tiles line up in
- * rows, a row of them is followed directly by the next tiles, and a full-width tile starts on a row
- * of its own.
+ * by row from the top, so a later tile fills a gap above earlier ones when it fits there. Small tiles
+ * line up in rows and a row of them is followed directly by the next tiles. A full-width tile starts on
+ * rows of its own and acts as a separator: later tiles never go above it, which keeps the order
+ * predictable around widgets.
  *
  * Spans wider than the grid are clamped to it. A tile's slot depends only on the tiles before it.
  * The result is deterministic and in the same order as [tiles].
@@ -47,13 +47,13 @@ data class TilePlacement(
 fun packTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMNS): List<TilePlacement> {
     require(columns > 0) { "columns must be positive" }
     val grid = OccupancyGrid(columns)
-    var from = 0
+    var origin = 0
     return tiles.map { tile ->
         val span = tile.size.columns.coerceAtMost(columns)
         val height = tile.size.rows
-        val (column, row) = grid.firstFit(span, height, from)
+        val (column, row) = grid.firstFit(span, height, origin)
         grid.occupy(column, row, span, height)
-        from = row * columns + column
+        if (span == columns) origin = row + height
         TilePlacement(tile, column, row)
     }
 }
@@ -75,10 +75,10 @@ private class OccupancyGrid(private val columns: Int) {
 
     /**
      * Returns the first (column, row) where a [span]×[height] area fits, scanning row-major from the
-     * cell [from] (row × columns + column).
+     * row [origin] (rows above it are never used).
      */
-    fun firstFit(span: Int, height: Int, from: Int): Pair<Int, Int> {
-        var cell = maxOf(from, firstOpenRow * columns)
+    fun firstFit(span: Int, height: Int, origin: Int): Pair<Int, Int> {
+        var cell = maxOf(origin, firstOpenRow) * columns
         while (true) {
             val column = cell % columns
             val row = cell / columns

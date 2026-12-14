@@ -47,10 +47,11 @@ class TileReorderTest {
     }
 
     @Test
-    fun aMediumDraggedBesideAWideTileLandsThere() {
-        // Two stacked wide tiles leave room at the end of row 0; index 1 puts the medium tile there.
+    fun keepsTheCurrentIndexWhenSeveralIndexesGiveTheSameSlot() {
+        // Two stacked wide tiles leave room at the end of row 0; the medium tile lands there both
+        // at index 1 and at index 2.
         val tiles = listOf(tile("w1", Wide), tile("w2", Wide), tile("m", Medium))
-        assertEquals(1, reorderTarget(tiles, "m", Offset(500f, 100f), metrics))
+        assertEquals(2, reorderTarget(tiles, "m", Offset(500f, 100f), metrics))
     }
 
     @Test

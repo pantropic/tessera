@@ -60,6 +60,7 @@ import me.ax4w.tessera.tiles.withStartTileResized
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
 import me.ax4w.tessera.tiles.withVisibleOrder
+import me.ax4w.tessera.tiles.withWidgetFilled
 import me.ax4w.tessera.tiles.withoutStartCells
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherState
@@ -378,8 +379,12 @@ class StartViewModel(
         val kind = TileKind.Widget(slot.slotId, done.appWidgetId, done.provider)
         val size = closestAllowedSize(tile.size, allowedWidgetSizes(facts.limits, grid.value))
         unsavedWidgetIds += done.appWidgetId
-        editTile(tile.id, { it.copy(kind = kind, size = size) }) {
-            tileRepository.fillWidgetSlot(tile.id, kind, size)
+        // With gaps, the new size moves the tiles in its way, as a resize does.
+        val visibleIds = uiState.value.takeIf {
+            it.tileGaps
+        }?.let { visibleSiblings(storedTiles.value.orEmpty(), tile.id).mapTo(HashSet()) { it.id } }
+        editTiles({ it.withWidgetFilled(tile.id, kind, size, visibleIds) }) {
+            tileRepository.fillWidgetSlot(tile.id, kind, size, visibleIds)
             unsavedWidgetIds -= done.appWidgetId
             slot.appWidgetId?.let(widgetHost::deleteId)
         }
@@ -483,8 +488,8 @@ class StartViewModel(
     fun endDrag() {
         val state = edit.value
         val id = state.selectedTileId ?: return
-        // Commit first: the preview of the committed layout is the same, so the grid never shows
-        // the old layout in between.
+        // Commit first, then clear the target in the same frame, so the grid never shows the old layout
+        // in between.
         when (val target = state.dragTarget ?: return) {
             is DragTarget.Index -> moveVisible(id, target.index)
             is DragTarget.Cell -> if (uiState.value.tileGaps) moveVisibleGridTile(id, target.cell) else movePackedGridTile(id, target.cell)

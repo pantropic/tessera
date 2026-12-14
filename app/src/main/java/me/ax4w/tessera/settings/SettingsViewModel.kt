@@ -20,6 +20,7 @@ import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
+import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -29,7 +30,7 @@ import me.ax4w.tessera.weather.WeatherRepository
 @Composable
 fun settingsViewModel(): SettingsViewModel =
     tesseraViewModel {
-        SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess, it.photoRepository)
+        SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess, it.photoRepository, it.tileRepository)
     }
 
 /**
@@ -45,6 +46,7 @@ class SettingsViewModel(
     weatherRepository: WeatherRepository,
     private val access: NotificationAccess,
     photos: PhotoRepository,
+    private val tiles: TileRepository,
 ) : ViewModel() {
 
     init {
@@ -138,9 +140,15 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowAllAppsButton(show) }
     }
 
-    /** See [SettingsRepository.setTileGaps]. */
+    /**
+     * See [SettingsRepository.setTileGaps]. Switching gaps off forgets the saved cells, so switching
+     * them on again starts from what is on screen then, not from an older arrangement.
+     */
     fun setTileGaps(enabled: Boolean) {
-        viewModelScope.launch { repository.setTileGaps(enabled) }
+        viewModelScope.launch {
+            if (!enabled) tiles.forgetStartCells()
+            repository.setTileGaps(enabled)
+        }
     }
 
     /** Shows or hides the app's shortcuts on large app tiles. */
