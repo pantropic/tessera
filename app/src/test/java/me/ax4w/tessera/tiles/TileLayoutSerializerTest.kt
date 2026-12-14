@@ -37,9 +37,11 @@ class TileLayoutSerializerTest {
                 Tile("app", TileKind.App(appKey("app")), TileSize.Medium),
             ),
             seeded = true,
+            gridVersion = LEGACY_GRID_VERSION,
         )
         assertEquals(expected, layout)
         assertEquals(listOf(null, null), layout.tiles.map { it.shape })
+        assertEquals(packTiles(layout.tiles), placeStartTiles(layout.tiles))
     }
 
     @Test
@@ -139,6 +141,7 @@ class TileLayoutSerializerTest {
                 Tile("app", TileKind.App(appKey("app")), TileSize.Medium),
             ),
             seeded = true,
+            gridVersion = LEGACY_GRID_VERSION,
         )
         assertEquals(expected, layout)
     }
@@ -215,7 +218,7 @@ class TileLayoutSerializerTest {
 
     @Test
     fun missingFieldsFallBackToDefaults() = runTest {
-        assertEquals(TileLayout(), decode("{}"))
+        assertEquals(TileLayout(gridVersion = LEGACY_GRID_VERSION), decode("{}"))
     }
 
     @Test

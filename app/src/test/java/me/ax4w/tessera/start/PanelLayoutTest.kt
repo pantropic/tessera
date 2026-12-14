@@ -64,18 +64,20 @@ class PanelLayoutTest {
     }
 
     @Test
-    fun aSmallFolderNeverLetsThePanelSplitItsBlock() {
-        // The folder is the first small of a block spanning rows 0-1; the panel goes below row 1.
+    fun thePanelOpensRightBelowTheFolderRow() {
+        // A small folder beside a medium tile: the panel goes right below the folder's row, and the
+        // medium tile reaching across it moves down with the rest (see panelMovingTop).
         val placements = packTiles(tiles(TileSize.Small, TileSize.Small, TileSize.Medium))
-        assertEquals(2, panelInsertionRow(placements, "t0"))
+        assertEquals(1, panelInsertionRow(placements, "t0"))
+        assertEquals(0, panelMovingTop(placements, 1))
         assertEquals(2, panelInsertionRow(placements, "t2"))
     }
 
     @Test
-    fun aFolderBelowASixByThreeWidgetOpensRightUnderItsBlock() {
-        // The widget ends at row 3, so blocks below it span rows 3-4 and the panel goes to row 5.
+    fun aFolderBelowASixByThreeWidgetOpensRightUnderIt() {
+        // The widget ends at row 3, the small folder takes row 3, the medium beside it rows 3-4.
         val placements = packTiles(tiles(TileSize.FullWidthTall, TileSize.Small, TileSize.Medium))
-        assertEquals(5, panelInsertionRow(placements, "t1"))
+        assertEquals(4, panelInsertionRow(placements, "t1"))
         assertEquals(5, panelInsertionRow(placements, "t2"))
     }
 

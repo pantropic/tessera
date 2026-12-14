@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
@@ -20,6 +22,7 @@ import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
+import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -29,7 +32,7 @@ import me.ax4w.tessera.weather.WeatherRepository
 @Composable
 fun settingsViewModel(): SettingsViewModel =
     tesseraViewModel {
-        SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess, it.photoRepository)
+        SettingsViewModel(it.settingsRepository, it.weatherRepository, it.notificationAccess, it.photoRepository, it.tileRepository)
     }
 
 /**
@@ -45,6 +48,7 @@ class SettingsViewModel(
     weatherRepository: WeatherRepository,
     private val access: NotificationAccess,
     photos: PhotoRepository,
+    private val tiles: TileRepository,
 ) : ViewModel() {
 
     init {
@@ -137,6 +141,22 @@ class SettingsViewModel(
     fun setShowAllAppsButton(show: Boolean) {
         viewModelScope.launch { repository.setShowAllAppsButton(show) }
     }
+
+    /**
+     * See [SettingsRepository.setTileGaps]. Switching gaps off forgets the saved cells, so switching
+     * them on again starts from what is on screen then, not from an older arrangement.
+     */
+    fun setTileGaps(enabled: Boolean) {
+        viewModelScope.launch {
+            tileGapsWrites.withLock {
+                if (!enabled) tiles.forgetStartCells()
+                repository.setTileGaps(enabled)
+            }
+        }
+    }
+
+    /** Keeps quick switches of the tile gaps setting in order, so the last one wins. */
+    private val tileGapsWrites = Mutex()
 
     /** Shows or hides the app's shortcuts on large app tiles. */
     fun setLargeTileShortcuts(show: Boolean) {

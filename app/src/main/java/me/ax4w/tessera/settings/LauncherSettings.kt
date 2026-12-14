@@ -28,6 +28,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   Without it, settings open by touching and holding an empty spot.
  * @property showAllAppsButton whether the start screen shows the "All apps" button below the tiles.
  *   Without it, the app list is a swipe away.
+ * @property tileGaps whether tiles stay on the cell they are dropped on, leaving empty spots beside them
+ *   ([me.ax4w.tessera.tiles.placeStartTiles]); off packs them in order with no gaps.
  * @property largeTileShortcuts whether large app tiles show the app's shortcuts ("New message") as buttons.
  * @property themeTileShortcuts whether those buttons' icons are themed like app icons (while [themeAllAppIcons]
  *   is on); off keeps them in their own colors, so contacts can be told apart.
@@ -87,6 +89,7 @@ data class LauncherSettings(
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
+    val tileGaps: Boolean = false,
     val largeTileShortcuts: Boolean = true,
     val themeTileShortcuts: Boolean = true,
     val themeAllAppIcons: Boolean = true,

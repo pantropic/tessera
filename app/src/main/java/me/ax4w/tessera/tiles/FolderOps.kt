@@ -54,8 +54,9 @@ private fun Tile.asFolderApp(app: AppKey, gridIndex: Int): FolderApp = FolderApp
 )
 
 /**
- * The child as the grid tile it was before it moved in (its original size and shape), or, without a
- * remembered origin, as a plain app tile of its child size.
+ * The child as the grid tile it was before it moved in (its size and shape), or, without a remembered
+ * origin, as a plain app tile of its child size. Its old cell is not restored: the grid may have been
+ * rearranged since, so on the grid with gaps it goes below the arrangement like a newly pinned tile.
  */
 private fun FolderApp.toGridTile(folderTileId: String): Tile =
     toTile(folderTileId).let { tile ->
@@ -181,8 +182,9 @@ fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean =
 
 /**
  * Dissolves the folder tile [folderTileId]: its children become app tiles in its place, in order,
- * so nothing vanishes; children that came from the grid get their old size and shape back. A child
- * whose app already has a grid tile is not duplicated. An unknown id returns the list unchanged.
+ * so nothing vanishes; children that came from the grid get their old size and shape back. On the grid
+ * with gaps the first one takes the folder's cell and the rest go below the arrangement. A child whose
+ * app already has a grid tile is not duplicated. An unknown id returns the list unchanged.
  */
 fun List<Tile>.withFolderUngrouped(folderTileId: String): List<Tile> {
     val folder = firstOrNull { it.id == folderTileId } ?: return this
@@ -191,6 +193,7 @@ fun List<Tile>.withFolderUngrouped(folderTileId: String): List<Tile> {
     return flatMap { tile ->
         if (tile.id == folder.id) {
             children.map { it.toGridTile(folder.id) }.filterNot { (it.kind as TileKind.App).app in pinned }
+                .mapIndexed { index, tile -> if (index == 0) tile.copy(startCell = folder.startCell) else tile }
         } else {
             listOf(tile)
         }

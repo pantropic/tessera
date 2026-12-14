@@ -61,21 +61,12 @@ class TileReorderTest {
     }
 
     @Test
-    fun aSmallTileDraggedWithinItsBlockTakesTheQuadrantUnderIt() {
-        // One block (columns 0-1, rows 0-1): a, b on top, c, d below; 100px cells, no gaps.
+    fun aSmallTileDraggedAlongARowTakesTheCellUnderIt() {
+        // a, b, c, d side by side in row 0; 100px cells, no gaps.
         val smalls = listOf("a", "b", "c", "d").map { tile(it, Small) }
-        assertEquals(3, reorderTarget(smalls, "a", Offset(150f, 150f), metrics))
-        assertEquals(1, reorderTarget(smalls, "d", Offset(150f, 50f), metrics))
-        assertEquals(2, reorderTarget(smalls, "b", Offset(50f, 150f), metrics))
-    }
-
-    @Test
-    fun aSmallTileDraggedToAnotherBlockLandsInIt() {
-        // Block one holds a-d; block two (columns 2-3) holds e, f. Without "a", block one is
-        // b, c, d and block two starts with e, so the slots of block two follow from the index.
-        val smalls = listOf("a", "b", "c", "d", "e", "f").map { tile(it, Small) }
-        assertEquals(4, reorderTarget(smalls, "a", Offset(250f, 50f), metrics))
-        assertEquals(5, reorderTarget(smalls, "a", Offset(350f, 50f), metrics))
+        assertEquals(2, reorderTarget(smalls, "a", Offset(250f, 50f), metrics))
+        assertEquals(0, reorderTarget(smalls, "d", Offset(50f, 50f), metrics))
+        assertEquals(3, reorderTarget(smalls, "b", Offset(350f, 50f), metrics))
     }
 
     @Test

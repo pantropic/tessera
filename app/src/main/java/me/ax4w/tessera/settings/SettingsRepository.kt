@@ -56,6 +56,7 @@ class SettingsRepository(context: Context) {
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
+            tileGaps = prefs[Keys.TILE_GAPS] ?: defaults.tileGaps,
             largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
             themeTileShortcuts = prefs[Keys.THEME_TILE_SHORTCUTS] ?: defaults.themeTileShortcuts,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
@@ -163,6 +164,11 @@ class SettingsRepository(context: Context) {
     /** Shows or hides the "All apps" button below the start screen's tiles. */
     suspend fun setShowAllAppsButton(show: Boolean) {
         store.edit { it[Keys.SHOW_ALL_APPS_BUTTON] = show }
+    }
+
+    /** Lets tiles stay where they are dropped, with empty spots beside them, or packs them without gaps. */
+    suspend fun setTileGaps(enabled: Boolean) {
+        store.edit { it[Keys.TILE_GAPS] = enabled }
     }
 
     /** Shows or hides the app's shortcuts on large app tiles. */
@@ -351,6 +357,7 @@ class SettingsRepository(context: Context) {
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
+        val TILE_GAPS = booleanPreferencesKey("tile_gaps")
         val LARGE_TILE_SHORTCUTS = booleanPreferencesKey("large_tile_shortcuts")
         val THEME_TILE_SHORTCUTS = booleanPreferencesKey("theme_tile_shortcuts")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")

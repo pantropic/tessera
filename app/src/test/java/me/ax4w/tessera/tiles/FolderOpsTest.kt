@@ -118,12 +118,16 @@ class FolderOpsTest {
 
     @Test
     fun movingBetweenFoldersKeepsTheRememberedOrigin() {
-        val tiles = listOf(tile("x"), tile("a", TileSize.Wide)).withFolderCreated("f1", "One", listOf(a, b))
+        // An app back from a folder keeps its size and shape, but not its old cell on the grid with
+        // gaps: the grid may have changed since, so it goes below the arrangement.
+        val pinned = tile("a", TileSize.Wide).copy(startCell = TileCell(2, 1))
+        val tiles = listOf(tile("x"), pinned).withFolderCreated("f1", "One", listOf(a, b))
             .withFolderCreated("f2", "Two", listOf(c))
         val moved = tiles.withAppsAddedToFolder("f2", listOf(a))
         val child = (moved.first { it.id == "f2" }.kind as TileKind.Folder).apps.first { it.app == a }
         assertEquals(GridOrigin(1, TileSize.Wide, null), child.origin)
         val result = moved.withFolderChildRemoved(child.tileId("f2"))
+        assertNull(result[1].startCell)
         assertEquals(TileSize.Wide, result[1].size)
     }
 
@@ -160,6 +164,15 @@ class FolderOpsTest {
             result.ids(),
         )
         assertEquals(listOf(c, a, b), result.drop(1).take(3).map { (it.kind as TileKind.App).app })
+    }
+
+    /** With gaps, the first app takes the folder's cell; the rest go below the arrangement. */
+    @Test
+    fun ungroupingPutsTheFirstAppOnTheFoldersCell() {
+        val tiles = listOf(tile("x")).withFolderCreated("f", "F", listOf(c, a, b))
+            .map { if (it.id == "f") it.copy(startCell = TileCell(2, 4)) else it }
+        val result = tiles.withFolderUngrouped("f")
+        assertEquals(listOf(null, TileCell(2, 4), null, null), result.map { it.startCell })
     }
 
     @Test

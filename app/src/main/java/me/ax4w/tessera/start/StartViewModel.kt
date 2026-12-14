@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.ax4w.tessera.apps.AppEntry
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
@@ -38,20 +39,32 @@ import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
 import me.ax4w.tessera.tiles.FolderApp
+import me.ax4w.tessera.tiles.ONE_BY_ONE_GRID_VERSION
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TileLayout
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.nextSize
+import me.ax4w.tessera.tiles.packTiles
+import me.ax4w.tessera.tiles.packedOrderAfterDrop
 import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated
 import me.ax4w.tessera.tiles.withFolderRenamed
 import me.ax4w.tessera.tiles.withFolderUngrouped
+import me.ax4w.tessera.tiles.withStartTileMoved
+import me.ax4w.tessera.tiles.withStartTileMovedBy
+import me.ax4w.tessera.tiles.withStartTileResized
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.tiles.withTileUpdated
+import me.ax4w.tessera.tiles.withVisibleOrder
+import me.ax4w.tessera.tiles.withWidgetFilled
+import me.ax4w.tessera.tiles.withoutStartCells
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.BindStep
@@ -165,7 +178,15 @@ class StartViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, StartUiState())
 
     init {
-        viewModelScope.launch { tileRepository.tiles.collect { storedTiles.value = it } }
+        // A layout from before the 1×1 grid shows only once it is reordered, so it never flashes in a new arrangement.
+        viewModelScope.launch {
+            tileRepository.layout.collect { layout ->
+                storedTiles.value = layout.tiles.takeIf { layout.gridVersion >= ONE_BY_ONE_GRID_VERSION }
+            }
+        }
+        viewModelScope.launch {
+            tileRepository.layout.filter { it.gridVersion < ONE_BY_ONE_GRID_VERSION }.collect { migrateGrid(it) }
+        }
         viewModelScope.launch { seedStarterLayout() }
         viewModelScope.launch { widgetHost.configureResults.collect { handle(binder.onConfigureResult(it)) } }
         // Whenever the app list changes (startup, installs, uninstalls) widgets may have lost their app.
@@ -298,7 +319,12 @@ class StartViewModel(
         }
         val tile = uiState.value.tiles.firstOrNull { it.tile.id == id } ?: return
         val size = tile.allowedSizes?.let { nextWidgetSize(tile.tile.size, it) } ?: tile.tile.size.next()
-        editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
+        if (uiState.value.tileGaps) {
+            val visibleIds = uiState.value.tiles.mapTo(HashSet()) { it.tile.id }
+            editTiles({ it.withStartTileResized(id, size, visibleIds) }) { tileRepository.resizeOnStart(id, size, visibleIds) }
+        } else {
+            editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
+        }
     }
 
     /** Opens the shape picker for the tile [id], selecting it (and entering edit mode) if needed. */
@@ -364,8 +390,12 @@ class StartViewModel(
         val kind = TileKind.Widget(slot.slotId, done.appWidgetId, done.provider)
         val size = closestAllowedSize(tile.size, allowedWidgetSizes(facts.limits, grid.value))
         unsavedWidgetIds += done.appWidgetId
-        editTile(tile.id, { it.copy(kind = kind, size = size) }) {
-            tileRepository.fillWidgetSlot(tile.id, kind, size)
+        // With gaps, the new size moves the tiles in its way, as a resize does.
+        val visibleIds = uiState.value.takeIf {
+            it.tileGaps
+        }?.let { visibleSiblings(storedTiles.value.orEmpty(), tile.id).mapTo(HashSet()) { it.id } }
+        editTiles({ it.withWidgetFilled(tile.id, kind, size, visibleIds) }) {
+            tileRepository.fillWidgetSlot(tile.id, kind, size, visibleIds)
             unsavedWidgetIds -= done.appWidgetId
             slot.appWidgetId?.let(widgetHost::deleteId)
         }
@@ -425,9 +455,18 @@ class StartViewModel(
         return visible.firstOrNull { it.id == folderId }?.folderChildTiles().orEmpty()
     }
 
-    /** Moves the tile [id] by [delta] positions among its visible siblings (for accessibility). */
+    /**
+     * Moves the tile [id] by [delta] positions among its visible siblings (for accessibility): in the
+     * order of the packed grid or its folder, or in reading order on a grid with gaps.
+     */
     fun moveBy(id: String, delta: Int) {
-        val visible = visibleSiblings(storedTiles.value ?: return, id)
+        val stored = storedTiles.value ?: return
+        val visible = visibleSiblings(stored, id)
+        if (stored.findFolderChild(id) == null && uiState.value.tileGaps) {
+            val ids = visible.mapTo(HashSet()) { it.id }
+            saveGridMove(stored, stored.withStartTileMovedBy(id, delta, ids)) { tileRepository.moveOnStartBy(id, delta, ids) }
+            return
+        }
         val from = visible.indexOfFirst { it.id == id }
         if (from >= 0) moveVisible(id, (from + delta).coerceIn(0, visible.lastIndex))
     }
@@ -435,28 +474,38 @@ class StartViewModel(
     /** Starts dragging [id]; selects it and enters edit mode if needed. */
     fun startDrag(id: String) {
         val stored = storedTiles.value ?: return
+        val ui = uiState.value
         // The grid reflows without the panel while a grid tile is dragged; an app inside the panel
         // is reordered within it, so the panel stays.
-        if (stored.findFolderChild(id) == null) closeFolder()
-        val visible = visibleSiblings(stored, id)
-        val index = visible.indexOfFirst { it.id == id }
-        if (index >= 0) edit.value = EditState(selectedTileId = id, dragTargetIndex = index)
+        val inFolder = stored.findFolderChild(id) != null
+        if (!inFolder) closeFolder()
+        val target = if (!inFolder) {
+            ui.tileOf(id)?.placement?.cell?.let(DragTarget::Cell)
+        } else {
+            visibleSiblings(stored, id).indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let(DragTarget::Index)
+        }
+        if (target != null) edit.value = EditState(selectedTileId = id, dragTarget = target)
     }
 
-    /** Updates where the dragged tile would land, as an index among the visible tiles. */
-    fun updateDragTarget(index: Int) {
-        edit.update { if (it.dragTargetIndex == null) it else it.copy(dragTargetIndex = index) }
+    /** Updates where the dragged tile would land; ignored unless a drag of the same kind is running. */
+    internal fun updateDragTarget(target: DragTarget) {
+        edit.update { state ->
+            val current = state.dragTarget
+            if (current == null || current::class != target::class) state else state.copy(dragTarget = target)
+        }
     }
 
     /** Drops the dragged tile at its current target; the tile stays selected. */
     fun endDrag() {
         val state = edit.value
         val id = state.selectedTileId ?: return
-        val index = state.dragTargetIndex ?: return
-        // Commit first: re-applying the preview move to the committed order is a no-op, so the
-        // grid never shows the old order in between.
-        moveVisible(id, index)
-        edit.value = state.copy(dragTargetIndex = null)
+        // Commit first, then clear the target in the same frame, so the grid never shows the old layout
+        // in between.
+        when (val target = state.dragTarget ?: return) {
+            is DragTarget.Index -> moveVisible(id, target.index)
+            is DragTarget.Cell -> if (uiState.value.tileGaps) moveVisibleGridTile(id, target.cell) else movePackedGridTile(id, target.cell)
+        }
+        edit.value = state.copy(dragTarget = null)
     }
 
     /**
@@ -476,7 +525,29 @@ class StartViewModel(
         }
         val target = storedIndexFor(stored, visibleSiblings(stored, id), id, visibleIndex)
         if (stored.indexOfFirst { it.id == id } == target) return
-        editTiles({ it.withTileMoved(id, target) }) { tileRepository.move(id, target) }
+        // The packed grid ignores saved cells; dropping them lets a later switch to gaps start from this order.
+        editTiles({ it.withTileMoved(id, target).withoutStartCells() }) { tileRepository.move(id, target) }
+    }
+
+    /** Saves a drop on the grid with gaps, keeping the cells of tiles that are currently hidden. */
+    private fun moveVisibleGridTile(id: String, cell: TileCell) {
+        val stored = storedTiles.value ?: return
+        val ids = visibleSiblings(stored, id).mapTo(HashSet()) { it.id }
+        saveGridMove(stored, stored.withStartTileMoved(id, cell, ids)) { tileRepository.moveOnStart(id, cell, ids) }
+    }
+
+    /** Saves a drop on the packed grid as the new order of the visible tiles (see [packedOrderAfterDrop]). */
+    private fun movePackedGridTile(id: String, cell: TileCell) {
+        val stored = storedTiles.value ?: return
+        val order = packedOrderAfterDrop(packTiles(visibleSiblings(stored, id)), id, cell)
+        saveGridMove(stored, stored.withVisibleOrder(order)) { tileRepository.reorderVisible(order) }
+    }
+
+    /** Grid moves return the original list when nothing moved; skips the write then. */
+    private fun saveGridMove(stored: List<Tile>, updated: List<Tile>, persist: suspend () -> Unit) {
+        if (updated === stored) return
+        storedTiles.value = updated
+        viewModelScope.launch { persist() }
     }
 
     /** Applies [local] to the in-memory tiles immediately and runs [persist] in the background. */
@@ -490,7 +561,20 @@ class StartViewModel(
         editTiles({ tiles -> tiles.withTileUpdated(id, local) }, persist)
     }
 
+    /**
+     * Reorders [layout] (from before the 1×1 grid, also a restored old backup) so it looks as it did. The
+     * old grid packed only the tiles it showed, so this waits for the app list (briefly: without it every
+     * app tile counts) and looks up the pinned shortcuts itself, since [launchableShortcuts] needs tiles.
+     */
+    private suspend fun migrateGrid(layout: TileLayout) {
+        val apps = withTimeoutOrNull(MIGRATION_APP_WAIT_MS) { appRepository.apps.first { it.isNotEmpty() } }.orEmpty()
+        val shortcutTiles = layout.tiles.mapNotNull { it.kind as? TileKind.Shortcut }
+        val shortcuts = appRepository.shortcuts.resolve(shortcutTiles)
+        tileRepository.migrateToOneByOneGrid { tiles -> visibleTiles(tiles, apps.labels(), shortcuts) }
+    }
+
     /** Creates the starter layout on first run, once the app list is available to resolve it. */
+
     private suspend fun seedStarterLayout() {
         if (tileRepository.layout.first().seeded) return
         val apps = appRepository.apps.first { it.isNotEmpty() }
@@ -514,3 +598,6 @@ private data class ScreenInputs(
     val shortcuts: Map<ShortcutKey, String>?,
     val clockApps: HandlerInfo,
 )
+
+/** How long a layout from before the 1×1 grid waits for the app list before it is reordered anyway. */
+private const val MIGRATION_APP_WAIT_MS = 5_000L

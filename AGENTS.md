@@ -41,7 +41,8 @@ app/src/main/java/me/ax4w/tessera/
   home/        pager, page-swipe relay
   start/       start screen: grid, tiles, edit mode, faces (weather/notification/media/photo), pickers,
                folder face and inline folder panel
-  tiles/       Tile model (sealed TileKind with stable serial names), packing, shapes, colors, storage,
+  tiles/       Tile model (sealed TileKind with stable serial names), packing, placement with gaps,
+               the one-time 2x2-to-1x1 layout migration, shapes, colors, storage,
                folder operations (FolderOps: pure create/add/remove/ungroup/rename)
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
@@ -120,6 +121,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   neighbour starts above the row). Anything that maps pixels to grid tiles while a panel is
   open (drag start) must add `PanelPlan.shiftOf`; dragging a grid tile closes the panel, while dragging an app
   inside the panel keeps it open (its drag coordinates are the panel grid's, see `panelDragBounds`).
+- The dragged tile is placed on its own layer (`placeRelativeWithLayer` in `TileGrid`) and moves by
+  translation only. Never move it through layout or recompose it per pointer event: its blurred shadow then
+  redraws every frame, which made a drag about ten times slower on a slowed emulator (benchmark for !2).
 - Widgets swallow touches: `TesseraWidgetHostView` steals vertical drags (→ grid scroll) and clear
   horizontal drags (→ pager); long-press (→ edit + drag, one continuous gesture) is detected in
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
@@ -295,6 +299,28 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
+- Tile gaps (Tiles page, "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
+  second outside contribution, !2). The grid is 1x1: every tile may start on any cell, so small tiles line
+  up in rows and the next tiles follow a row of them directly, as on Windows 10 Mobile. Off packs the tiles in
+  their stored order (`packTiles`: each takes the first free spot from the top, so later tiles fill holes,
+  never above a full-width tile); on, each tile keeps the cell it was dropped on (`Tile.startCell`,
+  `tiles/StartTilePlacement.kt`). Both modes drop a tile on a cell (`DragTarget.Cell`): a lone tile in the
+  way swaps into the dropped tile's old spot if it fits, or trades places with it if it has the same size
+  (a nudge toward a neighbor swaps them); otherwise the tiles in the way move down together, in their order,
+  below the dropped tile and push what they land on further down. Fully empty rows go, and a drop lands at
+  most one row below the other tiles. Without gaps the result's reading order is packed again
+  (`packedOrderAfterDrop`), so a wide tile dropped on a row of small tiles goes above the row. Only apps in
+  an open folder move by position (`DragTarget.Index`). The drag previews live; there is no drop outline.
+  Without saved cells the grid starts from the packing; new tiles, tiles that were hidden and apps taken
+  out of a folder go below the arranged ones (their old cells are forgotten, so they never push aside tiles
+  placed since); an ungrouped folder's first app takes the folder's cell. A move with gaps stores the tiles
+  in reading order; switching gaps off forgets every cell, so switching back starts from what is on screen.
+  Without gaps a drop changes the list order of the tiles it moved only, so tiles that filled a hole stay put.
+  The drop target keeps its cell until the tile is clearly past it (`GridMetrics.dropCell`), so a nudge
+  doesn't flicker. Layouts from the old 2x2 grid (no `gridVersion` in `TileLayout`, also old backups) are
+  reordered once by `StartViewModel` after the app list loads, into the reading order of their old placement
+  of the *shown* tiles (`tiles/GridMigration.kt`; hidden tiles keep their list place), and are not shown
+  before that; the result looks the same on the 1x1 grid wherever the old rows had no gaps.
 - The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17

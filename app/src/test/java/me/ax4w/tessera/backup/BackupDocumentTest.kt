@@ -10,7 +10,9 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDate
+import me.ax4w.tessera.tiles.LEGACY_GRID_VERSION
 import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileLayout
 import me.ax4w.tessera.tiles.TileSize
@@ -52,7 +54,8 @@ class BackupDocumentTest {
     @Test
     fun minimalDocumentLoads() {
         val backup = readable("""{"format":"tessera-backup","formatVersion":1,"layout":{"tiles":[]}}""")
-        assertEquals(Backup(1, "", TileLayout(), emptyList()), backup)
+        // Without a grid version the layout is from before the 1×1 grid; the start screen reorders it.
+        assertEquals(Backup(1, "", TileLayout(gridVersion = LEGACY_GRID_VERSION), emptyList()), backup)
     }
 
     /** A tile kind this build does not know is skipped, and the others survive. */
@@ -137,6 +140,13 @@ class BackupDocumentTest {
         target.clear()
         readable(text).settings.applyTo(target)
         assertEquals(source.asMap(), target.asMap())
+    }
+
+    @Test
+    fun tileCoordinatesSurviveBackupAndRestore() {
+        val placed = layout.copy(tiles = layout.tiles.mapIndexed { i, tile -> tile.copy(startCell = TileCell(0, i * 4)) })
+        val restored = readable(BackupDocument.encode(placed, emptyList(), "test")).layout
+        assertEquals(placed.tiles.map { it.startCell }, restored.withWidgetsEmptied().tiles.map { it.startCell })
     }
 
     /** The default file name carries the date. */

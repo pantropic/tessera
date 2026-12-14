@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.widgets.cleanUpWidgets as cleanUpWidgetSlots
 
@@ -43,7 +44,7 @@ class TileRepository(context: Context) {
     /** The current layout; emits again after every edit. */
     val layout: Flow<TileLayout> = store.data
 
-    /** Just the tiles, in display order. */
+    /** Tiles in storage order, before filtering and placement. */
     val tiles: Flow<List<Tile>> = layout.map { it.tiles }
 
     /**
@@ -66,10 +67,26 @@ class TileRepository(context: Context) {
         return id
     }
 
-    /** Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. */
-    suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize) = edit { tiles ->
-        tiles.withTileUpdated(id) { it.copy(kind = widget, size = size) }
+    /**
+     * Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. With
+     * [visibleIds] (the grid with gaps), the new size moves the tiles in its way, as a resize does.
+     */
+    suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>? = null) =
+        edit { it.withWidgetFilled(id, widget, size, visibleIds) }
+
+    /**
+     * Reorders a layout from before the 1×1 grid so it looks as it did ([inOneByOneGridOrder]), once:
+     * [visibleOf] gives the tiles the start screen shows. Does nothing for a current layout.
+     */
+    suspend fun migrateToOneByOneGrid(visibleOf: (List<Tile>) -> List<Tile>) {
+        store.updateData { layout ->
+            if (layout.gridVersion >= ONE_BY_ONE_GRID_VERSION) return@updateData layout
+            layout.copy(tiles = layout.tiles.inOneByOneGridOrder(visibleOf(layout.tiles)), gridVersion = ONE_BY_ONE_GRID_VERSION)
+        }
     }
+
+    /** Forgets every saved cell, so the grid with gaps starts from the packing next time. */
+    suspend fun forgetStartCells() = edit { it.withoutStartCells() }
 
     /**
      * Repairs the layout after apps came or went (see [cleanUpWidgets]): slots whose provider is
@@ -158,6 +175,10 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(size = size) }
     }
 
+    /** Like [resize] on the grid with gaps: neighbors in the new footprint's way move and keep their new cells. */
+    internal suspend fun resizeOnStart(id: String, size: TileSize, visibleIds: Set<String>) =
+        edit { it.withStartTileResized(id, size, visibleIds) }
+
     /** Stores [shape] for the tile with [id]; null restores the default shape. */
     suspend fun setShape(id: String, shape: TileShape?) = edit { tiles ->
         tiles.withTileUpdated(id) { it.copy(shape = shape) }
@@ -171,8 +192,22 @@ class TileRepository(context: Context) {
         tiles.withTileUpdated(id) { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }
     }
 
-    /** Moves the tile with [id] to [toIndex] in the display order (clamped to the list). */
-    suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex) }
+    /**
+     * Moves the tile with [id] to [toIndex] in the display order (clamped to the list), for the grid
+     * without gaps. Saved cells are dropped, so a later switch to gaps starts from this order.
+     */
+    suspend fun move(id: String, toIndex: Int) = edit { tiles -> tiles.withTileMoved(id, toIndex).withoutStartCells() }
+
+    /** Puts the visible tiles of the packed grid into [order] after a drop; hidden tiles keep their place. */
+    internal suspend fun reorderVisible(order: List<String>) = edit { it.withVisibleOrder(order) }
+
+    /** Moves a tile on the grid with gaps in reading order, for screen readers. */
+    internal suspend fun moveOnStartBy(id: String, delta: Int, visibleIds: Set<String>) =
+        edit { it.withStartTileMovedBy(id, delta, visibleIds) }
+
+    /** Drops a tile on the grid with gaps; saves its cell and its neighbors' in the same transaction. */
+    internal suspend fun moveOnStart(id: String, target: TileCell, visibleIds: Set<String>) =
+        edit { it.withStartTileMoved(id, target, visibleIds) }
 
     /**
      * Creates the starter layout on first run. Returns without changes if the layout was
@@ -235,10 +270,15 @@ internal object TileLayoutSerializer : Serializer<TileLayout> {
         return fromJson(root)
     }
 
-    /** Decodes a layout from its JSON object tile by tile, dropping the tiles that cannot be decoded. Shared with the backup document. */
+    /**
+     * Decodes a layout from its JSON object tile by tile, dropping the tiles that cannot be decoded.
+     * A layout without `gridVersion` is from before the 1×1 grid ([LEGACY_GRID_VERSION]); see
+     * [migrateToOneByOneGrid]. Shared with the backup document.
+     */
     fun fromJson(root: JsonObject): TileLayout = TileLayout(
         tiles = (root["tiles"] as? JsonArray).orEmpty().mapNotNull(::decodeTileOrNull),
         seeded = (root["seeded"] as? JsonPrimitive)?.booleanOrNull ?: false,
+        gridVersion = (root["gridVersion"] as? JsonPrimitive)?.intOrNull ?: LEGACY_GRID_VERSION,
     )
 
     /** Encodes [layout] as the JSON object that is stored on disk; the backup document embeds it unchanged. */
