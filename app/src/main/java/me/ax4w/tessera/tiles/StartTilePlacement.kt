@@ -86,11 +86,39 @@ private fun placeStartTileAt(
     return result.withoutEmptyRows()
 }
 
-/** Writes the same placements used by the preview into the current tiles, including the first time a grid is arranged. */
+/** Saves the drop and any displaced neighbors, leaving hidden tiles untouched. */
 internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visibleIds: Set<String>): List<Tile> {
     val placements = placeStartTiles(filter { it.id in visibleIds })
     val updated = moveStartTile(placements, id, target)
     return if (updated === placements) this else withStartCells(updated)
+}
+
+/**
+ * Moves [id] by [delta] in reading order. A geometric drop can push a wider neighbor down,
+ * leaving the two tiles in the same order. Instead assign the reordered tiles to the existing
+ * slots, scanning forward only where a footprint no longer fits.
+ */
+internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds: Set<String>): List<Tile> {
+    val slots = placeStartTiles(filter { it.id in visibleIds }).sortedWith(START_READING_ORDER)
+    val from = slots.indexOfFirst { it.tile.id == id }
+    if (from < 0) return this
+    val to = (from + delta).coerceIn(0, slots.lastIndex)
+    if (from == to) return this
+    val ordered = slots.map { it.tile }.withTileMoved(id, to)
+    val placed = mutableListOf<TilePlacement>()
+    var next = 0
+    for ((index, tile) in ordered.withIndex()) {
+        val slot = slots[index]
+        next = maxOf(next, slot.row * START_GRID_COLUMNS + slot.column.coerceAtMost(lastColumn(tile, START_GRID_COLUMNS)))
+        while (true) {
+            val candidate = TilePlacement(tile, next % START_GRID_COLUMNS, next / START_GRID_COLUMNS)
+            next++
+            if (candidate.endColumn > START_GRID_COLUMNS || placed.any { it.overlaps(candidate) }) continue
+            placed += candidate
+            break
+        }
+    }
+    return withStartCells(placed.withoutEmptyRows())
 }
 
 /** Resizes at the saved position when possible and saves any cells displaced by the new footprint. */

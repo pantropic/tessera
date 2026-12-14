@@ -222,6 +222,7 @@ fun StartScreen(
         val currentPanelPlan by rememberUpdatedState(panelPlan)
         val actions = rememberStartTileActions(
             viewModel, dragState, metrics, scrollState, requestPhotoAccess, motion,
+            panelShift = { tile -> currentPanelPlan?.shiftOf(tile.placement) ?: 0f },
             areaOf = { tile ->
                 val inPanel = tile.parentFolderId != null
                 tile.placement.area(rowOffset = if (inPanel) currentPanelPlan?.insertionRow ?: 0 else 0)
@@ -477,8 +478,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * The parts of screen state one tile draws, so other tiles can skip recomposition when the drag
- * preview moves a neighbor.
+ * The drawing options for one tile, so a change to a neighbor can leave this tile alone.
  *
  * @property emphasis whether the tile is dragged, selected, dimmed or normal.
  * @property showLabel whether to draw the app's name.
@@ -557,6 +557,7 @@ private fun AutoScrollWhileDragging(
         val edge = with(density) { StartDimens.AutoScrollEdge.toPx() }
         val maxSpeed = with(density) { StartDimens.AutoScrollMaxSpeed.toPx() }
         fun speedAtPointer(): Float {
+            if (dragState.waitingForGridMove) return 0f
             val fingerY = gridTop + dragState.position.y + dragState.grabY - scrollState.value
             return autoScrollSpeed(
                 pointerY = fingerY - safeTop,
@@ -593,6 +594,7 @@ private fun rememberStartTileActions(
     scrollState: ScrollState,
     requestPhotoAccess: () -> Unit,
     motion: HomeMotion,
+    panelShift: (StartTileUi) -> Float,
     areaOf: (StartTileUi) -> GridArea,
     onRename: (StartTileUi) -> Unit,
     onChooseShortcuts: (StartTileUi) -> Unit,
@@ -605,12 +607,12 @@ private fun rememberStartTileActions(
     return remember(
         viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
         requestPhotoAccess, motion,
-        areaOf, onRename, onChooseShortcuts,
+        panelShift, areaOf, onRename, onChooseShortcuts,
     ) {
         StartScreenActions(
             viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
             requestPhotoAccess, motion,
-            areaOf, onRename, onChooseShortcuts,
+            panelShift, areaOf, onRename, onChooseShortcuts,
         )
     }
 }
@@ -625,6 +627,7 @@ private fun rememberStartTileActions(
  * @param layoutDirection drag deltas are mirrored in RTL so grid x always grows towards the end.
  * @param requestPhotoAccess asks for the photo permission; run when a tile shows its photo prompt is tapped.
  * @param motion lets the other tiles leave before an app opens from a tile.
+ * @param panelShift how far the open folder has pushed a Start tile down.
  * @param areaOf the cells a tile covers, an open panel's apps counted below the folder's row.
  * @param onRename asks the user for a new name for a folder tile.
  * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
@@ -641,6 +644,7 @@ private class StartScreenActions(
     private val layoutDirection: LayoutDirection,
     private val requestPhotoAccess: () -> Unit,
     private val motion: HomeMotion,
+    private val panelShift: (StartTileUi) -> Float,
     private val areaOf: (StartTileUi) -> GridArea,
     private val onRename: (StartTileUi) -> Unit,
     private val onChooseShortcuts: (StartTileUi) -> Unit,
@@ -671,8 +675,7 @@ private class StartScreenActions(
             val rows = viewModel.uiState.value.openFolder?.rowCount ?: return
             dragState.start(tile.tile.id, tileBounds.topLeft, grabY, panelDragBounds(metrics, rows, tileBounds.size))
         } else {
-            // Dragging a Start tile closes the folder, so its cell is measured in the collapsed grid.
-            dragState.start(tile.tile.id, tileBounds.topLeft, grabY)
+            dragState.startOnGrid(tile.tile.id, tileBounds.topLeft, grabY, panelShift(tile), metrics)
         }
         viewModel.startDrag(tile.tile.id)
     }
@@ -689,7 +692,7 @@ private class StartScreenActions(
         val tile = state.tileOf(id)
         when {
             tile == null -> viewModel.endDrag(id)
-            tile.parentFolderId == null -> viewModel.endDrag(id, cell = metrics.nearestCell(position))
+            tile.parentFolderId == null -> viewModel.endDrag(id, cell = metrics.nearestCell(dragState.dropPosition))
             else -> {
                 val center = position + metrics.boundsOf(tile.placement).size.center
                 val index = reorderTarget(state.openFolder?.children.orEmpty().map { it.tile }, id, center, metrics)

@@ -87,8 +87,6 @@ class StartUiStateTest {
         val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragging = true))
 
         assertEquals(resting.tiles.map { it.placement }, dragging.tiles.map { it.placement })
-        assertTrue(dragging.isDragging)
-        assertFalse(resting.isDragging)
         assertEquals(
             resting.tiles.associate { it.tile.id to it.colorRole },
             dragging.tiles.associate { it.tile.id to it.colorRole },
@@ -178,7 +176,6 @@ class StartUiStateTest {
         val committed = buildStartUiState(committedStored, labels, EditState(selectedTileId = "b"))
         assertEquals(TileCell(4, 0), duringDrag.tileOf("b")?.placement?.cell)
         assertEquals(TileCell(1, 2), committed.tileOf("b")?.placement?.cell)
-        assertFalse(committed.isDragging)
     }
 
     @Test
@@ -317,7 +314,6 @@ class StartUiStateTest {
         val state = buildStartUiState(listOf(folder), labels, EditState(selectedTileId = childId, dragging = true), openFolderId = "f")
         assertEquals(childId, state.selectedTileId)
         assertEquals(childId, state.selectedTile?.tile?.id)
-        assertTrue(state.isDragging)
         assertEquals(
             listOf("com.example.a", "com.example.b"),
             state.openFolder!!.children.map { (it.tile.kind as TileKind.App).app.packageName },

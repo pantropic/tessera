@@ -174,6 +174,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 ## Product decisions to respect
 
+- Start tiles snap to individual grid cells. Keep the original packing until the first move,
+  then save positions in the layout and its backups. Allow gaps within rows, collapse empty
+  rows and allow a drop at most one row past the remaining tiles. Reflow on release.
+  Preview the new placement with a drop outline that uses the theme's fast effects spec for opacity.
+  Fade the previous target in place as the new one appears. Keep only these two outlines during a fast drag.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):

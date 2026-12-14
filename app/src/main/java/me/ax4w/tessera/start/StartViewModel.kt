@@ -43,17 +43,16 @@ import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
-import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.nextSize
-import me.ax4w.tessera.tiles.placeStartTiles
 import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated
 import me.ax4w.tessera.tiles.withFolderRenamed
 import me.ax4w.tessera.tiles.withFolderUngrouped
 import me.ax4w.tessera.tiles.withStartTileMoved
+import me.ax4w.tessera.tiles.withStartTileMovedBy
 import me.ax4w.tessera.tiles.withStartTileResized
 import me.ax4w.tessera.tiles.withTileUpdated
 import me.ax4w.tessera.weather.WeatherRepository
@@ -439,12 +438,8 @@ class StartViewModel(
             if (from >= 0) moveVisibleFolderChild(id, (from + delta).coerceIn(0, visible.lastIndex))
             return
         }
-        val placements = placeStartTiles(visible).sortedWith(compareBy({ it.row }, { it.column }))
-        val from = placements.indexOfFirst { it.tile.id == id }
-        if (from >= 0) {
-            val target = placements[(from + delta).coerceIn(0, placements.lastIndex)].cell
-            moveVisibleGridTile(id, target)
-        }
+        val ids = visible.mapTo(HashSet()) { it.id }
+        saveGridMove(stored, stored.withStartTileMovedBy(id, delta, ids)) { tileRepository.moveOnStartBy(id, delta, ids) }
     }
 
     /** Starts dragging [id]; selects it and closes the folder if the tile is on Start. */
@@ -467,10 +462,14 @@ class StartViewModel(
     private fun moveVisibleGridTile(id: String, cell: TileCell) {
         val stored = storedTiles.value ?: return
         val ids = visibleSiblings(stored, id).mapTo(HashSet()) { it.id }
-        val updated = stored.withStartTileMoved(id, cell, ids)
+        saveGridMove(stored, stored.withStartTileMoved(id, cell, ids)) { tileRepository.moveOnStart(id, cell, ids) }
+    }
+
+    /** Both move operations return the original list when nothing moved. Skip the write in that case. */
+    private fun saveGridMove(stored: List<Tile>, updated: List<Tile>, persist: suspend () -> Unit) {
         if (updated === stored) return
         storedTiles.value = updated
-        viewModelScope.launch { tileRepository.moveOnStart(id, cell, ids) }
+        viewModelScope.launch { persist() }
     }
 
     /** Reorders a folder app among visible siblings while keeping hidden children in order. */

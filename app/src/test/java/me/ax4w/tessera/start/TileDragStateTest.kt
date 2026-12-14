@@ -13,6 +13,30 @@ import org.junit.Test
 class TileDragStateTest {
 
     @Test
+    fun closingAFolderKeepsTheTileUnderTheFingerWithoutChangingItsCell() {
+        val drag = TileDragState()
+        val origin = Offset(0f, 50f)
+        drag.startOnGrid("tile", origin, 5f, 125f, GridMetrics(46f, 4f))
+        assertEquals(Offset(0f, 175f), drag.position)
+        drag.moveBy(Offset(1f, 2f))
+        assertEquals(origin, drag.dropPosition)
+        drag.stop()
+        assertEquals(Offset(1f, 177f), drag.lastDrop?.position)
+        drag.startOnGrid("other", Offset.Zero, 0f, 0f, GridMetrics(46f, 4f))
+        assertEquals(Offset.Zero, drag.dropPosition)
+    }
+
+    @Test
+    fun movingAfterPanelCloseTargetsTheCollapsedGridEvenWhenReturningToTheGrabPoint() {
+        val drag = TileDragState()
+        drag.startOnGrid("tile", Offset.Zero, 0f, 100f, GridMetrics(46f, 4f))
+        drag.moveBy(Offset(50f, 0f))
+        assertEquals(Offset(50f, 100f), drag.dropPosition)
+        drag.moveBy(Offset(-50f, 0f))
+        assertEquals(Offset(0f, 100f), drag.dropPosition)
+    }
+
+    @Test
     fun releaseKeepsTheFinalBoundedPositionAfterTheNextDragStarts() {
         val drag = TileDragState()
         drag.start("folder-child", Offset(4.5f, 3f), 0f, Rect(0f, 0f, 13.5f, 15f))

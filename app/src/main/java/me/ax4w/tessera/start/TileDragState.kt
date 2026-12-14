@@ -44,6 +44,21 @@ class TileDragState {
     val position: Offset
         get() = bounds?.let { clampToBounds(rawPosition, it) } ?: rawPosition
 
+    /** The original cell while a long press closes a panel without an intentional move. */
+    private var pendingOrigin by mutableStateOf<Offset?>(null)
+
+    /** Delay edge scrolling until the user moves away from the open panel's layout. */
+    internal val waitingForGridMove: Boolean get() = pendingOrigin != null
+
+    /** Drawn origin before the panel closes. */
+    private var drawnOrigin = Offset.Zero
+
+    /** Distance needed to start targeting the collapsed grid. */
+    private var moveThreshold = 0f
+
+    /** Shared by the preview and release so closing a folder alone never reorders the grid. */
+    internal val dropPosition: Offset get() = pendingOrigin ?: position
+
     /** Vertical distance from the tile's top to the finger, for edge auto-scrolling. */
     var grabY: Float = 0f
         private set
@@ -53,15 +68,28 @@ class TileDragState {
      * corner stays inside [bounds] if given.
      */
     fun start(id: String, origin: Offset, grabY: Float, bounds: Rect? = null) {
+        pendingOrigin = null
         tileId = id
         rawPosition = origin
         this.bounds = bounds
         this.grabY = grabY
     }
 
+    /** Starts at the drawn position, keeping the original target until the tile moves half a cell. */
+    internal fun startOnGrid(id: String, origin: Offset, grabY: Float, panelShift: Float, metrics: GridMetrics) {
+        drawnOrigin = origin + Offset(0f, panelShift)
+        start(id, drawnOrigin, grabY)
+        if (panelShift != 0f) {
+            pendingOrigin = origin
+            moveThreshold = metrics.cellOffset(1) / 2f
+        }
+    }
+
     /** Moves the dragged tile by [delta] grid pixels. */
     fun moveBy(delta: Offset) {
-        if (tileId != null) rawPosition += delta
+        if (tileId == null) return
+        rawPosition += delta
+        if (waitingForGridMove && (rawPosition - drawnOrigin).getDistance() >= moveThreshold) pendingOrigin = null
     }
 
     /** Ends the drag and captures the final pointer position before moving the tile to its cell. */

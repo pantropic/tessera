@@ -17,6 +17,35 @@ class StartTilePlacementTest {
     }
 
     @Test
+    fun accessibilityMovesPastAWiderNeighborInBothDirections() {
+        val tiles = listOf(
+            tile("small", TileSize.Small).copy(startCell = TileCell(0, 0)),
+            tile("wide", TileSize.Wide).copy(startCell = TileCell(2, 0)),
+            tile("hidden").copy(startCell = TileCell(0, 5)),
+        )
+        val ids = setOf("small", "wide")
+        val later = tiles.withStartTileMovedBy("small", 1, ids)
+        assertEquals(TileCell(0, 0), later[1].startCell)
+        assertEquals(TileCell(4, 0), later[0].startCell)
+        assertSame(tiles.last(), later.last())
+        assertSame(later, later.withStartTileMovedBy("small", 1, ids))
+        val earlier = later.withStartTileMovedBy("small", -1, ids)
+        assertEquals(tiles, earlier)
+    }
+
+    @Test
+    fun accessibilityMovesFollowVisualOrderAcrossMixedFootprints() {
+        val tiles = tiles(TileSize.Small, TileSize.Wide, TileSize.Small, TileSize.Large, TileSize.Medium)
+        val ids = tiles.mapTo(HashSet()) { it.id }
+        val order = placeStartTiles(tiles).sortedWith(compareBy({ it.row }, { it.column })).map { it.tile.id }
+        for (index in 0 until order.lastIndex) {
+            val moved = tiles.withStartTileMovedBy(order[index], 1, ids)
+            val expected = order.toMutableList().apply { add(index + 1, removeAt(index)) }
+            assertEquals(expected, placeStartTiles(moved).map { it.tile.id })
+        }
+    }
+
+    @Test
     fun mixedSizesCanLeaveGapsAtIndividualCells() {
         val tiles = listOf(
             tile("top", TileSize.Small).copy(startCell = TileCell(0, 0)),

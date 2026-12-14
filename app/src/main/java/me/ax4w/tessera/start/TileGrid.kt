@@ -51,7 +51,10 @@ import me.ax4w.tessera.tiles.lastDropRow
 /** Height a closed panel has shrunk to, as a fraction of its open height. */
 private const val PANEL_MIN_SCALE = 0.85f
 
-/** A thin outline marks the target without redrawing the tiles under it. */
+/** A contrasting inner edge keeps the outline visible over both light and dark wallpaper. */
+private val DROP_OUTLINE_BACKING_WIDTH = 3.dp
+
+/** Width of the outer stroke on the same tile shape. */
 private val DROP_OUTLINE_WIDTH = 2.dp
 
 /**
@@ -61,7 +64,7 @@ private val DROP_OUTLINE_WIDTH = 2.dp
  * can read them during layout, which moves tiles every frame without recomposing them.
  */
 @Stable
-internal class TileMotion(bounds: Rect) {
+private class TileMotion(bounds: Rect) {
 
     /** Top-start corner of the tile. */
     val position = Animatable(bounds.topLeft, Offset.VectorConverter)
@@ -144,9 +147,9 @@ private class PanelRetainer {
 }
 
 /**
- * The start screen's tile grid: a custom layout that places every tile at its packed position.
+ * The Start grid uses saved cells where available. Folder panels use automatic packing.
  *
- * Tiles animate to new positions and sizes with Material springs whenever the packing changes
+ * Tiles animate to new positions and sizes with Material springs when the layout changes
  * (resize, reorder, pin, unpin); the dragged tile follows [dragState] instead. The layout reports
  * the full grid height including an optional [footer], so it sits inside a vertical scroll container.
  *
@@ -160,7 +163,7 @@ private class PanelRetainer {
  * Every tile is measured with [slotOverflow] extra room on each side, for content that overhangs
  * the tile (its edit buttons); [contentPadding] must leave at least that much room around the grid.
  *
- * @param tiles the packed tiles, in display order.
+ * @param tiles the tiles with their grid positions.
  * @param rowCount rows used by [tiles].
  * @param metrics converts grid units to pixels; must match the width left after [contentPadding].
  * @param selectedTileId tile drawn above its neighbors (the dragged tile is always on top).
@@ -225,7 +228,7 @@ internal fun TileGrid(
     val dropCell = draggedTile?.let { placement ->
         remember(placement, lastRow, metrics, dragState) {
             derivedStateOf(structuralEqualityPolicy()) {
-                placement.clampDropCell(metrics.nearestCell(dragState.position), lastRow)
+                placement.clampDropCell(metrics.nearestCell(dragState.dropPosition), lastRow)
             }
         }
     }
@@ -249,7 +252,7 @@ internal fun TileGrid(
         null
     }
     val outlines = if (showDropTarget) rememberGridDropOutlines(draggedTile?.tile?.size) { dropCell?.value } else emptyList()
-    val outlineColor = MaterialTheme.colorScheme.onSurface
+    val colors = MaterialTheme.colorScheme
     Layout(
         modifier = modifier,
         content = {
@@ -283,7 +286,13 @@ internal fun TileGrid(
             for (outline in outlines) {
                 val size = outline.size ?: continue
                 val shape = TileShapeGeometry.of(TileShape.Squircle, size).shape
-                Box(Modifier.layoutId(outline).zIndex(1f).border(DROP_OUTLINE_WIDTH, outlineColor, shape))
+                Box(
+                    Modifier
+                        .layoutId(outline)
+                        .zIndex(1f)
+                        .border(DROP_OUTLINE_WIDTH, colors.onSurface, shape)
+                        .border(DROP_OUTLINE_BACKING_WIDTH, colors.surface, shape),
+                )
             }
             if (footer != null) {
                 Box(Modifier.layoutId(GridFooterPart)) { footer() }

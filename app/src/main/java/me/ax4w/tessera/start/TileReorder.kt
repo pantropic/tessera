@@ -12,12 +12,11 @@ import me.ax4w.tessera.tiles.withTileMoved
 private const val TIE_EPSILON = 0.5f
 
 /**
- * Picks the list index for a tile being dragged.
+ * Picks the insertion index for an app dropped inside an open folder.
  *
  * Every index is tried: the dragged tile is moved there, the grid re-packed, and the index whose
- * resulting slot center lies closest to [draggedCenter] wins. Candidates are computed from the
- * other tiles only, so the answer depends on the finger position alone and cannot oscillate as
- * the preview reflows. On ties the tile's current index is kept, otherwise the lowest one wins.
+ * resulting slot center lies closest to [draggedCenter] wins. On ties the current index wins,
+ * followed by the lowest index.
  *
  * @param tiles tiles in their current order, including the dragged one.
  * @param draggedId id of the dragged tile.
@@ -50,8 +49,8 @@ fun reorderTarget(
 }
 
 /**
- * Translates a move within the [visible] tiles into the index [TileRepository.move] expects for
- * the full [stored] list, which may contain hidden tiles (apps that are currently not installed).
+ * Translates an index among [visible] folder children to an insertion index in the full
+ * [stored] list, which can include apps that are no longer installed.
  *
  * The moved tile lands right before the visible tile that will follow it, or right after the last
  * visible tile when moved to the end, so hidden tiles keep their position relative to the rest.

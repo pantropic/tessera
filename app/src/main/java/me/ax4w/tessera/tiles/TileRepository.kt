@@ -43,7 +43,7 @@ class TileRepository(context: Context) {
     /** The current layout; emits again after every edit. */
     val layout: Flow<TileLayout> = store.data
 
-    /** Just the tiles, in display order. */
+    /** Tiles in storage order, before filtering and placement. */
     val tiles: Flow<List<Tile>> = layout.map { it.tiles }
 
     /**
@@ -169,6 +169,10 @@ class TileRepository(context: Context) {
     suspend fun setTileShortcuts(id: String, show: Boolean, hidden: Set<String>) = edit { tiles ->
         tiles.withTileUpdated(id) { it.copy(showShortcuts = show, hiddenShortcuts = hidden) }
     }
+
+    /** Moves a Start tile in visual reading order for accessibility. */
+    internal suspend fun moveOnStartBy(id: String, delta: Int, visibleIds: Set<String>) =
+        edit { it.withStartTileMovedBy(id, delta, visibleIds) }
 
     /** Saves the moved tile and the positions of its neighbors in the same transaction. */
     internal suspend fun moveOnStart(id: String, target: TileCell, visibleIds: Set<String>) =

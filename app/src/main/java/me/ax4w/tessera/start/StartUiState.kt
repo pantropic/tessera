@@ -99,12 +99,11 @@ data class OpenFolderUi(
 /**
  * Everything the start screen renders.
  *
- * @property tiles visible tiles in display order, already packed (in preview order while dragging).
- * @property rowCount rows used by the packed grid.
+ * @property tiles visible tiles at their committed positions, which stay fixed until release.
+ * @property rowCount rows occupied by the committed grid.
  * @property openFolder the folder whose panel is open, or null.
  * @property selectedTileId the tile being edited (a grid tile or an app in the open panel);
  *   non-null exactly while in edit mode.
- * @property isDragging whether the selected tile is currently being dragged.
  * @property isPickingShape whether the shape picker is open for the selected tile.
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
@@ -128,7 +127,6 @@ data class StartUiState(
     val rowCount: Int = 0,
     val openFolder: OpenFolderUi? = null,
     val selectedTileId: String? = null,
-    val isDragging: Boolean = false,
     val isPickingShape: Boolean = false,
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
@@ -287,7 +285,6 @@ internal fun buildStartUiState(
             )
         },
         selectedTileId = selectedId,
-        isDragging = edit.dragging && selectedId != null,
         isPickingShape = edit.pickingShape && selectedId != null,
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = grid,

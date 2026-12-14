@@ -3,7 +3,7 @@ package me.ax4w.tessera.tiles
 
 /**
  * Returns a copy of this list with the tile [id] moved to [toIndex], where [toIndex] counts
- * positions in the list *without* that tile (the same rule as [TileRepository.move]).
+ * positions in the list *without* that tile.
  * The index is clamped; an unknown [id] returns the list unchanged.
  */
 fun List<Tile>.withTileMoved(id: String, toIndex: Int): List<Tile> {

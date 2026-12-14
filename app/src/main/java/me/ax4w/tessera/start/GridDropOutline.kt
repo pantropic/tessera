@@ -2,8 +2,7 @@
 package me.ax4w.tessera.start
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -13,17 +12,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlin.math.pow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileSize
 
-/** Limits the fade trail if the pointer crosses several cells before the first outline is gone. */
-private const val OUTLINE_COUNT = 4
-
-/** Launcher3-style fade: opacity changes quickly at first, then eases into its final value. */
-private val OUTLINE_FADE = tween<Float>(durationMillis = 500, easing = Easing { fraction -> 1f - (1f - fraction).pow(5) })
+/** Only the current cell and the one just left need to fade during a fast drag. */
+private const val OUTLINE_COUNT = 2
 
 /** A reusable outline layer. The layer reads cell and opacity, and the tile size determines its shape and dimensions. */
 @Stable
@@ -50,6 +48,10 @@ private data class OutlineTarget(val cell: TileCell, val size: TileSize)
 /** Fades in the new target and fades out the old one in place, including the final release. */
 @Composable
 internal fun rememberGridDropOutlines(size: TileSize?, cell: () -> TileCell?): List<GridDropOutline> {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (!lifecycleState.isAtLeast(Lifecycle.State.STARTED)) return emptyList()
+
+    val fadeSpec by rememberUpdatedState(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
     val outlines = remember { List(OUTLINE_COUNT) { GridDropOutline() } }
     val currentCell by rememberUpdatedState(cell)
     val currentSize by rememberUpdatedState(size)
@@ -66,7 +68,8 @@ internal fun rememberGridDropOutlines(size: TileSize?, cell: () -> TileCell?): L
                 val outline = outlines[index]
                 fades[index]?.cancel()
                 fades[index] = launch {
-                    outline.alpha.animateTo(0f, OUTLINE_FADE)
+                    // An interrupted fade-in can still have positive velocity when the finger leaves.
+                    outline.alpha.animateTo(0f, fadeSpec, initialVelocity = 0f)
                     outline.size = null
                 }
             }
@@ -82,7 +85,7 @@ internal fun rememberGridDropOutlines(size: TileSize?, cell: () -> TileCell?): L
                     outline.alpha.snapTo(0f)
                     outline.cell = target.cell
                     outline.size = target.size
-                    outline.alpha.animateTo(1f, OUTLINE_FADE)
+                    outline.alpha.animateTo(1f, fadeSpec)
                 }
                 index
             }

@@ -207,7 +207,7 @@ data class Tile(
 /**
  * The persisted start screen.
  *
- * @property tiles tiles in display order.
+ * @property tiles tiles in storage order. Saved cells determine their positions on Start.
  * @property seeded true once the default starter layout has been created; stays true even if
  *   the user later unpins everything, so the defaults are never re-added.
  */

@@ -40,6 +40,7 @@ class TileLayoutSerializerTest {
         )
         assertEquals(expected, layout)
         assertEquals(listOf(null, null), layout.tiles.map { it.shape })
+        assertEquals(packTiles(layout.tiles), placeStartTiles(layout.tiles))
     }
 
     @Test
@@ -275,7 +276,7 @@ class TileLayoutSerializerTest {
 
     @Test
     fun folderChildOriginSurvivesARoundTripAndOldChildrenHaveNone() = runTest {
-        val origin = GridOrigin(3, TileSize.Large, TileShape.Circle)
+        val origin = GridOrigin(3, TileSize.Large, TileShape.Circle, TileCell(1, 2))
         val layout = TileLayout(
             tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b")))))),
         )

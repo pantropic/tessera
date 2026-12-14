@@ -54,7 +54,7 @@ private fun Tile.asFolderApp(app: AppKey, gridIndex: Int): FolderApp = FolderApp
 )
 
 /**
- * The child as the grid tile it was before it moved in (its original size and shape), or, without a
+ * The child as the grid tile it was before it moved in (its saved cell, size and shape), or, without a
  * remembered origin, as a plain app tile of its child size.
  */
 private fun FolderApp.toGridTile(folderTileId: String): Tile =
