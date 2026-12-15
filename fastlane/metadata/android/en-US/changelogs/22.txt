@@ -1,0 +1,4 @@
+- Tiles sit on a finer grid: small tiles line up in rows and the next tiles follow right below. Your layout carries over
+- New: "Keep tiles where you drop them" (Settings > Tiles) leaves gaps where you want them. Thanks again to CmdCtrlDevic3 (!2)!
+- Live tiles only grow while they switch to new content (#6)
+- Widgets fill their space like the tiles around them (#6)
