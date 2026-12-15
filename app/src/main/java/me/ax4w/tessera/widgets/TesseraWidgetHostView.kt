@@ -3,6 +3,7 @@ package me.ax4w.tessera.widgets
 
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.os.Bundle
 import android.util.SizeF
@@ -68,6 +69,10 @@ interface WidgetTouchListener {
  *
  * Taps, and drags the widget wants, work as usual. In edit mode a Compose overlay covers the view
  * so none of this runs.
+ *
+ * The view drops the padding the platform puts around every widget (8 dp a side, see
+ * [getDefaultPaddingForWidget]): the start grid already keeps tiles apart, so with it a widget sat
+ * inset from the tiles around it. The widget's own background fills its slot, like a tile.
  */
 class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
@@ -116,6 +121,12 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
         Passthrough,
     }
 
+    override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
+        super.setAppWidget(appWidgetId, info)
+        // The platform has just set its default padding; the grid's gaps already space widgets out.
+        setPadding(0, 0, 0, 0)
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         track(ev)
         return phase.stealsGesture
@@ -141,7 +152,16 @@ class TesseraWidgetHostView(context: Context) : AppWidgetHostView(context) {
         val size = SizeF(widthDp, heightDp)
         if (size == lastSize) return
         lastSize = size
-        updateAppWidgetSize(Bundle(), listOf(size))
+        // The platform takes its default padding off the size, which this view doesn't have.
+        val padding = getDefaultPaddingForWidget(context, appWidgetInfo?.provider, null)
+        val density = resources.displayMetrics.density
+        val (width, height) = platformWidgetSizeDp(
+            widthDp,
+            heightDp,
+            paddingWidthDp = (padding.left + padding.right) / density,
+            paddingHeightDp = (padding.top + padding.bottom) / density,
+        )
+        updateAppWidgetSize(Bundle(), listOf(SizeF(width, height)))
     }
 
     /** Advances the gesture state machine with [ev]. */

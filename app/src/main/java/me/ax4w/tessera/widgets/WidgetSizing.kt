@@ -149,3 +149,13 @@ fun nextWidgetSize(current: TileSize, allowed: List<TileSize>): TileSize {
         else -> allowed[(index + 1) % allowed.size]
     }
 }
+
+/**
+ * The size to hand the platform for a widget that really is [widthDp] by [heightDp] dp large.
+ * `AppWidgetHostView.updateAppWidgetSize` takes the platform's default widget padding off every
+ * size, even from a view that has no padding, so it is added back here: [paddingWidthDp] and
+ * [paddingHeightDp] are that padding's total across and down. The widget then lays itself out for
+ * the whole slot.
+ */
+fun platformWidgetSizeDp(widthDp: Float, heightDp: Float, paddingWidthDp: Float, paddingHeightDp: Float): Pair<Float, Float> =
+    widthDp + paddingWidthDp.coerceAtLeast(0f) to heightDp + paddingHeightDp.coerceAtLeast(0f)

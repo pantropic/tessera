@@ -168,4 +168,14 @@ class WidgetSizingTest {
         assertEquals(Wide, nextWidgetSize(Large, listOf(Wide, FullWidth)))
         assertEquals(Large, nextWidgetSize(Large, emptyList()))
     }
+
+    @Test
+    fun `the platform's padding is added back to the size it is told`() {
+        assertEquals(266f to 137f, platformWidgetSizeDp(250f, 121f, paddingWidthDp = 16f, paddingHeightDp = 16f))
+    }
+
+    @Test
+    fun `no padding leaves the size alone`() {
+        assertEquals(250f to 121f, platformWidgetSizeDp(250f, 121f, paddingWidthDp = 0f, paddingHeightDp = -2f))
+    }
 }
