@@ -24,7 +24,7 @@
 
     <string name="motion_effects">Effects</string>
     <string name="motion_effect_live_tiles">Live tiles</string>
-    <string name="motion_effect_live_tiles_summary">Tiles grow a little while they show live content, like weather or messages</string>
+    <string name="motion_effect_live_tiles_summary">Tiles grow a little while they switch to live content, like weather or messages</string>
     <string name="motion_effect_folders">Folders</string>
     <string name="motion_effect_folders_summary">Folders spring open and their apps pop in</string>
     <string name="motion_effect_pull_to_search">Pull to search</string>

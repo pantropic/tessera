@@ -256,7 +256,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   so users who switched it off keep it off): springier, bouncier animations
   on top of the standard Material motion scheme. One "Bounciness" slider (Gentle, Lively, Bouncy, Wild:
   `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:
-  live tiles grow a little while a live face is up and faces pop in; folders spring open and their apps
+  live tiles grow a little while one face gives way to the next, back to rest size once it shows, and faces pop in; folders spring open and their apps
   pop in; the app list stretches under a pull to search, which pops the search field; tiles squish on
   press and bounce into place; tiles spring in as a wave when the start screen comes back into view,
   `start/HomeEntrance.kt`: armed on stop, played once the system finished animating the launcher in (`home/EnterAnimationSignal`,

@@ -95,7 +95,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
  * @param paused whether cycling is suspended (edit mode), which shows the front face.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
  *   moves the face without recomposing it.
- * @param onShowingLiveFace told whether a cycling live face (rather than the front face) is up.
+ * @param onFaceChanging told whether the tile's face is changing (see [CyclingFaces]).
  * @param bottomReserve height the face leaves free at its bottom, for the tile's shortcut buttons;
  *   photos and covers still fill the whole tile.
  */
@@ -107,7 +107,7 @@ internal fun TileContent(
     paused: Boolean,
     frame: () -> TileFaceFrame,
     modifier: Modifier = Modifier,
-    onShowingLiveFace: (Boolean) -> Unit = {},
+    onFaceChanging: (Boolean) -> Unit = {},
     bottomReserve: Dp = 0.dp,
 ) {
     val size = tile.tile.size
@@ -125,7 +125,7 @@ internal fun TileContent(
         paused = paused,
         front = { FrontFace(tile, label, labelLines, frame, bottomReserve) },
         modifier = modifier,
-        onShowingLiveFace = onShowingLiveFace,
+        onFaceChanging = onFaceChanging,
         face = { LiveFaceContent(it, size, frame, photoCursor, bottomReserve) },
     )
 }

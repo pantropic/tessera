@@ -125,7 +125,7 @@ data class ExpressiveMotion(
 private const val LIVE_GROW_FRACTION = 0.04f
 
 /**
- * The scale a tile grows to while it shows a live face: a few percent, more with more [intensity],
+ * The scale a tile grows to while its face changes (it rests at 1 while a face is shown): a few percent, more with more [intensity],
  * but never more than [maxGrowPx] on each side, so big tiles don't reach into their neighbors.
  *
  * @param tileSidePx the tile's shorter side, in pixels.

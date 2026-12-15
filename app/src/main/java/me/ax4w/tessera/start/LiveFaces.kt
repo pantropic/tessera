@@ -3,6 +3,7 @@ package me.ax4w.tessera.start
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -68,13 +69,15 @@ private data class FaceSlot(val frontKey: String?, val index: Int)
  * the front face stays up. Without live faces only [front] shows.
  *
  * Under expressive motion ([ExpressiveEffect.LiveTiles]) an incoming face pops in, growing from a
- * little smaller on a bouncy spring, and [onShowingLiveFace] lets the tile grow while it is up.
+ * little smaller on a bouncy spring, and [onFaceChanging] lets the tile grow while one face gives way
+ * to the next: the tile rests at its own size while a face is shown.
  *
  * @param tileId the tile's stable id, which seeds the timing.
  * @param stack the tile's live faces, arranged by [FaceStack.of].
  * @param paused whether cycling is suspended and the front face shown.
  * @param front draws the icon face, shown when the stack has no resting face.
- * @param onShowingLiveFace told whether a cycling face is up (true) or the front or resting face (false).
+ * @param onFaceChanging told whether a face change is animating (true) or a face rests (false); never
+ *   true while [paused], so entering edit mode doesn't grow the tile.
  * @param face draws one live face, resting or cycling.
  */
 // Each face is composed for its own AnimatedContent target, so no slot state needs to move between branches.
@@ -86,7 +89,7 @@ internal fun CyclingFaces(
     paused: Boolean,
     front: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    onShowingLiveFace: (Boolean) -> Unit = {},
+    onFaceChanging: (Boolean) -> Unit = {},
     face: @Composable (TileFace) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -111,11 +114,11 @@ internal fun CyclingFaces(
 
     // The list may shrink between a recomposition and the effect above resetting the slot.
     val shown = if (slot > faceCount) 0 else slot
-    val showingLive = shown > 0
-    val currentOnShowingLiveFace by rememberUpdatedState(onShowingLiveFace)
-    LaunchedEffect(showingLive) { currentOnShowingLiveFace(showingLive) }
-    AnimatedContent(
-        targetState = FaceSlot(stack.resting?.key, shown),
+    val transition = updateTransition(FaceSlot(stack.resting?.key, shown), label = "tile-face")
+    val changing = transition.isRunning && !paused
+    val currentOnFaceChanging by rememberUpdatedState(onFaceChanging)
+    LaunchedEffect(changing) { currentOnFaceChanging(changing) }
+    transition.AnimatedContent(
         modifier = modifier.fillMaxSize(),
         transitionSpec = {
             val enter = if (bounce == null) {
@@ -129,7 +132,6 @@ internal fun CyclingFaces(
                 (fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { -it / SLIDE_FRACTION }) using
                 SizeTransform(clip = false)
         },
-        label = "tile-face",
     ) { target ->
         when {
             target.index > 0 -> stack.cycling.getOrNull(target.index - 1)?.let { face(it) }

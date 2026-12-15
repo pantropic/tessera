@@ -229,11 +229,12 @@ internal fun StartTile(
         animationSpec = tileBounce.springOr(motion.fastSpatialSpec(), Spring.StiffnessMedium),
         label = "scale",
     )
-    // While a live face shows, expressive live tiles grow a little (see liveTileScale): 0 rests, 1 grown.
-    var showingLiveFace by remember { mutableStateOf(false) }
+    // While one face gives way to the next, expressive live tiles grow a little (see liveTileScale) and
+    // settle back once the new face rests: 0 rests, 1 grown.
+    var faceChanging by remember { mutableStateOf(false) }
     val liveBounce = expressiveIntensity(ExpressiveEffect.LiveTiles)
     val liveGrowth = animateFloatAsState(
-        targetValue = if (showingLiveFace && liveBounce != null) 1f else 0f,
+        targetValue = if (faceChanging && liveBounce != null) 1f else 0f,
         animationSpec = liveBounce.springOr(motion.defaultSpatialSpec(), Spring.StiffnessLow),
         label = "liveGrowth",
     )
@@ -340,7 +341,7 @@ internal fun StartTile(
                         faces = faces,
                         paused = emphasis != TileEmphasis.Normal,
                         frame = { faceFrame.value },
-                        onShowingLiveFace = { showingLiveFace = it },
+                        onFaceChanging = { faceChanging = it },
                         modifier = Modifier.clearAndSetSemantics {},
                         bottomReserve = if (app != null) StartDimens.ShortcutReserve else 0.dp,
                     )
