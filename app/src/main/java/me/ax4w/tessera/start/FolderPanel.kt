@@ -79,7 +79,7 @@ internal fun FolderPanel(
                     if (surface ==
                         TileSurface.Frosted
                     ) {
-                        Modifier.frostedGlass(PanelCardShape, MaterialTheme.colorScheme.onSurface)
+                        Modifier.frostedGlass(PanelCardShape, frostLight())
                     } else {
                         Modifier
                     },

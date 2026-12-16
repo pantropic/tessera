@@ -295,8 +295,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
   (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
 - Tile look (Appearance, "Tile look", `TileSurface`, key `tile_surface`, only with the wallpaper background):
-  Solid (default), Glass (`GLASS_TILE_ALPHA`) or Frosted (`FROSTED_TILE_ALPHA`, plus a fixed grain and a thin
-  edge fading down from the top, both in the content color, `start/FrostedGlass.kt`). It replaced the "Glass tiles"
+  Solid (default), Glass (`GLASS_TILE_ALPHA`) or Frosted (`FROSTED_TILE_ALPHA`, plus a milky veil, a sheen and a
+  thin edge fading down from the top, in the theme's brightest neutral, `start/FrostedGlass.kt`; a grain was tried
+  and looked like dirt). It replaced the "Glass tiles"
   switch (`glass_tiles`), which still decides while no choice is stored. Frosted has no real blur: apps can only
   blur a whole window's background, and the per-shape `BackgroundBlurDrawable` is a blocked hidden API that only
   supports rounded rectangles, so it was rejected; with "Blur wallpaper" on, the glass is truly frosted. Grid tiles

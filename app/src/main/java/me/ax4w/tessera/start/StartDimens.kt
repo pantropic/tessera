@@ -158,8 +158,8 @@ internal object StartDimens {
 
     /**
      * Opacity of a frosted tile's color ([TileSurface.Frosted]): more than [GLASS_TILE_ALPHA], so the
-     * wallpaper's detail fades behind the grain the way frosted glass hides it, while its colors still
-     * come through.
+     * wallpaper's detail fades behind the milky veil the way frosted glass hides it, while its colors
+     * still come through.
      */
     const val FROSTED_TILE_ALPHA = 0.88f
 

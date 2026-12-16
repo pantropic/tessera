@@ -174,7 +174,7 @@ internal interface StartTileActions {
  * @param surface how the tile covers the wallpaper. On a see-through one ([StartDimens.surfaceAlpha])
  *   text stays solid, icons draw as over the solid tile ([LocalGlassBackdrop]), photos, covers and
  *   widgets draw over it unchanged, and a lifted tile casts no shadow, which would show through as a
- *   dark smudge. A frosted tile also gets its grain and edge ([frostedGlass]).
+ *   dark smudge. A frosted tile also gets its milky veil, sheen and edge ([frostedGlass]).
  * @param anchor tracks where the tile is, for launching out of it and closing apps into it.
  * @param picture if set, keeps a copy of the tile's every frame, for closing apps into it ([recordInto]).
  * @param shortcuts the app's shortcuts, shown as buttons along the bottom of a large app tile
@@ -317,7 +317,7 @@ internal fun StartTile(
                 }
                 // A widget brings its own background, so no tile color behind it.
                 .then(if (widget != null) Modifier else Modifier.background(containerColor))
-                .then(if (widget == null && surface == TileSurface.Frosted) Modifier.frostedGlass(surfaceShape, contentColor) else Modifier)
+                .then(if (widget == null && surface == TileSurface.Frosted) Modifier.frostedGlass(surfaceShape, frostLight()) else Modifier)
                 .indication(interactionSource, ripple()),
         ) {
             if (widget != null) {

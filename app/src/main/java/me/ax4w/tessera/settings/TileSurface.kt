@@ -17,7 +17,7 @@ enum class TileSurface(val seeThrough: Boolean) {
     Glass(seeThrough = true),
 
     /**
-     * Like frosted glass: a little more opaque than [Glass], with a fine grain and a thin edge. No real
+     * Like frosted glass: a little more opaque than [Glass], milky, with a sheen and a thin edge. No real
      * blur: the system only blurs whole windows for apps, never the wallpaper behind one shape.
      */
     Frosted(seeThrough = true),
