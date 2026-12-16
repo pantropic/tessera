@@ -281,6 +281,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   are MIT palettes plus our own Monochrome (black, greys and white only, errors and badges included; a test
   keeps it grey), each with a light and a dark flavor that follow the Theme setting; users can copy any
   theme into a custom one (both variants) and edit its seven colors in the editor's HSV/hex picker.
+  A custom theme can also start from one picked color or a photo's main colors (system photo picker, no
+  permission; `colorthemes/SeedColors.kt`): the seeds become the three tile colors (missing ones are the
+  first hue turned ±60°, grey seeds give greys), background and text are tinted with the first hue, and
+  the editor opens on the result. Only Tessera changes; unlike wallpaper colors it doesn't follow the wallpaper.
   Every Material role is derived from those seven (`deriveScheme`), with on-colors nudged to 4.5:1, so
   any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per
   color). A color theme can't reach the system, other apps or their widgets; the theme list's info

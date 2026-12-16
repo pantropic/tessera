@@ -13,9 +13,19 @@
     <string name="color_themes_limits">A color theme recolors Tessera: tiles, icons, the app list, folders and settings. Android doesn\'t let apps change the system\'s colors, so quick settings, notifications, other apps and widgets keep your wallpaper colors.</string>
     <string name="color_themes_built_in">Themes</string>
     <string name="color_themes_yours">Your themes</string>
-    <string name="color_theme_create">Create theme</string>
-    <!-- %1$s is the name of the theme the new one copies, e.g. "Gruvbox". -->
-    <string name="color_theme_create_summary">Starts as a copy of %1$s</string>
+    <!-- Makes a new theme as a copy of the chosen one. %1$s is that theme's name, e.g. "Gruvbox". -->
+    <string name="color_theme_create">Start from %1$s</string>
+    <string name="color_theme_create_summary">A copy of the theme you use now</string>
+    <string name="color_theme_from_color">Start from a color</string>
+    <string name="color_theme_from_color_summary">Pick one color, and the rest is matched to it</string>
+    <string name="color_theme_from_photo">Start from a photo</string>
+    <string name="color_theme_from_photo_summary">Uses the main colors of a photo you choose. The photo stays on your device.</string>
+    <!-- Title of the color picker that starts a theme from one color. -->
+    <string name="color_theme_pick_title">Main color</string>
+    <!-- Names of new themes made from a color or a photo. -->
+    <string name="color_theme_color_name">My colors</string>
+    <string name="color_theme_photo_name">Photo colors</string>
+    <string name="color_theme_photo_failed">Couldn\'t read that photo</string>
     <!-- Name of a new theme. %1$s is the name of the theme it copies, e.g. "My Gruvbox". -->
     <string name="color_theme_new_name">My %1$s</string>
     <!-- Content description of a custom theme's edit button. %1$s is the theme's name. -->

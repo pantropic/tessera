@@ -56,6 +56,14 @@ object CustomColorThemes {
     fun create(id: String, name: String, base: ColorTheme): CustomColorTheme =
         CustomColorTheme(id = id, name = name, light = base.light, dark = base.dark)
 
+    /** A new theme called [name] with [id], made from [seeds] by [SeedColors.palette]. */
+    fun fromSeeds(id: String, name: String, seeds: List<Int>): CustomColorTheme = CustomColorTheme(
+        id = id,
+        name = name,
+        light = SeedColors.palette(seeds, dark = false),
+        dark = SeedColors.palette(seeds, dark = true),
+    )
+
     /** [themes] with [theme] replacing the one with its id, or added at the end if it is new. */
     fun upsert(themes: List<CustomColorTheme>, theme: CustomColorTheme): List<CustomColorTheme> =
         if (themes.any { it.id == theme.id }) themes.map { if (it.id == theme.id) theme else it } else themes + theme

@@ -86,11 +86,21 @@ class SettingsViewModel(
      * previews it while it is edited. Returns its id at once, before it is stored, so the editor can
      * open right away; the editor waits for the theme to appear.
      */
-    fun createColorTheme(base: ColorTheme, name: String): String {
-        val theme = CustomColorThemes.create(id = CustomColorThemes.ID_PREFIX + UUID.randomUUID(), name = name, base = base)
+    fun createColorTheme(base: ColorTheme, name: String): String =
+        addColorTheme(CustomColorThemes.create(id = newColorThemeId(), name = name, base = base))
+
+    /** Like [createColorTheme], but makes the theme from [seeds]: a picked color, or a photo's main colors. */
+    fun createColorTheme(seeds: List<Int>, name: String): String =
+        addColorTheme(CustomColorThemes.fromSeeds(id = newColorThemeId(), name = name, seeds = seeds))
+
+    /** Stores and chooses the new [theme]; returns its id at once (see [createColorTheme]). */
+    private fun addColorTheme(theme: CustomColorTheme): String {
         viewModelScope.launch { repository.saveCustomColorTheme(theme, select = true) }
         return theme.id
     }
+
+    /** A fresh id for a custom theme. */
+    private fun newColorThemeId(): String = CustomColorThemes.ID_PREFIX + UUID.randomUUID()
 
     /** Stores the edited custom [theme]. */
     fun saveColorTheme(theme: CustomColorTheme) {

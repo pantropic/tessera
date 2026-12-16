@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +24,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RichTooltip
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -27,11 +33,16 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,6 +55,7 @@ import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.colorthemes.PaletteColors
+import me.ax4w.tessera.colorthemes.SeedColors
 import me.ax4w.tessera.colorthemes.chosenColorTheme
 
 /**
@@ -72,8 +84,9 @@ internal fun ColorThemeSettingItems(settings: LauncherSettings, onChooseTheme: (
 }
 
 /**
- * The color theme list: the built-in themes, the user's own (each with an edit button), and a row
- * that makes a new one from the chosen theme. Picking a theme applies it at once, so this page itself
+ * The color theme list: the built-in themes, the user's own (each with an edit button), and rows that
+ * make a new one: a copy of the chosen theme, or one made from a picked color or a photo's main colors
+ * ([SeedColors]). Each opens the editor on the new theme. Picking a theme applies it at once, so this page itself
  * previews it. The info button in the top bar explains what a color theme can't change.
  *
  * @param onBack called when the back arrow is tapped.
@@ -87,9 +100,41 @@ internal fun ColorThemesScreen(onBack: () -> Unit, onEdit: (String) -> Unit) {
     val chosen = settings.chosenColorTheme()
     val chosenName = chosen.displayName()
     val newName = stringResource(R.string.color_theme_new_name, chosenName)
+    val colorName = stringResource(R.string.color_theme_color_name)
+    val photoName = stringResource(R.string.color_theme_photo_name)
+    val photoFailed = stringResource(R.string.color_theme_photo_failed)
+    val uniqueName = { base: String -> CustomColorThemes.uniqueName(base, settings.customColorThemes.map { it.name }) }
+    var pickingColor by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // The system photo picker: no permission needed, and only the one chosen photo is shared with Tessera.
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val seeds = readPhotoPixels(context, uri)?.let(SeedColors::fromPixels).orEmpty()
+            if (seeds.isEmpty()) {
+                snackbar.showSnackbar(photoFailed)
+            } else {
+                onEdit(viewModel.createColorTheme(seeds = seeds, name = uniqueName(photoName)))
+            }
+        }
+    }
+    if (pickingColor) {
+        ColorPickerDialog(
+            title = stringResource(R.string.color_theme_pick_title),
+            initial = chosen.variant(dark).primary,
+            onDismiss = { pickingColor = false },
+            onPick = {
+                pickingColor = false
+                onEdit(viewModel.createColorTheme(seeds = listOf(it), name = uniqueName(colorName)))
+            },
+        )
+    }
     SettingsScaffold(
         title = stringResource(R.string.color_themes_title),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) },
         actions = { ColorThemeLimitsButton() },
     ) {
         SettingsSection(title = stringResource(R.string.color_themes_built_in), modifier = Modifier.selectableGroup()) {
@@ -112,18 +157,23 @@ internal fun ColorThemesScreen(onBack: () -> Unit, onEdit: (String) -> Unit) {
                     onEdit = { onEdit(theme.id) },
                 )
             }
-            SettingsItem(
-                title = stringResource(R.string.color_theme_create),
-                supportingText = stringResource(R.string.color_theme_create_summary, chosenName),
-                leading = {
-                    Box(Modifier.size(SWATCH_WIDTH, SWATCH_HEIGHT), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_settings_add), contentDescription = null)
-                    }
-                },
-                onClick = {
-                    val name = CustomColorThemes.uniqueName(newName, settings.customColorThemes.map { it.name })
-                    onEdit(viewModel.createColorTheme(base = chosen, name = name))
-                },
+            CreateThemeRow(
+                title = stringResource(R.string.color_theme_create, chosenName),
+                supportingText = stringResource(R.string.color_theme_create_summary),
+                icon = R.drawable.ic_settings_add,
+                onClick = { onEdit(viewModel.createColorTheme(base = chosen, name = uniqueName(newName))) },
+            )
+            CreateThemeRow(
+                title = stringResource(R.string.color_theme_from_color),
+                supportingText = stringResource(R.string.color_theme_from_color_summary),
+                icon = R.drawable.ic_settings_palette,
+                onClick = { pickingColor = true },
+            )
+            CreateThemeRow(
+                title = stringResource(R.string.color_theme_from_photo),
+                supportingText = stringResource(R.string.color_theme_from_photo_summary),
+                icon = R.drawable.ic_tile_photos,
+                onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             )
         }
         Text(
@@ -133,6 +183,25 @@ internal fun ColorThemesScreen(onBack: () -> Unit, onEdit: (String) -> Unit) {
             modifier = Modifier.padding(16.dp),
         )
     }
+}
+
+/**
+ * A row of the user's themes that makes a new one, with an [icon] where the other rows show a swatch.
+ *
+ * @param onClick makes the theme, or first asks for what to make it from.
+ */
+@Composable
+private fun CreateThemeRow(title: String, supportingText: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    SettingsItem(
+        title = title,
+        supportingText = supportingText,
+        leading = {
+            Box(Modifier.size(SWATCH_WIDTH, SWATCH_HEIGHT), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null)
+            }
+        },
+        onClick = onClick,
+    )
 }
 
 /**
