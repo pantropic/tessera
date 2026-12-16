@@ -188,9 +188,9 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setStartBlur(enabled) }
     }
 
-    /** Chooses how tiles cover the wallpaper: solid, glass or milky. */
-    fun setTileSurface(surface: TileSurface) {
-        viewModelScope.launch { repository.setTileSurface(surface) }
+    /** Turns see-through glass tiles over the wallpaper on or off. */
+    fun setGlassTiles(enabled: Boolean) {
+        viewModelScope.launch { repository.setGlassTiles(enabled) }
     }
 
     /** Turns showing the wallpaper blurred behind the app list on or off. */

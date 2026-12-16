@@ -30,7 +30,7 @@ How things look, move and read is in **[DESIGN.md](DESIGN.md)**: read it before 
 anything the user sees. In short: Windows Phone structure with a Material 3 Expressive look, every color
 from the theme, colors shown rather than named, motion through `ExpressiveEffect`, few settings built
 from the shared settings rows, and no jargon in the UI. Check a design in light and dark, with a color
-theme, with glass and milky tiles, at font scale 2.0 and with TalkBack.
+theme, with glass tiles, at font scale 2.0 and with TalkBack.
 
 ## Layout
 
@@ -294,14 +294,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a
   checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
   (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
-- Tile look (Appearance, "Tile look", `TileSurface`, key `tile_surface`, only with the wallpaper background):
-  Solid (default), Glass (`GLASS_TILE_ALPHA`) or Milky (`MILKY_TILE_ALPHA`, plus a milky veil, a sheen and a
-  thin edge fading down from the top, in the theme's brightest neutral, `start/MilkyGlass.kt`; a grain was tried
-  and looked like dirt; first called "Frosted", renamed because frosted glass reads as blurred). It replaced the "Glass tiles"
-  switch (`glass_tiles`), which still decides while no choice is stored. Milky has no real blur: apps can only
-  blur a whole window's background, and the per-shape `BackgroundBlurDrawable` is a blocked hidden API that only
-  supports rounded rectangles, so it was rejected; with "Blur wallpaper" on, the glass is truly frosted. Grid tiles
-  and the open folder's panel follow it, apps inside the panel stay solid.
+- Glass tiles (Appearance, `glassTiles`, key `glass_tiles`, off by default, only with the wallpaper background): tiles
+  and the open folder's panel at `GLASS_TILE_ALPHA`. Frosted glass is Glass plus "Blur wallpaper", the way Android's own
+  shade blurs. A per-tile frosted look was tried and dropped (2026-12-16): real per-shape blur needs the blocked hidden
+  `BackgroundBlurDrawable` (rounded rectangles only), and faking it (grain, then a milky veil with sheen and a light
+  edge) looked dirty or like iOS/Fluent rather than Material.
 - Tile color (Tiles page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current

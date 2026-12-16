@@ -16,8 +16,8 @@ private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
 /**
  * The Appearance page: light or dark theme, wallpaper colors or a color theme, what is behind the
- * start screen's tiles, and expressive motion. The wallpaper's dim and blur and the tile look only show with the wallpaper background,
- * as a solid one hides the wallpaper; the way to customize motion only shows while it is on.
+ * start screen's tiles, and expressive motion. The wallpaper's dim, blur and glass tiles only show with the wallpaper background, as a
+ * solid one hides the wallpaper; the way to customize motion only shows while it is on.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseColorTheme opens the color theme list.
@@ -58,13 +58,11 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onChooseColorTheme: ()
                 checked = settings.startBlur,
                 onCheckedChange = viewModel::setStartBlur,
             )
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_tile_surface),
-                options = TileSurface.entries,
-                selected = settings.tileSurface,
-                onSelect = viewModel::setTileSurface,
-                label = { stringResource(it.labelRes()) },
-                supportingText = stringResource(settings.tileSurface.summaryRes()),
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_glass_tiles),
+                supportingText = stringResource(R.string.settings_glass_tiles_summary),
+                checked = settings.glassTiles,
+                onCheckedChange = viewModel::setGlassTiles,
             )
         }
         ExpressiveMotionSettingItems(settings.expressiveMotion, onCustomize = onCustomizeMotion)
@@ -211,22 +209,6 @@ private fun ThemeMode.labelRes(): Int = when (this) {
 private fun BackgroundMode.labelRes(): Int = when (this) {
     BackgroundMode.Wallpaper -> R.string.settings_background_wallpaper
     BackgroundMode.SolidColor -> R.string.settings_background_solid
-}
-
-/** Short name of this look in the "Tile look" choice. */
-@StringRes
-private fun TileSurface.labelRes(): Int = when (this) {
-    TileSurface.Solid -> R.string.settings_tile_surface_solid
-    TileSurface.Glass -> R.string.settings_tile_surface_glass
-    TileSurface.Milky -> R.string.settings_tile_surface_milky
-}
-
-/** What this look does, under the "Tile look" title. */
-@StringRes
-private fun TileSurface.summaryRes(): Int = when (this) {
-    TileSurface.Solid -> R.string.settings_tile_surface_solid_summary
-    TileSurface.Glass -> R.string.settings_tile_surface_glass_summary
-    TileSurface.Milky -> R.string.settings_tile_surface_milky_summary
 }
 
 /** Short name of this spacing in the "Tile spacing" choice. */

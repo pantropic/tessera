@@ -11,7 +11,6 @@ import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
-import me.ax4w.tessera.settings.TileSurface
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
@@ -122,8 +121,9 @@ data class OpenFolderUi(
  * @property closeAppsIntoTiles whether apps swiped away land on their tiles (an experimental user setting).
  * @property backgroundMode what is drawn behind the tiles (a user setting).
  * @property wallpaperDimPercent how much the wallpaper is darkened behind the tiles (a user setting).
- * @property tileSurface how grid tiles and an open folder's panel cover the wallpaper (the "Tile look"
- *   setting). Always solid over a solid background, where see-through tiles would merely look paler.
+ * @property glassTiles whether grid tiles and an open folder's panel are see-through over the wallpaper
+ *   (the "Glass tiles" setting). Only over the wallpaper: on a solid background they would merely
+ *   look paler.
  * @property tileGaps whether grid tiles stay on the cells they were dropped on, gaps included (a user
  *   setting); otherwise the grid is packed in order.
  */
@@ -146,17 +146,17 @@ data class StartUiState(
     val closeAppsIntoTiles: Boolean = false,
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
-    val tileSurface: TileSurface = TileSurface.Solid,
+    val glassTiles: Boolean = false,
     val tileGaps: Boolean = false,
 ) {
     /** Whether the grid is in edit mode. */
     val inEditMode: Boolean get() = selectedTileId != null
 
     /**
-     * How [tile] covers the wallpaper. Only grid tiles follow [tileSurface]: an open folder's panel is the
-     * glass there, and its apps sit on it as solid tiles (glass on glass would only shift their colors).
+     * Whether [tile] is drawn as glass. Only grid tiles are: an open folder's panel is the glass
+     * there, and its apps sit on it as solid tiles (glass on glass would only shift their colors).
      */
-    fun surfaceOf(tile: StartTileUi): TileSurface = if (tile.parentFolderId == null) tileSurface else TileSurface.Solid
+    fun isGlass(tile: StartTileUi): Boolean = glassTiles && tile.parentFolderId == null
 
     /** The tile being edited, or null outside edit mode. */
     val selectedTile: StartTileUi? get() = selectedTileId?.let(::tileOf)
@@ -342,7 +342,7 @@ internal fun buildStartUiState(
         closeAppsIntoTiles = settings.closeAppsIntoTiles,
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,
-        tileSurface = if (settings.backgroundMode == BackgroundMode.Wallpaper) settings.tileSurface else TileSurface.Solid,
+        glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,
         tileGaps = settings.tileGaps,
     )
 }
