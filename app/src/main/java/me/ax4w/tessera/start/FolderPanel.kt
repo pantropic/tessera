@@ -33,6 +33,7 @@ import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.folderAppEnterDelayMillis
 import me.ax4w.tessera.motion.folderAppEnterScale
 import me.ax4w.tessera.motion.folderSpring
+import me.ax4w.tessera.settings.TileSurface
 
 /**
  * The inline panel of an open folder: a rounded card holding the folder's name and its apps as tiles
@@ -51,7 +52,7 @@ import me.ax4w.tessera.motion.folderSpring
  * @param folder what to show.
  * @param metrics the start grid's metrics; the panel's children use the same cell size and gap.
  * @param selectedTileId the selected tile, drawn above its neighbors.
- * @param glass whether the panel card is see-through over the wallpaper, like the tiles.
+ * @param surface how the panel card covers the wallpaper, like the tiles.
  * @param tileContent draws one app of the folder.
  */
 @Composable
@@ -61,7 +62,7 @@ internal fun FolderPanel(
     dragState: TileDragState,
     selectedTileId: String?,
     modifier: Modifier = Modifier,
-    glass: Boolean = false,
+    surface: TileSurface = TileSurface.Solid,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
     val bounce = expressiveIntensity(ExpressiveEffect.Folders)
@@ -71,8 +72,17 @@ internal fun FolderPanel(
                 .fillMaxSize()
                 .padding(horizontal = StartDimens.PanelCardInset)
                 .background(
-                    MaterialTheme.colorScheme.surfaceContainerHigh.let { if (glass) it.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else it },
-                    RoundedCornerShape(StartDimens.PanelCornerRadius),
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = StartDimens.surfaceAlpha(surface)),
+                    PanelCardShape,
+                )
+                .then(
+                    if (surface ==
+                        TileSurface.Frosted
+                    ) {
+                        Modifier.frostedGlass(PanelCardShape, MaterialTheme.colorScheme.onSurface)
+                    } else {
+                        Modifier
+                    },
                 )
                 .pointerInput(Unit) { detectTapGestures { } },
         )
@@ -176,6 +186,9 @@ internal fun RevealOpenPanelEffect(
         if (by > 0f) scrollState.animateScrollTo((scrollState.value + by).roundToInt())
     }
 }
+
+/** The open folder panel's card. */
+private val PanelCardShape = RoundedCornerShape(StartDimens.PanelCornerRadius)
 
 /** How long to wait for the grid to grow before scrolling the opened panel into view. */
 private const val REVEAL_DELAY_MILLIS = 80L

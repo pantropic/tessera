@@ -89,6 +89,7 @@ import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
+import me.ax4w.tessera.settings.TileSurface
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
@@ -301,7 +302,7 @@ fun StartScreen(
                 panel = panelPlan?.let { plan ->
                     state.openFolder?.let { open ->
                         PanelSlot(plan) {
-                            FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
+                            FolderPanel(open, metrics, dragState, state.selectedTileId, surface = state.tileSurface) { child, slot ->
                                 GridTile(
                                     viewModel, child, child.placement.area(plan.insertionRow), state.presentationOf(child, dragState),
                                     actions, gridDp, slot, tileAnchors, motion,
@@ -385,7 +386,7 @@ private fun GridTile(
         faces = faces,
         actions = actions,
         grid = grid,
-        glass = presentation.glass,
+        surface = presentation.surface,
         modifier = if (hidden) slot.body.alpha(0f) else slot.body,
         anchor = anchor,
         picture = picture,
@@ -488,7 +489,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * @property showLabel whether to draw the app's name.
  * @property showShortcuts whether the tile can show app shortcuts.
  * @property themeShortcuts whether to use themed shortcut icons.
- * @property glass whether to show the wallpaper through this tile.
+ * @property surface how this tile covers the wallpaper.
  * @property recordPicture whether to record for the close-into-tile animation.
  */
 @Immutable
@@ -497,7 +498,7 @@ private data class GridTilePresentation(
     val showLabel: Boolean,
     val showShortcuts: Boolean,
     val themeShortcuts: Boolean,
-    val glass: Boolean,
+    val surface: TileSurface,
     val recordPicture: Boolean,
 )
 
@@ -513,7 +514,7 @@ private fun StartUiState.presentationOf(tile: StartTileUi, dragState: TileDragSt
         showLabel = showTileLabels,
         showShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, largeTileShortcuts),
         themeShortcuts = themeTileShortcuts,
-        glass = isGlass(tile),
+        surface = surfaceOf(tile),
         recordPicture = closeAppsIntoTiles,
     )
 

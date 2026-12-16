@@ -6,7 +6,7 @@
     <string name="settings_back">Back</string>
 
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_appearance_summary">Theme, background, glass and motion</string>
+    <string name="settings_appearance_summary">Theme, background, tile look and motion</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow device</string>
     <string name="settings_theme_light">Light</string>
@@ -17,8 +17,13 @@
     <string name="settings_wallpaper_dim">Dim wallpaper</string>
     <string name="settings_start_blur">Blur wallpaper</string>
     <string name="settings_start_blur_summary">Soften the wallpaper behind your tiles</string>
-    <string name="settings_glass_tiles">Glass tiles</string>
-    <string name="settings_glass_tiles_summary">Tiles let your wallpaper shine through</string>
+    <string name="settings_tile_surface">Tile look</string>
+    <string name="settings_tile_surface_solid">Solid</string>
+    <string name="settings_tile_surface_solid_summary">Tiles cover your wallpaper</string>
+    <string name="settings_tile_surface_glass">Glass</string>
+    <string name="settings_tile_surface_glass_summary">Tiles let your wallpaper shine through</string>
+    <string name="settings_tile_surface_frosted">Frosted</string>
+    <string name="settings_tile_surface_frosted_summary">Tiles look like frosted glass over your wallpaper</string>
     <!-- A slider's value: %1$d is a whole number from 0 to 60. -->
     <string name="settings_percent">%1$d%%</string>
     <string name="settings_tile_spacing">Tile spacing</string>

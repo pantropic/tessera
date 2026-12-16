@@ -8,6 +8,7 @@ import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileColorMode
+import me.ax4w.tessera.settings.TileSurface
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
@@ -146,22 +147,25 @@ class StartUiStateTest {
     }
 
     @Test
-    fun glassTilesNeedTheWallpaperButNotTheBlur() {
-        fun glass(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).glassTiles
-        assertFalse(glass(LauncherSettings()))
-        assertTrue(glass(LauncherSettings(glassTiles = true)))
-        assertTrue(glass(LauncherSettings(glassTiles = true, startBlur = true)))
-        assertFalse(glass(LauncherSettings(glassTiles = true, backgroundMode = BackgroundMode.SolidColor)))
+    fun seeThroughTilesNeedTheWallpaperButNotTheBlur() {
+        fun surface(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).tileSurface
+        assertEquals(TileSurface.Solid, surface(LauncherSettings()))
+        assertEquals(TileSurface.Glass, surface(LauncherSettings(tileSurface = TileSurface.Glass)))
+        assertEquals(TileSurface.Frosted, surface(LauncherSettings(tileSurface = TileSurface.Frosted, startBlur = true)))
+        assertEquals(
+            TileSurface.Solid,
+            surface(LauncherSettings(tileSurface = TileSurface.Frosted, backgroundMode = BackgroundMode.SolidColor)),
+        )
     }
 
     @Test
     fun appsInAnOpenFolderStaySolidOnGlass() {
         val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")))))
         val state = buildStartUiState(
-            listOf(folder, tile("c")), labels, EditState(), LauncherSettings(glassTiles = true), openFolderId = "f",
+            listOf(folder, tile("c")), labels, EditState(), LauncherSettings(tileSurface = TileSurface.Frosted), openFolderId = "f",
         )
-        assertTrue(state.tiles.all(state::isGlass))
-        assertFalse(state.openFolder!!.children.any(state::isGlass))
+        assertTrue(state.tiles.all { state.surfaceOf(it) == TileSurface.Frosted })
+        assertTrue(state.openFolder!!.children.all { state.surfaceOf(it) == TileSurface.Solid })
     }
 
     @Test

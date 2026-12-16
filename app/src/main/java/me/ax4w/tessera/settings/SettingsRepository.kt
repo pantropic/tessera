@@ -75,7 +75,7 @@ class SettingsRepository(context: Context) {
             backgroundMode = BackgroundMode.fromName(prefs[Keys.BACKGROUND_MODE], defaults.backgroundMode),
             wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
-            glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
+            tileSurface = TileSurface.decode(prefs[Keys.TILE_SURFACE], legacyGlass = prefs[Keys.GLASS_TILES]),
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             expressiveMotion = ExpressiveMotion(
                 enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
@@ -201,9 +201,12 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.START_BLUR] = enabled }
     }
 
-    /** Turns see-through glass tiles over the wallpaper on or off. */
-    suspend fun setGlassTiles(enabled: Boolean) {
-        store.edit { it[Keys.GLASS_TILES] = enabled }
+    /** Chooses how tiles cover the wallpaper; the old "Glass tiles" switch it replaces is dropped. */
+    suspend fun setTileSurface(surface: TileSurface) {
+        store.edit {
+            it[Keys.TILE_SURFACE] = surface.name
+            it.remove(Keys.GLASS_TILES)
+        }
     }
 
     /** Turns showing the wallpaper blurred behind the app list on or off. */
@@ -376,7 +379,10 @@ class SettingsRepository(context: Context) {
         val BACKGROUND_MODE = stringPreferencesKey("background_mode")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val START_BLUR = booleanPreferencesKey("start_blur")
+
+        /** The "Glass tiles" switch before [TILE_SURFACE]; still read while no choice is stored, see [TileSurface.decode]. */
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
+        val TILE_SURFACE = stringPreferencesKey("tile_surface")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
         val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")

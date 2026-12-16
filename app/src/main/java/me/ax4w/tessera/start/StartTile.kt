@@ -73,6 +73,7 @@ import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.liveTileScale
 import me.ax4w.tessera.motion.pressedTileScale
 import me.ax4w.tessera.motion.springOr
+import me.ax4w.tessera.settings.TileSurface
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.colors
@@ -170,10 +171,10 @@ internal interface StartTileActions {
  * @param showLabel whether the user wants names on tiles.
  * @param faces the tile's live faces; they cycle outside edit mode.
  * @param grid the grid's cell size in dp, from which a widget gets its real size.
- * @param glass whether the tile's color is see-through ([StartDimens.GLASS_TILE_ALPHA]) over the
- *   wallpaper. Text stays solid, icons draw as over the solid tile ([LocalGlassBackdrop]), photos,
- *   covers and widgets draw over it unchanged, and a lifted tile casts no shadow,
- *   which would show through as a dark smudge.
+ * @param surface how the tile covers the wallpaper. On a see-through one ([StartDimens.surfaceAlpha])
+ *   text stays solid, icons draw as over the solid tile ([LocalGlassBackdrop]), photos, covers and
+ *   widgets draw over it unchanged, and a lifted tile casts no shadow, which would show through as a
+ *   dark smudge. A frosted tile also gets its grain and edge ([frostedGlass]).
  * @param anchor tracks where the tile is, for launching out of it and closing apps into it.
  * @param picture if set, keeps a copy of the tile's every frame, for closing apps into it ([recordInto]).
  * @param shortcuts the app's shortcuts, shown as buttons along the bottom of a large app tile
@@ -201,7 +202,7 @@ internal fun StartTile(
     actions: StartTileActions,
     grid: GridDp,
     modifier: Modifier = Modifier,
-    glass: Boolean = false,
+    surface: TileSurface = TileSurface.Solid,
     anchor: LaunchAnchor = rememberLaunchAnchor(),
     picture: GraphicsLayer? = null,
     shortcuts: List<AppShortcut> = emptyList(),
@@ -214,7 +215,7 @@ internal fun StartTile(
     val motion = MaterialTheme.motionScheme
     val colors = tile.colorRole.colors()
     val containerColor by animateColorAsState(
-        targetValue = if (glass) colors.container.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else colors.container,
+        targetValue = colors.container.copy(alpha = StartDimens.surfaceAlpha(surface)),
         animationSpec = motion.defaultEffectsSpec(),
         label = "container",
     )
@@ -308,7 +309,7 @@ internal fun StartTile(
                     val lift = elevation.value.toPx()
                     radius = lift * SHADOW_RADIUS_PER_ELEVATION
                     offset = Offset(0f, lift * SHADOW_OFFSET_PER_ELEVATION)
-                    alpha = if (lift > 0f && !glass) SHADOW_ALPHA else 0f
+                    alpha = if (lift > 0f && !surface.seeThrough) SHADOW_ALPHA else 0f
                 }
                 .graphicsLayer {
                     shape = surfaceShape
@@ -316,6 +317,7 @@ internal fun StartTile(
                 }
                 // A widget brings its own background, so no tile color behind it.
                 .then(if (widget != null) Modifier else Modifier.background(containerColor))
+                .then(if (widget == null && surface == TileSurface.Frosted) Modifier.frostedGlass(surfaceShape, contentColor) else Modifier)
                 .indication(interactionSource, ripple()),
         ) {
             if (widget != null) {
@@ -331,7 +333,7 @@ internal fun StartTile(
                 CompositionLocalProvider(
                     LocalContentColor provides contentColor,
                     // On glass, icons draw their tones as over the solid tile (see LocalGlassBackdrop).
-                    LocalGlassBackdrop provides if (glass) containerColor.copy(alpha = 1f) else null,
+                    LocalGlassBackdrop provides if (surface.seeThrough) containerColor.copy(alpha = 1f) else null,
                 ) {
                     // The tile's own semantics describe it; its visible text must not be read twice.
                     val app = (tile.tile.kind as? TileKind.App)?.app?.takeIf { shortcuts.isNotEmpty() }

@@ -31,7 +31,7 @@ class LauncherSettingsTest {
         assertTrue(defaults.liveWeather)
         assertFalse(defaults.searchOnOpen)
         assertFalse(defaults.startBlur)
-        assertFalse(defaults.glassTiles)
+        assertEquals(TileSurface.Solid, defaults.tileSurface)
         assertFalse(defaults.appListBlur)
         assertFalse(defaults.webSearch)
         assertTrue(defaults.letterSlider)

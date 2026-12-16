@@ -30,7 +30,7 @@ How things look, move and read is in **[DESIGN.md](DESIGN.md)**: read it before 
 anything the user sees. In short: Windows Phone structure with a Material 3 Expressive look, every color
 from the theme, colors shown rather than named, motion through `ExpressiveEffect`, few settings built
 from the shared settings rows, and no jargon in the UI. Check a design in light and dark, with a color
-theme, with glass tiles, at font scale 2.0 and with TalkBack.
+theme, with glass and frosted tiles, at font scale 2.0 and with TalkBack.
 
 ## Layout
 
@@ -294,6 +294,13 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a
   checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
   (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
+- Tile look (Appearance, "Tile look", `TileSurface`, key `tile_surface`, only with the wallpaper background):
+  Solid (default), Glass (`GLASS_TILE_ALPHA`) or Frosted (`FROSTED_TILE_ALPHA`, plus a fixed grain and a thin
+  edge fading down from the top, both in the content color, `start/FrostedGlass.kt`). It replaced the "Glass tiles"
+  switch (`glass_tiles`), which still decides while no choice is stored. Frosted has no real blur: apps can only
+  blur a whole window's background, and the per-shape `BackgroundBlurDrawable` is a blocked hidden API that only
+  supports rounded rectangles, so it was rejected; with "Blur wallpaper" on, the glass is truly frosted. Grid tiles
+  and the open folder's panel follow it, apps inside the panel stay solid.
 - Tile color (Tiles page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
