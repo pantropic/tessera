@@ -151,10 +151,10 @@ class StartUiStateTest {
         fun surface(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).tileSurface
         assertEquals(TileSurface.Solid, surface(LauncherSettings()))
         assertEquals(TileSurface.Glass, surface(LauncherSettings(tileSurface = TileSurface.Glass)))
-        assertEquals(TileSurface.Frosted, surface(LauncherSettings(tileSurface = TileSurface.Frosted, startBlur = true)))
+        assertEquals(TileSurface.Milky, surface(LauncherSettings(tileSurface = TileSurface.Milky, startBlur = true)))
         assertEquals(
             TileSurface.Solid,
-            surface(LauncherSettings(tileSurface = TileSurface.Frosted, backgroundMode = BackgroundMode.SolidColor)),
+            surface(LauncherSettings(tileSurface = TileSurface.Milky, backgroundMode = BackgroundMode.SolidColor)),
         )
     }
 
@@ -162,9 +162,9 @@ class StartUiStateTest {
     fun appsInAnOpenFolderStaySolidOnGlass() {
         val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")))))
         val state = buildStartUiState(
-            listOf(folder, tile("c")), labels, EditState(), LauncherSettings(tileSurface = TileSurface.Frosted), openFolderId = "f",
+            listOf(folder, tile("c")), labels, EditState(), LauncherSettings(tileSurface = TileSurface.Milky), openFolderId = "f",
         )
-        assertTrue(state.tiles.all { state.surfaceOf(it) == TileSurface.Frosted })
+        assertTrue(state.tiles.all { state.surfaceOf(it) == TileSurface.Milky })
         assertTrue(state.openFolder!!.children.all { state.surfaceOf(it) == TileSurface.Solid })
     }
 

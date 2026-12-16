@@ -218,7 +218,7 @@ private fun BackgroundMode.labelRes(): Int = when (this) {
 private fun TileSurface.labelRes(): Int = when (this) {
     TileSurface.Solid -> R.string.settings_tile_surface_solid
     TileSurface.Glass -> R.string.settings_tile_surface_glass
-    TileSurface.Frosted -> R.string.settings_tile_surface_frosted
+    TileSurface.Milky -> R.string.settings_tile_surface_milky
 }
 
 /** What this look does, under the "Tile look" title. */
@@ -226,7 +226,7 @@ private fun TileSurface.labelRes(): Int = when (this) {
 private fun TileSurface.summaryRes(): Int = when (this) {
     TileSurface.Solid -> R.string.settings_tile_surface_solid_summary
     TileSurface.Glass -> R.string.settings_tile_surface_glass_summary
-    TileSurface.Frosted -> R.string.settings_tile_surface_frosted_summary
+    TileSurface.Milky -> R.string.settings_tile_surface_milky_summary
 }
 
 /** Short name of this spacing in the "Tile spacing" choice. */

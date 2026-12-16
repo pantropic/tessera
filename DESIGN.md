@@ -28,7 +28,7 @@ This file covers what holds for all of them.
 - **Color is never the only signal.** A selected option also gets a checkmark, a radio button, a ring
   or a change of shape.
 - **The wallpaper is part of the screen.** Anything drawn on the start screen has to stay readable with
-  glass or frosted tiles and no dim.
+  glass or milky tiles and no dim.
 
 ## Shape
 
@@ -124,7 +124,7 @@ asking for a review.
 Look at it:
 - in light and in dark;
 - with wallpaper colors and with a color theme;
-- with glass and with frosted tiles ("Tile look");
+- with glass and with milky tiles ("Tile look");
 - at font scale 2.0, on a narrow phone;
 - with TalkBack.
 

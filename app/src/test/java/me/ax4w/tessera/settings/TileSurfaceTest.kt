@@ -22,7 +22,7 @@ class TileSurfaceTest {
 
     @Test
     fun aStoredChoiceWinsOverTheOldSwitch() {
-        assertEquals(TileSurface.Frosted, TileSurface.decode("Frosted", legacyGlass = false))
+        assertEquals(TileSurface.Milky, TileSurface.decode("Milky", legacyGlass = false))
         assertEquals(TileSurface.Solid, TileSurface.decode("Solid", legacyGlass = true))
     }
 

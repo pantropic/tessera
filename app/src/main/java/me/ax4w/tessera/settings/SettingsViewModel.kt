@@ -188,7 +188,7 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setStartBlur(enabled) }
     }
 
-    /** Chooses how tiles cover the wallpaper: solid, glass or frosted. */
+    /** Chooses how tiles cover the wallpaper: solid, glass or milky. */
     fun setTileSurface(surface: TileSurface) {
         viewModelScope.launch { repository.setTileSurface(surface) }
     }

@@ -22,8 +22,8 @@
     <string name="settings_tile_surface_solid_summary">Tiles cover your wallpaper</string>
     <string name="settings_tile_surface_glass">Glass</string>
     <string name="settings_tile_surface_glass_summary">Tiles let your wallpaper shine through</string>
-    <string name="settings_tile_surface_frosted">Frosted</string>
-    <string name="settings_tile_surface_frosted_summary">Tiles look like frosted glass over your wallpaper</string>
+    <string name="settings_tile_surface_milky">Milky</string>
+    <string name="settings_tile_surface_milky_summary">Tiles look like milky glass over your wallpaper</string>
     <!-- A slider's value: %1$d is a whole number from 0 to 60. -->
     <string name="settings_percent">%1$d%%</string>
     <string name="settings_tile_spacing">Tile spacing</string>

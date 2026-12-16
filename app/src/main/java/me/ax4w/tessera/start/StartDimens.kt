@@ -157,17 +157,17 @@ internal object StartDimens {
     const val GLASS_TILE_ALPHA = 0.8f
 
     /**
-     * Opacity of a frosted tile's color ([TileSurface.Frosted]): more than [GLASS_TILE_ALPHA], so the
+     * Opacity of a milky tile's color ([TileSurface.Milky]): more than [GLASS_TILE_ALPHA], so the
      * wallpaper's detail fades behind the milky veil the way frosted glass hides it, while its colors
      * still come through.
      */
-    const val FROSTED_TILE_ALPHA = 0.88f
+    const val MILKY_TILE_ALPHA = 0.88f
 
     /** Opacity of a tile's or an open folder panel's color with [surface]. */
     fun surfaceAlpha(surface: TileSurface): Float = when (surface) {
         TileSurface.Solid -> 1f
         TileSurface.Glass -> GLASS_TILE_ALPHA
-        TileSurface.Frosted -> FROSTED_TILE_ALPHA
+        TileSurface.Milky -> MILKY_TILE_ALPHA
     }
 
     /** Scale of a pressed tile. */

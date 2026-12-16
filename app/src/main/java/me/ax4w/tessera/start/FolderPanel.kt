@@ -77,9 +77,9 @@ internal fun FolderPanel(
                 )
                 .then(
                     if (surface ==
-                        TileSurface.Frosted
+                        TileSurface.Milky
                     ) {
-                        Modifier.frostedGlass(PanelCardShape, frostLight())
+                        Modifier.milkyGlass(PanelCardShape, milkyLight())
                     } else {
                         Modifier
                     },

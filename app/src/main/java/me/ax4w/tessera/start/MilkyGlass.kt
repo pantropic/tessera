@@ -35,16 +35,16 @@ private const val EDGE_TOP_ALPHA = 0.4f
 private const val EDGE_BOTTOM_ALPHA = 0.1f
 
 /**
- * The light the frosted look ([frostedGlass]) is drawn in: the brightest neutral of the current theme,
+ * The light the milky look ([milkyGlass]) is drawn in: the brightest neutral of the current theme,
  * the lowest surface in light themes and the text on surfaces in dark ones, so it lightens in both.
  */
 @Composable
-internal fun frostLight(): Color = MaterialTheme.colorScheme.let { listOf(it.surfaceContainerLowest, it.onSurface) }
+internal fun milkyLight(): Color = MaterialTheme.colorScheme.let { listOf(it.surfaceContainerLowest, it.onSurface) }
     .maxBy(Color::luminance)
 
 /**
- * Draws the frosted tile look ([me.ax4w.tessera.settings.TileSurface.Frosted]) over the surface's
- * see-through color and below its content, in [light] (see [frostLight]): an even milky veil, a soft sheen
+ * Draws the milky tile look ([me.ax4w.tessera.settings.TileSurface.Milky]) over the surface's
+ * see-through color and below its content, in [light] (see [milkyLight]): an even milky veil, a soft sheen
  * fading down from the top, and a thin edge inside [shape] that is brightest at the top.
  *
  * There is no blur: apps can only blur a whole window's background, never the wallpaper behind one
@@ -53,7 +53,7 @@ internal fun frostLight(): Color = MaterialTheme.colorScheme.let { listOf(it.sur
  *
  * Everything is clipped to [shape], so it also works on a surface that isn't clipped itself.
  */
-internal fun Modifier.frostedGlass(shape: Shape, light: Color): Modifier = drawWithCache {
+internal fun Modifier.milkyGlass(shape: Shape, light: Color): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val clip = Path().apply { addOutline(outline) }
     val sheen = Brush.verticalGradient(
