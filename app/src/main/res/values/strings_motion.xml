@@ -1,16 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- User-visible text of expressive motion: the switch on the Appearance page and its own page. -->
+<!-- User-visible text of expressive motion: its page in settings and its row on the main list. -->
 <resources>
     <string name="motion_expressive">Expressive motion</string>
     <string name="motion_expressive_summary">Springy, bouncy animations that make the launcher feel alive</string>
     <string name="motion_page_title">Expressive motion</string>
-    <!-- Row leading to the expressive motion page. %1$s is the bounciness (e.g. "Lively"), %2$d how many effects are on. -->
-    <plurals name="motion_customize_summary">
-        <item quantity="one">%1$s, %2$d effect on</item>
-        <item quantity="other">%1$s, %2$d effects on</item>
-    </plurals>
-    <string name="motion_customize">Customize motion</string>
+    <string name="motion_summary">Springy animations, bounciness and effects</string>
 
     <string name="motion_bounciness">Bounciness</string>
     <string name="motion_intensity_gentle">Gentle</string>

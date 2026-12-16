@@ -52,12 +52,9 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
     ) { current ->
         when (current) {
             SettingsPage.Main -> SettingsMainScreen(onBack = onExit, onOpen = { page = it })
-            SettingsPage.Appearance -> AppearanceSettingsScreen(
-                onBack = back,
-                onChooseColorTheme = { page = SettingsPage.ColorThemes },
-                onCustomizeMotion = { page = SettingsPage.Motion },
-            )
-            SettingsPage.Tiles -> TileSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
+            SettingsPage.Colors -> ColorSettingsScreen(onBack = back, onChooseColorTheme = { page = SettingsPage.ColorThemes })
+            SettingsPage.StartScreen -> StartScreenSettingsScreen(onBack = back)
+            SettingsPage.Icons -> IconSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
             SettingsPage.AppList -> AppListSettingsScreen(onBack = back, onOpenHiddenApps = { page = SettingsPage.HiddenApps })
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
@@ -124,8 +121,10 @@ internal fun SettingsTopicScreen(topic: SettingsPage, onBack: () -> Unit, conten
 /** The title of a topic page, also its row on the main list. */
 @StringRes
 internal fun SettingsPage.titleRes(): Int = when (this) {
-    SettingsPage.Appearance -> R.string.settings_section_appearance
-    SettingsPage.Tiles -> R.string.settings_section_tiles
+    SettingsPage.Colors -> R.string.settings_section_colors
+    SettingsPage.StartScreen -> R.string.settings_section_start_screen
+    SettingsPage.Icons -> R.string.settings_section_icons
+    SettingsPage.Motion -> R.string.motion_page_title
     SettingsPage.AppList -> R.string.settings_section_app_list
     SettingsPage.LiveTiles -> R.string.settings_section_live_tiles
     SettingsPage.Weather -> R.string.weather_settings_section
@@ -138,8 +137,10 @@ internal fun SettingsPage.titleRes(): Int = when (this) {
 /** What a topic holds, as shown under its row on the main list. */
 @StringRes
 private fun SettingsPage.summaryRes(): Int = when (this) {
-    SettingsPage.Appearance -> R.string.settings_appearance_summary
-    SettingsPage.Tiles -> R.string.settings_tiles_summary
+    SettingsPage.Colors -> R.string.settings_colors_summary
+    SettingsPage.StartScreen -> R.string.settings_start_screen_summary
+    SettingsPage.Icons -> R.string.settings_icons_summary
+    SettingsPage.Motion -> R.string.motion_summary
     SettingsPage.AppList -> R.string.settings_app_list_summary
     SettingsPage.LiveTiles -> R.string.settings_live_tiles_summary
     SettingsPage.Weather -> R.string.weather_settings_summary

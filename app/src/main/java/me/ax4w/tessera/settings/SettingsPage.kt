@@ -10,8 +10,10 @@ package me.ax4w.tessera.settings
  */
 internal enum class SettingsPage {
     Main,
-    Appearance,
-    Tiles,
+    Colors,
+    StartScreen,
+    Icons,
+    Motion,
     AppList,
     LiveTiles,
     Weather,
@@ -22,7 +24,6 @@ internal enum class SettingsPage {
     CitySearch,
     Libraries,
     HiddenApps,
-    Motion,
     ColorThemes,
     ColorThemeEditor,
     Experimental,
@@ -33,9 +34,9 @@ internal enum class SettingsPage {
     val parent: SettingsPage?
         get() = when (this) {
             Main -> null
-            Appearance, Tiles, AppList, LiveTiles, Weather, Backup, Experimental, About -> Main
-            IconPacks -> Tiles
-            Motion, ColorThemes -> Appearance
+            Colors, StartScreen, Icons, Motion, AppList, LiveTiles, Weather, Backup, Experimental, About -> Main
+            IconPacks -> Icons
+            ColorThemes -> Colors
             ColorThemeEditor -> ColorThemes
             PhotoFolders -> LiveTiles
             CitySearch -> Weather
@@ -48,7 +49,9 @@ internal enum class SettingsPage {
 
     companion object {
         /** The topic pages the main list leads to, in order. */
-        val topics: List<SettingsPage> = listOf(Appearance, Tiles, AppList, LiveTiles, Weather, Backup, Experimental, About)
+        val topics: List<SettingsPage> = listOf(
+            Colors, StartScreen, Icons, Motion, AppList, LiveTiles, Weather, Backup, Experimental, About,
+        )
 
         /**
          * Where back leads from [page] when settings was opened on [entry]: nowhere (leave

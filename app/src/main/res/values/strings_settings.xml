@@ -5,13 +5,21 @@
     <string name="settings_screen_title">Settings</string>
     <string name="settings_back">Back</string>
 
-    <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_appearance_summary">Theme, background, glass and motion</string>
+    <string name="settings_section_colors">Colors</string>
+    <string name="settings_colors_summary">Light or dark, color theme and tile color</string>
+    <string name="settings_section_start_screen">Start screen</string>
+    <string name="settings_start_screen_summary">Background, glass, spacing, labels and buttons</string>
+    <string name="settings_section_icons">Icons</string>
+    <string name="settings_icons_summary">Icon style, icon pack and shortcuts</string>
+    <!-- Group headings on the Start screen page. -->
+    <string name="settings_group_background">Behind the tiles</string>
+    <string name="settings_group_layout">Layout</string>
+    <string name="settings_group_below_tiles">Below the tiles</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow device</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
-    <string name="settings_background">Start screen background</string>
+    <string name="settings_background">Background</string>
     <string name="settings_background_wallpaper">Wallpaper</string>
     <string name="settings_background_solid">Solid color</string>
     <string name="settings_wallpaper_dim">Dim wallpaper</string>
@@ -31,8 +39,6 @@
     <!-- %1$s is the chosen color's name, e.g. "Accent" or "Second tile color". -->
     <string name="settings_tile_color_shared_summary">%1$s on every tile and the buttons below them</string>
 
-    <string name="settings_section_tiles">Tiles</string>
-    <string name="settings_tiles_summary">Spacing, color, icons, labels and buttons</string>
     <string name="settings_theme_all_icons">Theme app icons</string>
     <string name="settings_theme_all_icons_summary">Match icons to your colors. Off shows every app\'s own colorful icon.</string>
     <string name="settings_show_tile_labels">Show labels on tiles</string>

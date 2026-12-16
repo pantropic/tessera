@@ -38,17 +38,25 @@ class SettingsPageTest {
         assertEquals(about - 2, SettingsPage.topics.indexOf(SettingsPage.Backup))
     }
 
+    /** The look comes first, by what users think of: colors, the start screen, icons, then motion. */
+    @Test
+    fun lookTopicsComeFirst() {
+        assertEquals(
+            listOf(SettingsPage.Colors, SettingsPage.StartScreen, SettingsPage.Icons, SettingsPage.Motion),
+            SettingsPage.topics.take(4),
+        )
+    }
+
     /** A picker returns to the topic it was opened from. */
     @Test
     fun pickersReturnToTheirTopic() {
-        assertEquals(SettingsPage.Tiles, SettingsPage.IconPacks.parent)
+        assertEquals(SettingsPage.Icons, SettingsPage.IconPacks.parent)
         assertEquals(SettingsPage.LiveTiles, SettingsPage.PhotoFolders.parent)
         assertEquals(SettingsPage.Weather, SettingsPage.CitySearch.parent)
         assertEquals(SettingsPage.About, SettingsPage.Libraries.parent)
         assertEquals(SettingsPage.About, SettingsPage.Changelog.parent)
         assertEquals(SettingsPage.AppList, SettingsPage.HiddenApps.parent)
-        assertEquals(SettingsPage.Appearance, SettingsPage.Motion.parent)
-        assertEquals(SettingsPage.Appearance, SettingsPage.ColorThemes.parent)
+        assertEquals(SettingsPage.Colors, SettingsPage.ColorThemes.parent)
         assertEquals(SettingsPage.ColorThemes, SettingsPage.ColorThemeEditor.parent)
         assertEquals(3, SettingsPage.ColorThemeEditor.depth)
         assertEquals(2, SettingsPage.CitySearch.depth)

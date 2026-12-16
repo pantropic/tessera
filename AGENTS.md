@@ -178,6 +178,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 ## Product decisions to respect
 
+- Settings main list (`SettingsPage.topics`): Colors (theme, wallpaper colors or color theme, tile color), Start
+  screen (groups "Behind the tiles", "Layout", "Below the tiles"), Icons (theming, icon pack, shortcuts on large
+  tiles), Expressive motion, App list, Live tiles, Weather, Backup, Experimental, About. Sorted by what users think
+  of, not by code area; a long page gets group headings (`SettingsSection` titles) rather than a new topic.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
@@ -252,7 +256,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   whole gesture (no list scroll, no page swipe). Hidden while searching or choosing apps for a folder; search,
   pull to search and the jump grid stay. Letters shrink to fit their slot (font scale 2.0); screen readers
   get one adjustable element. Expressive effect `LetterSlider`: letters bulge out in a wave around the thumb.
-- Expressive motion (Appearance → "Expressive motion", on by default since 0.10.0; the stored key wins,
+- Expressive motion (its own settings page, "Expressive motion" switch on top, on by default since 0.10.0; the stored key wins,
   so users who switched it off keep it off): springier, bouncier animations
   on top of the standard Material motion scheme. One "Bounciness" slider (Gentle, Lively, Bouncy, Wild:
   `MotionIntensity`, damping and size of every effect) and one switch per effect (`ExpressiveEffect`:
@@ -272,7 +276,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   `HomeMotion` ties both to the lifecycle. Both live in the tile's own layer, inside its launch anchor, and the picture for
   "Close apps into their tiles" is recorded inside that layer, so both still see the tile at rest. Effects read `expressiveIntensity(effect)` (null = standard motion, also
   when system animations are off). New effects go into that enum, never as separate settings.
-- Color themes (Appearance → "Use wallpaper colors", on by default): off draws a `colorthemes/` theme
+- Color themes (Colors → "Use wallpaper colors", on by default): off draws a `colorthemes/` theme
   instead of the dynamic scheme, in `TesseraTheme` only. Built-ins (`BuiltInColorTheme`, ids persisted)
   are MIT palettes plus our own Monochrome (black, greys and white only, errors and badges included; a test
   keeps it grey), each with a light and a dark flavor that follow the Theme setting; users can copy any
@@ -281,7 +285,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   any palette stays legible. Custom themes are one JSON string in settings (tolerant per theme and per
   color). A color theme can't reach the system, other apps or their widgets; the theme list's info
   tooltip says so. No new third-party dependency: the color math is our own.
-- Shortcuts on large tiles (Tiles page, "Shortcuts on large tiles", on by default): a large app tile
+- Shortcuts on large tiles (Icons page, "Shortcuts on large tiles", on by default): a large app tile
   shows its app's shortcuts (manifest and dynamic, `AppShortcuts.load` without a limit) as round buttons
   along the bottom of its face area (`start/TileShortcuts.kt`, `TileShortcutRow`), as many as fit, in
   the app's order; the face and text live faces reserve `StartDimens.ShortcutReserve` above them, photos
@@ -294,17 +298,17 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   photo switch) has "Choose shortcuts": a switch for the tile's buttons (`Tile.showShortcuts`) and a
   checklist stored as the *unchecked* ids (`Tile.hiddenShortcuts`), so shortcuts an app adds later
   (recent contacts) appear on their own. Screen readers get each shown shortcut as a custom action.
-- Glass tiles (Appearance, `glassTiles`, key `glass_tiles`, off by default, only with the wallpaper background): tiles
+- Glass tiles (Start screen → "Behind the tiles", `glassTiles`, key `glass_tiles`, off by default, only with the wallpaper background): tiles
   and the open folder's panel at `GLASS_TILE_ALPHA`. Frosted glass is Glass plus "Blur wallpaper", the way Android's own
   shade blurs. A per-tile frosted look was tried and dropped (2026-12-16): real per-shape blur needs the blocked hidden
   `BackgroundBlurDrawable` (rounded rectangles only), and faking it (grain, then a milky veil with sheen and a light
   edge) looked dirty or like iOS/Fluent rather than Material.
-- Tile color (Tiles page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
+- Tile color (Colors page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
-- Tile gaps (Tiles page, "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
+- Tile gaps (Start screen → "Layout", "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
   second outside contribution, !2). The grid is 1x1: every tile may start on any cell, so small tiles line
   up in rows and the next tiles follow a row of them directly, as on Windows 10 Mobile. Off packs the tiles in
   their stored order (`packTiles`: each takes the first free spot from the top, so later tiles fill holes,
@@ -326,7 +330,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   reordered once by `StartViewModel` after the app list loads, into the reading order of their old placement
   of the *shown* tiles (`tiles/GridMigration.kt`; hidden tiles keep their list place), and are not shown
   before that; the result looks the same on the 1x1 grid wherever the old rows had no gaps.
-- The start screen's settings button and "All apps" button can each be hidden (Tiles page, both shown
+- The start screen's settings button and "All apps" button can each be hidden (Start screen → "Below the tiles", both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
   (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP

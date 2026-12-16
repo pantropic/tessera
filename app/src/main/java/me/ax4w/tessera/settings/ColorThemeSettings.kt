@@ -47,7 +47,7 @@ import me.ax4w.tessera.colorthemes.PaletteColors
 import me.ax4w.tessera.colorthemes.chosenColorTheme
 
 /**
- * The color rows of the Appearance page: "Use wallpaper colors", and while it is off, the row that
+ * The color theme rows of the Colors page: "Use wallpaper colors", and while it is off, the row that
  * leads to the list of color themes ([ColorThemesScreen]), showing the chosen one.
  *
  * @param settings the current settings.

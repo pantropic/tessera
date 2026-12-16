@@ -39,39 +39,9 @@ import me.ax4w.tessera.motion.OPEN_APPS_DELAY_STEP_MS
 import me.ax4w.tessera.motion.pop
 
 /**
- * The expressive motion rows of the Appearance page: the switch, and while it is on, the row that
- * leads to the page where bounciness and effects are chosen ([MotionSettingsScreen]).
- *
- * @param motion the current choice.
- * @param onCustomize opens the expressive motion page.
- */
-@Composable
-internal fun ExpressiveMotionSettingItems(motion: ExpressiveMotion, onCustomize: () -> Unit) {
-    val viewModel = settingsViewModel()
-    SwitchSettingItem(
-        title = stringResource(R.string.motion_expressive),
-        supportingText = stringResource(R.string.motion_expressive_summary),
-        checked = motion.enabled,
-        onCheckedChange = viewModel::setExpressiveMotion,
-    )
-    if (motion.enabled) {
-        NavigationSettingItem(
-            title = stringResource(R.string.motion_customize),
-            supportingText = pluralStringResource(
-                R.plurals.motion_customize_summary,
-                motion.activeCount,
-                stringResource(motion.intensity.labelRes()),
-                motion.activeCount,
-            ),
-            onClick = onCustomize,
-        )
-    }
-}
-
-/**
- * The expressive motion page: a preview that bounces with the chosen intensity, one slider for how
- * bouncy every effect is, and a switch per effect. While "Opening apps" is on, a slider under it sets how
- * long a launch waits for the tiles, in fixed steps.
+ * The expressive motion page: the switch for expressive motion, and while it is on, a preview that
+ * bounces with the chosen intensity, one slider for how bouncy every effect is, and a switch per effect.
+ * While "Opening apps" is on, a slider under it sets how long a launch waits for the tiles, in fixed steps.
  *
  * @param onBack called when the back arrow is tapped.
  */
@@ -82,33 +52,43 @@ internal fun MotionSettingsScreen(onBack: () -> Unit) {
     val motion = settings.expressiveMotion
     SettingsScaffold(title = stringResource(R.string.motion_page_title), onBack = onBack) {
         SettingsSection(title = null) {
-            MotionPreview(motion.intensity)
-            SliderSettingItem(
-                title = stringResource(R.string.motion_bounciness),
-                value = motion.intensity.ordinal,
-                valueRange = 0..MotionIntensity.entries.lastIndex,
-                step = 1,
-                valueLabel = { stringResource(MotionIntensity.atIndex(it).labelRes()) },
-                onValueChangeFinished = { viewModel.setMotionIntensity(MotionIntensity.atIndex(it)) },
+            SwitchSettingItem(
+                title = stringResource(R.string.motion_expressive),
+                supportingText = stringResource(R.string.motion_expressive_summary),
+                checked = motion.enabled,
+                onCheckedChange = viewModel::setExpressiveMotion,
             )
-        }
-        SettingsSection(title = stringResource(R.string.motion_effects)) {
-            for (effect in ExpressiveEffect.entries) {
-                SwitchSettingItem(
-                    title = stringResource(effect.titleRes()),
-                    supportingText = stringResource(effect.summaryRes()),
-                    checked = motion.isOn(effect),
-                    onCheckedChange = { viewModel.setExpressiveEffect(effect, it) },
+            if (motion.enabled) {
+                MotionPreview(motion.intensity)
+                SliderSettingItem(
+                    title = stringResource(R.string.motion_bounciness),
+                    value = motion.intensity.ordinal,
+                    valueRange = 0..MotionIntensity.entries.lastIndex,
+                    step = 1,
+                    valueLabel = { stringResource(MotionIntensity.atIndex(it).labelRes()) },
+                    onValueChangeFinished = { viewModel.setMotionIntensity(MotionIntensity.atIndex(it)) },
                 )
-                if (effect == ExpressiveEffect.OpenApps && motion.isOn(effect)) {
-                    SliderSettingItem(
-                        title = stringResource(R.string.motion_open_apps_delay),
-                        value = motion.openAppsDelayMillis,
-                        valueRange = OPEN_APPS_DELAY_RANGE_MS,
-                        step = OPEN_APPS_DELAY_STEP_MS,
-                        valueLabel = { stringResource(R.string.motion_open_apps_delay_value, it / 1000f) },
-                        onValueChangeFinished = viewModel::setOpenAppsDelay,
+            }
+        }
+        if (motion.enabled) {
+            SettingsSection(title = stringResource(R.string.motion_effects)) {
+                for (effect in ExpressiveEffect.entries) {
+                    SwitchSettingItem(
+                        title = stringResource(effect.titleRes()),
+                        supportingText = stringResource(effect.summaryRes()),
+                        checked = motion.isOn(effect),
+                        onCheckedChange = { viewModel.setExpressiveEffect(effect, it) },
                     )
+                    if (effect == ExpressiveEffect.OpenApps && motion.isOn(effect)) {
+                        SliderSettingItem(
+                            title = stringResource(R.string.motion_open_apps_delay),
+                            value = motion.openAppsDelayMillis,
+                            valueRange = OPEN_APPS_DELAY_RANGE_MS,
+                            step = OPEN_APPS_DELAY_STEP_MS,
+                            valueLabel = { stringResource(R.string.motion_open_apps_delay_value, it / 1000f) },
+                            onValueChangeFinished = viewModel::setOpenAppsDelay,
+                        )
+                    }
                 }
             }
         }

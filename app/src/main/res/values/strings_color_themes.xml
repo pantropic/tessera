@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- User-visible text of color themes: the switch on the Appearance page, the theme list, the editor and the color picker. -->
+<!-- User-visible text of color themes: the switch on the Colors page, the theme list, the editor and the color picker. -->
 <resources>
     <string name="color_wallpaper_colors">Use wallpaper colors</string>
     <string name="color_wallpaper_colors_summary">Match your system\'s colors. Turn off to pick a color theme for Tessera.</string>
