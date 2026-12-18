@@ -19,7 +19,6 @@ import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,11 +26,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ax4w.tessera.TesseraApp
+import me.ax4w.tessera.musiccolors.MUSIC_COVER_SIDE
 import me.ax4w.tessera.musiccolors.MUSIC_LOOK_FADE_MS
 import me.ax4w.tessera.musiccolors.mayFadeMusicLook
-
-/** Longest side of a cover loaded from a link, in pixels; covers apps hand over are kept up to the same. */
-private const val COVER_SIDE = 640
 
 /**
  * The music wallpaper (Experimental, Android 14 and newer, which tell a live wallpaper where it is set): the
@@ -39,7 +36,8 @@ private const val COVER_SIDE = 640
  * the screens the user picked ([CoverScreens]). The user sets it on the lock screen, the home screen or both in
  * the system's preview; on both it is one wallpaper, so it tells the screens apart by the phone's lock.
  *
- * The music is followed only while the wallpaper is visible, so never with the screen off. On the lock screen
+ * The music is followed as long as the wallpaper exists, hidden too, so it never shows the last song for a moment
+ * when it comes into view; the media sessions report their changes and each song's cover is read once. On the lock screen
  * alone the system is told the colors of what is shown, so the clock and text there stay readable. On the home
  * screen it tells the colors of the picture only: the system builds its own colors from the home screen
  * wallpaper, and with the music's they would change with every song and make apps start over. There the
@@ -56,7 +54,6 @@ class LockScreenWallpaperService : WallpaperService() {
     private inner class LockScreenEngine : Engine() {
         private val container get() = (application as TesseraApp).container
         private val scope = MainScope()
-        private var watching: Job? = null
 
         /** Since when the wallpaper has been visible ([SystemClock.uptimeMillis]); null while it isn't. */
         private var visibleSince: Long? = null
@@ -115,6 +112,15 @@ class LockScreenWallpaperService : WallpaperService() {
                         placeCover()
                     }
             }
+            // Follows the music even while hidden (screen off, an app in front), so the lock screen or home
+            // screen already shows the song that plays, or the picture once it stopped, when it comes into view.
+            // Sessions report their changes; nothing polls, and each song's cover is read once.
+            scope.launch {
+                container.musicColorsRepository.playingWithCover(MUSIC_COVER_SIDE).collect { playing ->
+                    music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
+                    showWhatFits()
+                }
+            }
             scope.launch {
                 container.lockScreenPicture.changes.collect {
                     picture = loadPicture()
@@ -139,25 +145,17 @@ class LockScreenWallpaperService : WallpaperService() {
         override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) = draw()
 
         override fun onVisibilityChanged(visible: Boolean) {
-            watching?.cancel()
             if (!visible) {
                 visibleSince = null
-                watching = null
                 return
             }
             visibleSince = SystemClock.uptimeMillis()
-            watching = scope.launch {
-                if (isDark() != dark) {
-                    dark = isDark()
+            if (isDark() != dark) {
+                dark = isDark()
+                scope.launch {
                     resting = shownOf(LockScene.Resting)
                     music = music?.let { shownOf(it.scene) }
                     redraw()
-                }
-                container.musicColorsRepository.playingWithCover(COVER_SIDE).collect { playing ->
-                    // Coming back into view reads the same song again: its colors are known already.
-                    if (playing != null && playing == (music?.scene as? LockScene.Music)?.playing) return@collect
-                    music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
-                    showWhatFits()
                 }
             }
             followLock()

@@ -14,23 +14,19 @@ const val MUSIC_LOOK_SETTLE_MS = 700L
 const val MUSIC_LOOK_FADE_MS = 600
 
 /**
- * How Tessera looks while one song plays: the cover's main colors, for the theme and the background, and
- * the background's plan.
+ * How Tessera looks while one song plays: the cover's main colors, for the theme, and how bright its blurred
+ * background is ([CoverBlur]).
  *
  * @property coverColors one to three main colors of the cover, the most present first ([SeedColors.fromPixels]).
- * @property backdrop the background drawn behind the tiles.
+ * @property darkText whether dark status bar icons read well over the cover's blur ([CoverBlur.supportsDarkText]).
  */
-data class MusicLook(val coverColors: List<Int>, val backdrop: BackdropPlan) {
+data class MusicLook(val coverColors: List<Int>, val darkText: Boolean) {
 
     companion object {
-        /**
-         * The look of the song called [title] by [artist] with a cover made of [pixels] (ARGB; a small copy
-         * is plenty): its colors, and a background laid out by the song's [SongSeed]. Null for a cover without
-         * pixels.
-         */
-        fun of(pixels: IntArray, title: String?, artist: String?): MusicLook? {
+        /** The look of a cover made of [pixels] (ARGB; a small copy is plenty). Null for a cover without pixels. */
+        fun of(pixels: IntArray): MusicLook? {
             val colors = SeedColors.fromPixels(pixels).ifEmpty { return null }
-            return MusicLook(colors, BackdropPlan.of(SeededRandom(SongSeed.of(title, artist, colors))))
+            return MusicLook(colors, CoverBlur.supportsDarkText(pixels))
         }
     }
 }
@@ -39,9 +35,9 @@ data class MusicLook(val coverColors: List<Int>, val backdrop: BackdropPlan) {
  * What follows the music right now. Each part is null while its switch is off.
  *
  * @property themeColors the cover colors the whole launcher takes instead of the wallpaper or color theme.
- * @property backdrop the look whose background is drawn behind the tiles.
+ * @property backdrop the song whose cover, blurred, is drawn behind the tiles ([CoverBlur]).
  */
-data class MusicColors(val themeColors: List<Int>?, val backdrop: MusicLook?)
+data class MusicColors(val themeColors: List<Int>?, val backdrop: PlayingLook?)
 
 /**
  * Whether a change of the music's look may fade in: only once the launcher has been on screen (resumed) for

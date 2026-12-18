@@ -5,52 +5,23 @@ import android.app.WallpaperColors
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas as ComposeCanvas
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import kotlin.math.roundToInt
-import me.ax4w.tessera.musiccolors.BackdropColors
-import me.ax4w.tessera.musiccolors.BackdropPlan
+import me.ax4w.tessera.colorthemes.SeedColors
+import me.ax4w.tessera.musiccolors.CoverBlur
 import me.ax4w.tessera.musiccolors.PlayingLook
-import me.ax4w.tessera.musiccolors.SeededRandom
-import me.ax4w.tessera.musiccolors.drawBackdrop
-
-/** Seed of the glow shown when there is no picture yet; any fixed number will do. */
-private const val RESTING_SEED = 8L
-
-/** How far the blur of the cover behind everything reaches, as a share of the screen's shorter side. */
-private const val BACKGROUND_BLUR = 0.15f
-
-/** How much more colorful the blurred cover is than the cover, so it glows rather than turns muddy. */
-private const val BACKGROUND_SATURATION = 1.35f
 
 /** Side of the tiny copy that stands in for the blur when only the colors are counted. */
 private const val TINY_SIDE = 8
-
-/** How dark the top of the screen gets behind the clock, 0 to 255. */
-private const val TOP_SHADE = 0x40
-
-/** How dark the bottom of the screen gets behind the shortcuts, 0 to 255. */
-private const val BOTTOM_SHADE = 0x50
-
-/** Where the top shade has faded out and the bottom shade starts, as shares of the height. */
-private const val TOP_SHADE_END = 0.3f
-private const val BOTTOM_SHADE_START = 0.7f
 
 /** How much of the cover, from its top and bottom, fades into the blurred copy behind it. */
 private const val COVER_EDGE_FADE = 0.22f
@@ -61,7 +32,7 @@ private val FILTER = Paint(Paint.FILTER_BITMAP_FLAG)
 /** What the lock screen wallpaper shows. */
 internal sealed interface LockScene {
 
-    /** A calm grey glow, while the user hasn't chosen a picture (the wallpaper was set from the system's list). */
+    /** Plain calm grey, while the user hasn't chosen a picture (the wallpaper was set from the system's list). */
     data object Resting : LockScene
 
     /** The user's [picture], cropped to fill the screen. */
@@ -110,7 +81,7 @@ internal fun colorsOf(scene: LockScene, frame: PixelSize, dark: Boolean): Wallpa
 /** Draws [scene] filling [frame]; [blur] only on a hardware canvas, else a rough stand-in for counting colors. */
 private fun drawScene(canvas: Canvas, scene: LockScene, frame: PixelSize, dark: Boolean, blur: Boolean) {
     when (scene) {
-        LockScene.Resting -> drawGlow(canvas, BackdropPlan.of(SeededRandom(RESTING_SEED)), listOf(Color.GRAY), frame, dark)
+        LockScene.Resting -> canvas.drawColor(SeedColors.palette(listOf(Color.GRAY), dark).background)
         is LockScene.Picture -> {
             val picture = scene.picture
             canvas.drawBitmap(
@@ -130,17 +101,6 @@ private fun drawScene(canvas: Canvas, scene: LockScene, frame: PixelSize, dark: 
     }
 }
 
-/** The glow of [plan] in the colors made from [coverColors], over all of [frame]. */
-private fun drawGlow(canvas: Canvas, plan: BackdropPlan, coverColors: List<Int>, frame: PixelSize, dark: Boolean) {
-    val colors = BackdropColors.of(coverColors, dark)
-    CanvasDrawScope().draw(
-        density = Density(1f),
-        layoutDirection = LayoutDirection.Ltr,
-        canvas = ComposeCanvas(canvas),
-        size = Size(frame.width.toFloat(), frame.height.toFloat()),
-    ) { drawBackdrop(plan, colors) }
-}
-
 /**
  * [cover] filling all of [frame], blurred until only its colors and their places are left, and a little more
  * colorful; with [blur] false (a software canvas) a tiny copy scaled up stands in for it.
@@ -151,7 +111,6 @@ private fun drawBlurredCover(canvas: Canvas, cover: Bitmap, frame: PixelSize, bl
         canvas.drawBitmap(cover.scale(TINY_SIDE, TINY_SIDE), null, whole, FILTER)
         return
     }
-    val radius = minOf(frame.width, frame.height) * BACKGROUND_BLUR
     val node = RenderNode("blurred cover").apply {
         setPosition(whole)
         val recording = beginRecording()
@@ -160,13 +119,7 @@ private fun drawBlurredCover(canvas: Canvas, cover: Bitmap, frame: PixelSize, bl
         } finally {
             endRecording()
         }
-        val saturation = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(BACKGROUND_SATURATION) })
-        setRenderEffect(
-            RenderEffect.createChainEffect(
-                RenderEffect.createColorFilterEffect(saturation),
-                RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP),
-            ),
-        )
+        setRenderEffect(CoverBlur.effect(minOf(frame.width, frame.height).toFloat()))
     }
     canvas.drawRenderNode(node)
 }
@@ -179,8 +132,8 @@ private fun drawShade(canvas: Canvas, frame: PixelSize) {
             0f,
             0f,
             frame.height.toFloat(),
-            intArrayOf(Color.argb(TOP_SHADE, 0, 0, 0), Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(BOTTOM_SHADE, 0, 0, 0)),
-            floatArrayOf(0f, TOP_SHADE_END, BOTTOM_SHADE_START, 1f),
+            CoverBlur.SHADE_COLORS,
+            CoverBlur.SHADE_STOPS,
             Shader.TileMode.CLAMP,
         )
     }

@@ -23,7 +23,6 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.media.Artwork
 import me.ax4w.tessera.media.NowPlaying
 import me.ax4w.tessera.settings.LauncherSettings
-import me.ax4w.tessera.ui.COLOR_SAMPLE_SIDE
 import me.ax4w.tessera.ui.colorSamplePixels
 
 /**
@@ -32,14 +31,17 @@ import me.ax4w.tessera.ui.colorSamplePixels
  */
 private const val STOPPED_GRACE_MS = 1_000L
 
+/** Longest side of a cover loaded from a link, in pixels; covers apps hand over are kept up to the same. */
+const val MUSIC_COVER_SIDE = 640
+
 /**
- * Colors from music: while something plays, the launcher takes the cover's colors and shows a background
- * made from them ([MusicLook]); when the music stops it goes back to the usual look on its own, as nothing
- * of it is ever stored.
+ * Colors from music: while something plays, the launcher takes the cover's colors ([MusicLook]) and shows the
+ * cover, blurred, behind the tiles ([CoverBlur]); when the music stops it goes back to the usual look on its
+ * own, as nothing of it is ever stored.
  *
- * Covers come from [nowPlaying], which follows the media sessions only while someone collects it; this
- * collects it only while the setting is on and [colors] is collected (by the launcher, while it is
- * visible). A cover's colors are counted once per song, off the main thread.
+ * Covers come from [nowPlaying], which follows the media sessions only while someone collects it: [colors]
+ * while the setting is on and the launcher is visible, [playingWithCover] while the music wallpaper exists.
+ * A cover's colors are counted once per song, off the main thread.
  *
  * @param context the application context, for loading covers apps give as a link.
  * @param nowPlaying the playing apps with a cover, by package.
@@ -65,10 +67,10 @@ class MusicColorsRepository(
             if (!switches.on || !(switches.tiles || switches.background)) {
                 flowOf(null)
             } else {
-                looks().map { look ->
-                    look?.let {
+                playing(MUSIC_COVER_SIDE).map { playing ->
+                    playing?.let {
                         MusicColors(
-                            themeColors = it.coverColors.takeIf { switches.tiles },
+                            themeColors = it.look.coverColors.takeIf { switches.tiles },
                             backdrop = it.takeIf { switches.background },
                         )
                     }
@@ -79,13 +81,10 @@ class MusicColorsRepository(
 
     /**
      * What plays with its cover up to [coverSide] pixels, kept [STOPPED_GRACE_MS] after it stopped, whatever
-     * the colors from music switches say: for the lock screen wallpaper, which the user turned on on its own.
+     * the colors from music switches say: for the music wallpaper, which the user turned on on its own.
      * Follows the music only while collected.
      */
     fun playingWithCover(coverSide: Int): Flow<PlayingLook?> = playing(coverSide)
-
-    /** The look of what plays, kept [STOPPED_GRACE_MS] after it stopped. */
-    private fun looks(): Flow<MusicLook?> = playing(COLOR_SAMPLE_SIDE).map { it?.look }.distinctUntilChanged()
 
     /**
      * What plays with its cover, a link's loaded at up to [coverSide] pixels, kept [STOPPED_GRACE_MS] after
@@ -110,7 +109,7 @@ class MusicColorsRepository(
             is Artwork.Image -> artwork.bitmap
             is Artwork.Link -> load(artwork.uri, coverSide)
         } ?: return@withContext null
-        MusicLook.of(colorSamplePixels(bitmap), playing.title, playing.artist)?.let { PlayingLook(it, bitmap) }
+        MusicLook.of(colorSamplePixels(bitmap))?.let { PlayingLook(it, bitmap) }
     }
 
     /**
