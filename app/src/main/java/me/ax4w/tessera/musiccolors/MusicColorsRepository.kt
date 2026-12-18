@@ -80,7 +80,8 @@ class MusicColorsRepository(
     /** The look of what plays, kept [STOPPED_GRACE_MS] after it stopped. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun looks(): Flow<MusicLook?> = nowPlaying
-        // Several apps rarely play at once; any one of them will do.
+        // Apps can play at once (a game's music, a video beside a song, casting); the first is the system's
+        // pick, the most recently active one.
         .map { it.values.firstOrNull() }
         .distinctUntilChanged()
         .mapLatest { playing -> playing?.let { lookOf(it) } }

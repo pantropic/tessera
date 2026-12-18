@@ -61,8 +61,9 @@ class MediaSessionRepository(
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { follow(it.orEmpty()) }
 
     /**
-     * The playing apps with a cover, by package; emits again whenever one starts, stops or changes. Kept
-     * while nobody watches, so tiles coming back show the last covers at once, then the current ones.
+     * The playing apps with a cover, by package, in the system's order: the most recently active first. Emits
+     * again whenever one starts, stops or changes. Kept while nobody watches, so tiles coming back show the
+     * last covers at once, then the current ones.
      */
     val nowPlaying: StateFlow<Map<String, NowPlaying>> = state.asStateFlow()
 
@@ -113,7 +114,11 @@ class MediaSessionRepository(
         sessions.clear()
     }
 
-    /** Follows exactly [controllers]: new ones are read once and get a callback, gone ones are released. */
+    /**
+     * Follows exactly [controllers]: new ones are read once and get a callback, gone ones are released. Keeps
+     * the sessions in the system's order (most recently active first), which the system reports again when
+     * that order changes.
+     */
     private fun follow(controllers: List<MediaController>) {
         val gone = sessions.filter { old -> controllers.none { it.sessionToken == old.controller.sessionToken } }
         gone.forEach { it.release() }
@@ -121,6 +126,7 @@ class MediaSessionRepository(
         controllers
             .filter { new -> sessions.none { it.controller.sessionToken == new.sessionToken } }
             .forEach { sessions += FollowedSession(it) }
+        sessions.sortBy { session -> controllers.indexOfFirst { it.sessionToken == session.controller.sessionToken } }
         publish()
     }
 
