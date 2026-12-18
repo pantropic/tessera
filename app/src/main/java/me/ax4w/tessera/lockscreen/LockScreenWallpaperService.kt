@@ -70,7 +70,11 @@ class LockScreenWallpaperService : WallpaperService() {
         /** Hears the phone lock (screen off) and unlock, which matter while the wallpaper is on both screens. */
         private val lockReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                followLock()
+                when (intent.action) {
+                    Intent.ACTION_SCREEN_OFF -> followLock(LockEvent.ScreenOff)
+                    Intent.ACTION_SCREEN_ON -> followLock(LockEvent.ScreenOn)
+                    Intent.ACTION_USER_PRESENT -> followLock(LockEvent.Unlocked)
+                }
             }
         }
 
@@ -158,7 +162,6 @@ class LockScreenWallpaperService : WallpaperService() {
                     redraw()
                 }
             }
-            followLock()
             draw()
         }
 
@@ -173,15 +176,14 @@ class LockScreenWallpaperService : WallpaperService() {
         /** Whether the phone is locked right now. */
         private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
-        /** Reads the lock again and, if it changed, puts the cover in or takes it out (only while on both screens). */
-        private fun followLock() {
-            val now = isLocked()
+        /** Follows the phone's lock after [event] and, if it changed, puts the cover in or takes it out. */
+        private fun followLock(event: LockEvent) {
+            val now = lockedAfter(event, isLocked())
             if (now == locked) return
             locked = now
             scope.launch { placeCover() }
         }
 
-        /** Whether this wallpaper is showing the lock screen right now, rather than the home screen. */
         private fun isLockScreen(): Boolean = isPreview ||
             CoverScreens.isLockScreen(onLock = screens() and WallpaperManager.FLAG_LOCK != 0, onHome = isOnHome(), locked = locked)
 
