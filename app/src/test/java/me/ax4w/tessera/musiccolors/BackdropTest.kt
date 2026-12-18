@@ -22,26 +22,32 @@ class BackdropTest {
         assertEquals(plan(CoverMood.Between, 99L), plan(CoverMood.Between, 99L))
     }
 
+    private fun styleCounts(mood: CoverMood) = (0L until 400L).groupingBy { plan(mood, it).style }.eachCount()
+
+    /** Calm covers lean toward the soft glow, yet shapes still show up: the mood tilts, it doesn't decide. */
     @Test
-    fun aCalmCoverGetsASoftGlow() {
-        for (seed in 0L..20L) assertEquals(BackdropStyle.Glow, plan(CoverMood.Calm, seed).style)
+    fun aCalmCoverMostlyGetsASoftGlow() {
+        val counts = styleCounts(CoverMood.Calm)
+        assertTrue(counts.getValue(BackdropStyle.Glow) > 2 * counts.getValue(BackdropStyle.Shapes))
     }
 
     @Test
-    fun aVividCoverGetsShapes() {
-        for (seed in 0L..20L) assertEquals(BackdropStyle.Shapes, plan(CoverMood.Vivid, seed).style)
+    fun aVividCoverMostlyGetsShapes() {
+        val counts = styleCounts(CoverMood.Vivid)
+        assertTrue(counts.getValue(BackdropStyle.Shapes) > 2 * counts.getValue(BackdropStyle.Glow))
     }
 
-    /** In between, the song decides: both kinds show up across songs. */
+    /** In between, every style is about as likely. */
     @Test
-    fun inBetweenTheSongPicksAnyStyle() {
-        val styles = (0L..40L).map { plan(CoverMood.Between, it).style }.toSet()
-        assertEquals(BackdropStyle.entries.toSet(), styles)
+    fun inBetweenEveryStyleIsAsLikely() {
+        val counts = styleCounts(CoverMood.Between)
+        assertEquals(BackdropStyle.entries.toSet(), counts.keys)
+        assertTrue(counts.values.all { it in 150..250 })
     }
 
     @Test
     fun aGlowIsMadeOfPoolsInEveryCoverColor() {
-        val items = plan(CoverMood.Calm, 5L).items
+        val items = (0L..20L).map { plan(CoverMood.Calm, it) }.first { it.style == BackdropStyle.Glow }.items
         assertTrue(items.isNotEmpty())
         assertTrue(items.all { it.shape == BackdropShape.Glow })
         assertEquals(setOf(0, 1, 2), items.map { it.accent }.toSet())
@@ -51,7 +57,7 @@ class BackdropTest {
     @Test
     fun shapesAreMaterialShapesSpreadDownTheScreen() {
         for (seed in 0L..20L) {
-            val items = plan(CoverMood.Vivid, seed).items
+            val items = plan(CoverMood.Vivid, seed).takeIf { it.style == BackdropStyle.Shapes }?.items ?: continue
             assertTrue(items.none { it.shape == BackdropShape.Glow })
             assertEquals(setOf(0, 1, 2), items.map { it.accent }.toSet())
             assertTrue(items.all { it.x in -0.2f..1.2f && it.y in -0.1f..1.1f && it.radius > 0f })

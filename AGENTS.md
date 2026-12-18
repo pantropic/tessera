@@ -318,8 +318,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   stored, so the usual look comes back on its own, 1 s after playback stops (so skipping a song doesn't flash).
   The background is never the cover image (resolution) and never the system wallpaper (can't be restored,
   recolors the whole phone); the lock screen is out for now (a Tessera live wallpaper would be the only way,
-  untested). There is no style picker: the cover's `CoverMood` (share of strong color) picks the style (calm:
-  `Glow`, vivid: `Shapes`, in between: the song), and the song's `SongSeed` (our own FNV-1a hash of artist and
+  untested). There is no style picker: the song picks the style, tilted by the cover's `CoverMood` (share of strong
+  color): a style that suits the mood is 3 times as likely (`BackdropStyle.weight`), never certain, as a mood that
+  decided alone gave nearly every (mostly dark) Spotify cover the glow. The song's `SongSeed` (our own FNV-1a hash of artist and
   title, the cover colors without names; `SeededRandom` is SplitMix64, both pinned by tests so a song keeps its
   background across versions) lays it out. Every style must stay calm behind tiles with any colors, light and
   dark, as nobody can switch away from one; Mosaic and Hills were tried and dropped. New songs fade in

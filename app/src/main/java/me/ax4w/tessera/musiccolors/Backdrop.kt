@@ -5,8 +5,8 @@ import me.ax4w.tessera.colorthemes.ColorMath
 import me.ax4w.tessera.colorthemes.SeedColors
 
 /**
- * A kind of background drawn behind the tiles while music plays, and the [mood] of cover it suits. The
- * song picks one among those that suit its cover ([BackdropPlan.of]); there is no setting for it.
+ * A kind of background drawn behind the tiles while music plays, and the [mood] of cover it suits best. The
+ * song picks one, leaning toward those that suit its cover ([BackdropPlan.of]); there is no setting for it.
  *
  * Every style must stay calm enough behind tiles with any colors, light and dark: nobody can switch away
  * from one that doesn't.
@@ -17,6 +17,19 @@ enum class BackdropStyle(val mood: CoverMood) {
 
     /** Big Material shapes (cookies, clovers, pills) in the cover's colors, cut off at the edges. */
     Shapes(CoverMood.Vivid),
+    ;
+
+    /**
+     * How likely this style is for a cover of [mood], against the others: [SUITING_WEIGHT] times as likely
+     * when it suits the mood, even for [CoverMood.Between]. Never zero, so every style shows up with every
+     * kind of cover: most covers lean one way, and a mood that decided alone gave them all the same style.
+     */
+    fun weight(mood: CoverMood): Int = if (mood == this.mood) SUITING_WEIGHT else 1
+
+    private companion object {
+        /** How much more likely a style is when it suits the cover's mood. */
+        const val SUITING_WEIGHT = 3
+    }
 }
 
 /** The outline of one [BackdropItem]. All but [Glow] and [Pill] are Material shapes. */
@@ -102,12 +115,11 @@ data class BackdropPlan(val style: BackdropStyle, val items: List<BackdropItem>)
         private const val FULL_TURN = 360f
 
         /**
-         * The background for a cover of [mood], from [random] (seeded by the song): first the style, among
-         * those that suit the mood (any for [CoverMood.Between]), then where everything goes.
+         * The background for a cover of [mood], from [random] (seeded by the song): first the style, leaning
+         * toward those that suit the mood ([BackdropStyle.weight]), then where everything goes.
          */
         fun of(mood: CoverMood, random: SeededRandom): BackdropPlan {
-            val fitting = BackdropStyle.entries.filter { mood == CoverMood.Between || it.mood == mood }
-            val style = random.pick(fitting.ifEmpty { BackdropStyle.entries })
+            val style = random.pickWeighted(BackdropStyle.entries) { it.weight(mood) }
             val items = when (style) {
                 BackdropStyle.Glow -> glow(random)
                 BackdropStyle.Shapes -> shapes(random)

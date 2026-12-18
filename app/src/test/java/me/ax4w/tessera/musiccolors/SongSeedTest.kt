@@ -74,6 +74,29 @@ class SongSeedTest {
         }
     }
 
+    /** A weight of 3 against 1 comes up about three times as often, and a weight below 1 still counts as 1. */
+    @Test
+    fun pickWeightedFollowsTheWeights() {
+        val random = SeededRandom(11L)
+        val counts = List(4_000) {
+            random.pickWeighted(listOf("heavy", "light", "none")) {
+                if (it ==
+                    "heavy"
+                ) {
+                    3
+                } else if (it == "light") {
+                    1
+                } else {
+                    0
+                }
+            }
+        }
+            .groupingBy { it }.eachCount()
+        assertTrue(counts.getValue("heavy") in 2_100..2_700)
+        assertTrue(counts.getValue("light") in 600..1_000)
+        assertTrue(counts.getValue("none") in 600..1_000)
+    }
+
     /** Over many draws every item gets picked: no item is out of reach. */
     @Test
     fun pickReachesEveryItem() {
