@@ -105,7 +105,9 @@ class LockScreenWallpaperService : WallpaperService() {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
             }
-            ContextCompat.registerReceiver(this@LockScreenWallpaperService, lockReceiver, lockChanges, ContextCompat.RECEIVER_NOT_EXPORTED)
+            // Exported, as Android 17 doesn't hand the unlock (USER_PRESENT) to a receiver that isn't. All three are
+            // protected broadcasts: only the system can send them.
+            ContextCompat.registerReceiver(this@LockScreenWallpaperService, lockReceiver, lockChanges, ContextCompat.RECEIVER_EXPORTED)
             scope.launch {
                 container.settingsRepository.settings
                     .map { it.lockScreenCover to it.lockScreenCoverHeight }
