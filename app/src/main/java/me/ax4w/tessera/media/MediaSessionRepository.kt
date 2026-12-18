@@ -7,6 +7,8 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import androidx.core.graphics.scale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -34,6 +36,13 @@ private const val MAX_ARTWORK_SIDE = 640
  * (a resize, a settings change) doesn't drop and re-read every session.
  */
 private const val UNWATCHED_GRACE_MS = 5_000L
+
+/**
+ * How long a new item offered with only a link to its cover waits for the app to hand over the picture itself.
+ * Spotify sends a new song first with a link into its own provider, which answers with a placeholder record until
+ * the cover is fetched, and the picture about 400 ms later; loading the link at once flashed the placeholder.
+ */
+private const val LINK_ONLY_WAIT_MS = 1_000L
 
 /**
  * Which apps are playing something with a cover, from the system's media sessions.
@@ -155,12 +164,22 @@ class MediaSessionRepository(
         /** What the [cover] was made from, so metadata re-sent for the same item doesn't scale it again. */
         private var coverSource: CoverSource? = null
 
+        /**
+         * A new item offered with only a link, and that link, waiting [LINK_ONLY_WAIT_MS] for its picture; null if
+         * none waits.
+         */
+        private var waiting: Pair<CoverSource, Artwork<Bitmap>>? = null
+        private val handler = Handler(Looper.getMainLooper())
+
         init {
             updateCover(controller.metadata)
             controller.registerCallback(this)
         }
 
-        fun release() = controller.unregisterCallback(this)
+        fun release() {
+            handler.removeCallbacksAndMessages(null)
+            controller.unregisterCallback(this)
+        }
 
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             val now = isNowPlayingState(state?.state)
@@ -193,6 +212,30 @@ class MediaSessionRepository(
             }
             val source = metadata?.let { CoverSource.of(it, artwork) }
             if (source != null && source == coverSource) return false
+            val previous = coverSource
+            if (artwork is Artwork.Link && source != null && previous != null && !previous.isSameItem(source)) {
+                // The next item, with only a link: the picture itself usually follows; keep the last cover meanwhile.
+                // The first item read (coming home) shows at once.
+                if (waiting?.first?.isSameItem(source) != true) {
+                    handler.removeCallbacksAndMessages(null)
+                    handler.postDelayed(::takeWaiting, LINK_ONLY_WAIT_MS)
+                }
+                waiting = source to artwork
+                return false
+            }
+            return take(source, artwork)
+        }
+
+        /** Shows the waiting link after all: no picture came. */
+        private fun takeWaiting() {
+            val (source, artwork) = waiting ?: return
+            if (take(source, artwork)) publish()
+        }
+
+        /** Shows [artwork] for the item [source] describes; returns whether the cover changed. */
+        private fun take(source: CoverSource?, artwork: Artwork<Bitmap>?): Boolean {
+            handler.removeCallbacksAndMessages(null)
+            waiting = null
             coverSource = source
             val old = cover
             val shown = when (artwork) {
@@ -210,6 +253,9 @@ class MediaSessionRepository(
      * size. Bitmaps arrive as new copies with every metadata update, so they can't be compared by identity.
      */
     private data class CoverSource(val id: String?, val title: String?, val artist: String?, val album: String?, val art: String?) {
+        /** Whether [other] describes the same item, whatever its cover. */
+        fun isSameItem(other: CoverSource): Boolean = copy(art = null) == other.copy(art = null)
+
         companion object {
             fun of(metadata: MediaMetadata, artwork: Artwork<Bitmap>?) = CoverSource(
                 id = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
