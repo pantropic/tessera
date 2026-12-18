@@ -142,4 +142,15 @@ class SeedColorsTest {
             assertEquals(0f, ColorMath.toHsv(accent).saturation)
         }
     }
+
+    /** A cover with one color keeps to it: the other tile colors are shades of its hue, not new hues. */
+    @Test
+    fun shadingMissingAccentsKeepsTheSeedsHue() {
+        for (dark in listOf(false, true)) {
+            val palette = SeedColors.palette(listOf(blue), dark, shadeMissing = true)
+            val accents = listOf(palette.primary, palette.secondary, palette.tertiary)
+            assertTrue(accents.all { hueDistance(it, blue) < 2f })
+            assertEquals(3, accents.map { ColorMath.toHsv(it).value }.toSet().size)
+        }
+    }
 }

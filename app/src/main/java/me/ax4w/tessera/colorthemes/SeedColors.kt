@@ -56,12 +56,15 @@ object SeedColors {
      *
      * @property accentSaturation the range accent saturation is kept in.
      * @property accentValue brightness of a colorful accent.
+     * @property shadeValues brightness of each accent made as a shade of the first seed's hue (`shadeMissing`),
+     *   far enough apart to tell tiles apart.
      * @property greyAccentValues brightness of each grey accent, far enough apart to tell tiles apart, like
      *   [BuiltInColorTheme.Monochrome]'s greys.
      */
     private data class Variant(
         val accentSaturation: ClosedFloatingPointRange<Float>,
         val accentValue: Float,
+        val shadeValues: List<Float>,
         val greyAccentValues: List<Float>,
         val background: Hsv,
         val text: Hsv,
@@ -72,6 +75,7 @@ object SeedColors {
     private val Light = Variant(
         accentSaturation = 0.5f..0.85f,
         accentValue = 0.68f,
+        shadeValues = listOf(0.68f, 0.5f, 0.84f),
         greyAccentValues = listOf(0.2f, 0.35f, 0.52f),
         background = Hsv(0f, 0.05f, 0.98f),
         text = Hsv(0f, 0.35f, 0.22f),
@@ -82,6 +86,7 @@ object SeedColors {
     private val Dark = Variant(
         accentSaturation = 0.3f..0.6f,
         accentValue = 0.92f,
+        shadeValues = listOf(0.92f, 0.7f, 0.5f),
         greyAccentValues = listOf(0.9f, 0.67f, 0.42f),
         background = Hsv(0f, 0.25f, 0.12f),
         text = Hsv(0f, 0.08f, 0.92f),
@@ -92,18 +97,25 @@ object SeedColors {
     /**
      * The light or [dark] palette made from [seeds], in order of importance: the first becomes the
      * accent, the next two the second and third tile colors. Missing ones are the first one's hue
-     * turned a little both ways; grey seeds give greys of different brightness instead.
+     * turned a little both ways, or with [shadeMissing] lighter and darker shades of it; grey seeds give
+     * greys of different brightness instead.
      *
      * @param seeds one to [ACCENTS] opaque colors; more are ignored.
+     * @param shadeMissing whether missing accents are shades of the first seed rather than new hues: for a
+     *   picture whose colors should be shown as they are (a playing cover), where new hues would be colors
+     *   it doesn't have.
      */
-    fun palette(seeds: List<Int>, dark: Boolean): PaletteColors {
+    fun palette(seeds: List<Int>, dark: Boolean, shadeMissing: Boolean = false): PaletteColors {
         require(seeds.isNotEmpty()) { "A theme needs at least one seed color" }
         val variant = if (dark) Dark else Light
         val first = ColorMath.toHsv(seeds.first())
         val accents = (0 until ACCENTS).map { index ->
             val seed = seeds.getOrNull(index)?.let(ColorMath::toHsv)
-                ?: first.copy(hue = first.hue + ACCENT_HUE_OFFSETS[index])
-            accent(seed, variant, index)
+            when {
+                seed != null -> accent(seed, variant, index)
+                shadeMissing -> shade(first, variant, index)
+                else -> accent(first.copy(hue = first.hue + ACCENT_HUE_OFFSETS[index]), variant, index)
+            }
         }
         // Grey seeds have no hue to tint the neutrals with, so they stay plain grey.
         val tint = if (first.saturation < GREY_SATURATION) 0f else 1f
@@ -118,6 +130,16 @@ object SeedColors {
             error = ColorMath.fromHsv(variant.error),
         )
     }
+
+    /** The [index]th accent as a shade of [first]: its hue at that slot's brightness; greys stay greys. */
+    private fun shade(first: Hsv, variant: Variant, index: Int): Int =
+        if (first.saturation < GREY_SATURATION) {
+            accent(first, variant, index)
+        } else {
+            ColorMath.fromHsv(
+                Hsv(first.hue, first.saturation.coerceIn(variant.accentSaturation), variant.shadeValues[index]),
+            )
+        }
 
     /** One accent from [seed]: its hue, with the variant's saturation and brightness. */
     private fun accent(seed: Hsv, variant: Variant, index: Int): Int =

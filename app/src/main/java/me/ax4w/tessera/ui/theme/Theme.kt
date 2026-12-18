@@ -49,7 +49,9 @@ fun TesseraTheme(
     val palette = theme?.variant(darkTheme)
     // The dynamic scheme is read afresh like before, so it follows a wallpaper change.
     val target = when {
-        musicColors != null -> remember(musicColors, darkTheme) { SeedColors.palette(musicColors, darkTheme).toColorScheme() }
+        musicColors != null -> remember(musicColors, darkTheme) {
+            SeedColors.palette(musicColors, darkTheme, shadeMissing = true).toColorScheme()
+        }
         palette != null -> remember(palette) { palette.toColorScheme() }
         darkTheme -> dynamicDarkColorScheme(context)
         else -> dynamicLightColorScheme(context)
