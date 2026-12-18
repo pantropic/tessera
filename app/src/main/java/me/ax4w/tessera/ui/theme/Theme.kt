@@ -10,7 +10,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.ax4w.tessera.colorthemes.SeedColors
 import me.ax4w.tessera.colorthemes.resolveColorTheme
+import me.ax4w.tessera.musiccolors.rememberMusicLookFadeAllowed
 import me.ax4w.tessera.ui.appContainer
 
 /**
@@ -21,15 +23,22 @@ import me.ax4w.tessera.ui.appContainer
  * or dark variant is drawn ([resolveColorTheme]). A color theme recolors Tessera only: the system,
  * other apps and their widgets keep the wallpaper colors.
  *
+ * While music plays with colors from music on, the launcher passes the cover's [musicColors], which win
+ * over both for as long as they are given: nothing is stored, so the usual colors come back on their own.
+ * A new song's colors fade in ([fadingColorScheme]) once the launcher has been on screen for a moment.
+ *
  * Nothing is drawn until the settings are read (a moment at app start), so a chosen theme never
  * flashes the wallpaper colors first; the window behind stays as it is until then.
  *
  * @param darkTheme whether to use the dark variant; follows the system setting by default.
+ * @param musicColors the main colors of the playing cover to draw with instead
+ *   ([me.ax4w.tessera.musiccolors.MusicColors.themeColors]); null for the usual colors.
  * @param content the UI to theme.
  */
 @Composable
 fun TesseraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    musicColors: List<Int>? = null,
     content: @Composable () -> Unit,
 ) {
     val settingsRepository = appContainer().settingsRepository
@@ -39,11 +48,13 @@ fun TesseraTheme(
     val context = LocalContext.current
     val palette = theme?.variant(darkTheme)
     // The dynamic scheme is read afresh like before, so it follows a wallpaper change.
-    val colorScheme = when {
+    val target = when {
+        musicColors != null -> remember(musicColors, darkTheme) { SeedColors.palette(musicColors, darkTheme).toColorScheme() }
         palette != null -> remember(palette) { palette.toColorScheme() }
         darkTheme -> dynamicDarkColorScheme(context)
         else -> dynamicLightColorScheme(context)
     }
+    val colorScheme = fadingColorScheme(target, fadeKey = musicColors, mayFade = rememberMusicLookFadeAllowed())
 
     MaterialTheme(
         colorScheme = colorScheme,

@@ -18,11 +18,13 @@ sealed interface Artwork<out B> {
 }
 
 /**
- * What an app is playing right now, as far as a tile needs it.
+ * What an app is playing right now, as far as a tile and the colors from music need it.
  *
  * @property artwork the cover; apps without one are not "now playing" for tiles.
+ * @property title the item's title, if the app gives one; picks the background of colors from music.
+ * @property artist the item's artist, if the app gives one.
  */
-data class NowPlaying(val artwork: Artwork<Bitmap>)
+data class NowPlaying(val artwork: Artwork<Bitmap>, val title: String? = null, val artist: String? = null)
 
 /**
  * The cover to show out of what a media item offers: a bitmap beats a URI, and within each the art

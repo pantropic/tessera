@@ -2,7 +2,6 @@
 package me.ax4w.tessera.settings
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import java.io.IOException
@@ -10,9 +9,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** Longest side, in pixels, a photo is shrunk to before its colors are counted: plenty for its main colors. */
-private const val PHOTO_SAMPLE_SIDE = 96
+import me.ax4w.tessera.ui.COLOR_SAMPLE_SIDE
+import me.ax4w.tessera.ui.colorSamplePixels
 
 /**
  * The pixels of a small copy of the photo at [uri] (one the user picked), as ARGB, for
@@ -24,7 +22,7 @@ private const val PHOTO_SAMPLE_SIDE = 96
 internal suspend fun readPhotoPixels(context: Context, uri: Uri): IntArray? = withContext(Dispatchers.IO) {
     val bitmap = try {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-            val scale = PHOTO_SAMPLE_SIDE.toFloat() / max(info.size.width, info.size.height)
+            val scale = COLOR_SAMPLE_SIDE.toFloat() / max(info.size.width, info.size.height)
             if (scale < 1f) {
                 decoder.setTargetSize(
                     (info.size.width * scale).roundToInt().coerceAtLeast(1),
@@ -39,7 +37,5 @@ internal suspend fun readPhotoPixels(context: Context, uri: Uri): IntArray? = wi
     } catch (_: SecurityException) {
         return@withContext null
     }
-    val pixels = IntArray(bitmap.width * bitmap.height)
-    bitmap.copy(Bitmap.Config.ARGB_8888, false).getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-    pixels
+    colorSamplePixels(bitmap)
 }

@@ -22,6 +22,7 @@ import me.ax4w.tessera.live.NotificationLiveSource
 import me.ax4w.tessera.live.PhotoLiveSource
 import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.media.MediaSessionRepository
+import me.ax4w.tessera.musiccolors.MusicColorsRepository
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.notifications.NotificationRepository
 import me.ax4w.tessera.photos.PhotoRepository
@@ -86,6 +87,11 @@ class AppContainer(private val context: Context) {
     /** Which apps are playing something with a cover. Starts following the sessions when first used. */
     val mediaSessionRepository: MediaSessionRepository by lazy {
         MediaSessionRepository(context, notificationAccess).also { it.start(applicationScope) }
+    }
+
+    /** Colors from music: the cover's colors and background while something plays, if the user wants them. */
+    val musicColorsRepository: MusicColorsRepository by lazy {
+        MusicColorsRepository(context, mediaSessionRepository.nowPlaying, settingsRepository.settings)
     }
 
     /** Default and installed image-viewing apps, which decide the gallery tiles. */

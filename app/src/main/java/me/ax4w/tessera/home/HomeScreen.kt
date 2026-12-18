@@ -26,6 +26,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.motion.LocalExpressiveMotion
+import me.ax4w.tessera.musiccolors.MusicLook
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
@@ -51,6 +52,8 @@ private enum class HomePage { Start, AppList }
  *   receive it too so they can reset their own state (scroll position, search text, edit mode).
  * @param closingApps where the system asks where an app swiped away should go; the start screen answers.
  * @param enterAnimations when the system is done animating the launcher's window in; the start screen's tiles enter then.
+ * @param musicBackdrop the playing song's look while its background is wanted (colors from music); it hides the
+ *   wallpaper behind the tiles like a solid background does.
  */
 @Composable
 fun HomeScreen(
@@ -58,6 +61,7 @@ fun HomeScreen(
     closingApps: ClosingAppRelay,
     enterAnimations: EnterAnimationSignal,
     modifier: Modifier = Modifier,
+    musicBackdrop: MusicLook? = null,
 ) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
@@ -69,9 +73,11 @@ fun HomeScreen(
     // dimmed); over a solid start background or the app list's opaque surface they follow the
     // light/dark theme.
     val settings by settingsViewModel().settings.collectAsStateWithLifecycle()
+    // The music's background covers the wallpaper in the theme's light or dark, like a solid background.
+    val backgroundMode = if (musicBackdrop != null) BackgroundMode.SolidColor else settings.backgroundMode
     val darkTheme = isSystemInDarkTheme()
     val startDarkIcons = startScreenUsesDarkIcons(
-        mode = settings.backgroundMode,
+        mode = backgroundMode,
         wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
         dimPercent = settings.wallpaperDimPercent,
         darkTheme = darkTheme,
@@ -83,7 +89,7 @@ fun HomeScreen(
     val blur = homeBlur(
         startBlur = settings.startBlur,
         appListBlur = settings.appListBlur,
-        backgroundMode = settings.backgroundMode,
+        backgroundMode = backgroundMode,
         crossWindowBlurEnabled = rememberCrossWindowBlurEnabled(),
     )
     val blurMaxRadiusPx = with(LocalDensity.current) { HOME_BLUR_RADIUS.toPx().roundToInt() }
@@ -123,6 +129,7 @@ fun HomeScreen(
                         enterAnimations = enterAnimations,
                         onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
                         onEditModeChange = { startEditing = it },
+                        musicBackdrop = musicBackdrop,
                     )
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,
@@ -137,7 +144,7 @@ fun HomeScreen(
             }
             // White icons over the wallpaper get a soft shadow behind them; it fades out as the
             // opaque app list slides in. A solid background needs none: the icons follow the theme.
-            if (settings.backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
+            if (backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
                 StatusBarScrim(alpha = { 1f - pagerProgress(pagerState) })
             }
         }

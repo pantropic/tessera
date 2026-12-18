@@ -39,8 +39,9 @@ private const val UNWATCHED_GRACE_MS = 5_000L
  * Which apps are playing something with a cover, from the system's media sessions.
  *
  * Reading other apps' sessions needs notification access, so this listens to the sessions only while
- * [access] is granted, and only while some tile watches [nowPlaying] (the launcher is visible): music
- * playing with the screen off or in another app costs nothing here. When the tiles come back, the
+ * [access] is granted, and only while a tile or the colors from music watch [nowPlaying] (the launcher
+ * is visible): music playing with the screen off or in another app costs nothing here. When the
+ * launcher comes back, the
  * sessions are read once and then followed through their callbacks, which hand over the new playback
  * state or metadata; a cover is scaled down only when the item changes, never on a play, pause or seek.
  *
@@ -66,7 +67,7 @@ class MediaSessionRepository(
     val nowPlaying: StateFlow<Map<String, NowPlaying>> = state.asStateFlow()
 
     /**
-     * Follows the media sessions while [access] is granted and a tile watches, until [scope] ends. Runs
+     * Follows the media sessions while [access] is granted and something watches, until [scope] ends. Runs
      * on the main thread, where the system delivers session callbacks and where all state lives.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -188,11 +189,12 @@ class MediaSessionRepository(
             if (source != null && source == coverSource) return false
             coverSource = source
             val old = cover
-            cover = when (artwork) {
+            val shown = when (artwork) {
                 null -> null
-                is Artwork.Image -> NowPlaying(Artwork.Image(scaledDown(artwork.bitmap)))
-                is Artwork.Link -> NowPlaying(artwork)
+                is Artwork.Image -> Artwork.Image(scaledDown(artwork.bitmap))
+                is Artwork.Link -> artwork
             }
+            cover = shown?.let { NowPlaying(it, title = source?.title, artist = source?.artist) }
             return cover != old
         }
     }

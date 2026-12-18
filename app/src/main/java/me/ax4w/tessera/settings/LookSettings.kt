@@ -15,7 +15,8 @@ import me.ax4w.tessera.apps.HiddenApps
 private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
 /**
- * The Colors page: light or dark theme, wallpaper colors or a color theme, and the tiles' color.
+ * The Colors page: light or dark theme, wallpaper colors or a color theme, the tiles' color, and colors
+ * from music.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseColorTheme opens the color theme list.
@@ -42,6 +43,7 @@ internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> U
             supportingText = settings.tileColorMode.summary(),
             glyph = { TileColorSwatch(it) },
         )
+        MusicColorSettingItems(settings)
     }
 }
 

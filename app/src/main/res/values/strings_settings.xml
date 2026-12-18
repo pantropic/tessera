@@ -6,7 +6,7 @@
     <string name="settings_back">Back</string>
 
     <string name="settings_section_colors">Colors</string>
-    <string name="settings_colors_summary">Light or dark, color theme and tile color</string>
+    <string name="settings_colors_summary">Light or dark, color theme, tile color and colors from music</string>
     <string name="settings_section_start_screen">Start screen</string>
     <string name="settings_start_screen_summary">Background, glass, spacing, labels and buttons</string>
     <string name="settings_section_icons">Icons</string>
@@ -84,7 +84,7 @@
     <string name="settings_notifications_count_only">Count only</string>
     <string name="settings_notifications_off">Off</string>
     <string name="settings_notification_access">Allow notification access</string>
-    <string name="settings_notification_access_summary">Needed for notification counts, previews and now playing</string>
+    <string name="settings_notification_access_summary">Needed for notification counts, previews, now playing and colors from music</string>
     <string name="settings_live_photos">Photo slideshow</string>
     <string name="settings_live_photos_summary">Gallery app tiles show your photos</string>
     <string name="settings_live_media">Now playing</string>

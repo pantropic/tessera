@@ -47,6 +47,8 @@ app/src/main/java/me/ax4w/tessera/
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
+  musiccolors/ colors from music: a playing cover's colors for the theme, the generated background (style
+               by the cover's mood, layout by the song's seed), fades
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
@@ -178,7 +180,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 ## Product decisions to respect
 
-- Settings main list (`SettingsPage.topics`): Colors (theme, wallpaper colors or color theme, tile color), Start
+- Settings main list (`SettingsPage.topics`): Colors (theme, wallpaper colors or color theme, tile color, colors from music), Start
   screen (groups "Behind the tiles", "Layout", "Below the tiles"), Icons (theming, icon pack, shortcuts on large
   tiles), Expressive motion, App list, Live tiles, Weather, Backup, Experimental, About. Sorted by what users think
   of, not by code area; a long page gets group headings (`SettingsSection` titles) rather than a new topic.
@@ -307,6 +309,23 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   shade blurs. A per-tile frosted look was tried and dropped (2026-12-16): real per-shape blur needs the blocked hidden
   `BackgroundBlurDrawable` (rounded rectangles only), and faking it (grain, then a milky veil with sheen and a light
   edge) looked dirty or like iOS/Fluent rather than Material.
+- Colors from music (Colors page, issue #8; keys `music_colors` off by default, `music_tile_colors` and
+  `music_background` on, shown only while the main switch is on; needs notification access): while something
+  plays, the launcher (start screen, app list, folders; never Settings, the weather screen or the theme editor)
+  takes the cover's main colors (`SeedColors.fromPixels`/`palette`, passed to `TesseraTheme` as `musicColors`)
+  and/or draws a background made from them behind the tiles (`musiccolors/MusicBackdrop`, over the chosen
+  background, which it hides like a solid one: bar icons and blur follow `SolidColor` meanwhile). Nothing is
+  stored, so the usual look comes back on its own, 3 s after playback stops (so skipping a song doesn't flash).
+  The background is never the cover image (resolution) and never the system wallpaper (can't be restored,
+  recolors the whole phone); the lock screen is out for now (a Tessera live wallpaper would be the only way,
+  untested). There is no style picker: the cover's `CoverMood` (share of strong color) picks the style (calm:
+  `Glow`, vivid: `Shapes`, in between: the song), and the song's `SongSeed` (our own FNV-1a hash of artist and
+  title, the cover colors without names; `SeededRandom` is SplitMix64, both pinned by tests so a song keeps its
+  background across versions) lays it out. Every style must stay calm behind tiles with any colors, light and
+  dark, as nobody can switch away from one; Mosaic and Hills were tried and dropped. New songs fade in
+  (`MUSIC_LOOK_FADE_MS`) once the launcher has been resumed for `MUSIC_LOOK_SETTLE_MS`; changes found on the way
+  home snap. Covers are read only while the launcher is visible (the repository collects `nowPlaying` only while
+  the setting is on and the launcher collects it), once per song, at 96 px.
 - Tile color (Colors page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current

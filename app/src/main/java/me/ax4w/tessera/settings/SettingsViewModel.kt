@@ -259,6 +259,21 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setPhotoSource(source) }
     }
 
+    /** Turns colors from music on or off. */
+    fun setMusicColors(enabled: Boolean) {
+        viewModelScope.launch { repository.setMusicColors(enabled) }
+    }
+
+    /** Turns taking the cover's colors for the launcher on or off. */
+    fun setMusicTileColors(enabled: Boolean) {
+        viewModelScope.launch { repository.setMusicTileColors(enabled) }
+    }
+
+    /** Turns the background made from the cover's colors on or off. */
+    fun setMusicBackground(enabled: Boolean) {
+        viewModelScope.launch { repository.setMusicBackground(enabled) }
+    }
+
     /** Turns now-playing info on media app tiles on or off. */
     fun setLiveMedia(enabled: Boolean) {
         viewModelScope.launch { repository.setLiveMedia(enabled) }

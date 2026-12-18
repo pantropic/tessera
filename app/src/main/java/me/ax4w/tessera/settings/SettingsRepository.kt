@@ -53,6 +53,9 @@ class SettingsRepository(context: Context) {
             colorTheme = prefs[Keys.COLOR_THEME] ?: defaults.colorTheme,
             customColorThemes = CustomColorThemes.decode(prefs[Keys.CUSTOM_COLOR_THEMES]),
             tileColorMode = TileColorMode.fromStored(prefs[Keys.TILE_COLOR_MODE]),
+            musicColors = prefs[Keys.MUSIC_COLORS] ?: defaults.musicColors,
+            musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
+            musicBackground = prefs[Keys.MUSIC_BACKGROUND] ?: defaults.musicBackground,
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
@@ -236,6 +239,21 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.PHOTO_SOURCE] = PhotoSource.encode(source) }
     }
 
+    /** Turns colors from music on or off. */
+    suspend fun setMusicColors(enabled: Boolean) {
+        store.edit { it[Keys.MUSIC_COLORS] = enabled }
+    }
+
+    /** Turns taking the cover's colors for the launcher on or off, while colors from music is on. */
+    suspend fun setMusicTileColors(enabled: Boolean) {
+        store.edit { it[Keys.MUSIC_TILE_COLORS] = enabled }
+    }
+
+    /** Turns the background made from the cover's colors on or off, while colors from music is on. */
+    suspend fun setMusicBackground(enabled: Boolean) {
+        store.edit { it[Keys.MUSIC_BACKGROUND] = enabled }
+    }
+
     /** Turns now-playing info on media app tiles on or off. */
     suspend fun setLiveMedia(enabled: Boolean) {
         store.edit { it[Keys.LIVE_MEDIA] = enabled }
@@ -354,6 +372,9 @@ class SettingsRepository(context: Context) {
         val COLOR_THEME = stringPreferencesKey("color_theme")
         val CUSTOM_COLOR_THEMES = stringPreferencesKey("custom_color_themes")
         val TILE_COLOR_MODE = stringPreferencesKey("tile_color_mode")
+        val MUSIC_COLORS = booleanPreferencesKey("music_colors")
+        val MUSIC_TILE_COLORS = booleanPreferencesKey("music_tile_colors")
+        val MUSIC_BACKGROUND = booleanPreferencesKey("music_background")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")

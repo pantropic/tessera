@@ -6,8 +6,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.GestureNavContract
@@ -25,7 +27,8 @@ import me.ax4w.tessera.widgets.WidgetHost
  * `singleTask`, pressing home while it is already open arrives in [onNewIntent], which updates
  * [homeSignal] so the UI can return to its initial state (animated only if already on home); the system's
  * [GestureNavContract], when the user swiped home from an app, goes to [closingApps]. On first run the setup
- * ([OnboardingGate]) comes before the home screen.
+ * ([OnboardingGate]) comes before the home screen. While music plays with colors from music on, the theme
+ * and the start screen's background follow its cover ([me.ax4w.tessera.musiccolors.MusicColorsRepository]).
  */
 class MainActivity : ComponentActivity() {
 
@@ -41,9 +44,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val musicColorsRepository = (application as TesseraApp).container.musicColorsRepository
         setContent {
-            TesseraTheme {
-                OnboardingGate { HomeScreen(homeSignal = homeSignal.value, closingApps = closingApps, enterAnimations = enterAnimations) }
+            // Collected only while the launcher is visible: music playing elsewhere costs nothing.
+            val music by musicColorsRepository.colors.collectAsStateWithLifecycle(initialValue = null)
+            TesseraTheme(musicColors = music?.themeColors) {
+                OnboardingGate {
+                    HomeScreen(
+                        homeSignal = homeSignal.value,
+                        closingApps = closingApps,
+                        enterAnimations = enterAnimations,
+                        musicBackdrop = music?.backdrop,
+                    )
+                }
             }
         }
     }
