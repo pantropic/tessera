@@ -10,12 +10,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 
 /** Fraction (1/n) of the width a page travels while sliding between two pages. */
@@ -110,14 +115,29 @@ private fun SettingsMainScreen(onBack: () -> Unit, onOpen: (SettingsPage) -> Uni
 }
 
 /**
- * The frame of a topic page: the topic's title in the app bar and its settings as one group.
+ * The frame of a topic page: the topic's title in the app bar, an optional explanation above, and its settings as
+ * one group.
  *
  * @param topic the page, for its title.
  * @param onBack called when the back arrow is tapped.
+ * @param intro what the page is about, shown above its settings; null for none.
  */
 @Composable
-internal fun SettingsTopicScreen(topic: SettingsPage, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsTopicScreen(
+    topic: SettingsPage,
+    onBack: () -> Unit,
+    intro: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     SettingsScaffold(title = stringResource(topic.titleRes()), onBack = onBack) {
+        if (intro != null) {
+            Text(
+                text = intro,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            )
+        }
         SettingsSection(title = null, content = content)
     }
 }

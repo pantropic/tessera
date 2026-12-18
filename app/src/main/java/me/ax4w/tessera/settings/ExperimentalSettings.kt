@@ -18,7 +18,7 @@ import me.ax4w.tessera.R
 internal fun ExperimentalSettingsScreen(onBack: () -> Unit, onOpenLockScreenMusic: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    SettingsTopicScreen(SettingsPage.Experimental, onBack) {
+    SettingsTopicScreen(SettingsPage.Experimental, onBack, intro = stringResource(R.string.experimental_intro)) {
         SwitchSettingItem(
             title = stringResource(R.string.experimental_close_into_tiles),
             supportingText = stringResource(R.string.experimental_close_into_tiles_summary),
