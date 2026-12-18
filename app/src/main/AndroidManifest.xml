@@ -179,6 +179,19 @@
             session manager show the cover of what's playing. Bound by the system only after the
             user grants notification access; nothing is stored.
         -->
+        <!-- Experimental: the lock screen wallpaper with the playing song's colors and cover. -->
+        <service
+            android:name=".lockscreen.LockScreenWallpaperService"
+            android:exported="true"
+            android:label="@string/lock_screen_wallpaper"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/lock_screen_wallpaper" />
+        </service>
         <service
             android:name=".notifications.TesseraNotificationListener"
             android:exported="true"

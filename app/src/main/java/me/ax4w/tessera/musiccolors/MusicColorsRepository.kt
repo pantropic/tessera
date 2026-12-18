@@ -77,39 +77,61 @@ class MusicColorsRepository(
         }
         .distinctUntilChanged()
 
+    /**
+     * What plays with its cover up to [coverSide] pixels, kept [STOPPED_GRACE_MS] after it stopped, whatever
+     * the colors from music switches say: for the lock screen wallpaper, which the user turned on on its own.
+     * Follows the music only while collected.
+     */
+    fun playingWithCover(coverSide: Int): Flow<PlayingLook?> = playing(coverSide)
+
     /** The look of what plays, kept [STOPPED_GRACE_MS] after it stopped. */
+    private fun looks(): Flow<MusicLook?> = playing(COLOR_SAMPLE_SIDE).map { it?.look }.distinctUntilChanged()
+
+    /**
+     * What plays with its cover, a link's loaded at up to [coverSide] pixels, kept [STOPPED_GRACE_MS] after
+     * it stopped.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun looks(): Flow<MusicLook?> = nowPlaying
+    private fun playing(coverSide: Int): Flow<PlayingLook?> = nowPlaying
         // Apps can play at once (a game's music, a video beside a song, casting); the first is the system's
         // pick, the most recently active one.
         .map { it.values.firstOrNull() }
         .distinctUntilChanged()
-        .mapLatest { playing -> playing?.let { lookOf(it) } }
+        .mapLatest { playing -> playing?.let { lookOf(it, coverSide) } }
         .transformLatest { look ->
             if (look == null) delay(STOPPED_GRACE_MS)
             emit(look)
         }
         .distinctUntilChanged()
 
-    /** The look of [playing]'s cover and song; null if the cover can't be read. */
-    private suspend fun lookOf(playing: NowPlaying): MusicLook? = withContext(Dispatchers.Default) {
+    /** The look of [playing]'s cover and song, with the cover; null if the cover can't be read. */
+    private suspend fun lookOf(playing: NowPlaying, coverSide: Int): PlayingLook? = withContext(Dispatchers.Default) {
         val bitmap = when (val artwork = playing.artwork) {
             is Artwork.Image -> artwork.bitmap
-            is Artwork.Link -> load(artwork.uri)
-        }
-        bitmap?.let { MusicLook.of(colorSamplePixels(it), playing.title, playing.artist) }
+            is Artwork.Link -> load(artwork.uri, coverSide)
+        } ?: return@withContext null
+        MusicLook.of(colorSamplePixels(bitmap), playing.title, playing.artist)?.let { PlayingLook(it, bitmap) }
     }
 
     /**
-     * The cover at [uri], small, through the same image loader the tiles show it with; null if it can't be
-     * loaded (gone, not allowed, not an image).
+     * The cover at [uri], at most [side] pixels, through the same image loader the tiles show it with; null
+     * if it can't be loaded (gone, not allowed, not an image).
      */
-    private suspend fun load(uri: String): Bitmap? {
+    private suspend fun load(uri: String, side: Int): Bitmap? {
         val request = ImageRequest.Builder(context)
             .data(uri)
-            .size(Size(COLOR_SAMPLE_SIDE, COLOR_SAMPLE_SIDE))
+            .size(Size(side, side))
             .allowHardware(false)
             .build()
         return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
     }
 }
+
+/**
+ * A playing song's look together with its cover.
+ *
+ * @property look the song's colors and background.
+ * @property cover the cover the colors were read from, as big as the app gave it (at most what was asked for
+ *   a link's).
+ */
+data class PlayingLook(val look: MusicLook, val cover: Bitmap)

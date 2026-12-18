@@ -49,6 +49,7 @@ app/src/main/java/me/ax4w/tessera/
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
   musiccolors/ colors from music: a playing cover's colors for the theme, the generated glow background
                (laid out by the song's seed), fades
+  lockscreen/  "Music on the lock screen" (Experimental): the lock screen live wallpaper, its kept picture, placement math
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
@@ -377,6 +378,17 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   answer a frame later is ignored. Tile bounds are predicted for the home state (pager on the start page,
   scrolled to the top) and must not be clipped to the window. Not gated by Android version (the contract
   exists since API 30); on systems whose recents never ask, nothing happens.
+  Second: "Music on the lock screen" (`lockscreen/`, Android 14+ only, hidden before: older versions can't give the
+  lock screen a live wallpaper of its own). Tessera's live wallpaper (`LockScreenWallpaperService`) goes on the lock
+  screen only; the home screen keeps the system wallpaper. Touching the row picks a picture (system photo picker, no
+  permission), kept in Tessera's files at the upright screen's size (`PictureFit.keptSize`), then opens the system
+  preview where the user picks "Lock screen". No stored switch: whether it is set is the system's to say
+  (`getWallpaperInfo(FLAG_LOCK)`), and it is turned off by setting another lock screen wallpaper. While music plays
+  (any player, independent of "Colors from music", needs notification access) it shows the song's glow with the
+  cover in front, blurred copy behind and edges fading into the glow (`LockScreenScene`); otherwise the picture.
+  It follows the music only while visible, and tells the system the colors of what it shows so the lock screen's
+  clock stays readable. Making the whole system follow the music through a home screen live wallpaper was tried
+  (branch `live-wallpaper-spike`) and dropped: Android applies a live wallpaper's colors only on screen off, if at all.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

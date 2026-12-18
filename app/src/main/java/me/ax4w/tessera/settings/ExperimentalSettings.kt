@@ -24,5 +24,6 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
             checked = settings.closeAppsIntoTiles,
             onCheckedChange = viewModel::setCloseAppsIntoTiles,
         )
+        LockScreenMusicItem()
     }
 }

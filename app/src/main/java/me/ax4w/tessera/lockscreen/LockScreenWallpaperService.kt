@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.ax4w.tessera.lockscreen
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.app.WallpaperColors
+import android.content.res.Configuration
+import android.graphics.RenderNode
+import android.os.SystemClock
+import android.service.wallpaper.WallpaperService
+import android.view.SurfaceHolder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.ax4w.tessera.TesseraApp
+import me.ax4w.tessera.musiccolors.MUSIC_LOOK_FADE_MS
+import me.ax4w.tessera.musiccolors.mayFadeMusicLook
+
+/** Longest side of a cover loaded from a link, in pixels; covers apps hand over are kept up to the same. */
+private const val COVER_SIDE = 640
+
+/**
+ * The lock screen wallpaper (Experimental, Android 14 and newer, where the lock screen can have a live
+ * wallpaper of its own): the user's picture, and while music plays the song's glow with its cover blurring
+ * into it. The home screen keeps the system wallpaper.
+ *
+ * The music is followed only while the wallpaper is visible, so never with the screen off. The system is told
+ * the colors of what is shown, so the lock screen's clock and text stay readable; on Android 14 and newer the
+ * system's own colors follow the home screen wallpaper, so they don't change with the music.
+ */
+class LockScreenWallpaperService : WallpaperService() {
+
+    override fun onCreateEngine(): Engine = LockScreenEngine()
+
+    /** What is shown, with the colors the system was told for it. */
+    private data class Shown(val scene: LockScene, val colors: WallpaperColors?)
+
+    /** One drawn wallpaper: the lock screen's, or the system's preview of it. */
+    private inner class LockScreenEngine : Engine() {
+        private val container get() = (application as TesseraApp).container
+        private val scope = MainScope()
+        private var watching: Job? = null
+
+        /** Since when the wallpaper has been visible ([SystemClock.uptimeMillis]); null while it isn't. */
+        private var visibleSince: Long? = null
+        private var frame = PixelSize(0, 0)
+        private var dark = false
+
+        /** The user's picture, the song that plays, and what shows when neither does. */
+        private var picture: Shown? = null
+        private var music: Shown? = null
+        private var resting: Shown? = null
+
+        /** What is shown or fading in. */
+        private var shown: Shown? = null
+
+        /** Drawn fully, under [top]. */
+        private var base: RenderNode? = null
+
+        /** Fading in over [base], or null. */
+        private var top: RenderNode? = null
+        private var fade: ValueAnimator? = null
+
+        override fun onCreate(surfaceHolder: SurfaceHolder) {
+            super.onCreate(surfaceHolder)
+            dark = isDark()
+            scope.launch {
+                container.lockScreenPicture.changes.collect {
+                    picture = loadPicture()
+                    showWhatFits()
+                }
+            }
+        }
+
+        override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+            super.onSurfaceChanged(holder, format, width, height)
+            val size = PixelSize(width, height)
+            if (size == frame) return
+            frame = size
+            scope.launch {
+                resting = shownOf(LockScene.Resting)
+                music = music?.let { shownOf(it.scene) }
+                redraw()
+                showWhatFits()
+            }
+        }
+
+        override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) = draw()
+
+        override fun onVisibilityChanged(visible: Boolean) {
+            watching?.cancel()
+            if (!visible) {
+                visibleSince = null
+                watching = null
+                return
+            }
+            visibleSince = SystemClock.uptimeMillis()
+            watching = scope.launch {
+                if (isDark() != dark) {
+                    dark = isDark()
+                    resting = shownOf(LockScene.Resting)
+                    music = music?.let { shownOf(it.scene) }
+                    redraw()
+                }
+                container.musicColorsRepository.playingWithCover(COVER_SIDE).collect { playing ->
+                    music = playing?.let { shownOf(LockScene.Music(it)) }
+                    showWhatFits()
+                }
+            }
+            draw()
+        }
+
+        override fun onComputeColors(): WallpaperColors? = shown?.colors
+
+        override fun onDestroy() {
+            scope.cancel()
+            fade?.cancel()
+            base?.discardDisplayList()
+            top?.discardDisplayList()
+            super.onDestroy()
+        }
+
+        /** Whether the system is in its dark theme. */
+        private fun isDark() =
+            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+        /** The kept picture, with its colors; null without one. */
+        private suspend fun loadPicture(): Shown? {
+            val pictures = container.lockScreenPicture
+            val full = pictures.load() ?: return null
+            val colors = pictures.loadSmall()?.let { small ->
+                withContext(Dispatchers.Default) { colorsOf(LockScene.Picture(small), frame, dark) }
+            }
+            return Shown(LockScene.Picture(full), colors)
+        }
+
+        /** [scene] with its colors, counted off the main thread; without colors until the size is known. */
+        private suspend fun shownOf(scene: LockScene): Shown {
+            if (frame.width <= 0 || frame.height <= 0) return Shown(scene, null)
+            val size = frame
+            val dark = dark
+            return Shown(scene, withContext(Dispatchers.Default) { colorsOf(scene, size, dark) })
+        }
+
+        /** Shows the music, else the picture, else the resting glow: fading if the lock screen has been up a moment. */
+        private suspend fun showWhatFits() {
+            val next = music ?: picture ?: resting ?: shownOf(LockScene.Resting).also { resting = it }
+            if (next == shown) return
+            val fades = isVisible && mayFadeMusicLook(visibleSince, SystemClock.uptimeMillis())
+            show(next, fades)
+            notifyColorsChanged()
+        }
+
+        /** Shows [next] in place of what is shown, fading it in over [MUSIC_LOOK_FADE_MS] if [fades]. */
+        private fun show(next: Shown, fades: Boolean) {
+            shown = next
+            if (frame.width <= 0 || frame.height <= 0) return
+            val node = recordScene(next.scene, frame, dark)
+            // A fade still running ends where it was going, and the new one starts from there.
+            fade?.cancel()
+            top?.let { settled ->
+                base?.discardDisplayList()
+                base = settled
+                top = null
+            }
+            if (!fades || base == null) {
+                base?.discardDisplayList()
+                base = node
+                draw()
+                return
+            }
+            top = node.apply { setAlpha(0f) }
+            fade = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = MUSIC_LOOK_FADE_MS.toLong()
+                addUpdateListener {
+                    node.setAlpha(it.animatedValue as Float)
+                    draw()
+                }
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            if (top !== node) return
+                            node.setAlpha(1f)
+                            base?.discardDisplayList()
+                            base = node
+                            top = null
+                            draw()
+                        }
+                    },
+                )
+                start()
+            }
+        }
+
+        /** Records what is shown again (new size or colors) and draws it at once. */
+        private fun redraw() {
+            fade?.cancel()
+            top?.discardDisplayList()
+            top = null
+            base?.discardDisplayList()
+            base = shown?.takeIf { frame.width > 0 && frame.height > 0 }?.let { recordScene(it.scene, frame, dark) }
+            draw()
+        }
+
+        /** Puts [base] and the fading [top] on the surface. */
+        private fun draw() {
+            val base = base ?: return
+            val holder = surfaceHolder
+            val canvas = try {
+                holder.lockHardwareCanvas()
+            } catch (_: IllegalStateException) {
+                null
+            } ?: return
+            try {
+                canvas.drawRenderNode(base)
+                top?.let(canvas::drawRenderNode)
+            } finally {
+                holder.unlockCanvasAndPost(canvas)
+            }
+        }
+    }
+}

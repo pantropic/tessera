@@ -6,4 +6,11 @@
     <string name="experimental_summary">Features that may not work on every phone</string>
     <string name="experimental_close_into_tiles">Close apps into their tiles</string>
     <string name="experimental_close_into_tiles_summary">Swiping home shrinks the app back into its tile or folder. Needs gesture navigation and works on Pixel and similar phones; on others nothing changes.</string>
+    <string name="lock_screen_music">Music on the lock screen</string>
+    <string name="lock_screen_music_off">Choose a picture for your lock screen. While music plays, it gives way to the song\'s colors and cover. When your phone asks where to set it, choose \"Lock screen\".</string>
+    <string name="lock_screen_music_on">On. Touch to choose another picture. To turn it off, set a different lock screen wallpaper in your phone\'s settings.</string>
+    <string name="lock_screen_music_unreadable">That picture can\'t be used. Try another one.</string>
+    <string name="lock_screen_music_no_preview">Your phone doesn\'t let apps set a moving wallpaper.</string>
+    <string name="lock_screen_wallpaper">Tessera music</string>
+    <string name="lock_screen_wallpaper_description">Your picture, with the playing song\'s colors and cover</string>
 </resources>

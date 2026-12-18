@@ -50,7 +50,7 @@ internal fun MusicBackdrop(look: MusicLook?, modifier: Modifier = Modifier) {
 }
 
 /** Draws [plan] in [colors]: the background color, then every pool, back to front. */
-private fun DrawScope.drawBackdrop(plan: BackdropPlan, colors: BackdropColors) {
+internal fun DrawScope.drawBackdrop(plan: BackdropPlan, colors: BackdropColors) {
     drawRect(Color(colors.background))
     for (pool in plan.pools) {
         val color = Color(colors.of(pool))
