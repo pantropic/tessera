@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
 import me.ax4w.tessera.media.Artwork
+import me.ax4w.tessera.media.MAX_ARTWORK_SIDE
 import me.ax4w.tessera.media.NowPlaying
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.ui.COLOR_SAMPLE_SIDE
@@ -32,8 +33,8 @@ import me.ax4w.tessera.ui.colorSamplePixels
  */
 private const val STOPPED_GRACE_MS = 1_000L
 
-/** Longest side of a cover loaded from a link, in pixels; covers apps hand over are kept up to the same. */
-const val MUSIC_COVER_SIDE = 640
+/** Longest side of a cover loaded from a link, in pixels: the same as covers apps hand over are kept at. */
+const val MUSIC_COVER_SIDE = MAX_ARTWORK_SIDE
 
 /**
  * Colors from music: while something plays, the launcher takes the cover's colors ([MusicLook]); when the music
@@ -123,7 +124,7 @@ class MusicColorsRepository(
 /**
  * A playing song's look together with its cover.
  *
- * @property look the song's colors and background.
+ * @property look the song's colors.
  * @property cover the cover the colors were read from, as big as the app gave it (at most what was asked for
  *   a link's).
  */

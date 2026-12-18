@@ -131,8 +131,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
   loses the finger when edit mode starts mid-gesture. Keep all of that working.
 - Media covers override notification faces and the badge while playing (`FaceStack.of`). Media sessions are
-  followed only while a tile collects `nowPlaying` (its `subscriptionCount`, 5 s grace), from the callbacks'
-  own data; a cover is scaled only when the item changes. Never re-query sessions per callback.
+  followed only while someone collects `nowPlaying` (its `subscriptionCount`, 5 s grace): tiles and colors from music
+  while the launcher is visible, the music wallpaper while it is set. From the callbacks' own data; a cover is scaled
+  only when it changes. Never re-query sessions per callback. Skipping and connecting count as playing, and the next
+  item's cover shows only once it settled (`nextCoverStep`: a link or a see-through picture waits up to 1 s for an
+  opaque cover, an opaque one 200 ms), because Spotify sends stand-ins first (a link answering with a placeholder
+  record, and for the lock screen an empty or placeholder picture).
 - Home signal (`home/HomeSignal`, `HomeSignalEffect`): UI resets snap (no animation) when the user
   returns to the launcher from another task, and animate only when the launcher was already on screen
   (`isAlreadyOnHome`, Launcher3 style); never animate under the system's own home transition. Settings

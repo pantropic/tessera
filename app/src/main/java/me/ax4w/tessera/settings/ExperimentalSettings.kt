@@ -12,7 +12,7 @@ import me.ax4w.tessera.R
  * some phones or stop working after a system update. All of them are off by default.
  *
  * @param onBack called when the back arrow is tapped.
- * @param onOpenLockScreenMusic called to open the "Music on the lock screen" page.
+ * @param onOpenLockScreenMusic called to open the "Music wallpaper" page.
  */
 @Composable
 internal fun ExperimentalSettingsScreen(onBack: () -> Unit, onOpenLockScreenMusic: () -> Unit) {

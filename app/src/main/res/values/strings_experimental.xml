@@ -8,6 +8,7 @@
     <string name="experimental_close_into_tiles_summary">Swiping home shrinks the app back into its tile or folder. Needs gesture navigation and works on Pixel and similar phones; on others nothing changes.</string>
     <string name="lock_screen_music">Music wallpaper</string>
     <string name="lock_screen_music_summary">A wallpaper with your own picture that turns into the playing song\'s cover, blurred</string>
+    <!-- The Experimental row while the wallpaper is set; %1$s is where, e.g. "Lock screen". -->
     <string name="lock_screen_music_summary_on">On: %1$s</string>
     <string name="lock_screen_picture">Your picture</string>
     <string name="lock_screen_music_off">Shown while no music plays. Choose one, then choose where your phone should show the wallpaper. Some phones, like Samsung\'s, only offer the lock screen together with the home screen.</string>
@@ -15,7 +16,9 @@
     <string name="lock_screen_music_unreadable">That picture can\'t be used. Try another one.</string>
     <string name="lock_screen_music_no_preview">Your phone doesn\'t let apps set a moving wallpaper.</string>
     <string name="lock_screen_place">Where it shows</string>
+    <!-- %1$s is where the wallpaper is set, e.g. "Lock screen". -->
     <string name="lock_screen_place_summary">%1$s. Touch to add the other screen.</string>
+    <!-- %1$s is "Home and lock screen". -->
     <string name="lock_screen_place_both_summary">%1$s. To keep it on one screen, set another wallpaper on the other one in your phone\'s settings.</string>
     <string name="lock_screen_place_lock">Lock screen</string>
     <string name="lock_screen_place_home">Home screen</string>
@@ -31,6 +34,7 @@
     <string name="lock_screen_cover_height">Cover position</string>
     <string name="lock_screen_cover_height_top">At the top</string>
     <string name="lock_screen_cover_height_bottom">At the bottom</string>
+    <!-- The cover position slider's value; %1$d is the percent from the top of the screen. -->
     <string name="lock_screen_cover_height_value">%1$d %% down</string>
     <string name="lock_screen_wallpaper">Tessera music</string>
     <string name="lock_screen_wallpaper_description">Your picture, and the playing song\'s blurred cover</string>

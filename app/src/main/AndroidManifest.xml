@@ -174,12 +174,7 @@
             </intent-filter>
         </activity>
 
-        <!--
-            Reads notifications for the counts and previews on app tiles, and lets the media
-            session manager show the cover of what's playing. Bound by the system only after the
-            user grants notification access; nothing is stored.
-        -->
-        <!-- Experimental: the lock screen wallpaper with the playing song's colors and cover. -->
+        <!-- Experimental: the music wallpaper, the user's picture and the playing song's blurred cover. -->
         <service
             android:name=".lockscreen.LockScreenWallpaperService"
             android:exported="true"
@@ -192,6 +187,12 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/lock_screen_wallpaper" />
         </service>
+
+        <!--
+            Reads notifications for the counts and previews on app tiles, and lets the media
+            session manager show the cover of what's playing. Bound by the system only after the
+            user grants notification access; nothing is stored.
+        -->
         <service
             android:name=".notifications.TesseraNotificationListener"
             android:exported="true"

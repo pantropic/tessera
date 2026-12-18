@@ -130,7 +130,6 @@ fun SettingsItem(
  * @param checked current state.
  * @param onCheckedChange called with the new state when the row is tapped.
  * @param supportingText optional explanation under the title.
- * @param enabled false while something else decides it: greyed out, and touching it does nothing.
  */
 @Composable
 fun SwitchSettingItem(
@@ -139,13 +138,12 @@ fun SwitchSettingItem(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
-    enabled: Boolean = true,
 ) {
     SettingsItem(
         title = title,
         supportingText = supportingText,
-        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
-        trailing = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        trailing = { Switch(checked = checked, onCheckedChange = null) },
     )
 }
 

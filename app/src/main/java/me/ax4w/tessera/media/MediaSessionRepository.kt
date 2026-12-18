@@ -30,7 +30,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import me.ax4w.tessera.notifications.NotificationAccess
 
 /** Longest side of a cover kept in memory, in pixels; tiles are at most about 400dp. */
-private const val MAX_ARTWORK_SIDE = 640
+const val MAX_ARTWORK_SIDE = 640
 
 /**
  * How long sessions stay followed after the last tile stopped watching, so a tile restarting its faces
@@ -39,28 +39,28 @@ private const val MAX_ARTWORK_SIDE = 640
 private const val UNWATCHED_GRACE_MS = 5_000L
 
 /**
- * How long the next item's cover must stay the same before it shows, in milliseconds. Spotify sends a new song
- * with stand-ins before its cover: a link into its own provider (which answers with a placeholder record until the
- * cover is fetched), and for the lock screen a large picture that is empty or the placeholder record, each a few
- * hundred ms or less before the real cover (logged on a Pixel). The last cover shows until the new one settles.
+ * How long the next item's proper cover must stay the same before it shows, in milliseconds, in case another
+ * follows ([nextCoverStep]).
  */
 private const val NEXT_COVER_SETTLE_MS = 200L
 
 /**
- * How long the next item waits for a proper cover when it comes with only a link or a see-through picture
- * ([isOpaqueCover]), before that is shown after all.
+ * How long the next item waits for a proper cover when it comes with a stand-in (a link or a see-through picture,
+ * [nextCoverStep]), before the stand-in shows after all. Spotify's real cover follows its stand-ins within a few
+ * hundred milliseconds (logged on a Pixel).
  */
-private const val LINK_ONLY_WAIT_MS = 1_000L
+private const val STAND_IN_WAIT_MS = 1_000L
 
 /**
  * Which apps are playing something with a cover, from the system's media sessions.
  *
  * Reading other apps' sessions needs notification access, so this listens to the sessions only while
- * [access] is granted, and only while a tile or the colors from music watch [nowPlaying] (the launcher
- * is visible): music playing with the screen off or in another app costs nothing here. When the
- * launcher comes back, the
- * sessions are read once and then followed through their callbacks, which hand over the new playback
- * state or metadata; a cover is scaled down only when the item changes, never on a play, pause or seek.
+ * [access] is granted, and only while someone watches [nowPlaying]: tiles and the colors from music while the
+ * launcher is visible, and the music wallpaper for as long as it is set. Without the music wallpaper, music
+ * playing with the screen off or in another app costs nothing here. When watching starts, the sessions are read
+ * once and then followed through their callbacks, which hand over the new playback state or metadata; a cover is
+ * scaled down only when it changes, never on a play, pause or seek. The next item's cover shows once it settled
+ * ([nextCoverStep]), so stand-ins sent before the real cover never flash.
  *
  * @param context the application context.
  * @param access whether notification access is granted, and the listener it is granted to.
@@ -161,7 +161,7 @@ class MediaSessionRepository(
      * when following starts.
      */
     private inner class FollowedSession(val controller: MediaController) : MediaController.Callback() {
-        /** Whether it plays (or buffers to play). */
+        /** Whether it plays, or is on the way to the next sound ([isNowPlayingState]). */
         var playing = isNowPlayingState(controller.playbackState?.state)
             private set
 
@@ -170,13 +170,15 @@ class MediaSessionRepository(
             private set
 
         /** What the [cover] was made from, so metadata re-sent for the same item doesn't scale it again. */
-        private var coverSource: CoverSource? = null
+        private var shownOffer: CoverOffer<ItemId>? = null
 
         /**
-         * The next item and its latest cover, waiting to settle ([NEXT_COVER_SETTLE_MS], [LINK_ONLY_WAIT_MS]) while
-         * the last item's cover still shows; null if none waits.
+         * The next item's latest cover and what it was made from, waiting to settle ([NEXT_COVER_SETTLE_MS],
+         * [STAND_IN_WAIT_MS]) while the last item's cover still shows; null if none waits.
          */
-        private var waiting: Pair<CoverSource, Artwork<Bitmap>>? = null
+        private var waiting: Pair<CoverOffer<ItemId>, Artwork<Bitmap>?>? = null
+
+        /** Runs the wait for [waiting] on the main thread, where the session callbacks arrive. */
         private val handler = Handler(Looper.getMainLooper())
 
         init {
@@ -184,6 +186,7 @@ class MediaSessionRepository(
             controller.registerCallback(this)
         }
 
+        /** Stops following the session, and drops a cover waiting to settle. */
         fun release() {
             handler.removeCallbacksAndMessages(null)
             controller.unregisterCallback(this)
@@ -206,7 +209,10 @@ class MediaSessionRepository(
             publish()
         }
 
-        /** Takes the cover from [metadata], scaling it only if the item changed; returns whether the cover changed. */
+        /**
+         * Takes the cover from [metadata], at once or once it settled ([nextCoverStep]), scaling it only if it
+         * changed; returns whether the cover shown changed now.
+         */
         private fun updateCover(metadata: MediaMetadata?): Boolean {
             val artwork = metadata?.let {
                 pickArtwork(
@@ -218,70 +224,79 @@ class MediaSessionRepository(
                     displayIconUri = it.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI),
                 )
             }
-            val source = metadata?.let { CoverSource.of(it, artwork) }
-            if (source != null && source == coverSource) return false
-            val previous = coverSource
-            if (source != null && previous != null && !previous.isSameItem(source)) {
-                // The next item: its first covers may be stand-ins; show it once its cover settles. The first item
-                // read (coming home) shows at once, and the same cover sent again doesn't restart the wait.
-                if (waiting?.first == source) return false
-                val standIn = artwork.isStandIn()
-                if (standIn && waiting?.first?.isSameItem(source) == true) {
-                    // Another stand-in while waiting keeps the timer; a picture beats a link, never a waiting cover.
-                    if (waiting?.second is Artwork.Link && artwork is Artwork.Image) waiting = source to artwork
-                    return false
+            val offer = metadata?.let { offerOf(it, artwork) }
+            return when (nextCoverStep(shownOffer, waiting?.first, offer)) {
+                CoverStep.Show -> take(offer, artwork)
+                CoverStep.Ignore -> false
+                CoverStep.StopWaiting -> {
+                    handler.removeCallbacksAndMessages(null)
+                    waiting = null
+                    false
                 }
-                waiting = source to (artwork ?: return take(source, null))
-                handler.removeCallbacksAndMessages(null)
-                handler.postDelayed(::takeWaiting, if (standIn) LINK_ONLY_WAIT_MS else NEXT_COVER_SETTLE_MS)
-                return false
+                CoverStep.Wait -> waitFor(offer, artwork, STAND_IN_WAIT_MS)
+                CoverStep.Settle -> waitFor(offer, artwork, NEXT_COVER_SETTLE_MS)
+                CoverStep.Swap -> {
+                    waiting = offer?.let { it to artwork }
+                    false
+                }
             }
-            return take(source, artwork)
         }
 
-        /** Shows the waiting item's cover: it settled, or no picture came for its link. */
+        /** Lets [artwork] wait [delayMs] before it shows, in place of any cover waiting; returns false. */
+        private fun waitFor(offer: CoverOffer<ItemId>?, artwork: Artwork<Bitmap>?, delayMs: Long): Boolean {
+            waiting = offer?.let { it to artwork }
+            handler.removeCallbacksAndMessages(null)
+            handler.postDelayed(::takeWaiting, delayMs)
+            return false
+        }
+
+        /** Shows the waiting cover: it settled, or no proper cover came. */
         private fun takeWaiting() {
-            val (source, artwork) = waiting ?: return
-            if (take(source, artwork)) publish()
+            val (offer, artwork) = waiting ?: return
+            if (take(offer, artwork)) publish()
         }
 
-        /** Shows [artwork] for the item [source] describes; returns whether the cover changed. */
-        private fun take(source: CoverSource?, artwork: Artwork<Bitmap>?): Boolean {
+        /** Shows [artwork], described by [offer], dropping any cover waiting; returns whether the cover changed. */
+        private fun take(offer: CoverOffer<ItemId>?, artwork: Artwork<Bitmap>?): Boolean {
             handler.removeCallbacksAndMessages(null)
             waiting = null
-            coverSource = source
+            shownOffer = offer
             val old = cover
             val shown = when (artwork) {
                 null -> null
                 is Artwork.Image -> Artwork.Image(scaledDown(artwork.bitmap))
                 is Artwork.Link -> artwork
             }
-            cover = shown?.let { NowPlaying(it, title = source?.title, artist = source?.artist) }
+            cover = shown?.let(::NowPlaying)
             return cover != old
         }
     }
 
-    /**
-     * Identifies the item a cover belongs to: its id and names, and the picked artwork's link or bitmap
-     * size. Bitmaps arrive as new copies with every metadata update, so they can't be compared by identity.
-     */
-    private data class CoverSource(val id: String?, val title: String?, val artist: String?, val album: String?, val art: String?) {
-        /** Whether [other] describes the same item, whatever its cover. */
-        fun isSameItem(other: CoverSource): Boolean = copy(art = null) == other.copy(art = null)
+    /** Identifies a media item, whatever its cover: its id and names. */
+    private data class ItemId(val id: String?, val title: String?, val artist: String?, val album: String?)
 
-        companion object {
-            fun of(metadata: MediaMetadata, artwork: Artwork<Bitmap>?) = CoverSource(
+    /**
+     * The cover [artwork] of the item [metadata] describes, as an offer: the link, or the picture's size and
+     * whether it is opaque. Bitmaps arrive as new copies with every metadata update, so they can't be compared by
+     * identity; the opacity tells a see-through stand-in from a real cover of the same size.
+     */
+    private fun offerOf(metadata: MediaMetadata, artwork: Artwork<Bitmap>?): CoverOffer<ItemId> {
+        val opaque = (artwork as? Artwork.Image)?.bitmap?.samples()?.let(::isOpaqueCover) ?: true
+        return CoverOffer(
+            item = ItemId(
                 id = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
                 title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE),
                 artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST),
                 album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM),
-                art = when (artwork) {
-                    null -> null
-                    is Artwork.Image -> "${artwork.bitmap.width}x${artwork.bitmap.height}"
-                    is Artwork.Link -> artwork.uri
-                },
-            )
-        }
+            ),
+            art = when (artwork) {
+                null -> null
+                is Artwork.Image -> "${artwork.bitmap.width}x${artwork.bitmap.height}" + if (opaque) "" else "/see-through"
+                is Artwork.Link -> artwork.uri
+            },
+            standIn = artwork is Artwork.Link || !opaque,
+            isPicture = artwork is Artwork.Image,
+        )
     }
 }
 
@@ -289,16 +304,6 @@ class MediaSessionRepository(
 private fun MediaMetadata.cover(
     key: String,
 ): Bitmap? = getBitmap(key)?.takeUnless { bitmap -> bitmap.samples()?.let(::isBlankCover) == true }
-
-/**
- * Whether this cover may be a stand-in for the real one: a link, or a see-through picture ([isOpaqueCover]). Null
- * (no cover at all) counts as not.
- */
-private fun Artwork<Bitmap>?.isStandIn(): Boolean = when (this) {
-    null -> false
-    is Artwork.Link -> true
-    is Artwork.Image -> bitmap.samples()?.let(::isOpaqueCover) == false
-}
 
 /** This picture's pixels at a [COVER_CHECK_GRID] grid, or null for a picture that can't be read. */
 private fun Bitmap.samples(): IntArray? {

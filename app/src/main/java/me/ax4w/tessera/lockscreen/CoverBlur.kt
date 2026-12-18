@@ -24,8 +24,10 @@ object CoverBlur {
     /** How dark the bottom of the screen gets, behind the shortcuts and the navigation bar, 0 to 255. */
     private const val BOTTOM_SHADE = 0x50
 
-    /** Where the top shade has faded out and the bottom shade starts, as shares of the height. */
+    /** Where the top shade has faded out, as a share of the height. */
     private const val TOP_SHADE_END = 0.3f
+
+    /** Where the bottom shade starts, as a share of the height. */
     private const val BOTTOM_SHADE_START = 0.7f
 
     /** The shade's colors from top to bottom, as ARGB, at [SHADE_STOPS]. */
