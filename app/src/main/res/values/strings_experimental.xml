@@ -15,7 +15,8 @@
     <string name="lock_screen_music_unreadable">That picture can\'t be used. Try another one.</string>
     <string name="lock_screen_music_no_preview">Your phone doesn\'t let apps set a moving wallpaper.</string>
     <string name="lock_screen_place">Where it shows</string>
-    <string name="lock_screen_place_summary">%1$s. Touch to change.</string>
+    <string name="lock_screen_place_summary">%1$s. Touch to add the other screen.</string>
+    <string name="lock_screen_place_both_summary">%1$s. To keep it on one screen, set another wallpaper on the other one in your phone\'s settings.</string>
     <string name="lock_screen_place_lock">Lock screen</string>
     <string name="lock_screen_place_home">Home screen</string>
     <string name="lock_screen_place_both">Home and lock screen</string>

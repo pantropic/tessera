@@ -154,6 +154,8 @@ class LockScreenWallpaperService : WallpaperService() {
                     redraw()
                 }
                 container.musicColorsRepository.playingWithCover(COVER_SIDE).collect { playing ->
+                    // Coming back into view reads the same song again: its colors are known already.
+                    if (playing != null && playing == (music?.scene as? LockScene.Music)?.playing) return@collect
                     music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
                     showWhatFits()
                 }

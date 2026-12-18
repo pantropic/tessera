@@ -49,7 +49,8 @@ internal fun LockScreenMusicItem(onOpen: () -> Unit) {
 /**
  * The "Music wallpaper" page: the picture shown while no music plays (picking one keeps a copy and, unless
  * Tessera's wallpaper is set already, opens the system's preview, where the user picks the lock screen, the home
- * screen or both), where it is set (touching it opens that preview again), a way to turn it off (the system's
+ * screen or both), where it is set (touching it opens that preview again to add a screen, or on both screens the
+ * system's wallpaper picker, as only another wallpaper takes a screen away), a way to turn it off (the system's
  * wallpaper picker: whether it is set is the system's to say, so there is no switch), notification access, which
  * the music needs, and whether the cover shows and where (Samsung's Now Bar sits at the bottom, most other phones
  * stack notifications from the top).
@@ -90,10 +91,18 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
                 onClick = { pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             )
             if (place != null) {
+                // The system's preview can add a screen but never take one away: it won't leave a screen without a
+                // wallpaper. Going down to one screen means setting another wallpaper on the other.
+                val onBoth = places.lock && places.home
                 NavigationSettingItem(
                     title = stringResource(R.string.lock_screen_place),
-                    supportingText = stringResource(R.string.lock_screen_place_summary, stringResource(place)),
-                    onClick = { problem = openPreview(context) },
+                    supportingText = stringResource(
+                        if (onBoth) R.string.lock_screen_place_both_summary else R.string.lock_screen_place_summary,
+                        stringResource(place),
+                    ),
+                    onClick = {
+                        if (onBoth) context.startActivity(LockScreenWallpaper.pickerIntent()) else problem = openPreview(context)
+                    },
                 )
                 NavigationSettingItem(
                     title = stringResource(R.string.lock_screen_turn_off),

@@ -386,8 +386,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   (`SettingsPage.LockScreenMusic`, `settings/LockScreenMusicSettings.kt`): "Your picture" (system photo picker, no
   permission; kept in Tessera's files at the upright screen's size, `PictureFit.keptSize`; the first time it then
   opens the system preview), "Where it shows" (lock, home or both, read from `getWallpaperInfo(FLAG_LOCK/FLAG_SYSTEM)`,
-  `WallpaperPlaces`; touching it opens the preview again, as apps can't set a live wallpaper or limit the preview's
-  choices), "Turn off" (the system's wallpaper picker: no stored switch, the system says whether it is set),
+  `WallpaperPlaces`; touching it opens the preview again to add a screen, as apps can't set a live wallpaper or limit
+  the preview's choices. The preview never takes a screen away, as it won't leave one without a wallpaper: on both,
+  the row says to set another wallpaper on the other screen and opens the system's wallpaper picker), "Turn off" (the system's wallpaper picker: no stored switch, the system says whether it is set),
   notification access, "Show the cover" (`lock_screen_cover_screens`, `CoverScreens`: Off, Lock, Home or Both; off by
   default: the lock screen's media player shows the cover already. Set on both screens it is one wallpaper, which
   tells them apart by the keyguard: screen off, screen on and unlock broadcasts while it exists, the cover fading in
