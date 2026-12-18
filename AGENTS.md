@@ -391,7 +391,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   screen-wide in front, its top and bottom fading into that blur (`LockScreenScene`, like iOS's full-screen
   artwork); otherwise the picture. Blurred that much the cover's resolution doesn't matter. Fading a smaller cover
   into the glow pools was tried first and looked cheap: a cover has to fade into its own blur.
-  The page also has "Show the cover" (`lock_screen_cover`, on) and "Cover position" (a slider,
+  The page also has "Show the cover" (`lock_screen_cover`, off by default: the system's media player on the lock screen
+  shows the cover already, so on most phones it is a second copy) and "Cover position" (a slider,
   `lock_screen_cover_height`, percent from touching the top to touching the bottom, default 70: below the notifications
   most phones stack from the top, while Samsung's Now Bar sits at the bottom). No left/right: the lock screen is centered.
   It follows the music only while visible, and tells the system the colors of what it shows so the lock screen's

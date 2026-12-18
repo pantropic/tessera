@@ -53,7 +53,7 @@ class LockScreenWallpaperService : WallpaperService() {
         private var dark = false
 
         /** Where the cover goes, in percent down the screen, or null while the user hid it. */
-        private var coverHeight: Int? = PictureFit.DEFAULT_COVER_HEIGHT
+        private var coverHeight: Int? = null
 
         /** The user's picture, the song that plays (always a [LockScene.Music]), and what shows when neither does. */
         private var picture: Shown? = null
