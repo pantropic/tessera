@@ -4,6 +4,7 @@ package me.ax4w.tessera.settings
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.BuiltInColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.photos.PhotoSource
@@ -80,9 +81,8 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property closeAppsIntoTiles whether swiping home from an app shrinks its window into the app's tile
  *   (experimental: answers the system's unofficial GestureNavContract, which only some systems ask).
  *   Off by default.
- * @property lockScreenCover whether the lock screen wallpaper (Experimental, "Music on the lock screen") shows
- *   the playing cover itself in front of its blur. Off by default: the system's media player on the lock screen
- *   shows the cover already.
+ * @property lockScreenCover on which screens the music wallpaper (Experimental) shows the playing cover itself in
+ *   front of its blur. Off by default: the system's media player on the lock screen shows the cover already.
  * @property lockScreenCoverHeight where that cover sits, in percent from touching the top of the screen to
  *   touching the bottom ([PictureFit.COVER_HEIGHTS]).
  * @property hiddenApps the apps hidden from the app list, as serialized keys (see
@@ -127,7 +127,7 @@ data class LauncherSettings(
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val expressiveMotion: ExpressiveMotion = ExpressiveMotion(enabled = true),
     val closeAppsIntoTiles: Boolean = false,
-    val lockScreenCover: Boolean = false,
+    val lockScreenCover: CoverScreens = CoverScreens.Off,
     val lockScreenCoverHeight: Int = PictureFit.DEFAULT_COVER_HEIGHT,
     val hiddenApps: Set<String> = emptySet(),
     val appNames: Map<AppKey, String> = emptyMap(),

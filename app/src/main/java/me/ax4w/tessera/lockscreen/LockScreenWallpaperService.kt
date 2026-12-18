@@ -4,14 +4,20 @@ package me.ax4w.tessera.lockscreen
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.app.KeyguardManager
 import android.app.WallpaperColors
 import android.app.WallpaperManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.RenderNode
 import android.os.Build
 import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -29,8 +35,9 @@ private const val COVER_SIDE = 640
 
 /**
  * The music wallpaper (Experimental, Android 14 and newer, which tell a live wallpaper where it is set): the
- * user's picture, and while music plays the song's cover, blurred, filling it. The user sets it on the lock
- * screen, the home screen or both in the system's preview.
+ * user's picture, and while music plays the song's cover, blurred, filling it, with the cover itself in front on
+ * the screens the user picked ([CoverScreens]). The user sets it on the lock screen, the home screen or both in
+ * the system's preview; on both it is one wallpaper, so it tells the screens apart by the phone's lock.
  *
  * The music is followed only while the wallpaper is visible, so never with the screen off. On the lock screen
  * alone the system is told the colors of what is shown, so the clock and text there stay readable. On the home
@@ -56,8 +63,19 @@ class LockScreenWallpaperService : WallpaperService() {
         private var frame = PixelSize(0, 0)
         private var dark = false
 
-        /** Where the cover goes, in percent down the screen, or null while the user hid it. */
-        private var coverHeight: Int? = null
+        /** On which screens the cover shows, and where, in percent down the screen. */
+        private var coverScreens = CoverScreens.Off
+        private var coverHeight = PictureFit.DEFAULT_COVER_HEIGHT
+
+        /** Whether the phone is locked, as of the last screen off, unlock or showing. */
+        private var locked = false
+
+        /** Hears the phone lock (screen off) and unlock, which matter while the wallpaper is on both screens. */
+        private val lockReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                followLock()
+            }
+        }
 
         /** The user's picture, the song that plays (always a [LockScene.Music]), and what shows when neither does. */
         private var picture: Shown? = null
@@ -80,14 +98,21 @@ class LockScreenWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             dark = isDark()
+            locked = isLocked()
+            val lockChanges = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            ContextCompat.registerReceiver(this@LockScreenWallpaperService, lockReceiver, lockChanges, ContextCompat.RECEIVER_NOT_EXPORTED)
             scope.launch {
                 container.settingsRepository.settings
-                    .map { it.lockScreenCoverHeight.takeIf { _ -> it.lockScreenCover } }
+                    .map { it.lockScreenCover to it.lockScreenCoverHeight }
                     .distinctUntilChanged()
-                    .collect { height ->
+                    .collect { (screens, height) ->
+                        coverScreens = screens
                         coverHeight = height
-                        music = music?.let { shownOf(LockScene.Music((it.scene as LockScene.Music).playing, height)) }
-                        showWhatFits()
+                        placeCover()
                     }
             }
             scope.launch {
@@ -129,10 +154,11 @@ class LockScreenWallpaperService : WallpaperService() {
                     redraw()
                 }
                 container.musicColorsRepository.playingWithCover(COVER_SIDE).collect { playing ->
-                    music = playing?.let { shownOf(LockScene.Music(it, coverHeight)) }
+                    music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
                     showWhatFits()
                 }
             }
+            followLock()
             draw()
         }
 
@@ -141,14 +167,46 @@ class LockScreenWallpaperService : WallpaperService() {
         override fun onWallpaperFlagsChanged(which: Int) {
             super.onWallpaperFlagsChanged(which)
             reportColors()
+            scope.launch { placeCover() }
+        }
+
+        /** Whether the phone is locked right now. */
+        private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+        /** Reads the lock again and, if it changed, puts the cover in or takes it out (only while on both screens). */
+        private fun followLock() {
+            val now = isLocked()
+            if (now == locked) return
+            locked = now
+            scope.launch { placeCover() }
+        }
+
+        /** Whether this wallpaper is showing the lock screen right now, rather than the home screen. */
+        private fun isLockScreen(): Boolean = isPreview ||
+            CoverScreens.isLockScreen(onLock = screens() and WallpaperManager.FLAG_LOCK != 0, onHome = isOnHome(), locked = locked)
+
+        /** Where the cover goes on the screen shown now, or null if it doesn't show there. */
+        private fun shownCoverHeight(): Int? = coverHeight.takeIf { coverScreens.showsOn(isLockScreen()) }
+
+        /** Draws the music again with the cover where it now belongs. */
+        private suspend fun placeCover() {
+            val playing = (music?.scene as? LockScene.Music)?.playing
+            music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
+            showWhatFits()
         }
 
         /**
-         * Whether this wallpaper is the home screen's too: so says the system from Android 14; before that a live
-         * wallpaper is always on both screens.
+         * The screens this wallpaper is set on ([WallpaperManager.FLAG_SYSTEM] for home, [WallpaperManager.FLAG_LOCK]):
+         * so says the system from Android 14; before that a live wallpaper is always on both.
          */
-        private fun isOnHome(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-            wallpaperFlags and WallpaperManager.FLAG_SYSTEM != 0
+        private fun screens(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            wallpaperFlags
+        } else {
+            WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+        }
+
+        /** Whether this wallpaper is the home screen's (too). */
+        private fun isOnHome(): Boolean = screens() and WallpaperManager.FLAG_SYSTEM != 0
 
         /** What is shown's colors on the lock screen alone; on the home screen too, the picture's whatever plays. */
         private fun colorsToReport(): WallpaperColors? =
@@ -160,6 +218,7 @@ class LockScreenWallpaperService : WallpaperService() {
         }
 
         override fun onDestroy() {
+            unregisterReceiver(lockReceiver)
             scope.cancel()
             fade?.cancel()
             base?.discardDisplayList()

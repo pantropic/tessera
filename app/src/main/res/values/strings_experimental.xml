@@ -23,6 +23,10 @@
     <string name="lock_screen_turn_off_summary">Choose another wallpaper in your phone\'s settings</string>
     <string name="lock_screen_cover">Show the cover</string>
     <string name="lock_screen_cover_summary">The cover itself, in front of its blur. The lock screen\'s media player shows it too.</string>
+    <string name="lock_screen_cover_off">Off</string>
+    <string name="lock_screen_cover_lock">Lock</string>
+    <string name="lock_screen_cover_home">Home</string>
+    <string name="lock_screen_cover_both">Both</string>
     <string name="lock_screen_cover_height">Cover position</string>
     <string name="lock_screen_cover_height_top">At the top</string>
     <string name="lock_screen_cover_height_bottom">At the bottom</string>

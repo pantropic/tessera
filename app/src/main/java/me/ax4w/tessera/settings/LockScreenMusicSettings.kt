@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
+import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.LockScreenWallpaper
 import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.lockscreen.WallpaperPlaces
@@ -101,13 +102,15 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
                 )
             }
             NotificationAccessItems(needed = true)
-            SwitchSettingItem(
+            SingleChoiceSettingItem(
                 title = stringResource(R.string.lock_screen_cover),
                 supportingText = stringResource(R.string.lock_screen_cover_summary),
-                checked = settings.lockScreenCover,
-                onCheckedChange = viewModel::setLockScreenCover,
+                options = CoverScreens.entries,
+                selected = settings.lockScreenCover,
+                onSelect = viewModel::setLockScreenCover,
+                label = { stringResource(it.labelRes()) },
             )
-            if (settings.lockScreenCover) {
+            if (settings.lockScreenCover != CoverScreens.Off) {
                 SliderSettingItem(
                     title = stringResource(R.string.lock_screen_cover_height),
                     value = settings.lockScreenCoverHeight,
@@ -125,6 +128,15 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** The short name of this choice, for the segmented buttons. */
+@StringRes
+private fun CoverScreens.labelRes(): Int = when (this) {
+    CoverScreens.Off -> R.string.lock_screen_cover_off
+    CoverScreens.Lock -> R.string.lock_screen_cover_lock
+    CoverScreens.Home -> R.string.lock_screen_cover_home
+    CoverScreens.Both -> R.string.lock_screen_cover_both
 }
 
 /** The name of where the wallpaper is set, or null if it isn't. */

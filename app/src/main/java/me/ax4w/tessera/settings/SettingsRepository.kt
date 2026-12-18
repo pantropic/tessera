@@ -23,6 +23,7 @@ import me.ax4w.tessera.backup.toBackupSettings
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.iconpacks.IconPackInfo
+import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.ExpressiveMotion
@@ -89,7 +90,7 @@ class SettingsRepository(context: Context) {
                 openAppsDelayMillis = openAppsDelayMillis(prefs[Keys.OPEN_APPS_DELAY]),
             ),
             closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
-            lockScreenCover = prefs[Keys.LOCK_SCREEN_COVER] ?: defaults.lockScreenCover,
+            lockScreenCover = CoverScreens.fromName(prefs[Keys.LOCK_SCREEN_COVER]),
             lockScreenCoverHeight = (prefs[Keys.LOCK_SCREEN_COVER_HEIGHT] ?: defaults.lockScreenCoverHeight)
                 .coerceIn(PictureFit.COVER_HEIGHTS),
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
@@ -163,9 +164,9 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.CLOSE_APPS_INTO_TILES] = enabled }
     }
 
-    /** Shows or hides the playing cover on the lock screen wallpaper. */
-    suspend fun setLockScreenCover(show: Boolean) {
-        store.edit { it[Keys.LOCK_SCREEN_COVER] = show }
+    /** Sets on which screens the music wallpaper shows the playing cover. */
+    suspend fun setLockScreenCover(screens: CoverScreens) {
+        store.edit { it[Keys.LOCK_SCREEN_COVER] = screens.name }
     }
 
     /** Moves the cover on the lock screen wallpaper to [height] percent down the screen. */
@@ -419,7 +420,7 @@ class SettingsRepository(context: Context) {
         val EXPRESSIVE_MOTION_ON = stringSetPreferencesKey("expressive_motion_on")
         val OPEN_APPS_DELAY = intPreferencesKey("open_apps_delay_ms")
         val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
-        val LOCK_SCREEN_COVER = booleanPreferencesKey("lock_screen_cover")
+        val LOCK_SCREEN_COVER = stringPreferencesKey("lock_screen_cover_screens")
         val LOCK_SCREEN_COVER_HEIGHT = intPreferencesKey("lock_screen_cover_height")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val APP_NAMES = stringPreferencesKey("app_names")

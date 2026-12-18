@@ -17,6 +17,7 @@ import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
+import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
@@ -142,9 +143,9 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setCloseAppsIntoTiles(enabled) }
     }
 
-    /** Shows or hides the playing cover on the lock screen wallpaper. */
-    fun setLockScreenCover(show: Boolean) {
-        viewModelScope.launch { repository.setLockScreenCover(show) }
+    /** Sets on which screens the music wallpaper shows the playing cover. */
+    fun setLockScreenCover(screens: CoverScreens) {
+        viewModelScope.launch { repository.setLockScreenCover(screens) }
     }
 
     /** Moves the cover on the lock screen wallpaper to [height] percent down the screen. */
