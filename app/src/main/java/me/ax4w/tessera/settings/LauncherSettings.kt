@@ -4,6 +4,8 @@ package me.ax4w.tessera.settings
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.BuiltInColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
+import me.ax4w.tessera.lockscreen.CoverScreens
+import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
@@ -27,8 +29,6 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   the parts below, from the cover. Off by default. Needs notification access.
  * @property musicTileColors whether, with [musicColors] on, the launcher takes the cover's colors instead of
  *   the wallpaper colors or the color theme.
- * @property musicBackground whether, with [musicColors] on, a background made from the cover's colors is
- *   drawn behind the tiles ([me.ax4w.tessera.musiccolors.BackdropPlan]).
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
  * @property showSettingsButton whether the start screen shows the round settings button below the tiles.
  *   Without it, settings open by touching and holding an empty spot.
@@ -79,6 +79,10 @@ import me.ax4w.tessera.weather.WeatherLocation
  * @property closeAppsIntoTiles whether swiping home from an app shrinks its window into the app's tile
  *   (experimental: answers the system's unofficial GestureNavContract, which only some systems ask).
  *   Off by default.
+ * @property lockScreenCover on which screens the music wallpaper (Experimental) shows the playing cover itself in
+ *   front of its blur. Off by default: the system's media player on the lock screen shows the cover already.
+ * @property lockScreenCoverHeight where that cover sits, in percent from touching the top of the screen to
+ *   touching the bottom ([PictureFit.COVER_HEIGHTS]).
  * @property hiddenApps the apps hidden from the app list, as serialized keys (see
  *   [me.ax4w.tessera.apps.HiddenApps]). Hiding never touches the start screen.
  * @property appNames the names the user gave apps, shown in place of their own (see
@@ -94,7 +98,6 @@ data class LauncherSettings(
     val tileColorMode: TileColorMode = TileColorMode.Mixed,
     val musicColors: Boolean = false,
     val musicTileColors: Boolean = true,
-    val musicBackground: Boolean = true,
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
@@ -121,6 +124,8 @@ data class LauncherSettings(
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val expressiveMotion: ExpressiveMotion = ExpressiveMotion(enabled = true),
     val closeAppsIntoTiles: Boolean = false,
+    val lockScreenCover: CoverScreens = CoverScreens.Off,
+    val lockScreenCoverHeight: Int = PictureFit.DEFAULT_COVER_HEIGHT,
     val hiddenApps: Set<String> = emptySet(),
     val appNames: Map<AppKey, String> = emptyMap(),
     val onboardingCompleted: Boolean = false,

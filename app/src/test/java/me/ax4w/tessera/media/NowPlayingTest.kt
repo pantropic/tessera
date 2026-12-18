@@ -45,13 +45,36 @@ class NowPlayingTest {
         assertNull(pick(artUri = "", albumArtUri = " "))
     }
 
+    /** Playing and everything on the way to the next sound counts; skipping between songs must not drop the cover. */
     @Test
-    fun onlyPlayingAndBufferingCount() {
+    fun playingAndTheWayToTheNextSoundCount() {
         assertTrue(isNowPlayingState(PlaybackState.STATE_PLAYING))
         assertTrue(isNowPlayingState(PlaybackState.STATE_BUFFERING))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_CONNECTING))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_SKIPPING_TO_NEXT))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_SKIPPING_TO_PREVIOUS))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM))
+        assertFalse(isNowPlayingState(PlaybackState.STATE_ERROR))
         assertFalse(isNowPlayingState(PlaybackState.STATE_PAUSED))
         assertFalse(isNowPlayingState(PlaybackState.STATE_STOPPED))
         assertFalse(isNowPlayingState(PlaybackState.STATE_NONE))
         assertFalse(isNowPlayingState(null))
+    }
+
+    /** Spotify's empty picture for the lock screen is blank; a cover with any visible pixel, even black, is not. */
+    @Test
+    fun onlyFullyTransparentCoversAreBlank() {
+        assertTrue(isBlankCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID)))
+        assertFalse(isBlankCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { 0xFF000000.toInt() }))
+        assertFalse(isBlankCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { if (it == 12) 0x80FFFFFF.toInt() else 0 }))
+        assertFalse(isBlankCover(IntArray(0)))
+    }
+
+    /** Album covers are opaque; a picture with a see-through hole (Spotify's placeholder record) is not. */
+    @Test
+    fun onlyFullyOpaqueCoversAreOpaque() {
+        assertTrue(isOpaqueCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { 0xFF102030.toInt() }))
+        assertFalse(isOpaqueCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { if (it == 12) 0 else 0xFF808080.toInt() }))
+        assertFalse(isOpaqueCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { 0x80FFFFFF.toInt() }))
     }
 }

@@ -86,8 +86,6 @@ import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.motion.GridArea
-import me.ax4w.tessera.musiccolors.MusicBackdrop
-import me.ax4w.tessera.musiccolors.MusicLook
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
@@ -128,8 +126,6 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * @param onOpenAppList switches the pager to the app list.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
- * @param musicBackdrop the playing song's look while its background is wanted (colors from music), drawn
- *   behind the tiles over the chosen background ([MusicBackdrop]); null shows the chosen background.
  */
 @Composable
 fun StartScreen(
@@ -139,7 +135,6 @@ fun StartScreen(
     onOpenAppList: () -> Unit,
     modifier: Modifier = Modifier,
     onEditModeChange: (Boolean) -> Unit = {},
-    musicBackdrop: MusicLook? = null,
 ) {
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
@@ -191,8 +186,6 @@ fun StartScreen(
     BoxWithConstraints(
         modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
     ) {
-        // First, so it lies behind everything; it fades in over the chosen background and out again.
-        MusicBackdrop(musicBackdrop, Modifier.matchParentSize())
         val density = LocalDensity.current
         val metrics = remember(maxWidth, density, state.tileSpacing) {
             with(density) {

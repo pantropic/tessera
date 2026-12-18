@@ -59,7 +59,11 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
             SettingsPage.Backup -> BackupSettingsScreen(onBack = back)
-            SettingsPage.Experimental -> ExperimentalSettingsScreen(onBack = back)
+            SettingsPage.Experimental -> ExperimentalSettingsScreen(
+                onBack = back,
+                onOpenLockScreenMusic = { page = SettingsPage.LockScreenMusic },
+            )
+            SettingsPage.LockScreenMusic -> LockScreenMusicScreen(onBack = back)
             SettingsPage.About -> AboutSettingsScreen(
                 onBack = back,
                 onOpenChangelog = { page = SettingsPage.Changelog },

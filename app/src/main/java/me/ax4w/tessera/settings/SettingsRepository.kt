@@ -23,6 +23,8 @@ import me.ax4w.tessera.backup.toBackupSettings
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
 import me.ax4w.tessera.iconpacks.IconPackInfo
+import me.ax4w.tessera.lockscreen.CoverScreens
+import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.ExpressiveMotion
 import me.ax4w.tessera.motion.MotionIntensity
@@ -55,7 +57,6 @@ class SettingsRepository(context: Context) {
             tileColorMode = TileColorMode.fromStored(prefs[Keys.TILE_COLOR_MODE]),
             musicColors = prefs[Keys.MUSIC_COLORS] ?: defaults.musicColors,
             musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
-            musicBackground = prefs[Keys.MUSIC_BACKGROUND] ?: defaults.musicBackground,
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
@@ -88,6 +89,9 @@ class SettingsRepository(context: Context) {
                 openAppsDelayMillis = openAppsDelayMillis(prefs[Keys.OPEN_APPS_DELAY]),
             ),
             closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
+            lockScreenCover = CoverScreens.fromName(prefs[Keys.LOCK_SCREEN_COVER]),
+            lockScreenCoverHeight = (prefs[Keys.LOCK_SCREEN_COVER_HEIGHT] ?: defaults.lockScreenCoverHeight)
+                .coerceIn(PictureFit.COVER_HEIGHTS),
             hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
             appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
@@ -157,6 +161,16 @@ class SettingsRepository(context: Context) {
     /** Turns closing apps into their tiles (experimental) on or off. */
     suspend fun setCloseAppsIntoTiles(enabled: Boolean) {
         store.edit { it[Keys.CLOSE_APPS_INTO_TILES] = enabled }
+    }
+
+    /** Sets on which screens the music wallpaper shows the playing cover. */
+    suspend fun setLockScreenCover(screens: CoverScreens) {
+        store.edit { it[Keys.LOCK_SCREEN_COVER] = screens.name }
+    }
+
+    /** Moves the cover on the lock screen wallpaper to [height] percent down the screen. */
+    suspend fun setLockScreenCoverHeight(height: Int) {
+        store.edit { it[Keys.LOCK_SCREEN_COVER_HEIGHT] = height.coerceIn(PictureFit.COVER_HEIGHTS) }
     }
 
     /** Shows or hides the round settings button below the start screen's tiles. */
@@ -247,11 +261,6 @@ class SettingsRepository(context: Context) {
     /** Turns taking the cover's colors for the launcher on or off, while colors from music is on. */
     suspend fun setMusicTileColors(enabled: Boolean) {
         store.edit { it[Keys.MUSIC_TILE_COLORS] = enabled }
-    }
-
-    /** Turns the background made from the cover's colors on or off, while colors from music is on. */
-    suspend fun setMusicBackground(enabled: Boolean) {
-        store.edit { it[Keys.MUSIC_BACKGROUND] = enabled }
     }
 
     /** Turns now-playing info on media app tiles on or off. */
@@ -374,7 +383,6 @@ class SettingsRepository(context: Context) {
         val TILE_COLOR_MODE = stringPreferencesKey("tile_color_mode")
         val MUSIC_COLORS = booleanPreferencesKey("music_colors")
         val MUSIC_TILE_COLORS = booleanPreferencesKey("music_tile_colors")
-        val MUSIC_BACKGROUND = booleanPreferencesKey("music_background")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
@@ -405,6 +413,8 @@ class SettingsRepository(context: Context) {
         val EXPRESSIVE_MOTION_ON = stringSetPreferencesKey("expressive_motion_on")
         val OPEN_APPS_DELAY = intPreferencesKey("open_apps_delay_ms")
         val CLOSE_APPS_INTO_TILES = booleanPreferencesKey("close_apps_into_tiles")
+        val LOCK_SCREEN_COVER = stringPreferencesKey("lock_screen_cover_screens")
+        val LOCK_SCREEN_COVER_HEIGHT = intPreferencesKey("lock_screen_cover_height")
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val APP_NAMES = stringPreferencesKey("app_names")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")

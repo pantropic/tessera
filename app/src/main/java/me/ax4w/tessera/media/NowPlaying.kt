@@ -18,13 +18,67 @@ sealed interface Artwork<out B> {
 }
 
 /**
- * What an app is playing right now, as far as a tile and the colors from music need it.
+ * What an app is playing right now, as far as tiles, colors from music and the music wallpaper need it.
  *
  * @property artwork the cover; apps without one are not "now playing" for tiles.
- * @property title the item's title, if the app gives one; picks the background of colors from music.
- * @property artist the item's artist, if the app gives one.
  */
-data class NowPlaying(val artwork: Artwork<Bitmap>, val title: String? = null, val artist: String? = null)
+data class NowPlaying(val artwork: Artwork<Bitmap>)
+
+/**
+ * A cover a media session offers for one item, as far as choosing what to show needs it ([nextCoverStep]).
+ *
+ * @property item what identifies the item (its id and names), whatever its cover.
+ * @property art what identifies the cover: a link, or a picture's size and whether it is opaque; null for none.
+ * @property standIn whether the cover may stand in for the real one: a link, or a see-through picture
+ *   ([isOpaqueCover]).
+ * @property isPicture whether it is a picture rather than a link.
+ */
+data class CoverOffer<I>(val item: I, val art: String?, val standIn: Boolean, val isPicture: Boolean)
+
+/** What to do with a cover a session just offered ([nextCoverStep]). */
+enum class CoverStep {
+    /** Show it now, dropping any cover waiting to settle. */
+    Show,
+
+    /** Nothing changes. */
+    Ignore,
+
+    /** Keep the cover shown, and drop the one waiting: the item shown came back. */
+    StopWaiting,
+
+    /** Let it wait, up to the long wait for a proper cover, as it may be a stand-in. */
+    Wait,
+
+    /** Let it wait the short settle, starting over: a proper cover, which a later one may still replace. */
+    Settle,
+
+    /** Let it take the waiting cover's place without starting the wait over: a picture beats a waiting link. */
+    Swap,
+}
+
+/**
+ * What to do with the cover [incoming] that a session just offered (null: the session dropped its item), given
+ * the cover [shown] and the one [waiting] to settle. The first item, and any change to the item shown, shows at
+ * once. The next item waits while the last cover still shows: players send stand-ins before the real cover (Spotify
+ * a link into its own provider, which answers with a placeholder record, and for the lock screen a picture that is
+ * empty or that record), so a stand-in waits for a proper cover, and a proper cover settles a moment in case another
+ * follows. The same cover sent again changes nothing, and the item shown coming back (next, then previous) drops the
+ * one waiting.
+ */
+fun <I> nextCoverStep(shown: CoverOffer<I>?, waiting: CoverOffer<I>?, incoming: CoverOffer<I>?): CoverStep = when {
+    incoming == null || shown == null -> CoverStep.Show
+    incoming.item == shown.item -> when {
+        incoming != shown -> CoverStep.Show
+        waiting != null -> CoverStep.StopWaiting
+        else -> CoverStep.Ignore
+    }
+    incoming.art == null -> CoverStep.Show
+    incoming == waiting -> CoverStep.Ignore
+    waiting != null && waiting.item == incoming.item && incoming.standIn ->
+        if (!waiting.isPicture && incoming.isPicture) CoverStep.Swap else CoverStep.Ignore
+    incoming.standIn -> CoverStep.Wait
+    else -> CoverStep.Settle
+}
 
 /**
  * The cover to show out of what a media item offers: a bitmap beats a URI, and within each the art
@@ -44,5 +98,42 @@ fun <B : Any> pickArtwork(
     return listOf(artUri, albumArtUri, displayIconUri).firstOrNull { !it.isNullOrBlank() }?.let { Artwork.Link(it) }
 }
 
-/** Whether a media session in playback [state] counts as playing: playing or buffering to play. */
-fun isNowPlayingState(state: Int?): Boolean = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
+/** How many points across and down a cover is checked at for [isBlankCover] and [isOpaqueCover]. */
+const val COVER_CHECK_GRID = 5
+
+/**
+ * Whether a cover whose pixels (ARGB) at a [COVER_CHECK_GRID] by [COVER_CHECK_GRID] grid are [samples] is
+ * blank: fully transparent everywhere. Spotify hands the lock screen such an empty picture for a moment before the
+ * real cover; drawing it flashed.
+ */
+fun isBlankCover(samples: IntArray): Boolean = samples.isNotEmpty() && samples.all { it ushr ALPHA_SHIFT == 0 }
+
+/**
+ * Whether a cover whose pixels (ARGB) at a [COVER_CHECK_GRID] by [COVER_CHECK_GRID] grid are [samples] is fully
+ * opaque, as album covers are. Stand-ins are not: Spotify shows the lock screen a placeholder record with a
+ * see-through hole before the real cover, and app icons have see-through corners.
+ */
+fun isOpaqueCover(samples: IntArray): Boolean = samples.all { it ushr ALPHA_SHIFT == OPAQUE }
+
+/** A fully opaque alpha. */
+private const val OPAQUE = 0xFF
+
+/** Where a color's alpha starts in ARGB. */
+private const val ALPHA_SHIFT = 24
+
+/**
+ * Whether a media session in playback [state] counts as playing: playing, or on the way to the next sound (buffering,
+ * connecting, skipping). Players report skipping for a moment between songs; counting it as stopped flashed the
+ * tile's icon between two covers.
+ */
+fun isNowPlayingState(state: Int?): Boolean = state in NOW_PLAYING_STATES
+
+/** The playback states that count as playing ([isNowPlayingState]). */
+private val NOW_PLAYING_STATES = setOf(
+    PlaybackState.STATE_PLAYING,
+    PlaybackState.STATE_BUFFERING,
+    PlaybackState.STATE_CONNECTING,
+    PlaybackState.STATE_SKIPPING_TO_NEXT,
+    PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+    PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM,
+)

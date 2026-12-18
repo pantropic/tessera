@@ -17,6 +17,7 @@ import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
+import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
@@ -140,6 +141,16 @@ class SettingsViewModel(
     /** Turns closing apps into their tiles (experimental) on or off. */
     fun setCloseAppsIntoTiles(enabled: Boolean) {
         viewModelScope.launch { repository.setCloseAppsIntoTiles(enabled) }
+    }
+
+    /** Sets on which screens the music wallpaper shows the playing cover. */
+    fun setLockScreenCover(screens: CoverScreens) {
+        viewModelScope.launch { repository.setLockScreenCover(screens) }
+    }
+
+    /** Moves the cover on the lock screen wallpaper to [height] percent down the screen. */
+    fun setLockScreenCoverHeight(height: Int) {
+        viewModelScope.launch { repository.setLockScreenCoverHeight(height) }
     }
 
     /** Shows or hides the round settings button below the start screen's tiles. */
@@ -267,11 +278,6 @@ class SettingsViewModel(
     /** Turns taking the cover's colors for the launcher on or off. */
     fun setMusicTileColors(enabled: Boolean) {
         viewModelScope.launch { repository.setMusicTileColors(enabled) }
-    }
-
-    /** Turns the background made from the cover's colors on or off. */
-    fun setMusicBackground(enabled: Boolean) {
-        viewModelScope.launch { repository.setMusicBackground(enabled) }
     }
 
     /** Turns now-playing info on media app tiles on or off. */

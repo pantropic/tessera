@@ -32,7 +32,7 @@ import me.ax4w.tessera.ui.appContainer
  *
  * @param darkTheme whether to use the dark variant; follows the system setting by default.
  * @param musicColors the main colors of the playing cover to draw with instead
- *   ([me.ax4w.tessera.musiccolors.MusicColors.themeColors]); null for the usual colors.
+ *   ([me.ax4w.tessera.musiccolors.MusicColorsRepository.colors]); null for the usual colors.
  * @param content the UI to theme.
  */
 @Composable

@@ -47,8 +47,8 @@ app/src/main/java/me/ax4w/tessera/
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
-  musiccolors/ colors from music: a playing cover's colors for the theme, the generated glow background
-               (laid out by the song's seed), fades
+  musiccolors/ colors from music: a playing cover's colors for the theme (the music wallpaper reads covers here too), fades
+  lockscreen/  "Music wallpaper" (Experimental): the live wallpaper, its kept picture, where it is set, placement math
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
@@ -131,8 +131,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
   loses the finger when edit mode starts mid-gesture. Keep all of that working.
 - Media covers override notification faces and the badge while playing (`FaceStack.of`). Media sessions are
-  followed only while a tile collects `nowPlaying` (its `subscriptionCount`, 5 s grace), from the callbacks'
-  own data; a cover is scaled only when the item changes. Never re-query sessions per callback.
+  followed only while someone collects `nowPlaying` (its `subscriptionCount`, 5 s grace): tiles and colors from music
+  while the launcher is visible, the music wallpaper while it is set. From the callbacks' own data; a cover is scaled
+  only when it changes. Never re-query sessions per callback. Skipping and connecting count as playing, and the next
+  item's cover shows only once it settled (`nextCoverStep`: a link or a see-through picture waits up to 1 s for an
+  opaque cover, an opaque one 200 ms), because Spotify sends stand-ins first (a link answering with a placeholder
+  record, and for the lock screen an empty or placeholder picture).
 - Home signal (`home/HomeSignal`, `HomeSignalEffect`): UI resets snap (no animation) when the user
   returns to the launcher from another task, and animate only when the launcher was already on screen
   (`isAlreadyOnHome`, Launcher3 style); never animate under the system's own home transition. Settings
@@ -309,26 +313,25 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   shade blurs. A per-tile frosted look was tried and dropped (2026-12-16): real per-shape blur needs the blocked hidden
   `BackgroundBlurDrawable` (rounded rectangles only), and faking it (grain, then a milky veil with sheen and a light
   edge) looked dirty or like iOS/Fluent rather than Material.
-- Colors from music (Colors page, issue #8; keys `music_colors` off by default, `music_tile_colors` and
-  `music_background` on, shown only while the main switch is on; needs notification access): while something
-  plays, the launcher (start screen, app list, folders; never Settings, the weather screen or the theme editor)
-  takes the cover's main colors (`SeedColors.fromPixels`/`palette`, passed to `TesseraTheme` as `musicColors`)
-  and/or draws a background made from them behind the tiles (`musiccolors/MusicBackdrop`, over the chosen
-  background, which it hides like a solid one: bar icons and blur follow `SolidColor` meanwhile). Nothing is
-  stored, so the usual look comes back on its own, 1 s after playback stops (so skipping a song doesn't flash).
-  The background is never the cover image (resolution) and never the system wallpaper (can't be restored,
-  recolors the whole phone); the lock screen is out for now (a Tessera live wallpaper would be the only way,
-  untested). The background is a soft glow only (`BackdropPlan`: pools of the cover colors), with no style picker;
-  Mosaic, Hills and Material shapes were tried and dropped (shapes, with the cover's mood tilting the pick, are in
-  git history, 1465f06), and any style that comes back must stay calm behind tiles with any colors, light and dark.
-  The song's `SongSeed` (our own FNV-1a hash of artist and title, the cover colors without names; `SeededRandom` is
-  SplitMix64, both pinned by tests so a song keeps its background across versions) lays it out. Covers give their
+- Colors from music (Colors page, issue #8; keys `music_colors` off by default, `music_tile_colors` on, shown only
+  while the main switch is on; needs notification access): while something plays, the launcher (start screen, app
+  list, folders; never Settings, the weather screen or the theme editor) takes the cover's main colors
+  (`SeedColors.fromPixels`/`palette`, passed to `TesseraTheme` as `musicColors`). Nothing is stored, so the usual
+  look comes back on its own, 1 s after playback stops (so skipping a song doesn't flash). The launcher draws no
+  music background of its own (owner's decision, 2026-12-18): showing the cover behind the tiles is the music
+  wallpaper's job (Experimental), since a launcher background flashes the normal wallpaper on the way home from an
+  app. Its earlier versions (a glow of the cover colors, e794cdd; the blurred cover, ca66e1f; Mosaic, Hills and
+  Material shapes, 1465f06) are in git history. Never the system wallpaper (can't be restored, recolors the whole
+  phone). Covers give their
   own colors only: a mostly black-and-white picture is grey (`SeedColors.fromPixels`, under 3 % colorful pixels),
   and a cover with fewer than three colors gets shades of its first hue (`palette(shadeMissing = true)`), never
   the invented ±60° hues a theme from one picked color gets. New songs fade in
   (`MUSIC_LOOK_FADE_MS`) once the launcher has been resumed for `MUSIC_LOOK_SETTLE_MS`; changes found on the way
-  home snap. Covers are read only while the launcher is visible (the repository collects `nowPlaying` only while
-  the setting is on and the launcher collects it), once per song, at 96 px.
+  home snap. For colors from music, covers are read only while the launcher is visible (the repository collects
+  `nowPlaying` only while the setting is on and the launcher collects it), once per song, at 96 px. The music
+  wallpaper is the one exception: it follows the music while it exists, hidden too (owner's decision, 2026-12-18),
+  so it never shows the last song for a moment when it comes into view; still event-driven (session callbacks),
+  never polling, one cover read per song, up to `MUSIC_COVER_SIDE` (640 px).
 - Tile color (Colors page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
@@ -377,6 +380,30 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   answer a frame later is ignored. Tile bounds are predicted for the home state (pager on the start page,
   scrolled to the top) and must not be clipped to the window. Not gated by Android version (the contract
   exists since API 30); on systems whose recents never ask, nothing happens.
+  Second: "Music wallpaper" (`lockscreen/`, Android 14+ only, hidden before: older versions don't tell a live
+  wallpaper where it is set). Tessera's live wallpaper (`LockScreenWallpaperService`): the user's picture, and while
+  music plays (any player, independent of "Colors from music", needs notification access) the cover, blurred and a
+  little more colorful, filling the screen under a light shade at the top and bottom (`LockScreenScene`); blurred
+  that much the cover's resolution doesn't matter. Its row on Experimental leads to its own page
+  (`SettingsPage.LockScreenMusic`, `settings/LockScreenMusicSettings.kt`): "Your picture" (system photo picker, no
+  permission; kept in Tessera's files at the upright screen's size, `PictureFit.keptSize`; the first time it then
+  opens the system preview), "Where it shows" (lock, home or both, read from `getWallpaperInfo(FLAG_LOCK/FLAG_SYSTEM)`,
+  `WallpaperPlaces`; touching it opens the preview again to add a screen, as apps can't set a live wallpaper or limit
+  the preview's choices. The preview never takes a screen away, as it won't leave one without a wallpaper: on both,
+  the row says to set another wallpaper on the other screen and opens the system's wallpaper picker), "Turn off" (the system's wallpaper picker: no stored switch, the system says whether it is set),
+  notification access, "Show the cover" (`lock_screen_cover_screens`, `CoverScreens`: Off, Lock, Home or Both; off by
+  default: the lock screen's media player shows the cover already. Set on both screens it is one wallpaper, which
+  tells them apart by the keyguard: screen off, screen on and unlock broadcasts while it exists, registered exported
+  because Android 17 doesn't deliver the unlock otherwise; both looks of a song are drawn ahead, so the cover goes in a
+  quick 200 ms fade on unlock) and "Cover position" (`lock_screen_cover_height`, percent from top to bottom, default 70; no
+  left/right, the lock screen is centered). The sharp cover is screen-wide, its top and bottom fading into its own
+  blur (a smaller one fading into the glow pools looked cheap). It follows the music while hidden too (see Colors
+  from music). On the lock screen alone it reports the colors it shows, so the clock stays readable; on the home screen it reports the
+  picture's colors only (`Engine.getWallpaperFlags`), so Material You, built from the home wallpaper, never follows
+  the music (each change would make apps start over). Its look (blur, color boost, shade) is `lockscreen/CoverBlur`.
+  Making the
+  system's colors follow the music through the home wallpaper was tried (branch `live-wallpaper-spike`) and
+  dropped: Android applies a live wallpaper's colors only on screen off, if at all.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

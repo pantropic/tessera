@@ -48,13 +48,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Collected only while the launcher is visible: music playing elsewhere costs nothing.
             val music by musicColorsRepository.colors.collectAsStateWithLifecycle(initialValue = null)
-            TesseraTheme(musicColors = music?.themeColors) {
+            TesseraTheme(musicColors = music) {
                 OnboardingGate {
                     HomeScreen(
                         homeSignal = homeSignal.value,
                         closingApps = closingApps,
                         enterAnimations = enterAnimations,
-                        musicBackdrop = music?.backdrop,
                     )
                 }
             }

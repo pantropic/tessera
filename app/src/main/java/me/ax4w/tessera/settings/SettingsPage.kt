@@ -28,6 +28,7 @@ internal enum class SettingsPage {
     ColorThemeEditor,
     Experimental,
     Changelog,
+    LockScreenMusic,
     ;
 
     /** The page back leads to, or null for the main list, where back leaves settings. */
@@ -42,6 +43,7 @@ internal enum class SettingsPage {
             CitySearch -> Weather
             Libraries, Changelog -> About
             HiddenApps -> AppList
+            LockScreenMusic -> Experimental
         }
 
     /** Steps below the main list; a deeper page slides in from the end, a shallower one from the start. */

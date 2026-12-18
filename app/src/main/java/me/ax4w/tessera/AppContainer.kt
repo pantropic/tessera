@@ -21,6 +21,7 @@ import me.ax4w.tessera.live.MediaLiveSource
 import me.ax4w.tessera.live.NotificationLiveSource
 import me.ax4w.tessera.live.PhotoLiveSource
 import me.ax4w.tessera.live.WeatherLiveSource
+import me.ax4w.tessera.lockscreen.LockScreenPicture
 import me.ax4w.tessera.media.MediaSessionRepository
 import me.ax4w.tessera.musiccolors.MusicColorsRepository
 import me.ax4w.tessera.notifications.NotificationAccess
@@ -93,6 +94,9 @@ class AppContainer(private val context: Context) {
     val musicColorsRepository: MusicColorsRepository by lazy {
         MusicColorsRepository(context, mediaSessionRepository.nowPlaying, settingsRepository.settings)
     }
+
+    /** The user's picture for the lock screen wallpaper (Experimental), kept in Tessera's files. */
+    val lockScreenPicture: LockScreenPicture by lazy { LockScreenPicture(context) }
 
     /** Default and installed image-viewing apps, which decide the gallery tiles. */
     val galleryApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.imageViewIntent()) }
