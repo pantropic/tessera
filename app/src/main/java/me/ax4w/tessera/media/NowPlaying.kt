@@ -44,15 +44,25 @@ fun <B : Any> pickArtwork(
     return listOf(artUri, albumArtUri, displayIconUri).firstOrNull { !it.isNullOrBlank() }?.let { Artwork.Link(it) }
 }
 
-/** How many points across and down a cover is checked at for [isBlankCover]. */
-const val BLANK_CHECK_GRID = 5
+/** How many points across and down a cover is checked at for [isBlankCover] and [isOpaqueCover]. */
+const val COVER_CHECK_GRID = 5
 
 /**
- * Whether a cover whose pixels (ARGB) at a [BLANK_CHECK_GRID] by [BLANK_CHECK_GRID] grid are [samples] is
+ * Whether a cover whose pixels (ARGB) at a [COVER_CHECK_GRID] by [COVER_CHECK_GRID] grid are [samples] is
  * blank: fully transparent everywhere. Spotify hands the lock screen such an empty picture for a moment before the
  * real cover; drawing it flashed.
  */
 fun isBlankCover(samples: IntArray): Boolean = samples.isNotEmpty() && samples.all { it ushr ALPHA_SHIFT == 0 }
+
+/**
+ * Whether a cover whose pixels (ARGB) at a [COVER_CHECK_GRID] by [COVER_CHECK_GRID] grid are [samples] is fully
+ * opaque, as album covers are. Stand-ins are not: Spotify shows the lock screen a placeholder record with a
+ * see-through hole before the real cover, and app icons have see-through corners.
+ */
+fun isOpaqueCover(samples: IntArray): Boolean = samples.all { it ushr ALPHA_SHIFT == OPAQUE }
+
+/** A fully opaque alpha. */
+private const val OPAQUE = 0xFF
 
 /** Where a color's alpha starts in ARGB. */
 private const val ALPHA_SHIFT = 24

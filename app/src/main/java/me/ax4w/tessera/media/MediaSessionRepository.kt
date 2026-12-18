@@ -39,9 +39,16 @@ private const val MAX_ARTWORK_SIDE = 640
 private const val UNWATCHED_GRACE_MS = 5_000L
 
 /**
- * How long a new item offered with only a link to its cover waits for the app to hand over the picture itself.
- * Spotify sends a new song first with a link into its own provider, which answers with a placeholder record until
- * the cover is fetched, and the picture about 400 ms later; loading the link at once flashed the placeholder.
+ * How long the next item's cover must stay the same before it shows, in milliseconds. Spotify sends a new song
+ * with stand-ins before its cover: a link into its own provider (which answers with a placeholder record until the
+ * cover is fetched), and for the lock screen a large picture that is empty or the placeholder record, each a few
+ * hundred ms or less before the real cover (logged on a Pixel). The last cover shows until the new one settles.
+ */
+private const val NEXT_COVER_SETTLE_MS = 200L
+
+/**
+ * How long the next item waits for a proper cover when it comes with only a link or a see-through picture
+ * ([isOpaqueCover]), before that is shown after all.
  */
 private const val LINK_ONLY_WAIT_MS = 1_000L
 
@@ -166,8 +173,8 @@ class MediaSessionRepository(
         private var coverSource: CoverSource? = null
 
         /**
-         * A new item offered with only a link, and that link, waiting [LINK_ONLY_WAIT_MS] for its picture; null if
-         * none waits.
+         * The next item and its latest cover, waiting to settle ([NEXT_COVER_SETTLE_MS], [LINK_ONLY_WAIT_MS]) while
+         * the last item's cover still shows; null if none waits.
          */
         private var waiting: Pair<CoverSource, Artwork<Bitmap>>? = null
         private val handler = Handler(Looper.getMainLooper())
@@ -214,20 +221,25 @@ class MediaSessionRepository(
             val source = metadata?.let { CoverSource.of(it, artwork) }
             if (source != null && source == coverSource) return false
             val previous = coverSource
-            if (artwork is Artwork.Link && source != null && previous != null && !previous.isSameItem(source)) {
-                // The next item, with only a link: the picture itself usually follows; keep the last cover meanwhile.
-                // The first item read (coming home) shows at once.
-                if (waiting?.first?.isSameItem(source) != true) {
-                    handler.removeCallbacksAndMessages(null)
-                    handler.postDelayed(::takeWaiting, LINK_ONLY_WAIT_MS)
+            if (source != null && previous != null && !previous.isSameItem(source)) {
+                // The next item: its first covers may be stand-ins; show it once its cover settles. The first item
+                // read (coming home) shows at once, and the same cover sent again doesn't restart the wait.
+                if (waiting?.first == source) return false
+                val standIn = artwork.isStandIn()
+                if (standIn && waiting?.first?.isSameItem(source) == true) {
+                    // Another stand-in while waiting keeps the timer; a picture beats a link, never a waiting cover.
+                    if (waiting?.second is Artwork.Link && artwork is Artwork.Image) waiting = source to artwork
+                    return false
                 }
-                waiting = source to artwork
+                waiting = source to (artwork ?: return take(source, null))
+                handler.removeCallbacksAndMessages(null)
+                handler.postDelayed(::takeWaiting, if (standIn) LINK_ONLY_WAIT_MS else NEXT_COVER_SETTLE_MS)
                 return false
             }
             return take(source, artwork)
         }
 
-        /** Shows the waiting link after all: no picture came. */
+        /** Shows the waiting item's cover: it settled, or no picture came for its link. */
         private fun takeWaiting() {
             val (source, artwork) = waiting ?: return
             if (take(source, artwork)) publish()
@@ -274,17 +286,28 @@ class MediaSessionRepository(
 }
 
 /** The picture under [key], or null if there is none or it is blank ([isBlankCover]). */
-private fun MediaMetadata.cover(key: String): Bitmap? = getBitmap(key)?.takeUnless { it.isBlank() }
+private fun MediaMetadata.cover(
+    key: String,
+): Bitmap? = getBitmap(key)?.takeUnless { bitmap -> bitmap.samples()?.let(::isBlankCover) == true }
 
-/** Whether this picture is blank ([isBlankCover]), checked at a few points; pictures that can't be read count as not. */
-private fun Bitmap.isBlank(): Boolean {
-    if (config == Bitmap.Config.HARDWARE || width <= 0 || height <= 0) return false
-    val samples = IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID) { i ->
-        val x = (i % BLANK_CHECK_GRID * 2 + 1) * width / (BLANK_CHECK_GRID * 2)
-        val y = (i / BLANK_CHECK_GRID * 2 + 1) * height / (BLANK_CHECK_GRID * 2)
+/**
+ * Whether this cover may be a stand-in for the real one: a link, or a see-through picture ([isOpaqueCover]). Null
+ * (no cover at all) counts as not.
+ */
+private fun Artwork<Bitmap>?.isStandIn(): Boolean = when (this) {
+    null -> false
+    is Artwork.Link -> true
+    is Artwork.Image -> bitmap.samples()?.let(::isOpaqueCover) == false
+}
+
+/** This picture's pixels at a [COVER_CHECK_GRID] grid, or null for a picture that can't be read. */
+private fun Bitmap.samples(): IntArray? {
+    if (config == Bitmap.Config.HARDWARE || width <= 0 || height <= 0) return null
+    return IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { i ->
+        val x = (i % COVER_CHECK_GRID * 2 + 1) * width / (COVER_CHECK_GRID * 2)
+        val y = (i / COVER_CHECK_GRID * 2 + 1) * height / (COVER_CHECK_GRID * 2)
         this[x, y]
     }
-    return isBlankCover(samples)
 }
 
 /** [source] limited to [MAX_ARTWORK_SIDE] on its longer side. */

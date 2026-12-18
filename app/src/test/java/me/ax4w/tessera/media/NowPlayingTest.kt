@@ -64,9 +64,17 @@ class NowPlayingTest {
     /** Spotify's empty picture for the lock screen is blank; a cover with any visible pixel, even black, is not. */
     @Test
     fun onlyFullyTransparentCoversAreBlank() {
-        assertTrue(isBlankCover(IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID)))
-        assertFalse(isBlankCover(IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID) { 0xFF000000.toInt() }))
-        assertFalse(isBlankCover(IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID) { if (it == 12) 0x80FFFFFF.toInt() else 0 }))
+        assertTrue(isBlankCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID)))
+        assertFalse(isBlankCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { 0xFF000000.toInt() }))
+        assertFalse(isBlankCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { if (it == 12) 0x80FFFFFF.toInt() else 0 }))
         assertFalse(isBlankCover(IntArray(0)))
+    }
+
+    /** Album covers are opaque; a picture with a see-through hole (Spotify's placeholder record) is not. */
+    @Test
+    fun onlyFullyOpaqueCoversAreOpaque() {
+        assertTrue(isOpaqueCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { 0xFF102030.toInt() }))
+        assertFalse(isOpaqueCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { if (it == 12) 0 else 0xFF808080.toInt() }))
+        assertFalse(isOpaqueCover(IntArray(COVER_CHECK_GRID * COVER_CHECK_GRID) { 0x80FFFFFF.toInt() }))
     }
 }
