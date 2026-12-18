@@ -60,4 +60,13 @@ class NowPlayingTest {
         assertFalse(isNowPlayingState(PlaybackState.STATE_NONE))
         assertFalse(isNowPlayingState(null))
     }
+
+    /** Spotify's empty picture for the lock screen is blank; a cover with any visible pixel, even black, is not. */
+    @Test
+    fun onlyFullyTransparentCoversAreBlank() {
+        assertTrue(isBlankCover(IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID)))
+        assertFalse(isBlankCover(IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID) { 0xFF000000.toInt() }))
+        assertFalse(isBlankCover(IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID) { if (it == 12) 0x80FFFFFF.toInt() else 0 }))
+        assertFalse(isBlankCover(IntArray(0)))
+    }
 }

@@ -44,6 +44,19 @@ fun <B : Any> pickArtwork(
     return listOf(artUri, albumArtUri, displayIconUri).firstOrNull { !it.isNullOrBlank() }?.let { Artwork.Link(it) }
 }
 
+/** How many points across and down a cover is checked at for [isBlankCover]. */
+const val BLANK_CHECK_GRID = 5
+
+/**
+ * Whether a cover whose pixels (ARGB) at a [BLANK_CHECK_GRID] by [BLANK_CHECK_GRID] grid are [samples] is
+ * blank: fully transparent everywhere. Spotify hands the lock screen such an empty picture for a moment before the
+ * real cover; drawing it flashed.
+ */
+fun isBlankCover(samples: IntArray): Boolean = samples.isNotEmpty() && samples.all { it ushr ALPHA_SHIFT == 0 }
+
+/** Where a color's alpha starts in ARGB. */
+private const val ALPHA_SHIFT = 24
+
 /**
  * Whether a media session in playback [state] counts as playing: playing, or on the way to the next sound (buffering,
  * connecting, skipping). Players report skipping for a moment between songs; counting it as stopped flashed the

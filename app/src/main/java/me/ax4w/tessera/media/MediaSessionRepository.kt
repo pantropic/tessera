@@ -9,6 +9,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -202,9 +203,9 @@ class MediaSessionRepository(
         private fun updateCover(metadata: MediaMetadata?): Boolean {
             val artwork = metadata?.let {
                 pickArtwork(
-                    art = it.getBitmap(MediaMetadata.METADATA_KEY_ART),
-                    albumArt = it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART),
-                    displayIcon = it.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+                    art = it.cover(MediaMetadata.METADATA_KEY_ART),
+                    albumArt = it.cover(MediaMetadata.METADATA_KEY_ALBUM_ART),
+                    displayIcon = it.cover(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
                     artUri = it.getString(MediaMetadata.METADATA_KEY_ART_URI),
                     albumArtUri = it.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI),
                     displayIconUri = it.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI),
@@ -270,6 +271,20 @@ class MediaSessionRepository(
             )
         }
     }
+}
+
+/** The picture under [key], or null if there is none or it is blank ([isBlankCover]). */
+private fun MediaMetadata.cover(key: String): Bitmap? = getBitmap(key)?.takeUnless { it.isBlank() }
+
+/** Whether this picture is blank ([isBlankCover]), checked at a few points; pictures that can't be read count as not. */
+private fun Bitmap.isBlank(): Boolean {
+    if (config == Bitmap.Config.HARDWARE || width <= 0 || height <= 0) return false
+    val samples = IntArray(BLANK_CHECK_GRID * BLANK_CHECK_GRID) { i ->
+        val x = (i % BLANK_CHECK_GRID * 2 + 1) * width / (BLANK_CHECK_GRID * 2)
+        val y = (i / BLANK_CHECK_GRID * 2 + 1) * height / (BLANK_CHECK_GRID * 2)
+        this[x, y]
+    }
+    return isBlankCover(samples)
 }
 
 /** [source] limited to [MAX_ARTWORK_SIDE] on its longer side. */
