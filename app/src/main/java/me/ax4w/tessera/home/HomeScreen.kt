@@ -25,9 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
-import me.ax4w.tessera.lockscreen.rememberWallpaperPlaces
 import me.ax4w.tessera.motion.LocalExpressiveMotion
-import me.ax4w.tessera.musiccolors.PlayingLook
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
@@ -53,9 +51,6 @@ private enum class HomePage { Start, AppList }
  *   receive it too so they can reset their own state (scroll position, search text, edit mode).
  * @param closingApps where the system asks where an app swiped away should go; the start screen answers.
  * @param enterAnimations when the system is done animating the launcher's window in; the start screen's tiles enter then.
- * @param musicBackdrop the playing song while its blurred cover is wanted behind the tiles (colors from music);
- *   it hides the wallpaper like a solid background does. Left out while the music wallpaper is the home
- *   screen's, which shows the music itself.
  */
 @Composable
 fun HomeScreen(
@@ -63,7 +58,6 @@ fun HomeScreen(
     closingApps: ClosingAppRelay,
     enterAnimations: EnterAnimationSignal,
     modifier: Modifier = Modifier,
-    musicBackdrop: PlayingLook? = null,
 ) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
@@ -75,17 +69,11 @@ fun HomeScreen(
     // dimmed); over a solid start background or the app list's opaque surface they follow the
     // light/dark theme.
     val settings by settingsViewModel().settings.collectAsStateWithLifecycle()
-    // The music wallpaper on the home screen shows the music itself, so the launcher's own background stays off.
-    val wallpaperPlaces = rememberWallpaperPlaces()
-    val backdrop = musicBackdrop.takeUnless { wallpaperPlaces.showsMusicBehindTiles(settings.backgroundMode) }
-    // The music's background covers the wallpaper like a solid background does (blur, scrim); the bar icons
-    // follow how bright the blurred cover is, like they follow a wallpaper's.
-    val backgroundMode = if (backdrop != null) BackgroundMode.SolidColor else settings.backgroundMode
+    val backgroundMode = settings.backgroundMode
     val darkTheme = isSystemInDarkTheme()
-    val wallpaperDarkText = rememberWallpaperSupportsDarkText()
-    val startDarkIcons = backdrop?.look?.darkText ?: startScreenUsesDarkIcons(
+    val startDarkIcons = startScreenUsesDarkIcons(
         mode = backgroundMode,
-        wallpaperSupportsDarkText = wallpaperDarkText,
+        wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
         dimPercent = settings.wallpaperDimPercent,
         darkTheme = darkTheme,
     )
@@ -136,7 +124,6 @@ fun HomeScreen(
                         enterAnimations = enterAnimations,
                         onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
                         onEditModeChange = { startEditing = it },
-                        musicBackdrop = backdrop,
                     )
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,
@@ -151,7 +138,7 @@ fun HomeScreen(
             }
             // White icons over the wallpaper get a soft shadow behind them; it fades out as the
             // opaque app list slides in. A solid background needs none: the icons follow the theme.
-            if ((backgroundMode == BackgroundMode.Wallpaper || backdrop != null) && !startDarkIcons) {
+            if (backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
                 StatusBarScrim(alpha = { 1f - pagerProgress(pagerState) })
             }
         }

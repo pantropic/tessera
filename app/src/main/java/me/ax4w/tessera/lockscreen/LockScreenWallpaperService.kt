@@ -44,8 +44,7 @@ private const val LOCK_FADE_MS = 200
  * when it comes into view; the media sessions report their changes and each song's cover is read once. On the lock screen
  * alone the system is told the colors of what is shown, so the clock and text there stay readable. On the home
  * screen it tells the colors of the picture only: the system builds its own colors from the home screen
- * wallpaper, and with the music's they would change with every song and make apps start over. There the
- * launcher leaves out its own music background ([WallpaperPlaces.showsMusicBehindTiles]).
+ * wallpaper, and with the music's they would change with every song and make apps start over.
  */
 class LockScreenWallpaperService : WallpaperService() {
 

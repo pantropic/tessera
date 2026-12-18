@@ -32,19 +32,6 @@ class MusicLookTest {
         assertNull(MusicLook.of(IntArray(0)))
     }
 
-    /** Over a bright cover's blur the status bar takes dark icons, over a dark or colorful one light icons. */
-    @Test
-    fun brightCoversTakeDarkIcons() {
-        assertTrue(MusicLook.of(IntArray(100) { 0xFFF2F2F2.toInt() })!!.darkText)
-        assertFalse(MusicLook.of(IntArray(100) { 0xFF202020.toInt() })!!.darkText)
-        assertFalse(MusicLook.of(cover)!!.darkText)
-    }
-
-    @Test
-    fun aCoverWithoutPixelsCountsAsDark() {
-        assertFalse(CoverBlur.supportsDarkText(IntArray(0)))
-    }
-
     /** Coming back to the launcher snaps to the new look; once it has been on screen a moment, changes fade. */
     @Test
     fun changesFadeOnlyOnceTheLauncherHasBeenOnScreenAMoment() {

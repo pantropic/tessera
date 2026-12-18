@@ -57,7 +57,6 @@ class SettingsRepository(context: Context) {
             tileColorMode = TileColorMode.fromStored(prefs[Keys.TILE_COLOR_MODE]),
             musicColors = prefs[Keys.MUSIC_COLORS] ?: defaults.musicColors,
             musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
-            musicBackground = prefs[Keys.MUSIC_BACKGROUND] ?: defaults.musicBackground,
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
@@ -264,11 +263,6 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.MUSIC_TILE_COLORS] = enabled }
     }
 
-    /** Turns the background made from the cover's colors on or off, while colors from music is on. */
-    suspend fun setMusicBackground(enabled: Boolean) {
-        store.edit { it[Keys.MUSIC_BACKGROUND] = enabled }
-    }
-
     /** Turns now-playing info on media app tiles on or off. */
     suspend fun setLiveMedia(enabled: Boolean) {
         store.edit { it[Keys.LIVE_MEDIA] = enabled }
@@ -389,7 +383,6 @@ class SettingsRepository(context: Context) {
         val TILE_COLOR_MODE = stringPreferencesKey("tile_color_mode")
         val MUSIC_COLORS = booleanPreferencesKey("music_colors")
         val MUSIC_TILE_COLORS = booleanPreferencesKey("music_tile_colors")
-        val MUSIC_BACKGROUND = booleanPreferencesKey("music_background")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")

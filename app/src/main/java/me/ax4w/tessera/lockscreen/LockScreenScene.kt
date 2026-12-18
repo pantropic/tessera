@@ -17,7 +17,6 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import kotlin.math.roundToInt
 import me.ax4w.tessera.colorthemes.SeedColors
-import me.ax4w.tessera.musiccolors.CoverBlur
 import me.ax4w.tessera.musiccolors.PlayingLook
 
 /** Side of the tiny copy that stands in for the blur when only the colors are counted. */

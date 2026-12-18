@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.media.Artwork
 import me.ax4w.tessera.media.NowPlaying
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.ui.COLOR_SAMPLE_SIDE
 import me.ax4w.tessera.ui.colorSamplePixels
 
 /**
@@ -35,9 +36,9 @@ private const val STOPPED_GRACE_MS = 1_000L
 const val MUSIC_COVER_SIDE = 640
 
 /**
- * Colors from music: while something plays, the launcher takes the cover's colors ([MusicLook]) and shows the
- * cover, blurred, behind the tiles ([CoverBlur]); when the music stops it goes back to the usual look on its
- * own, as nothing of it is ever stored.
+ * Colors from music: while something plays, the launcher takes the cover's colors ([MusicLook]); when the music
+ * stops it goes back to the usual look on its own, as nothing of it is ever stored. The music wallpaper
+ * ([playingWithCover]) also gets the cover itself.
  *
  * Covers come from [nowPlaying], which follows the media sessions only while someone collects it: [colors]
  * while the setting is on and the launcher is visible, [playingWithCover] while the music wallpaper exists.
@@ -53,28 +54,21 @@ class MusicColorsRepository(
     settings: Flow<LauncherSettings>,
 ) {
     /** The switches this depends on, so other settings changes don't restart anything. */
-    private data class Switches(val on: Boolean, val tiles: Boolean, val background: Boolean)
+    private data class Switches(val on: Boolean, val tiles: Boolean)
 
     /**
-     * What follows the music right now, or null while nothing plays (a moment after it stopped), the setting
-     * is off, or both its parts are.
+     * The cover colors the launcher takes right now, or null while nothing plays (a moment after it stopped)
+     * or the setting or its tile colors are off.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val colors: Flow<MusicColors?> = settings
-        .map { Switches(it.musicColors, it.musicTileColors, it.musicBackground) }
+    val colors: Flow<List<Int>?> = settings
+        .map { Switches(it.musicColors, it.musicTileColors) }
         .distinctUntilChanged()
         .flatMapLatest { switches ->
-            if (!switches.on || !(switches.tiles || switches.background)) {
+            if (!switches.on || !switches.tiles) {
                 flowOf(null)
             } else {
-                playing(MUSIC_COVER_SIDE).map { playing ->
-                    playing?.let {
-                        MusicColors(
-                            themeColors = it.look.coverColors.takeIf { switches.tiles },
-                            backdrop = it.takeIf { switches.background },
-                        )
-                    }
-                }
+                playing(COLOR_SAMPLE_SIDE).map { it?.look?.coverColors }
             }
         }
         .distinctUntilChanged()

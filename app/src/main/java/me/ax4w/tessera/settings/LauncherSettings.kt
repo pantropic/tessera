@@ -29,8 +29,6 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   the parts below, from the cover. Off by default. Needs notification access.
  * @property musicTileColors whether, with [musicColors] on, the launcher takes the cover's colors instead of
  *   the wallpaper colors or the color theme.
- * @property musicBackground whether, with [musicColors] on, a background made from the cover's colors is
- *   drawn behind the tiles ([me.ax4w.tessera.musiccolors.BackdropPlan]).
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
  * @property showSettingsButton whether the start screen shows the round settings button below the tiles.
  *   Without it, settings open by touching and holding an empty spot.
@@ -100,7 +98,6 @@ data class LauncherSettings(
     val tileColorMode: TileColorMode = TileColorMode.Mixed,
     val musicColors: Boolean = false,
     val musicTileColors: Boolean = true,
-    val musicBackground: Boolean = true,
     val showTileLabels: Boolean = true,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,

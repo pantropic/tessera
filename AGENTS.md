@@ -47,8 +47,7 @@ app/src/main/java/me/ax4w/tessera/
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
-  musiccolors/ colors from music: a playing cover's colors for the theme, its blurred cover behind the tiles
-               (`CoverBlur`, shared with the music wallpaper), fades
+  musiccolors/ colors from music: a playing cover's colors for the theme (the music wallpaper reads covers here too), fades
   lockscreen/  "Music wallpaper" (Experimental): the live wallpaper, its kept picture, where it is set, placement math
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
@@ -310,28 +309,25 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   shade blurs. A per-tile frosted look was tried and dropped (2026-12-16): real per-shape blur needs the blocked hidden
   `BackgroundBlurDrawable` (rounded rectangles only), and faking it (grain, then a milky veil with sheen and a light
   edge) looked dirty or like iOS/Fluent rather than Material.
-- Colors from music (Colors page, issue #8; keys `music_colors` off by default, `music_tile_colors` and
-  `music_background` on, shown only while the main switch is on; needs notification access): while something
-  plays, the launcher (start screen, app list, folders; never Settings, the weather screen or the theme editor)
-  takes the cover's main colors (`SeedColors.fromPixels`/`palette`, passed to `TesseraTheme` as `musicColors`)
-  and/or draws the cover behind the tiles, blurred, a little more colorful, filling the screen under a light shade
-  at the top and bottom (`musiccolors/MusicBackdrop`, the same look as the music wallpaper, `CoverBlur`; over the
-  chosen background, which it hides like a solid one: blur follows `SolidColor` meanwhile, the bar icons follow the
-  blurred cover's brightness, `MusicLook.darkText`). The blur is a `RenderEffect` on its own layer, so moving tiles
-  don't redraw it. Nothing is stored, so the usual look comes back on its own, 1 s after playback stops (so skipping
-  a song doesn't flash). Never the system wallpaper (can't be restored, recolors the whole phone); the lock screen is
-  the music wallpaper's (Experimental). Earlier backgrounds were tried and dropped: a glow of the cover colors laid
-  out by a hash of the song (in git history, e794cdd), Mosaic, Hills and Material shapes (1465f06); any style that
-  comes back must stay calm behind tiles with any colors, light and dark. Covers give their
+- Colors from music (Colors page, issue #8; keys `music_colors` off by default, `music_tile_colors` on, shown only
+  while the main switch is on; needs notification access): while something plays, the launcher (start screen, app
+  list, folders; never Settings, the weather screen or the theme editor) takes the cover's main colors
+  (`SeedColors.fromPixels`/`palette`, passed to `TesseraTheme` as `musicColors`). Nothing is stored, so the usual
+  look comes back on its own, 1 s after playback stops (so skipping a song doesn't flash). The launcher draws no
+  music background of its own (owner's decision, 2026-12-18): showing the cover behind the tiles is the music
+  wallpaper's job (Experimental), since a launcher background flashes the normal wallpaper on the way home from an
+  app. Its earlier versions (a glow of the cover colors, e794cdd; the blurred cover, ca66e1f; Mosaic, Hills and
+  Material shapes, 1465f06) are in git history. Never the system wallpaper (can't be restored, recolors the whole
+  phone). Covers give their
   own colors only: a mostly black-and-white picture is grey (`SeedColors.fromPixels`, under 3 % colorful pixels),
   and a cover with fewer than three colors gets shades of its first hue (`palette(shadeMissing = true)`), never
   the invented ±60° hues a theme from one picked color gets. New songs fade in
   (`MUSIC_LOOK_FADE_MS`) once the launcher has been resumed for `MUSIC_LOOK_SETTLE_MS`; changes found on the way
   home snap. For colors from music, covers are read only while the launcher is visible (the repository collects
-  `nowPlaying` only while the setting is on and the launcher collects it), once per song, up to `MUSIC_COVER_SIDE`
-  (640 px). The music wallpaper is the one exception: it follows the music while it exists, hidden too (owner's
-  decision, 2026-12-18), so it never shows the last song for a moment when it comes into view; still event-driven
-  (session callbacks), never polling, one cover read per song.
+  `nowPlaying` only while the setting is on and the launcher collects it), once per song, at 96 px. The music
+  wallpaper is the one exception: it follows the music while it exists, hidden too (owner's decision, 2026-12-18),
+  so it never shows the last song for a moment when it comes into view; still event-driven (session callbacks),
+  never polling, one cover read per song, up to `MUSIC_COVER_SIDE` (640 px).
 - Tile color (Colors page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
@@ -400,9 +396,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   blur (a smaller one fading into the glow pools looked cheap). It follows the music while hidden too (see Colors
   from music). On the lock screen alone it reports the colors it shows, so the clock stays readable; on the home screen it reports the
   picture's colors only (`Engine.getWallpaperFlags`), so Material You, built from the home wallpaper, never follows
-  the music (each change would make apps start over). On the home screen (with the wallpaper background) the
-  launcher leaves out its own music background and the Colors page greys out that switch without changing it
-  (`WallpaperPlaces.showsMusicBehindTiles`): both would also flash the wallpaper on the way home. Making the
+  the music (each change would make apps start over). Its look (blur, color boost, shade) is `lockscreen/CoverBlur`.
+  Making the
   system's colors follow the music through the home wallpaper was tried (branch `live-wallpaper-spike`) and
   dropped: Android applies a live wallpaper's colors only on screen off, if at all.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to

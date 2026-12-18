@@ -6,7 +6,4 @@
     <string name="music_colors_summary">While music plays, Tessera takes its colors from the cover. Afterwards your usual look comes back.</string>
     <string name="music_tile_colors">Tile colors</string>
     <string name="music_tile_colors_summary">Tiles, buttons and the app list take the cover\'s colors</string>
-    <string name="music_background">Background</string>
-    <string name="music_background_summary">The playing song\'s cover, blurred, behind the tiles</string>
-    <string name="music_background_by_wallpaper">Your music wallpaper is on the home screen and shows the music itself</string>
 </resources>
