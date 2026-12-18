@@ -35,6 +35,13 @@ object SeedColors {
     /** Hues of a photo's colors at least this far apart count as different colors, in degrees. */
     private const val MIN_HUE_DISTANCE = 35f
 
+    /**
+     * Share of a photo's pixels that must be colorful for its colors to count. Below it the photo is black and
+     * white with a few tinted spots (skin, a reflection, noise), and those spots alone gave a colorful theme
+     * (seen with a black-and-white album cover); it counts as grey instead.
+     */
+    private const val MIN_COLORFUL_SHARE = 0.03f
+
     /** A photo color needs at least this share of the strongest one's weight to become a seed. */
     private const val MIN_SHARE = 0.08f
 
@@ -125,7 +132,8 @@ object SeedColors {
     /**
      * The main colors of a photo, for [palette]: up to [ACCENTS] clearly different hues, the most
      * present first. Colorful pixels count more than dull ones; greys, near-black and near-white
-     * pixels don't count. A photo without any color gives its average grey.
+     * pixels don't count. A photo without color, or with only a few colorful spots ([MIN_COLORFUL_SHARE]),
+     * gives its average, which is (nearly) grey.
      *
      * @param pixels the photo's pixels as ARGB; a small copy of it is plenty.
      * @return at least one color, unless [pixels] is empty.
@@ -135,9 +143,11 @@ object SeedColors {
         val buckets = (FULL_CIRCLE / HUE_BUCKET).toInt()
         val weights = FloatArray(buckets)
         val sums = Array(buckets) { FloatArray(3) }
+        var colorful = 0
         for (pixel in pixels) {
             val hsv = ColorMath.toHsv(pixel)
             if (hsv.saturation < PHOTO_MIN_SATURATION || hsv.value < PHOTO_MIN_VALUE) continue
+            colorful++
             val bucket = (hsv.hue / HUE_BUCKET).toInt().coerceIn(0, buckets - 1)
             val weight = hsv.saturation * hsv.value
             weights[bucket] += weight
@@ -146,7 +156,7 @@ object SeedColors {
             sums[bucket][2] += ColorMath.blue(pixel) * weight
         }
         val strongest = weights.maxOrNull() ?: 0f
-        if (strongest == 0f) return listOf(average(pixels))
+        if (strongest == 0f || colorful < pixels.size * MIN_COLORFUL_SHARE) return listOf(average(pixels))
         val picked = mutableListOf<Int>()
         for (bucket in weights.indices.sortedByDescending { weights[it] }) {
             if (picked.size == ACCENTS || weights[bucket] < strongest * MIN_SHARE) break

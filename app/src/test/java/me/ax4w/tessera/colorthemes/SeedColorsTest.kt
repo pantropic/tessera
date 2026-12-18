@@ -118,4 +118,28 @@ class SeedColorsTest {
     fun anEmptyPhotoGivesNoColors() {
         assertTrue(SeedColors.fromPixels(IntArray(0)).isEmpty())
     }
+
+    /** A black-and-white photo with a few tinted spots (lips, a reflection) makes a grey theme, not a pink one. */
+    @Test
+    fun aFewColorfulSpotsDontColorABlackAndWhitePhoto() {
+        val darkGrey = 0xFF303030.toInt()
+        val lightGrey = 0xFFB0B0B0.toInt()
+        val pink = 0xFFD08090.toInt()
+        val photo = IntArray(1_000) { i ->
+            if (i < 10) {
+                pink
+            } else if (i % 2 == 0) {
+                darkGrey
+            } else {
+                lightGrey
+            }
+        }
+        val seeds = SeedColors.fromPixels(photo)
+        assertEquals(1, seeds.size)
+        assertTrue(ColorMath.toHsv(seeds.single()).saturation < 0.12f)
+        val palette = SeedColors.palette(seeds, dark = true)
+        for (accent in listOf(palette.primary, palette.secondary, palette.tertiary)) {
+            assertEquals(0f, ColorMath.toHsv(accent).saturation)
+        }
+    }
 }
