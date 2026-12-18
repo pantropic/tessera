@@ -44,5 +44,19 @@ fun <B : Any> pickArtwork(
     return listOf(artUri, albumArtUri, displayIconUri).firstOrNull { !it.isNullOrBlank() }?.let { Artwork.Link(it) }
 }
 
-/** Whether a media session in playback [state] counts as playing: playing or buffering to play. */
-fun isNowPlayingState(state: Int?): Boolean = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
+/**
+ * Whether a media session in playback [state] counts as playing: playing, or on the way to the next sound (buffering,
+ * connecting, skipping). Players report skipping for a moment between songs; counting it as stopped flashed the
+ * tile's icon between two covers.
+ */
+fun isNowPlayingState(state: Int?): Boolean = state in NOW_PLAYING_STATES
+
+/** The playback states that count as playing ([isNowPlayingState]). */
+private val NOW_PLAYING_STATES = setOf(
+    PlaybackState.STATE_PLAYING,
+    PlaybackState.STATE_BUFFERING,
+    PlaybackState.STATE_CONNECTING,
+    PlaybackState.STATE_SKIPPING_TO_NEXT,
+    PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+    PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM,
+)

@@ -45,10 +45,16 @@ class NowPlayingTest {
         assertNull(pick(artUri = "", albumArtUri = " "))
     }
 
+    /** Playing and everything on the way to the next sound counts; skipping between songs must not drop the cover. */
     @Test
-    fun onlyPlayingAndBufferingCount() {
+    fun playingAndTheWayToTheNextSoundCount() {
         assertTrue(isNowPlayingState(PlaybackState.STATE_PLAYING))
         assertTrue(isNowPlayingState(PlaybackState.STATE_BUFFERING))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_CONNECTING))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_SKIPPING_TO_NEXT))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_SKIPPING_TO_PREVIOUS))
+        assertTrue(isNowPlayingState(PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM))
+        assertFalse(isNowPlayingState(PlaybackState.STATE_ERROR))
         assertFalse(isNowPlayingState(PlaybackState.STATE_PAUSED))
         assertFalse(isNowPlayingState(PlaybackState.STATE_STOPPED))
         assertFalse(isNowPlayingState(PlaybackState.STATE_NONE))
