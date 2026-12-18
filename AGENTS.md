@@ -49,7 +49,7 @@ app/src/main/java/me/ax4w/tessera/
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
   musiccolors/ colors from music: a playing cover's colors for the theme, the generated glow background
                (laid out by the song's seed), fades
-  lockscreen/  "Music on the lock screen" (Experimental): the lock screen live wallpaper, its kept picture, placement math
+  lockscreen/  "Music wallpaper" (Experimental): the live wallpaper, its kept picture, where it is set, placement math
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
@@ -378,26 +378,27 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   answer a frame later is ignored. Tile bounds are predicted for the home state (pager on the start page,
   scrolled to the top) and must not be clipped to the window. Not gated by Android version (the contract
   exists since API 30); on systems whose recents never ask, nothing happens.
-  Second: "Music on the lock screen" (`lockscreen/`, Android 14+ only, hidden before: older versions can't give the
-  lock screen a live wallpaper of its own). Tessera's live wallpaper (`LockScreenWallpaperService`) goes on the lock
-  screen only; the home screen keeps the system wallpaper. Touching the row picks a picture (system photo picker, no
-  permission), kept in Tessera's files at the upright screen's size (`PictureFit.keptSize`), then opens the system
-  preview where the user picks "Lock screen". Its row on Experimental leads to a page of its own
-  (`SettingsPage.LockScreenMusic`, `settings/LockScreenMusicSettings.kt`) holding the picture, notification access
-  and the cover's two settings. No stored switch: whether it is set is the system's to say
-  (`getWallpaperInfo(FLAG_LOCK)`), and it is turned off by setting another lock screen wallpaper. While music plays
-  (any player, independent of "Colors from music", needs notification access) it shows the cover, blurred and a
-  little more colorful, filling the screen, under a light shade at the top and bottom, with the cover itself
-  screen-wide in front, its top and bottom fading into that blur (`LockScreenScene`, like iOS's full-screen
-  artwork); otherwise the picture. Blurred that much the cover's resolution doesn't matter. Fading a smaller cover
-  into the glow pools was tried first and looked cheap: a cover has to fade into its own blur.
-  The page also has "Show the cover" (`lock_screen_cover`, off by default: the system's media player on the lock screen
-  shows the cover already, so on most phones it is a second copy) and "Cover position" (a slider,
-  `lock_screen_cover_height`, percent from touching the top to touching the bottom, default 70: below the notifications
-  most phones stack from the top, while Samsung's Now Bar sits at the bottom). No left/right: the lock screen is centered.
-  It follows the music only while visible, and tells the system the colors of what it shows so the lock screen's
-  clock stays readable. Making the whole system follow the music through a home screen live wallpaper was tried
-  (branch `live-wallpaper-spike`) and dropped: Android applies a live wallpaper's colors only on screen off, if at all.
+  Second: "Music wallpaper" (`lockscreen/`, Android 14+ only, hidden before: older versions don't tell a live
+  wallpaper where it is set). Tessera's live wallpaper (`LockScreenWallpaperService`): the user's picture, and while
+  music plays (any player, independent of "Colors from music", needs notification access) the cover, blurred and a
+  little more colorful, filling the screen under a light shade at the top and bottom (`LockScreenScene`); blurred
+  that much the cover's resolution doesn't matter. Its row on Experimental leads to its own page
+  (`SettingsPage.LockScreenMusic`, `settings/LockScreenMusicSettings.kt`): "Your picture" (system photo picker, no
+  permission; kept in Tessera's files at the upright screen's size, `PictureFit.keptSize`; the first time it then
+  opens the system preview), "Where it shows" (lock, home or both, read from `getWallpaperInfo(FLAG_LOCK/FLAG_SYSTEM)`,
+  `WallpaperPlaces`; touching it opens the preview again, as apps can't set a live wallpaper or limit the preview's
+  choices), "Turn off" (the system's wallpaper picker: no stored switch, the system says whether it is set),
+  notification access, "Show the cover" (`lock_screen_cover`, off by default: the lock screen's media player shows
+  the cover already) and "Cover position" (`lock_screen_cover_height`, percent from top to bottom, default 70; no
+  left/right, the lock screen is centered). The sharp cover is screen-wide, its top and bottom fading into its own
+  blur (a smaller one fading into the glow pools looked cheap). It follows the music only while visible. On the
+  lock screen alone it reports the colors it shows, so the clock stays readable; on the home screen it reports the
+  picture's colors only (`Engine.getWallpaperFlags`), so Material You, built from the home wallpaper, never follows
+  the music (each change would make apps start over). On the home screen (with the wallpaper background) the
+  launcher leaves out its own music background and the Colors page greys out that switch without changing it
+  (`WallpaperPlaces.showsMusicBehindTiles`): both would also flash the wallpaper on the way home. Making the
+  system's colors follow the music through the home wallpaper was tried (branch `live-wallpaper-spike`) and
+  dropped: Android applies a live wallpaper's colors only on screen off, if at all.
 - The home screen never rotates on phones (and a foldable's cover screen): `MainActivity` is locked to
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the

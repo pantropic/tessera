@@ -5,8 +5,10 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.WallpaperColors
+import android.app.WallpaperManager
 import android.content.res.Configuration
 import android.graphics.RenderNode
+import android.os.Build
 import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
@@ -26,13 +28,15 @@ import me.ax4w.tessera.musiccolors.mayFadeMusicLook
 private const val COVER_SIDE = 640
 
 /**
- * The lock screen wallpaper (Experimental, Android 14 and newer, where the lock screen can have a live
- * wallpaper of its own): the user's picture, and while music plays the song's glow with its cover blurring
- * into it. The home screen keeps the system wallpaper.
+ * The music wallpaper (Experimental, Android 14 and newer, which tell a live wallpaper where it is set): the
+ * user's picture, and while music plays the song's cover, blurred, filling it. The user sets it on the lock
+ * screen, the home screen or both in the system's preview.
  *
- * The music is followed only while the wallpaper is visible, so never with the screen off. The system is told
- * the colors of what is shown, so the lock screen's clock and text stay readable; on Android 14 and newer the
- * system's own colors follow the home screen wallpaper, so they don't change with the music.
+ * The music is followed only while the wallpaper is visible, so never with the screen off. On the lock screen
+ * alone the system is told the colors of what is shown, so the clock and text there stay readable. On the home
+ * screen it tells the colors of the picture only: the system builds its own colors from the home screen
+ * wallpaper, and with the music's they would change with every song and make apps start over. There the
+ * launcher leaves out its own music background ([WallpaperPlaces.showsMusicBehindTiles]).
  */
 class LockScreenWallpaperService : WallpaperService() {
 
@@ -69,6 +73,9 @@ class LockScreenWallpaperService : WallpaperService() {
         /** Fading in over [base], or null. */
         private var top: RenderNode? = null
         private var fade: ValueAnimator? = null
+
+        /** The colors the system was last told, so it hears of a change only when there is one. */
+        private var reported: WallpaperColors? = null
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
@@ -129,7 +136,28 @@ class LockScreenWallpaperService : WallpaperService() {
             draw()
         }
 
-        override fun onComputeColors(): WallpaperColors? = shown?.colors
+        override fun onComputeColors(): WallpaperColors? = colorsToReport().also { reported = it }
+
+        override fun onWallpaperFlagsChanged(which: Int) {
+            super.onWallpaperFlagsChanged(which)
+            reportColors()
+        }
+
+        /**
+         * Whether this wallpaper is the home screen's too: so says the system from Android 14; before that a live
+         * wallpaper is always on both screens.
+         */
+        private fun isOnHome(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            wallpaperFlags and WallpaperManager.FLAG_SYSTEM != 0
+
+        /** What is shown's colors on the lock screen alone; on the home screen too, the picture's whatever plays. */
+        private fun colorsToReport(): WallpaperColors? =
+            if (isOnHome() && !isPreview) (picture ?: resting)?.colors else shown?.colors
+
+        /** Tells the system the colors to report if they changed. */
+        private fun reportColors() {
+            if (colorsToReport() != reported) notifyColorsChanged()
+        }
 
         override fun onDestroy() {
             scope.cancel()
@@ -167,7 +195,7 @@ class LockScreenWallpaperService : WallpaperService() {
             if (next == shown) return
             val fades = isVisible && mayFadeMusicLook(visibleSince, SystemClock.uptimeMillis())
             show(next, fades)
-            notifyColorsChanged()
+            reportColors()
         }
 
         /** Shows [next] in place of what is shown, fading it in over [MUSIC_LOOK_FADE_MS] if [fades]. */

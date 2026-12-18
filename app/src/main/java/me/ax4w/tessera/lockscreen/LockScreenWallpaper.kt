@@ -22,6 +22,16 @@ object LockScreenWallpaper {
     fun isSet(context: Context): Boolean = supported &&
         WallpaperManager.getInstance(context).getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.component == component(context)
 
+    /**
+     * Whether Tessera's wallpaper is on the home screen too (the system's "Home and lock screen"); never before
+     * Android 14, where the lock screen music isn't offered.
+     */
+    fun isOnHome(context: Context): Boolean = supported &&
+        WallpaperManager.getInstance(context).getWallpaperInfo(WallpaperManager.FLAG_SYSTEM)?.component == component(context)
+
+    /** The system's wallpaper picker, to set another home screen wallpaper. */
+    fun pickerIntent(): Intent = Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null)
+
     /** The system's preview of Tessera's wallpaper, where the user sets it and picks the lock screen for it. */
     fun previewIntent(context: Context): Intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
         .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, component(context))

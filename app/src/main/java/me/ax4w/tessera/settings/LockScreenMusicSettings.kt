@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,41 +15,43 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.lockscreen.LockScreenWallpaper
 import me.ax4w.tessera.lockscreen.PictureFit
+import me.ax4w.tessera.lockscreen.WallpaperPlaces
+import me.ax4w.tessera.lockscreen.rememberWallpaperPlaces
 import me.ax4w.tessera.ui.appContainer
 
-/** Why the last try to set up the lock screen didn't work. */
+/** Why the last try to set up the music wallpaper didn't work. */
 private enum class LockScreenProblem { UnreadablePicture, NoPreview }
 
 /**
- * The "Music on the lock screen" row on the Experimental page: says whether it is on and leads to its own page
- * ([LockScreenMusicScreen]). Hidden before Android 14, which can't give the lock screen a live wallpaper of
- * its own.
+ * The "Music wallpaper" row on the Experimental page: says whether and where it is set and leads to its own
+ * page ([LockScreenMusicScreen]). Hidden before Android 14, which can't tell apart where a live wallpaper is set.
  *
  * @param onOpen called when the row is tapped.
  */
 @Composable
 internal fun LockScreenMusicItem(onOpen: () -> Unit) {
     if (!LockScreenWallpaper.supported) return
-    val isSet = rememberLockScreenIsSet()
+    val places = rememberWallpaperPlaces()
     NavigationSettingItem(
         title = stringResource(R.string.lock_screen_music),
-        supportingText = stringResource(if (isSet) R.string.lock_screen_music_summary_on else R.string.lock_screen_music_summary),
+        supportingText = places.nameRes()?.let { stringResource(R.string.lock_screen_music_summary_on, stringResource(it)) }
+            ?: stringResource(R.string.lock_screen_music_summary),
         onClick = onOpen,
     )
 }
 
 /**
- * The "Music on the lock screen" page: the picture (picking one keeps a copy and, unless Tessera is the lock
- * screen wallpaper already, opens the system's preview to set it there), whether the cover shows and where
- * (Samsung's Now Bar sits at the bottom, most other phones stack notifications from the top), and notification
- * access, which the music needs. Whether it is on is the system's to say, read again whenever the page comes
- * back, so there is no switch: it is turned off by setting another lock screen wallpaper.
+ * The "Music wallpaper" page: the picture shown while no music plays (picking one keeps a copy and, unless
+ * Tessera's wallpaper is set already, opens the system's preview, where the user picks the lock screen, the home
+ * screen or both), where it is set (touching it opens that preview again), a way to turn it off (the system's
+ * wallpaper picker: whether it is set is the system's to say, so there is no switch), notification access, which
+ * the music needs, and whether the cover shows and where (Samsung's Now Bar sits at the bottom, most other phones
+ * stack notifications from the top).
  *
  * @param onBack called when the back arrow is tapped.
  */
@@ -59,18 +62,19 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val pictures = appContainer().lockScreenPicture
     val scope = rememberCoroutineScope()
-    val isSet = rememberLockScreenIsSet()
+    val places = rememberWallpaperPlaces()
     var problem by remember { mutableStateOf<LockScreenProblem?>(null) }
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             problem = when {
                 !pictures.keep(uri) -> LockScreenProblem.UnreadablePicture
-                LockScreenWallpaper.isSet(context) -> null
+                LockScreenWallpaper.isSet(context) || LockScreenWallpaper.isOnHome(context) -> null
                 else -> openPreview(context)
             }
         }
     }
+    val place = places.nameRes()
     SettingsScaffold(title = stringResource(R.string.lock_screen_music), onBack = onBack) {
         SettingsSection(title = null) {
             NavigationSettingItem(
@@ -79,11 +83,23 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
                     when (problem) {
                         LockScreenProblem.UnreadablePicture -> R.string.lock_screen_music_unreadable
                         LockScreenProblem.NoPreview -> R.string.lock_screen_music_no_preview
-                        null -> if (isSet) R.string.lock_screen_music_on else R.string.lock_screen_music_off
+                        null -> if (place != null) R.string.lock_screen_music_on else R.string.lock_screen_music_off
                     },
                 ),
                 onClick = { pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             )
+            if (place != null) {
+                NavigationSettingItem(
+                    title = stringResource(R.string.lock_screen_place),
+                    supportingText = stringResource(R.string.lock_screen_place_summary, stringResource(place)),
+                    onClick = { problem = openPreview(context) },
+                )
+                NavigationSettingItem(
+                    title = stringResource(R.string.lock_screen_turn_off),
+                    supportingText = stringResource(R.string.lock_screen_turn_off_summary),
+                    onClick = { context.startActivity(LockScreenWallpaper.pickerIntent()) },
+                )
+            }
             NotificationAccessItems(needed = true)
             SwitchSettingItem(
                 title = stringResource(R.string.lock_screen_cover),
@@ -111,16 +127,13 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
     }
 }
 
-/** Whether Tessera is the lock screen wallpaper, read again whenever the screen comes back (set on a system screen). */
-@Composable
-private fun rememberLockScreenIsSet(): Boolean {
-    val context = LocalContext.current
-    var isSet by remember { mutableStateOf(LockScreenWallpaper.isSet(context)) }
-    LifecycleResumeEffect(context) {
-        isSet = LockScreenWallpaper.isSet(context)
-        onPauseOrDispose {}
-    }
-    return isSet
+/** The name of where the wallpaper is set, or null if it isn't. */
+@StringRes
+private fun WallpaperPlaces.nameRes(): Int? = when {
+    lock && home -> R.string.lock_screen_place_both
+    lock -> R.string.lock_screen_place_lock
+    home -> R.string.lock_screen_place_home
+    else -> null
 }
 
 /** Opens the system's preview of the wallpaper; the problem if this phone has none. */
