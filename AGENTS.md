@@ -47,8 +47,8 @@ app/src/main/java/me/ax4w/tessera/
   live/        LiveSource framework: sources → TileFace lists → FaceStack (resting/cycling/badge)
   clock/       clock face rules (which tiles, lines per size, alarm), system clock/alarm broadcasts
   colorthemes/ color themes: palettes (built-in and custom), deriving every Material role, storage
-  musiccolors/ colors from music: a playing cover's colors for the theme, the generated background (style
-               by the cover's mood, layout by the song's seed), fades
+  musiccolors/ colors from music: a playing cover's colors for the theme, the generated glow background
+               (laid out by the song's seed), fades
   motion/      expressive motion: intensity, per-effect switches, pure numbers, LocalExpressiveMotion
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
@@ -318,12 +318,14 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   stored, so the usual look comes back on its own, 1 s after playback stops (so skipping a song doesn't flash).
   The background is never the cover image (resolution) and never the system wallpaper (can't be restored,
   recolors the whole phone); the lock screen is out for now (a Tessera live wallpaper would be the only way,
-  untested). There is no style picker: the song picks the style, tilted by the cover's `CoverMood` (share of strong
-  color): a style that suits the mood is 3 times as likely (`BackdropStyle.weight`), never certain, as a mood that
-  decided alone gave nearly every (mostly dark) Spotify cover the glow. The song's `SongSeed` (our own FNV-1a hash of artist and
-  title, the cover colors without names; `SeededRandom` is SplitMix64, both pinned by tests so a song keeps its
-  background across versions) lays it out. Every style must stay calm behind tiles with any colors, light and
-  dark, as nobody can switch away from one; Mosaic and Hills were tried and dropped. New songs fade in
+  untested). The background is a soft glow only (`BackdropPlan`: pools of the cover colors), with no style picker;
+  Mosaic, Hills and Material shapes were tried and dropped (shapes, with the cover's mood tilting the pick, are in
+  git history, 1465f06), and any style that comes back must stay calm behind tiles with any colors, light and dark.
+  The song's `SongSeed` (our own FNV-1a hash of artist and title, the cover colors without names; `SeededRandom` is
+  SplitMix64, both pinned by tests so a song keeps its background across versions) lays it out. Covers give their
+  own colors only: a mostly black-and-white picture is grey (`SeedColors.fromPixels`, under 3 % colorful pixels),
+  and a cover with fewer than three colors gets shades of its first hue (`palette(shadeMissing = true)`), never
+  the invented ±60° hues a theme from one picked color gets. New songs fade in
   (`MUSIC_LOOK_FADE_MS`) once the launcher has been resumed for `MUSIC_LOOK_SETTLE_MS`; changes found on the way
   home snap. Covers are read only while the launcher is visible (the repository collects `nowPlaying` only while
   the setting is on and the launcher collects it), once per song, at 96 px.

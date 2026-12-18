@@ -25,13 +25,12 @@ data class MusicLook(val coverColors: List<Int>, val backdrop: BackdropPlan) {
     companion object {
         /**
          * The look of the song called [title] by [artist] with a cover made of [pixels] (ARGB; a small copy
-         * is plenty): its colors, and a background that suits the cover's [CoverMood], laid out by the song's
-         * [SongSeed]. Null for a cover without pixels.
+         * is plenty): its colors, and a background laid out by the song's [SongSeed]. Null for a cover without
+         * pixels.
          */
         fun of(pixels: IntArray, title: String?, artist: String?): MusicLook? {
             val colors = SeedColors.fromPixels(pixels).ifEmpty { return null }
-            val random = SeededRandom(SongSeed.of(title, artist, colors))
-            return MusicLook(colors, BackdropPlan.of(CoverMood.of(pixels), random))
+            return MusicLook(colors, BackdropPlan.of(SeededRandom(SongSeed.of(title, artist, colors))))
         }
     }
 }

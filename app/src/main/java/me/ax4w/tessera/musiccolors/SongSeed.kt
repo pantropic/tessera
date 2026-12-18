@@ -63,26 +63,6 @@ class SeededRandom(seed: Long) {
     /** A random number from [from] (included) to [until] (excluded). */
     fun nextFloat(from: Float, until: Float): Float = from + (until - from) * nextFloat()
 
-    /** A random whole number from 0 (included) to [bound] (excluded). */
-    fun nextInt(bound: Int): Int {
-        require(bound > 0) { "The bound must be positive" }
-        return ((nextLong() ushr 1) % bound).toInt()
-    }
-
-    /** One of [items], picked at random. */
-    fun <T> pick(items: List<T>): T = items[nextInt(items.size)]
-
-    /** One of [items], picked at random, each as likely as its [weight] (at least 1) says. */
-    fun <T> pickWeighted(items: List<T>, weight: (T) -> Int): T {
-        val weights = items.map { weight(it).coerceAtLeast(1) }
-        var roll = nextInt(weights.sum())
-        items.forEachIndexed { index, item ->
-            roll -= weights[index]
-            if (roll < 0) return item
-        }
-        return items.last()
-    }
-
     private companion object {
         /** SplitMix64's step, 0x9E3779B97F4A7C15. */
         const val GOLDEN_GAMMA = -0x61c8864680b583ebL
