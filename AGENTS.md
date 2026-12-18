@@ -393,8 +393,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   the row says to set another wallpaper on the other screen and opens the system's wallpaper picker), "Turn off" (the system's wallpaper picker: no stored switch, the system says whether it is set),
   notification access, "Show the cover" (`lock_screen_cover_screens`, `CoverScreens`: Off, Lock, Home or Both; off by
   default: the lock screen's media player shows the cover already. Set on both screens it is one wallpaper, which
-  tells them apart by the keyguard: screen off, screen on and unlock broadcasts while it exists, the cover fading in
-  or out on unlock) and "Cover position" (`lock_screen_cover_height`, percent from top to bottom, default 70; no
+  tells them apart by the keyguard: screen off, screen on and unlock broadcasts while it exists, registered exported
+  because Android 17 doesn't deliver the unlock otherwise; both looks of a song are drawn ahead, so the cover goes in a
+  quick 200 ms fade on unlock) and "Cover position" (`lock_screen_cover_height`, percent from top to bottom, default 70; no
   left/right, the lock screen is centered). The sharp cover is screen-wide, its top and bottom fading into its own
   blur (a smaller one fading into the glow pools looked cheap). It follows the music while hidden too (see Colors
   from music). On the lock screen alone it reports the colors it shows, so the clock stays readable; on the home screen it reports the

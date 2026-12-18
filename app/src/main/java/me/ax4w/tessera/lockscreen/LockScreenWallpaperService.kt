@@ -28,7 +28,11 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.TesseraApp
 import me.ax4w.tessera.musiccolors.MUSIC_COVER_SIDE
 import me.ax4w.tessera.musiccolors.MUSIC_LOOK_FADE_MS
+import me.ax4w.tessera.musiccolors.PlayingLook
 import me.ax4w.tessera.musiccolors.mayFadeMusicLook
+
+/** How long the cover takes to come in or go as the phone locks or unlocks, in milliseconds: quick, to keep up. */
+private const val LOCK_FADE_MS = 200
 
 /**
  * The music wallpaper (Experimental, Android 14 and newer, which tell a live wallpaper where it is set): the
@@ -49,6 +53,9 @@ class LockScreenWallpaperService : WallpaperService() {
 
     /** What is shown, with the colors the system was told for it. */
     private data class Shown(val scene: LockScene, val colors: WallpaperColors?)
+
+    /** A song drawn without the cover, and with it ([withCover], null while the cover shows nowhere). */
+    private data class Song(val plain: Shown, val withCover: Shown?)
 
     /** One drawn wallpaper: the lock screen's, or the system's preview of it. */
     private inner class LockScreenEngine : Engine() {
@@ -78,10 +85,14 @@ class LockScreenWallpaperService : WallpaperService() {
             }
         }
 
-        /** The user's picture, the song that plays (always a [LockScene.Music]), and what shows when neither does. */
+        /** The user's picture, the song that plays, and what shows when neither does. */
         private var picture: Shown? = null
-        private var music: Shown? = null
+        private var song: Song? = null
         private var resting: Shown? = null
+
+        /** The song as the screen shown now wants it: with the cover or without. */
+        private val music: Shown?
+            get() = song?.let { if (coverScreens.showsOn(isLockScreen())) it.withCover ?: it.plain else it.plain }
 
         /** What is shown or fading in. */
         private var shown: Shown? = null
@@ -115,7 +126,8 @@ class LockScreenWallpaperService : WallpaperService() {
                     .collect { (screens, height) ->
                         coverScreens = screens
                         coverHeight = height
-                        placeCover()
+                        song = playing()?.let { songOf(it) }
+                        showWhatFits()
                     }
             }
             // Follows the music even while hidden (screen off, an app in front), so the lock screen or home
@@ -123,7 +135,7 @@ class LockScreenWallpaperService : WallpaperService() {
             // Sessions report their changes; nothing polls, and each song's cover is read once.
             scope.launch {
                 container.musicColorsRepository.playingWithCover(MUSIC_COVER_SIDE).collect { playing ->
-                    music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
+                    song = playing?.let { songOf(it) }
                     showWhatFits()
                 }
             }
@@ -142,7 +154,7 @@ class LockScreenWallpaperService : WallpaperService() {
             frame = size
             scope.launch {
                 resting = shownOf(LockScene.Resting)
-                music = music?.let { shownOf(it.scene) }
+                song = playing()?.let { songOf(it) }
                 redraw()
                 showWhatFits()
             }
@@ -160,7 +172,7 @@ class LockScreenWallpaperService : WallpaperService() {
                 dark = isDark()
                 scope.launch {
                     resting = shownOf(LockScene.Resting)
-                    music = music?.let { shownOf(it.scene) }
+                    song = playing()?.let { songOf(it) }
                     redraw()
                 }
             }
@@ -172,7 +184,7 @@ class LockScreenWallpaperService : WallpaperService() {
         override fun onWallpaperFlagsChanged(which: Int) {
             super.onWallpaperFlagsChanged(which)
             reportColors()
-            scope.launch { placeCover() }
+            switchCover()
         }
 
         /** Whether the phone is locked right now. */
@@ -183,20 +195,30 @@ class LockScreenWallpaperService : WallpaperService() {
             val now = lockedAfter(event, isLocked())
             if (now == locked) return
             locked = now
-            scope.launch { placeCover() }
+            switchCover()
         }
 
         private fun isLockScreen(): Boolean = isPreview ||
             CoverScreens.isLockScreen(onLock = screens() and WallpaperManager.FLAG_LOCK != 0, onHome = isOnHome(), locked = locked)
 
-        /** Where the cover goes on the screen shown now, or null if it doesn't show there. */
-        private fun shownCoverHeight(): Int? = coverHeight.takeIf { coverScreens.showsOn(isLockScreen()) }
+        /** The song that plays, if any. */
+        private fun playing(): PlayingLook? = (song?.plain?.scene as? LockScene.Music)?.playing
 
-        /** Draws the music again with the cover where it now belongs. */
-        private suspend fun placeCover() {
-            val playing = (music?.scene as? LockScene.Music)?.playing
-            music = playing?.let { shownOf(LockScene.Music(it, shownCoverHeight())) }
-            showWhatFits()
+        /**
+         * [playing] drawn without the cover and, while the cover shows on any screen, with it: both are ready, so
+         * locking and unlocking only switch between them.
+         */
+        private suspend fun songOf(playing: PlayingLook): Song = Song(
+            plain = shownOf(LockScene.Music(playing, coverHeight = null)),
+            withCover = if (coverScreens == CoverScreens.Off) null else shownOf(LockScene.Music(playing, coverHeight)),
+        )
+
+        /** Puts the cover in or takes it out at once as the phone locks or unlocks, with a short fade while in view. */
+        private fun switchCover() {
+            val next = music ?: return
+            if (next == shown) return
+            show(next, if (isVisible) LOCK_FADE_MS else 0)
+            reportColors()
         }
 
         /**
@@ -257,12 +279,12 @@ class LockScreenWallpaperService : WallpaperService() {
             val next = music ?: picture ?: resting ?: shownOf(LockScene.Resting).also { resting = it }
             if (next == shown) return
             val fades = isVisible && mayFadeMusicLook(visibleSince, SystemClock.uptimeMillis())
-            show(next, fades)
+            show(next, if (fades) MUSIC_LOOK_FADE_MS else 0)
             reportColors()
         }
 
-        /** Shows [next] in place of what is shown, fading it in over [MUSIC_LOOK_FADE_MS] if [fades]. */
-        private fun show(next: Shown, fades: Boolean) {
+        /** Shows [next] in place of what is shown, fading it in over [fadeMs] milliseconds (0 shows it at once). */
+        private fun show(next: Shown, fadeMs: Int) {
             shown = next
             if (frame.width <= 0 || frame.height <= 0) return
             val node = recordScene(next.scene, frame, dark)
@@ -273,7 +295,7 @@ class LockScreenWallpaperService : WallpaperService() {
                 base = settled
                 top = null
             }
-            if (!fades || base == null) {
+            if (fadeMs <= 0 || base == null) {
                 base?.discardDisplayList()
                 base = node
                 draw()
@@ -281,7 +303,7 @@ class LockScreenWallpaperService : WallpaperService() {
             }
             top = node.apply { setAlpha(0f) }
             fade = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = MUSIC_LOOK_FADE_MS.toLong()
+                duration = fadeMs.toLong()
                 addUpdateListener {
                     node.setAlpha(it.animatedValue as Float)
                     draw()
