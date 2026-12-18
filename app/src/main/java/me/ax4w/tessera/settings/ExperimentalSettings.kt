@@ -12,9 +12,10 @@ import me.ax4w.tessera.R
  * some phones or stop working after a system update. All of them are off by default.
  *
  * @param onBack called when the back arrow is tapped.
+ * @param onOpenLockScreenMusic called to open the "Music on the lock screen" page.
  */
 @Composable
-internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
+internal fun ExperimentalSettingsScreen(onBack: () -> Unit, onOpenLockScreenMusic: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsTopicScreen(SettingsPage.Experimental, onBack) {
@@ -24,6 +25,6 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
             checked = settings.closeAppsIntoTiles,
             onCheckedChange = viewModel::setCloseAppsIntoTiles,
         )
-        LockScreenMusicItem()
+        LockScreenMusicItem(onOpen = onOpenLockScreenMusic)
     }
 }

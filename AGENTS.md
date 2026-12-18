@@ -382,11 +382,13 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   lock screen a live wallpaper of its own). Tessera's live wallpaper (`LockScreenWallpaperService`) goes on the lock
   screen only; the home screen keeps the system wallpaper. Touching the row picks a picture (system photo picker, no
   permission), kept in Tessera's files at the upright screen's size (`PictureFit.keptSize`), then opens the system
-  preview where the user picks "Lock screen". No stored switch: whether it is set is the system's to say
+  preview where the user picks "Lock screen". Its row on Experimental leads to a page of its own
+  (`SettingsPage.LockScreenMusic`, `settings/LockScreenMusicSettings.kt`) holding the picture, notification access
+  and the cover's two settings. No stored switch: whether it is set is the system's to say
   (`getWallpaperInfo(FLAG_LOCK)`), and it is turned off by setting another lock screen wallpaper. While music plays
   (any player, independent of "Colors from music", needs notification access) it shows the song's glow with the
   cover in front, blurred copy behind and edges fading into the glow (`LockScreenScene`); otherwise the picture.
-  While it is set, the row is followed by "Show the cover" (`lock_screen_cover`, on) and "Cover position" (a slider,
+  The page also has "Show the cover" (`lock_screen_cover`, on) and "Cover position" (a slider,
   `lock_screen_cover_height`, percent from touching the top to touching the bottom, default 70: below the notifications
   most phones stack from the top, while Samsung's Now Bar sits at the bottom). No left/right: the lock screen is centered.
   It follows the music only while visible, and tells the system the colors of what it shows so the lock screen's
