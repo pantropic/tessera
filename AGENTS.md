@@ -315,7 +315,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   takes the cover's main colors (`SeedColors.fromPixels`/`palette`, passed to `TesseraTheme` as `musicColors`)
   and/or draws a background made from them behind the tiles (`musiccolors/MusicBackdrop`, over the chosen
   background, which it hides like a solid one: bar icons and blur follow `SolidColor` meanwhile). Nothing is
-  stored, so the usual look comes back on its own, 3 s after playback stops (so skipping a song doesn't flash).
+  stored, so the usual look comes back on its own, 1 s after playback stops (so skipping a song doesn't flash).
   The background is never the cover image (resolution) and never the system wallpaper (can't be restored,
   recolors the whole phone); the lock screen is out for now (a Tessera live wallpaper would be the only way,
   untested). There is no style picker: the cover's `CoverMood` (share of strong color) picks the style (calm:

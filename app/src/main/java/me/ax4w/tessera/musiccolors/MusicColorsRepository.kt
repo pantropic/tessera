@@ -30,7 +30,7 @@ import me.ax4w.tessera.ui.colorSamplePixels
  * How long the music's look stays after nothing plays any more, in milliseconds, so skipping a song or a
  * short pause doesn't flash back to the usual look and over again.
  */
-private const val STOPPED_GRACE_MS = 3_000L
+private const val STOPPED_GRACE_MS = 1_000L
 
 /**
  * Colors from music: while something plays, the launcher takes the cover's colors and shows a background
