@@ -10,7 +10,7 @@
     <string name="lock_screen_music_summary">A wallpaper with your own picture that turns into the playing song\'s cover, blurred</string>
     <string name="lock_screen_music_summary_on">On: %1$s</string>
     <string name="lock_screen_picture">Your picture</string>
-    <string name="lock_screen_music_off">Shown while no music plays. Choose one, then choose where your phone should show the wallpaper.</string>
+    <string name="lock_screen_music_off">Shown while no music plays. Choose one, then choose where your phone should show the wallpaper. Some phones, like Samsung\'s, only offer the lock screen together with the home screen.</string>
     <string name="lock_screen_music_on">Shown while no music plays. Touch to choose another.</string>
     <string name="lock_screen_music_unreadable">That picture can\'t be used. Try another one.</string>
     <string name="lock_screen_music_no_preview">Your phone doesn\'t let apps set a moving wallpaper.</string>

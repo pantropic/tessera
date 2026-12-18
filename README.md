@@ -10,6 +10,14 @@ colors come from your wallpaper, and the look follows Android's own design.
 
 <p align="center"><a href="assets/tessera-keynote.mp4">Watch the 27-second tour (video)</a></p>
 
+## Testers wanted
+
+Tessera is built and tested on a Pixel and the Android emulator. If you have another phone (Samsung,
+Xiaomi, OnePlus, Motorola, Nothing, a foldable, or a system without Google like GrapheneOS), please try
+it and tell us how it goes: what works, what looks or feels off, and whether the features under
+**Settings → Experimental** work on your phone. [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new)
+with your phone's model and Android version.
+
 ## Features
 
 - **Live tiles:** notification previews and counts, the cover of what's playing on your music
