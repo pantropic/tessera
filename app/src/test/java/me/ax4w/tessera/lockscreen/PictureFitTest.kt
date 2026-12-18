@@ -51,16 +51,11 @@ class PictureFitTest {
         assertEquals(PixelRect(0, 0, 1080, 2400), PictureFit.crop(phone, phone))
     }
 
-    /** The cover is a centered square, and its blurred copy surrounds it. */
+    /** The cover is a square as wide as the screen, edge to edge. */
     @Test
-    fun theCoverIsACenteredSquareInsideItsHalo() {
+    fun theCoverSpansTheScreensWidth() {
         val cover = PictureFit.cover(phone, PictureFit.DEFAULT_COVER_HEIGHT)
-        val halo = PictureFit.halo(phone, PictureFit.DEFAULT_COVER_HEIGHT)
-        assertEquals(cover.width, cover.height)
-        assertEquals(phone.width - cover.right, cover.left)
-        assertTrue(cover.left > 0 && cover.top > 0 && cover.bottom < phone.height)
-        assertTrue(halo.left < cover.left && halo.top < cover.top && halo.right > cover.right && halo.bottom > cover.bottom)
-        assertEquals((cover.top + cover.bottom) / 2f, (halo.top + halo.bottom) / 2f, 1f)
+        assertEquals(PixelRect(0, cover.top, phone.width, cover.top + phone.width), cover)
     }
 
     /** The cover goes all the way from the top to the bottom of the screen, and never past it. */

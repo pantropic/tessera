@@ -386,8 +386,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   (`SettingsPage.LockScreenMusic`, `settings/LockScreenMusicSettings.kt`) holding the picture, notification access
   and the cover's two settings. No stored switch: whether it is set is the system's to say
   (`getWallpaperInfo(FLAG_LOCK)`), and it is turned off by setting another lock screen wallpaper. While music plays
-  (any player, independent of "Colors from music", needs notification access) it shows the song's glow with the
-  cover in front, blurred copy behind and edges fading into the glow (`LockScreenScene`); otherwise the picture.
+  (any player, independent of "Colors from music", needs notification access) it shows the cover, blurred and a
+  little more colorful, filling the screen, under a light shade at the top and bottom, with the cover itself
+  screen-wide in front, its top and bottom fading into that blur (`LockScreenScene`, like iOS's full-screen
+  artwork); otherwise the picture. Blurred that much the cover's resolution doesn't matter. Fading a smaller cover
+  into the glow pools was tried first and looked cheap: a cover has to fade into its own blur.
   The page also has "Show the cover" (`lock_screen_cover`, on) and "Cover position" (a slider,
   `lock_screen_cover_height`, percent from touching the top to touching the bottom, default 70: below the notifications
   most phones stack from the top, while Samsung's Now Bar sits at the bottom). No left/right: the lock screen is centered.
