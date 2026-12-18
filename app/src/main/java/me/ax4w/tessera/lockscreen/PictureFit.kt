@@ -25,11 +25,17 @@ object PictureFit {
     /** The cover's side as a share of the screen's width: large, yet clear of the screen's edges. */
     const val COVER_SHARE = 0.62f
 
+    /** The cover's heights the user can pick: from touching the top of the screen to touching the bottom, in percent. */
+    val COVER_HEIGHTS = 0..100
+
+    /** Steps between the cover's heights, in percent. */
+    const val COVER_HEIGHT_STEP = 5
+
     /**
-     * Where the cover's center sits, as a share of the screen's height: a little above the middle, below the
-     * lock screen's clock and above where notifications usually end.
+     * Where the cover sits unless the user moves it: about two thirds down, below where notifications and the
+     * media player usually stack up from the top, and above the lock screen's shortcuts.
      */
-    const val COVER_CENTER = 0.45f
+    const val DEFAULT_COVER_HEIGHT = 70
 
     /** How far the blurred copy behind the cover reaches, as a multiple of the cover's side. */
     const val HALO_SCALE = 1.7f
@@ -64,17 +70,30 @@ object PictureFit {
         }
     }
 
-    /** Where the cover goes in [frame]: a square [COVER_SHARE] of the shorter side wide, centered at [COVER_CENTER]. */
-    fun cover(frame: PixelSize): PixelRect = square(frame, min(frame.width, frame.height) * COVER_SHARE)
+    /**
+     * Where the cover goes in [frame]: a square [COVER_SHARE] of the shorter side wide, centered across, and
+     * [height] percent of the way from touching the top to touching the bottom (out of range is clamped).
+     */
+    fun cover(frame: PixelSize, height: Int): PixelRect = square(frame, coverSide(frame), centerY(frame, height))
 
     /** Where the blurred copy of the cover goes in [frame]: [HALO_SCALE] times the cover, around the same center. */
-    fun halo(frame: PixelSize): PixelRect = square(frame, min(frame.width, frame.height) * COVER_SHARE * HALO_SCALE)
+    fun halo(frame: PixelSize, height: Int): PixelRect = square(frame, coverSide(frame) * HALO_SCALE, centerY(frame, height))
 
-    /** A square [side] pixels wide, centered across [frame] and at [COVER_CENTER] down it. */
-    private fun square(frame: PixelSize, side: Float): PixelRect {
+    /** The cover's side in [frame]. */
+    private fun coverSide(frame: PixelSize) = min(frame.width, frame.height) * COVER_SHARE
+
+    /** The cover's center down [frame] at [height] percent of the room it has. */
+    private fun centerY(frame: PixelSize, height: Int): Float {
+        val side = coverSide(frame)
+        val share = height.coerceIn(COVER_HEIGHTS) / COVER_HEIGHTS.last.toFloat()
+        return side / 2 + (frame.height - side) * share
+    }
+
+    /** A square [side] pixels wide, centered across [frame] and around [centerY] down it. */
+    private fun square(frame: PixelSize, side: Float, centerY: Float): PixelRect {
         val size = side.roundToInt()
         val left = (frame.width - size) / 2
-        val top = (frame.height * COVER_CENTER - size / 2f).roundToInt()
+        val top = (centerY - size / 2f).roundToInt()
         return PixelRect(left, top, left + size, top + size)
     }
 }

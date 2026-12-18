@@ -54,12 +54,29 @@ class PictureFitTest {
     /** The cover is a centered square, and its blurred copy surrounds it. */
     @Test
     fun theCoverIsACenteredSquareInsideItsHalo() {
-        val cover = PictureFit.cover(phone)
-        val halo = PictureFit.halo(phone)
+        val cover = PictureFit.cover(phone, PictureFit.DEFAULT_COVER_HEIGHT)
+        val halo = PictureFit.halo(phone, PictureFit.DEFAULT_COVER_HEIGHT)
         assertEquals(cover.width, cover.height)
         assertEquals(phone.width - cover.right, cover.left)
         assertTrue(cover.left > 0 && cover.top > 0 && cover.bottom < phone.height)
         assertTrue(halo.left < cover.left && halo.top < cover.top && halo.right > cover.right && halo.bottom > cover.bottom)
         assertEquals((cover.top + cover.bottom) / 2f, (halo.top + halo.bottom) / 2f, 1f)
+    }
+
+    /** The cover goes all the way from the top to the bottom of the screen, and never past it. */
+    @Test
+    fun theCoversHeightSpansTheScreen() {
+        assertEquals(0, PictureFit.cover(phone, 0).top)
+        assertEquals(phone.height, PictureFit.cover(phone, 100).bottom)
+        assertEquals(PictureFit.cover(phone, 100), PictureFit.cover(phone, 150))
+        assertEquals(PictureFit.cover(phone, 0), PictureFit.cover(phone, -5))
+        assertTrue(PictureFit.cover(phone, 30).top < PictureFit.cover(phone, 70).top)
+    }
+
+    /** By default the cover sits in the lower half, below the notifications. */
+    @Test
+    fun theCoverSitsLowByDefault() {
+        val cover = PictureFit.cover(phone, PictureFit.DEFAULT_COVER_HEIGHT)
+        assertTrue((cover.top + cover.bottom) / 2 > phone.height / 2)
     }
 }

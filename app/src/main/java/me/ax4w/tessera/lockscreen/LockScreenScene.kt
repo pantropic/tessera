@@ -52,8 +52,11 @@ internal sealed interface LockScene {
     /** The user's [picture], cropped to fill the screen. */
     data class Picture(val picture: Bitmap) : LockScene
 
-    /** The [playing] song: its glow, and its cover blurring into it. */
-    data class Music(val playing: PlayingLook) : LockScene
+    /**
+     * The [playing] song: its glow, and its cover blurring into it at [coverHeight] percent down the screen
+     * ([PictureFit.cover]), or the glow alone if [coverHeight] is null.
+     */
+    data class Music(val playing: PlayingLook, val coverHeight: Int?) : LockScene
 }
 
 /**
@@ -80,7 +83,7 @@ internal fun colorsOf(scene: LockScene, frame: PixelSize, dark: Boolean): Wallpa
     val small = PixelSize(COLOR_COPY_WIDTH, (COLOR_COPY_WIDTH.toFloat() * frame.height / frame.width).roundToInt().coerceAtLeast(1))
     val bitmap = createBitmap(small.width, small.height)
     val software = if (scene is LockScene.Music && scene.playing.cover.config == Bitmap.Config.HARDWARE) {
-        LockScene.Music(scene.playing.copy(cover = scene.playing.cover.copy(Bitmap.Config.ARGB_8888, false)))
+        scene.copy(playing = scene.playing.copy(cover = scene.playing.cover.copy(Bitmap.Config.ARGB_8888, false)))
     } else {
         scene
     }
@@ -104,8 +107,9 @@ private fun drawScene(canvas: Canvas, scene: LockScene, frame: PixelSize, dark: 
         is LockScene.Music -> {
             val look: MusicLook = scene.playing.look
             drawGlow(canvas, look.backdrop, look.coverColors, frame, dark)
-            if (blur) drawHalo(canvas, scene.playing.cover, frame)
-            drawCover(canvas, scene.playing.cover, frame)
+            val height = scene.coverHeight ?: return
+            if (blur) drawHalo(canvas, scene.playing.cover, PictureFit.halo(frame, height))
+            drawCover(canvas, scene.playing.cover, PictureFit.cover(frame, height).toRect())
         }
     }
 }
@@ -121,9 +125,8 @@ private fun drawGlow(canvas: Canvas, plan: BackdropPlan, coverColors: List<Int>,
     ) { drawBackdrop(plan, colors) }
 }
 
-/** A large, blurred copy of [cover] behind where the cover goes, so the cover's colors spread out from it. */
-private fun drawHalo(canvas: Canvas, cover: Bitmap, frame: PixelSize) {
-    val halo = PictureFit.halo(frame)
+/** A large, blurred copy of [cover] in [halo], behind where the cover goes, so the cover's colors spread out from it. */
+private fun drawHalo(canvas: Canvas, cover: Bitmap, halo: PixelRect) {
     val blur = halo.width * HALO_BLUR
     // Room around the copy for the blur to fade out in, so it never ends at a hard edge.
     val margin = (blur * 3).roundToInt()
@@ -141,9 +144,8 @@ private fun drawHalo(canvas: Canvas, cover: Bitmap, frame: PixelSize) {
     canvas.drawRenderNode(node)
 }
 
-/** [cover] in its place, sharp in the middle and fading out toward each edge into what is behind it. */
-private fun drawCover(canvas: Canvas, cover: Bitmap, frame: PixelSize) {
-    val place = PictureFit.cover(frame).toRect()
+/** [cover] in [place], sharp in the middle and fading out toward each edge into what is behind it. */
+private fun drawCover(canvas: Canvas, cover: Bitmap, place: Rect) {
     val layer = canvas.saveLayer(RectF(place), null)
     canvas.drawBitmap(cover, null, place, FILTER)
     val mask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }

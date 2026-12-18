@@ -142,6 +142,16 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setCloseAppsIntoTiles(enabled) }
     }
 
+    /** Shows or hides the playing cover on the lock screen wallpaper. */
+    fun setLockScreenCover(show: Boolean) {
+        viewModelScope.launch { repository.setLockScreenCover(show) }
+    }
+
+    /** Moves the cover on the lock screen wallpaper to [height] percent down the screen. */
+    fun setLockScreenCoverHeight(height: Int) {
+        viewModelScope.launch { repository.setLockScreenCoverHeight(height) }
+    }
+
     /** Shows or hides the round settings button below the start screen's tiles. */
     fun setShowSettingsButton(show: Boolean) {
         viewModelScope.launch { repository.setShowSettingsButton(show) }

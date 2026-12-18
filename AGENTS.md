@@ -386,6 +386,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   (`getWallpaperInfo(FLAG_LOCK)`), and it is turned off by setting another lock screen wallpaper. While music plays
   (any player, independent of "Colors from music", needs notification access) it shows the song's glow with the
   cover in front, blurred copy behind and edges fading into the glow (`LockScreenScene`); otherwise the picture.
+  While it is set, the row is followed by "Show the cover" (`lock_screen_cover`, on) and "Cover position" (a slider,
+  `lock_screen_cover_height`, percent from touching the top to touching the bottom, default 70: below the notifications
+  most phones stack from the top, while Samsung's Now Bar sits at the bottom). No left/right: the lock screen is centered.
   It follows the music only while visible, and tells the system the colors of what it shows so the lock screen's
   clock stays readable. Making the whole system follow the music through a home screen live wallpaper was tried
   (branch `live-wallpaper-spike`) and dropped: Android applies a live wallpaper's colors only on screen off, if at all.

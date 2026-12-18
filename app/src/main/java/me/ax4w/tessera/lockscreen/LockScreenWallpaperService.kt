@@ -14,6 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ax4w.tessera.TesseraApp
@@ -50,7 +52,10 @@ class LockScreenWallpaperService : WallpaperService() {
         private var frame = PixelSize(0, 0)
         private var dark = false
 
-        /** The user's picture, the song that plays, and what shows when neither does. */
+        /** Where the cover goes, in percent down the screen, or null while the user hid it. */
+        private var coverHeight: Int? = PictureFit.DEFAULT_COVER_HEIGHT
+
+        /** The user's picture, the song that plays (always a [LockScene.Music]), and what shows when neither does. */
         private var picture: Shown? = null
         private var music: Shown? = null
         private var resting: Shown? = null
@@ -68,6 +73,16 @@ class LockScreenWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             dark = isDark()
+            scope.launch {
+                container.settingsRepository.settings
+                    .map { it.lockScreenCoverHeight.takeIf { _ -> it.lockScreenCover } }
+                    .distinctUntilChanged()
+                    .collect { height ->
+                        coverHeight = height
+                        music = music?.let { shownOf(LockScene.Music((it.scene as LockScene.Music).playing, height)) }
+                        showWhatFits()
+                    }
+            }
             scope.launch {
                 container.lockScreenPicture.changes.collect {
                     picture = loadPicture()
@@ -107,7 +122,7 @@ class LockScreenWallpaperService : WallpaperService() {
                     redraw()
                 }
                 container.musicColorsRepository.playingWithCover(COVER_SIDE).collect { playing ->
-                    music = playing?.let { shownOf(LockScene.Music(it)) }
+                    music = playing?.let { shownOf(LockScene.Music(it, coverHeight)) }
                     showWhatFits()
                 }
             }
