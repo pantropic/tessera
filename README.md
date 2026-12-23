@@ -30,7 +30,7 @@ with your phone's model and Android version.
 - **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent
   contacts…) as buttons; choose them per tile
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
-  notifications of its apps
+  notifications of its apps. Web apps and other shortcuts you add to the start screen go in too
 - **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
   colors
 - **A–Z app list** with search, a letter slider along the edge, letter jump and app shortcuts. Pull
@@ -56,14 +56,17 @@ with your phone's model and Android version.
   the keyboard.
 - **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the buttons on
   the selected tile to unpin, resize or change its shape. The **⋮** button on an app tile renames
-  the app. Tap **Back** when you're done.
+  the app or adds it to a folder. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
-  you already have. On the start screen, the **⋮** button on an app's tile has **Add to folder** too,
-  and so has a shortcut from another app, like a website your browser added.
+  you already have.
+- **Put a tile into a folder:** long-press the tile, tap **⋮**, then **Add to folder**. Pick a folder,
+  or make a new one in the tile's place. This works for apps and for shortcuts, like a website your
+  browser added to the start screen.
 - **Use a folder:** tap it to open it right on the start screen. In edit mode, the **⋮** button on
   the folder renames or ungroups it, and an app inside can be dragged into place or removed. A
-  removed app goes back to its old spot if it was on the start screen before.
+  removed app goes back to its old spot if it was on the start screen before; a shortcut always goes
+  back to the start screen.
 - **Add a widget:** pin **Widget** from the Tessera section at the top of the app list, then
   long-press the empty slot and tap **Choose widget**.
 - **Settings:** the gear button next to **All apps**. Settings are grouped by topic: appearance,
