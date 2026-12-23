@@ -1,0 +1,6 @@
+- New: "Colors from music" (Settings > Colors): Tessera takes its colors from the playing cover
+- New: start a color theme from one color or a photo
+- New, Experimental: "Music wallpaper" (Android 14+) shows the playing cover, blurred, behind your home or lock screen
+- Settings are sorted into clearer topics
+- Covers stay on the tile while skipping songs
+- "Close apps into their tiles": no tile left floating when you swipe on right away
