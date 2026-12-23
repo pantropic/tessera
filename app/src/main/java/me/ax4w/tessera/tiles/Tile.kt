@@ -74,34 +74,34 @@ data class GridOrigin(
 )
 
 /**
- * One app or pinned shortcut inside a folder (a web app is often only a shortcut its browser pinned, and
- * an app to the user). A child is rendered as a small tile in the open folder's panel, so it
- * keeps the few tile settings an app tile has.
+ * One app or pinned shortcut inside a folder. A web app is often only a shortcut its browser pinned, but
+ * an app to the user, so folders call all their children apps. A child is rendered as a small tile in the
+ * open folder's panel, so it keeps the few tile settings an app tile has.
  *
- * @property app the app, or null for a pinned shortcut.
+ * @property kind the app or shortcut, as the tile it would be on the grid.
  * @property size [TileSize.Small] or [TileSize.Medium]; folders never hold bigger tiles.
  * @property photoSlideshow the app tile's photo slideshow choice, kept so a pinned tile loses
  *   nothing when it moves into a folder and back (see [Tile.photoSlideshow]).
- * @property origin the grid tile the app was before it moved in, or null if it was never pinned
+ * @property origin the grid tile the child was before it moved in, or null if it was never pinned
  *   (old saved folders have none and behave like that).
  * @property clockFace the app tile's clock face choice, kept like [photoSlideshow] (see [Tile.clockFace]).
- * @property shortcut the pinned shortcut, or null for an app. Exactly one of [app] and [shortcut] is set.
  */
-@Serializable
+@Serializable(with = FolderAppSerializer::class)
 data class FolderApp(
-    val app: AppKey? = null,
+    val kind: FolderableKind,
     val size: TileSize = TileSize.Medium,
     val photoSlideshow: Boolean? = null,
     val origin: GridOrigin? = null,
     val clockFace: Boolean? = null,
-    val shortcut: TileKind.Shortcut? = null,
 ) {
-    init {
-        require((app == null) != (shortcut == null)) { "A folder child is either an app or a shortcut" }
-    }
+    /** The child for [app], with an app's defaults. */
+    constructor(app: AppKey) : this(TileKind.App(app))
 
-    /** What the child is as a tile of its own. */
-    val kind: FolderableKind get() = shortcut ?: TileKind.App(requireNotNull(app))
+    /** The app, or null for a pinned shortcut. */
+    val app: AppKey? get() = (kind as? TileKind.App)?.app
+
+    /** The pinned shortcut, or null for an app. */
+    val shortcut: TileKind.Shortcut? get() = kind as? TileKind.Shortcut
 }
 
 /**

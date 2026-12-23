@@ -49,17 +49,10 @@ class TileRepository(context: Context) {
 
     /**
      * Adds a tile for [kind] (an app or one of Tessera's own kinds) at the end of the start screen.
-     * Does nothing if an identical [TileKind] is already pinned, so each kind has at most one tile, or if
-     * it is a shortcut that is already on the grid or in a folder.
+     * Does nothing if it is already pinned ([hasPinned]), so each kind has at most one tile.
      */
     suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
-        if (tiles.any { it.kind == kind } ||
-            tiles.pinnedShortcuts().any { it.opensSameAs(kind) }
-        ) {
-            tiles
-        } else {
-            tiles + newTile(newId(), kind, size)
-        }
+        if (tiles.hasPinned(kind)) tiles else tiles + newTile(newId(), kind, size)
     }
 
     /**

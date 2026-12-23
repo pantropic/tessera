@@ -41,7 +41,7 @@ fun FolderApp.toTile(folderTileId: String): Tile =
     Tile(tileId(folderTileId), kind, size, photoSlideshow = photoSlideshow, clockFace = clockFace)
 
 /** Whether both tiles open the same thing. A shortcut's stored label does not matter: it may have changed since. */
-internal fun TileKind.opensSameAs(other: TileKind): Boolean =
+private fun TileKind.opensSameAs(other: TileKind): Boolean =
     if (this is TileKind.Shortcut && other is TileKind.Shortcut) shortcut == other.shortcut else this == other
 
 /** The folder tile's children as tiles, for the open panel. Empty for tiles that are not folders. */
@@ -49,19 +49,26 @@ fun Tile.folderChildTiles(): List<Tile> =
     (kind as? TileKind.Folder)?.apps.orEmpty().map { it.toTile(id) }
 
 /**
- * The tile as a folder child, or null if its kind cannot go into folders: its size is clamped to small or medium, its slideshow and clock choices kept,
- * and its grid position, size and shape ([gridIndex] is its index in the list it was taken from)
+ * Whether [kind] is already pinned, so pinning it again must not add a tile: it has a grid tile, or it is
+ * a shortcut inside a folder. An app inside a folder does not count, as the app list offers to pin it.
+ */
+internal fun List<Tile>.hasPinned(kind: TileKind): Boolean =
+    any { it.kind.opensSameAs(kind) } || pinnedShortcuts().any { it.opensSameAs(kind) }
+
+/**
+ * The tile as a folder child, or null if its kind cannot go into folders: its size is clamped to small
+ * or medium, its slideshow and clock choices kept, and its grid position, size and shape ([gridIndex]
+ * is its index in the list it was taken from)
  * remembered as the child's [FolderApp.origin].
  */
 private fun Tile.asFolderApp(gridIndex: Int): FolderApp? {
     val folderable = kind as? FolderableKind ?: return null
     return FolderApp(
-        app = (folderable as? TileKind.App)?.app,
+        kind = folderable,
         size = if (size in CHILD_SIZES) size else TileSize.Medium,
         photoSlideshow = photoSlideshow,
         origin = GridOrigin(gridIndex, size, shape),
         clockFace = clockFace,
-        shortcut = folderable as? TileKind.Shortcut,
     )
 }
 
@@ -206,7 +213,8 @@ fun List<Tile>.withFolderChildMoved(childTileId: String, toIndex: Int): List<Til
  * Takes the folder child [childTileId] out of its folder. With [backToGrid] a child that came from
  * the grid becomes its tile again at its old index (clamped to the list, with its old size and
  * shape); an app added straight from the app list just leaves the folder, staying available in the app
- * list, while a shortcut without a remembered origin goes to the end of the grid, as nothing else lists it. Without [backToGrid] it is simply taken out. A folder left empty is dropped. An unknown id
+ * list, while a shortcut without a remembered origin goes to the end of the grid, as nothing
+ * else lists it. Without [backToGrid] it is simply taken out. A folder left empty is dropped. An unknown id
  * returns the list unchanged.
  */
 fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean = true): List<Tile> {

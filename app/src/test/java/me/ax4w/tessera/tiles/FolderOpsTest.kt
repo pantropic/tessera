@@ -2,6 +2,7 @@
 package me.ax4w.tessera.tiles
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -214,7 +215,7 @@ class FolderOpsTest {
         val result = tiles.withFolderChildUpdated(FolderApp(b).tileId("f")) { it.nextSize() }
         val apps = (result.last().kind as TileKind.Folder).apps
         assertEquals(listOf(TileSize.Medium, TileSize.Small), apps.map { it.size })
-        assertEquals(TileSize.Medium, FolderApp(a, TileSize.Small).nextSize().size)
+        assertEquals(TileSize.Medium, FolderApp(TileKind.App(a), TileSize.Small).nextSize().size)
     }
 
     @Test
@@ -235,7 +236,7 @@ class FolderOpsTest {
     /** Nothing else lists a shortcut, so taking it out of a folder must never lose it. */
     @Test
     fun aShortcutWithoutARememberedSpotReturnsToTheEndOfTheGrid() {
-        val child = FolderApp(shortcut = shortcut("site"))
+        val child = FolderApp(shortcut("site"))
         val tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(child, FolderApp(a)))), tile("x"))
         assertEquals(listOf("f", "x", child.tileId("f")), tiles.withFolderChildRemoved(child.tileId("f")).ids())
         assertEquals(listOf("f", "x"), tiles.withFolderChildRemoved(child.tileId("f"), backToGrid = false).ids())
@@ -266,15 +267,27 @@ class FolderOpsTest {
     /** Pinned again under a new label, it is still the same shortcut: one place only. */
     @Test
     fun aShortcutIsNeverInAFolderTwice() {
-        val folder = TileKind.Folder("f", "F", listOf(FolderApp(shortcut = shortcut("site", "Old"))))
+        val folder = TileKind.Folder("f", "F", listOf(FolderApp(shortcut("site", "Old"))))
         val tiles = listOf(Tile("s", shortcut("site", "New")), Tile("f", folder))
         assertEquals(listOf(shortcut("site", "New")), tiles.withTileMovedToFolder("s", "f").single().folderChildTiles().map { it.kind })
         assertEquals(listOf("s"), tiles.withFolderUngrouped("f").ids())
     }
 
+    /** Pinning a shortcut again adds nothing wherever it is; an app in a folder may get a tile again. */
+    @Test
+    fun aShortcutInAFolderCountsAsPinnedAndAnAppThereDoesNot() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(a), FolderApp(shortcut("inside", "Old")))))
+        val tiles = listOf(tile("b"), Tile("s", shortcut("grid", "Old")), folder)
+        assertTrue(tiles.hasPinned(shortcut("inside", "New")))
+        assertTrue(tiles.hasPinned(shortcut("grid", "New")))
+        assertTrue(tiles.hasPinned(TileKind.App(b)))
+        assertFalse(tiles.hasPinned(shortcut("other")))
+        assertFalse(tiles.hasPinned(TileKind.App(a)))
+    }
+
     @Test
     fun pinnedShortcutsAreFoundOnTheGridAndInFolders() {
-        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(a), FolderApp(shortcut = shortcut("inside")))))
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(a), FolderApp(shortcut("inside")))))
         assertEquals(setOf(shortcut("grid"), shortcut("inside")), listOf(tile("x"), Tile("s", shortcut("grid")), folder).pinnedShortcuts())
     }
 

@@ -80,6 +80,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.applist.AddToFolderSheet
+import me.ax4w.tessera.applist.FolderRef
 import me.ax4w.tessera.applist.folderRefs
 import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.DefaultHandlers
@@ -329,7 +330,15 @@ fun StartScreen(
     }
 
     renamingTileId?.let { id -> RenameDialog(viewModel, state, id, onDone = { renamingTileId = null }) }
-    addingToFolderId?.let { id -> AddToFolder(viewModel, state, id, onDone = { addingToFolderId = null }) }
+    addingToFolderId?.let { id ->
+        AddToFolderDialog(
+            folders = state.tiles.map { it.tile }.folderRefs(),
+            tileName = state.tileOf(id)?.appLabel.orEmpty(),
+            onPick = { folder -> viewModel.moveToFolder(id, folder.tileId) },
+            onCreate = { name, fallbackName -> viewModel.turnIntoFolder(id, name, fallbackName) },
+            onFinish = { addingToFolderId = null },
+        )
+    }
     state.tiles.firstOrNull { it.tile.id == choosingShortcutsId }?.let { tile ->
         ChooseShortcuts(viewModel, tile, themed = state.themeTileShortcuts, onDone = { choosingShortcutsId = null })
     }
@@ -442,25 +451,31 @@ private fun RenameDialog(viewModel: StartViewModel, state: StartUiState, id: Str
 }
 
 /**
- * Asks which folder the shortcut tile [id] goes into: one of the start screen's folders, or a new one the
+ * Asks which folder the tile called [tileName] goes into: one of [folders], or a new one the
  * user names, which takes the tile's place. Without any folder it asks for the name right away.
  *
- * @param onDone closes the sheet or dialog.
+ * @param onCreate called with the new folder's typed name and the default one for a blank name.
+ * @param onFinish called once the user has chosen or cancelled; stop showing this then.
  */
 @Composable
-private fun AddToFolder(viewModel: StartViewModel, state: StartUiState, id: String, onDone: () -> Unit) {
-    val folders = state.tiles.map { it.tile }.folderRefs()
+private fun AddToFolderDialog(
+    folders: List<FolderRef>,
+    tileName: String,
+    onPick: (FolderRef) -> Unit,
+    onCreate: (name: String, fallbackName: String) -> Unit,
+    onFinish: () -> Unit,
+) {
     var choosing by remember { mutableStateOf(folders.isNotEmpty()) }
     var naming by remember { mutableStateOf(folders.isEmpty()) }
     if (choosing) {
         AddToFolderSheet(
             folders = folders,
-            supporting = state.tileOf(id)?.appLabel.orEmpty(),
-            onPick = { viewModel.moveToFolder(id, it.tileId) },
+            supporting = tileName,
+            onPick = onPick,
             onNewFolder = { naming = true },
             onDismiss = {
                 choosing = false
-                if (!naming) onDone()
+                if (!naming) onFinish()
             },
         )
     }
@@ -471,10 +486,10 @@ private fun AddToFolder(viewModel: StartViewModel, state: StartUiState, id: Stri
             confirmLabel = R.string.folder_dialog_create,
             initialName = defaultName,
             onConfirm = {
-                viewModel.turnIntoFolder(id, it, fallbackName = defaultName)
-                onDone()
+                onCreate(it, defaultName)
+                onFinish()
             },
-            onDismiss = onDone,
+            onDismiss = onFinish,
         )
     }
 }

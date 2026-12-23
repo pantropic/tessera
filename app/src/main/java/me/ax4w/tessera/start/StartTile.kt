@@ -192,8 +192,9 @@ internal interface StartTileActions {
  *
  * The top-start corner holds an overflow menu ([tileMenuItems]): Rename and Ungroup on a folder; on an
  * app tile "Tile options" with Rename, "Choose shortcuts" if it can choose them, a gallery app's
- * photo switch and a clock app's clock switch. An app inside an open folder's panel has no shape of its own: its Shape button gives way
- * to "Remove from folder" (Unpin and Resize, which toggles small and medium, stay).
+ * photo switch and a clock app's clock switch; on a shortcut "Add to folder". What is inside an open
+ * folder's panel has no shape of its own: its Shape button gives way to "Remove from folder" (Unpin and
+ * Resize, which toggles small and medium, stay).
  */
 @Composable
 internal fun StartTile(
@@ -395,8 +396,8 @@ internal fun StartTile(
         if (menuItems.isNotEmpty()) {
             TileMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = menuItems)
         }
-        // Widgets and apps in a folder are never shaped: a widget slot gets the widget picker and a
-        // folder's app "Remove from folder" in the Shape button's place.
+        // Widgets and what is in a folder are never shaped: a widget slot gets the widget picker and a
+        // folder's child "Remove from folder" in the Shape button's place.
         if (tile.widgetSlot != null) {
             TileCornerButton(
                 visible = showControls,
@@ -540,7 +541,7 @@ private val TileEmphasis.elevation: Dp
  * @property moveLater label of the move-later action.
  * @property rename label of the rename action of a folder or an app tile.
  * @property ungroup label of a folder's ungroup action.
- * @property removeFromFolder label of the action that takes an app out of its open folder.
+ * @property removeFromFolder label of the action that takes an app or shortcut out of its open folder.
  * @property addToFolder label of the action that puts a shortcut tile into a folder.
  * @property chooseShortcuts label of the action that chooses a large app tile's shortcut buttons.
  */
@@ -612,8 +613,8 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
  * tile. A folder offers rename and ungroup all the time (open and close is its click action); a
- * selected app tile offers rename, a selected shortcut tile "Add to folder"; an app in an open folder swaps change-shape for "remove from folder"
- * (it reorders within its folder).
+ * selected app tile offers rename, a selected shortcut tile "Add to folder"; an app or shortcut in an
+ * open folder swaps change-shape for "remove from folder" (it reorders within its folder).
  * Outside edit mode, each of the app's [shortcuts] is an action named after it; while selected, a tile
  * that [canChooseShortcuts] offers "Choose shortcuts".
  */

@@ -240,7 +240,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   label at pin time) appended like a pinned app; it has no live faces, and is
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
   follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). "Add to folder" in
-  its "Tile options" (issue #9; `FolderApp.shortcut`) moves it into a folder, or turns the tile itself into a new
+  its "Tile options" (issue #9; `FolderApp.kind`) moves it into a folder, or turns the tile itself into a new
   one in its place; web apps are often such shortcuts, and it isn't in the app list, where apps are added. Taken
   out again it always returns to the grid, as nothing else lists it. A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.

@@ -261,13 +261,22 @@ class StartUiStateTest {
     @Test
     fun foldersLoseShortcutsThatAreGoneAndLabelTheRest() {
         val children =
-            listOf(FolderApp(shortcut = shortcut("site", "Old name")), FolderApp(shortcut = shortcut("gone")), FolderApp(appKey("a")))
+            listOf(FolderApp(shortcut("site", "Old name")), FolderApp(shortcut("gone")), FolderApp(appKey("a")))
         val folder = Tile("f", TileKind.Folder("f", "F", children))
         val launchable = mapOf(shortcut("site").shortcut to "New name")
         val state = buildStartUiState(listOf(folder), labels, EditState(), openFolderId = "f", shortcuts = launchable)
         assertEquals(listOf("New name", labels[appKey("a")]), state.openFolder!!.children.map { it.appLabel })
         // Until the shortcuts are known, none is hidden.
         assertEquals(3, visibleTiles(listOf(folder), labels).single().folderChildTiles().size)
+    }
+
+    /** Apps go into folders from the app list; a shortcut isn't listed there, so its tile offers it. */
+    @Test
+    fun onlyShortcutsOnTheGridOfferAddToFolder() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(shortcut("inside")))))
+        val state = buildStartUiState(listOf(tile("a"), Tile("s", shortcut("grid")), folder), labels, EditState(), openFolderId = "f")
+        assertEquals(listOf("s"), state.tiles.filter { it.canAddToFolder }.map { it.tile.id })
+        assertFalse(state.openFolder!!.children.single().canAddToFolder)
     }
 
     @Test
@@ -283,7 +292,8 @@ class StartUiStateTest {
 
     @Test
     fun theOpenFolderListsItsAppsAsPackedTilesAndOthersStayClosed() {
-        val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(appKey("b"), TileSize.Small))))
+        val folder =
+            Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(TileKind.App(appKey("b")), TileSize.Small))))
         val tiles = listOf(folder, tile("c"))
         val closed = buildStartUiState(tiles, emptyMap(), EditState())
         assertNull(closed.openFolder)

@@ -236,7 +236,7 @@ class TileLayoutSerializerTest {
                     TileKind.Folder(
                         "f",
                         "Games",
-                        listOf(FolderApp(appKey("a"), TileSize.Small, true), FolderApp(shortcut = shortcut("b"))),
+                        listOf(FolderApp(TileKind.App(appKey("a")), TileSize.Small, true), FolderApp(shortcut("b"))),
                     ),
                     TileSize.Large,
                 ),
@@ -246,6 +246,24 @@ class TileLayoutSerializerTest {
         val out = ByteArrayOutputStream()
         TileLayoutSerializer.writeTo(layout, out)
         assertEquals(layout, decode(out.toString(Charsets.UTF_8)))
+    }
+
+    /** The stored form: apps and shortcuts each have a field of their own; a child with neither is malformed. */
+    @Test
+    fun folderChildrenAreReadFromTheirAppOrShortcutField() = runTest {
+        val layout = decode(
+            """
+            {"tiles":[
+              {"id":"f","kind":{"type":"folder","folderId":"f","name":"F","apps":[
+                {"app":{"packageName":"com.example.a","className":"com.example.a.Main","userSerial":0},"shortcut":null},
+                {"app":null,"size":"Small","shortcut":{"shortcut":
+                  {"packageName":"com.example.browser","shortcutId":"site","userSerial":0},"label":"Site"}}]}},
+              {"id":"bad","kind":{"type":"folder","folderId":"bad","name":"Bad","apps":[{"size":"Small"}]}}
+            ],"seeded":true}
+            """.trimIndent(),
+        )
+        val children = (layout.tiles.single().kind as TileKind.Folder).apps
+        assertEquals(listOf(FolderApp(appKey("a")), FolderApp(shortcut("site", "Site"), TileSize.Small)), children)
     }
 
     @Test
@@ -284,7 +302,9 @@ class TileLayoutSerializerTest {
     fun folderChildOriginSurvivesARoundTripAndOldChildrenHaveNone() = runTest {
         val origin = GridOrigin(3, TileSize.Large, TileShape.Circle)
         val layout = TileLayout(
-            tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(appKey("a"), origin = origin), FolderApp(appKey("b")))))),
+            tiles = listOf(
+                Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(TileKind.App(appKey("a")), origin = origin), FolderApp(appKey("b"))))),
+            ),
         )
         val bytes = ByteArrayOutputStream().also { runBlocking { TileLayoutSerializer.writeTo(layout, it) } }.toByteArray()
         assertEquals(layout, decode(bytes.decodeToString()))

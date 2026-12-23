@@ -27,7 +27,7 @@ import me.ax4w.tessera.apps.APP_NAME_MAX_LENGTH
 import me.ax4w.tessera.tiles.FOLDER_NAME_MAX_LENGTH
 
 /**
- * A dialog asking for a name: a folder's, when creating one (app list) or renaming it (start screen),
+ * A dialog asking for a name: a folder's, when creating or renaming one,
  * and an app's, when renaming it (app list card or tile options). The text starts as [initialName],
  * fully selected so typing replaces it, and the keyboard opens right away. The name is handed on as
  * typed; the callers' repository functions trim it and decide what a blank one means.

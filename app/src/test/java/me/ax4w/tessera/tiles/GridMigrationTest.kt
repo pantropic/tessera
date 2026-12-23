@@ -41,7 +41,7 @@ class GridMigrationTest {
 
     @Test
     fun foldersAppsTakeTheReadingOrderOfTheirOld2x2Placement() {
-        val apps = listOf("a", "b", "c", "d").map { FolderApp(appKey(it), size = Small) } + FolderApp(appKey("e"))
+        val apps = listOf("a", "b", "c", "d").map { FolderApp(TileKind.App(appKey(it)), size = Small) } + FolderApp(appKey("e"))
         val folder = Tile("f", TileKind.Folder("f", "F", apps))
         val migrated = listOf(folder).inOneByOneGridOrder(listOf(folder)).single().kind as TileKind.Folder
         // Old: a b in row 0, c d in row 1, e beside them; read row by row.
@@ -68,8 +68,8 @@ class GridMigrationTest {
 
     @Test
     fun aFoldersHiddenAppsKeepTheirPlace() {
-        val apps = listOf(FolderApp(appKey("gone"), size = Small)) +
-            listOf("a", "b", "c", "d").map { FolderApp(appKey(it), size = Small) } + FolderApp(appKey("e"))
+        val apps = listOf(FolderApp(TileKind.App(appKey("gone")), size = Small)) +
+            listOf("a", "b", "c", "d").map { FolderApp(TileKind.App(appKey(it)), size = Small) } + FolderApp(appKey("e"))
         val folder = Tile("f", TileKind.Folder("f", "F", apps))
         val shown = folder.copy(kind = (folder.kind as TileKind.Folder).copy(apps = apps.drop(1)))
         val migrated = listOf(folder).inOneByOneGridOrder(listOf(shown)).single().kind as TileKind.Folder

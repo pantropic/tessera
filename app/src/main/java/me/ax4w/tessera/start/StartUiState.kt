@@ -51,7 +51,7 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  * @property allowedSizes for a widget slot, the sizes its widget allows (all of them while the slot
  *   is empty), smallest first; null for tiles that use the normal size cycle.
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
- * @property parentFolderId for an app shown in an open folder's panel, the folder tile's id; null
+ * @property parentFolderId for an app or shortcut shown in an open folder's panel, the folder tile's id; null
  *   for tiles on the grid.
  * @property isOpen whether this is a folder whose panel is open.
  */

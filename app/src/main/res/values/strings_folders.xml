@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- User-visible text of folders: the folder tile, its inline panel, and creating folders from the app list. -->
+<!-- User-visible text of folders: the folder tile, its inline panel, and creating and filling folders. -->
 <resources>
     <!-- Name given to a new folder when the user leaves the name empty. -->
     <string name="folder_default_name">Folder</string>
@@ -10,7 +10,7 @@
         <item quantity="other">%d apps</item>
     </plurals>
 
-    <!-- Name dialog: used to create a folder from the app list and to rename one on the start screen. -->
+    <!-- Name dialog: used to create a folder (app list, start screen) and to rename one on the start screen. -->
     <string name="folder_dialog_new_title">New folder</string>
     <string name="folder_dialog_rename_title">Rename folder</string>
     <string name="folder_dialog_name_label">Folder name</string>
@@ -46,7 +46,7 @@
         <item quantity="one">%d app selected</item>
         <item quantity="other">%d apps selected</item>
     </plurals>
-    <!-- Last row of the sheet: creates a new folder for the chosen apps instead. -->
+    <!-- Last row of the sheet: creates a new folder for the chosen apps or shortcut instead. -->
     <string name="folder_add_sheet_new">New folder…</string>
     <!-- Confirmation after creating a folder (%1$s is its name) or adding apps to one. -->
     <string name="folder_created">Created %1$s</string>
