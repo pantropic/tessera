@@ -1,8 +1,12 @@
-# Tessera
+<p align="center"><img src="fastlane/metadata/android/en-US/images/icon.png" alt="" width="96"></p>
 
-An open-source Android home screen built from live tiles. Resize them, shape them, group them into
-folders, and keep an alphabetical app list one swipe away. Everything is styled in Material You:
-colors come from your wallpaper, and the look follows Android's own design.
+<h1 align="center">Tessera</h1>
+
+<p align="center">A home screen built from live tiles. A free and open-source launcher for Android.</p>
+
+Resize the tiles, shape them, group them into folders, and keep an alphabetical app list one swipe
+away. Everything is styled in Material You: colors come from your wallpaper, and the look follows
+Android's own design.
 
 <p align="center">
   <img src="assets/tessera.gif" alt="Tessera in action: live tiles cycle through weather, photos and messages, a folder opens in place, pulling the app list down opens search, and tiles are dragged and resized" width="360">
