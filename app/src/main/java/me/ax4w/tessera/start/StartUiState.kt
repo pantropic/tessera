@@ -77,8 +77,8 @@ data class StartTileUi(
     /** The folder this tile is, or null for other tiles. */
     val folder: TileKind.Folder? get() = placement.tile.kind as? TileKind.Folder
 
-    /** Whether the tile offers "Add to folder": a pinned shortcut on the grid. Apps are added from the app list. */
-    val canAddToFolder: Boolean get() = placement.tile.kind is TileKind.Shortcut && parentFolderId == null
+    /** Whether the tile offers "Add to folder": an app or pinned shortcut on the grid. */
+    val canAddToFolder: Boolean get() = placement.tile.kind is FolderableKind && parentFolderId == null
 
     /** The widget slot this tile is, or null for other tiles. */
     val widgetSlot: TileKind.Widget? get() = placement.tile.kind as? TileKind.Widget

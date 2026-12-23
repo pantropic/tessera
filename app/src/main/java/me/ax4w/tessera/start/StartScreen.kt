@@ -730,7 +730,7 @@ private fun rememberStartTileActions(
  * @param panelShift how far the open folder has pushed a Start tile down.
  * @param areaOf the cells a tile covers, an open panel's apps counted below the folder's row.
  * @param onRename asks the user for a new name for a folder tile.
- * @param onAddToFolder asks the user which folder a shortcut tile goes into.
+ * @param onAddToFolder asks the user which folder an app or shortcut tile goes into.
  * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
  */
 private class StartScreenActions(

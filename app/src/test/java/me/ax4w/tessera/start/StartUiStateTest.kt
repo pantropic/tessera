@@ -270,13 +270,14 @@ class StartUiStateTest {
         assertEquals(3, visibleTiles(listOf(folder), labels).single().folderChildTiles().size)
     }
 
-    /** Apps go into folders from the app list; a shortcut isn't listed there, so its tile offers it. */
+    /** Folders hold apps and shortcuts and don't nest; what is in one already doesn't offer it. */
     @Test
-    fun onlyShortcutsOnTheGridOfferAddToFolder() {
-        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(shortcut("inside")))))
-        val state = buildStartUiState(listOf(tile("a"), Tile("s", shortcut("grid")), folder), labels, EditState(), openFolderId = "f")
-        assertEquals(listOf("s"), state.tiles.filter { it.canAddToFolder }.map { it.tile.id })
-        assertFalse(state.openFolder!!.children.single().canAddToFolder)
+    fun onlyAppsAndShortcutsOnTheGridOfferAddToFolder() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(shortcut("inside")), FolderApp(appKey("b")))))
+        val tiles = listOf(tile("a"), Tile("s", shortcut("grid")), weather, folder)
+        val state = buildStartUiState(tiles, labels, EditState(), openFolderId = "f")
+        assertEquals(listOf("a", "s"), state.tiles.filter { it.canAddToFolder }.map { it.tile.id })
+        assertTrue(state.openFolder!!.children.none { it.canAddToFolder })
     }
 
     @Test

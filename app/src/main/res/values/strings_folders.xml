@@ -46,7 +46,7 @@
         <item quantity="one">%d app selected</item>
         <item quantity="other">%d apps selected</item>
     </plurals>
-    <!-- Last row of the sheet: creates a new folder for the chosen apps or shortcut instead. -->
+    <!-- Last row of the sheet: creates a new folder for the chosen apps or tile instead. -->
     <string name="folder_add_sheet_new">New folder…</string>
     <!-- Confirmation after creating a folder (%1$s is its name) or adding apps to one. -->
     <string name="folder_created">Created %1$s</string>

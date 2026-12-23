@@ -256,6 +256,20 @@ class FolderOpsTest {
     }
 
     @Test
+    fun anAppTileMovesIntoAFolderWithItsChoicesOrTurnsIntoOne() {
+        val pinned = tile("b", TileSize.Large).copy(photoSlideshow = true, clockFace = false)
+        val tiles = listOf(pinned).withFolderCreated("f", "F", listOf(a))
+        val moved = tiles.withTileMovedToFolder("b", "f")
+        assertEquals(listOf(a, b), moved.childApps("f"))
+        val child = (moved.single().kind as TileKind.Folder).apps.last()
+        assertEquals(listOf(true, false), listOf(child.photoSlideshow, child.clockFace))
+        val turned = tiles.withTileTurnedIntoFolder("b", "New")
+        assertEquals(listOf("b", "f"), turned.ids())
+        assertEquals(listOf(b), turned.childApps("b"))
+        assertEquals(TileSize.Large, turned.first().size)
+    }
+
+    @Test
     fun onlyAppsAndShortcutsMoveIntoExistingFolders() {
         val tiles = listOf(Tile("w", TileKind.Weather), Tile("s", shortcut("site"))).withFolderCreated("f", "F", listOf(a))
         assertEquals(tiles, tiles.withTileMovedToFolder("w", "f"))

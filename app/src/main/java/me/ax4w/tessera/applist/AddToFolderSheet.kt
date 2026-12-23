@@ -48,7 +48,7 @@ import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.ui.components.FolderAppIcon
 
 /*
- * The "Add to folder" sheet of the app list's selection mode and of a shortcut tile's options: a Material 3 modal bottom sheet with
+ * The "Add to folder" sheet of the app list's selection mode and of a tile's options: a Material 3 modal bottom sheet with
  * a title, generous rows (one per folder, with a mini preview) and a final "New folder…" row.
  */
 
@@ -71,7 +71,7 @@ private val LIST_BOTTOM_PADDING = 16.dp
  * The rows keep at least [ROW_MIN_HEIGHT] and grow with the font scale, so no text is clipped; the
  * list ends above the navigation bar.
  *
- * @param supporting what is about to be added, shown under the title: how many apps, or a shortcut's name.
+ * @param supporting what is about to be added, shown under the title: how many apps, or the tile's name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

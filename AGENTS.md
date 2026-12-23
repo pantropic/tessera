@@ -205,7 +205,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   zone and next-alarm broadcasts only while a clock tile is collected (so only while the launcher is
   visible) and drops its last reading on stop. `HandlerApps`/`HandlerInfo` (apps/) serve both the
   gallery and the clock app lookups and the per-tile "on for the default handler" rule.
-- App tiles' "Tile options" menu (top-start in edit mode): Rename, "Choose shortcuts" (large), the photo
+- App tiles' "Tile options" menu (top-start in edit mode): Rename, "Add to folder" (on the grid), "Choose shortcuts" (large), the photo
   switch (gallery apps) and the clock switch (clock apps). Per-tile choices go through
   `StartViewModel.editAppTile` (grid tile or folder child).
 - "Theme app icons" (key `theme_all_app_icons`, on by default) tints icons: the app's own
@@ -222,7 +222,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Folders (`TileKind.Folder`, serial name `"folder"`): created Niagara-style from the app list, never
   by dragging. The round button at the list's bottom-right starts selection mode; "New folder" (name
   dialog) appends a medium folder tile at the end of the grid, "Add to folder" uses a sheet of
-  existing folders. Chosen apps that are pinned move into the folder (an app lives in one place: a
+  existing folders. An app or shortcut tile's "Tile options" has "Add to folder" too (`AddToFolderDialog`):
+  into an existing folder, or a new one that takes the tile's id, place, size and shape. Chosen apps that
+  are pinned move into the folder (an app lives in one place: a
   grid tile or one folder). Children are apps and pinned shortcuts (small or medium), no nesting, no Weather/Widget.
   Face: mini grid of the children's icons (2x2 on medium/wide, 3x3 on large, first icon plus count
   on small); label is the folder name; the badge is the sum of the children's notification counts.
@@ -239,10 +241,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   shortcut becomes a `TileKind.Shortcut` (serial name `"shortcut"`: package, shortcut id, user serial,
   label at pin time) appended like a pinned app; it has no live faces, and is
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
-  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). "Add to folder" in
-  its "Tile options" (issue #9; `FolderApp.kind`) moves it into a folder, or turns the tile itself into a new
-  one in its place; web apps are often such shortcuts, and it isn't in the app list, where apps are added. Taken
-  out again it always returns to the grid, as nothing else lists it. A pinned
+  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). It goes into
+  folders like an app (issue #9: web apps are often such shortcuts; `FolderApp.kind`), only from its tile, as it
+  isn't in the app list. Taken out again it always returns to the grid, as nothing else lists it. A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
 - Renaming apps: one name per app (`AppKey`, so per profile) in the setting `app_names` (JSON array,
   tolerant per entry, `apps/AppNames.kt`). `AppRepository.apps` applies it (`AppEntry.label` is the shown
