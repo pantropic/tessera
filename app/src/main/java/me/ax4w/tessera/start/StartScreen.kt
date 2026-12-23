@@ -123,6 +123,7 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * @param homeSignal changes when home is pressed; scroll to top and leave edit mode.
  * @param closingApps where the system asks where an app swiped away should go ("Close apps into their tiles").
  * @param enterAnimations when the system is done animating the launcher in, which the returning tiles wait for.
+ * @param pageProgress how far the pager has moved to the app list, from 0 (start screen) to 1; snapshot state.
  * @param onOpenAppList switches the pager to the app list.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
@@ -132,6 +133,7 @@ fun StartScreen(
     homeSignal: HomeSignal,
     closingApps: ClosingAppRelay,
     enterAnimations: EnterAnimationSignal,
+    pageProgress: () -> Float,
     onOpenAppList: () -> Unit,
     modifier: Modifier = Modifier,
     onEditModeChange: (Boolean) -> Unit = {},
@@ -179,6 +181,7 @@ fun StartScreen(
         tiles = state.tiles,
         folderOpen = state.openFolder != null,
         scroll = { scrollState.value },
+        pageProgress = pageProgress,
         anchors = tileAnchors,
         onClosingInto = motion::closingInto,
     )

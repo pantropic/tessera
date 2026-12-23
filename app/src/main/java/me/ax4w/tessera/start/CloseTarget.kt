@@ -49,3 +49,12 @@ fun isWhollyOnScreen(left: Float, top: Float, right: Float, bottom: Float, width
  */
 fun isLaidOutFor(laidOutWidth: Int, laidOutHeight: Int, windowWidth: Int, windowHeight: Int): Boolean =
     laidOutWidth == windowWidth && laidOutHeight == windowHeight
+
+/** Pager progress up to which the start page counts as in place, for a rounding rest after a swipe. */
+private const val PAGE_TOLERANCE = 0.005f
+
+/**
+ * Whether the start screen is where going home puts it: its page in place ([pageProgress] towards the app
+ * list, 0 to 1) and scrolled to the top ([scroll] pixels). Only then does a surface over a tile match it.
+ */
+fun isAtHomePosition(pageProgress: Float, scroll: Int): Boolean = pageProgress <= PAGE_TOLERANCE && scroll == 0

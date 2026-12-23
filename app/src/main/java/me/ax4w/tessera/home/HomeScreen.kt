@@ -122,6 +122,7 @@ fun HomeScreen(
                         homeSignal = homeSignal,
                         closingApps = closingApps,
                         enterAnimations = enterAnimations,
+                        pageProgress = { pagerProgress(pagerState) },
                         onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
                         onEditModeChange = { startEditing = it },
                     )

@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
@@ -39,6 +40,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.ax4w.tessera.home.ClosingAppRelay
@@ -117,12 +121,14 @@ internal fun Modifier.recordInto(picture: GraphicsLayer): Modifier = drawWithCon
  * [enabled]: with its tile, or the folder holding it ([closeTargetTileId]). The home reset (scroll to
  * top, back to the start page) only lands in the next frame, so the tile's place is worked out as it
  * will be then. The tile hides while a surface showing it flies in from the app's window, and shows again
- * when the system is done. Stays silent when the app has no tile, the tile won't be wholly on screen or
+ * when the system is done, or as soon as the start screen moves (a swipe to the app list, a scroll, an
+ * opened folder), since the surface would stay behind. Stays silent when the app has no tile, the tile won't be wholly on screen or
  * isn't recorded, a folder is open, or the screen changed while the app was open ([isLaidOutFor]); the
  * system then plays its usual animation.
  *
  * @param tiles the grid's tiles, in order.
  * @param scroll how far the start screen is scrolled now, in pixels; the reset takes it back to 0.
+ * @param pageProgress how far the pager has moved to the app list, from 0 to 1; the reset takes it back to 0.
  * @param onClosingInto told the cells of the tile an app is about to close into, so the start screen's
  *   returning tiles can spread out from it.
  */
@@ -133,6 +139,7 @@ internal fun CloseIntoTileHandler(
     tiles: List<StartTileUi>,
     folderOpen: Boolean,
     scroll: () -> Int,
+    pageProgress: () -> Float,
     anchors: TileAnchors,
     onClosingInto: (GridArea) -> Unit,
 ) {
@@ -143,6 +150,7 @@ internal fun CloseIntoTileHandler(
     val currentTiles by rememberUpdatedState(tiles)
     val currentFolderOpen by rememberUpdatedState(folderOpen)
     val currentScroll by rememberUpdatedState(scroll)
+    val currentPageProgress by rememberUpdatedState(pageProgress)
     val currentOnClosingInto by rememberUpdatedState(onClosingInto)
     DisposableEffect(closingApps, view, anchors) {
         val windowManager = view.context.getSystemService(WindowManager::class.java)
@@ -169,7 +177,9 @@ internal fun CloseIntoTileHandler(
             )
             if (onWindow) {
                 currentTiles.firstOrNull { it.tile.id == tileId }?.let { currentOnClosingInto(it.placement.area()) }
-                val finished = closeInto(contract, view, content, atHome, picture, anchors, tileId)
+                val finished = closeInto(contract, view, content, atHome, picture, anchors, tileId) {
+                    awaitLeavingHome { isAtHomePosition(currentPageProgress(), currentScroll()) && !currentFolderOpen }
+                }
                 scope.launch { finished() }
             }
         }
@@ -179,9 +189,18 @@ internal fun CloseIntoTileHandler(
 }
 
 /**
+ * Waits until the start screen leaves its home position ([atHome], read from snapshot state). The home
+ * reset may still be on its way there, so it has to arrive first.
+ */
+private suspend fun awaitLeavingHome(atHome: () -> Boolean) {
+    snapshotFlow(atHome).dropWhile { !it }.first { !it }
+}
+
+/**
  * Shows [picture] in a surface over the tile's place at [bounds] (window pixels), hides the tile, and
  * hands the surface and the tile's screen position to the system, all at once. Returns the rest: waiting
- * until the system's animation is over, or [FINISH_TIMEOUT_MS] so a system that never says so can't
+ * until the system's animation is over, [tileMoves] returns (the tile is about to move away from under the
+ * surface, which can't follow it while the system animates it), or [FINISH_TIMEOUT_MS] so a system that never says so can't
  * leave the tile hidden, then undoing it all.
  */
 private fun closeInto(
@@ -192,6 +211,7 @@ private fun closeInto(
     picture: GraphicsLayer,
     anchors: TileAnchors,
     tileId: String,
+    tileMoves: suspend () -> Unit,
 ): suspend () -> Unit {
     val finished = CompletableDeferred<Unit>()
     val onScreen = RectF(bounds).apply {
@@ -216,7 +236,16 @@ private fun closeInto(
     anchors.hiddenTileId = tileId
     return {
         try {
-            withTimeoutOrNull(FINISH_TIMEOUT_MS) { finished.await() }
+            withTimeoutOrNull(FINISH_TIMEOUT_MS) {
+                coroutineScope {
+                    val watch = launch {
+                        tileMoves()
+                        finished.complete(Unit)
+                    }
+                    finished.await()
+                    watch.cancel()
+                }
+            }
         } finally {
             if (anchors.hiddenTileId == tileId) anchors.hiddenTileId = null
             // The tile is drawn again in the next frame; removing the surface only then avoids a blink.

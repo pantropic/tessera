@@ -69,4 +69,13 @@ class CloseTargetTest {
         assertFalse(isLaidOutFor(1080, 2424, 2076, 2152))
         assertFalse(isLaidOutFor(1080, 2424, 2424, 1080))
     }
+
+    @Test
+    fun startScreenIsAtHomeOnlyInPlaceAndScrolledToTheTop() {
+        assertTrue(isAtHomePosition(pageProgress = 0f, scroll = 0))
+        assertTrue(isAtHomePosition(pageProgress = 0.001f, scroll = 0))
+        assertFalse(isAtHomePosition(pageProgress = 0.05f, scroll = 0))
+        assertFalse(isAtHomePosition(pageProgress = 1f, scroll = 0))
+        assertFalse(isAtHomePosition(pageProgress = 0f, scroll = 12))
+    }
 }
