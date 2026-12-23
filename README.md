@@ -26,7 +26,8 @@ with your phone's model and Android version.
 - **Weather screen:** tap the weather tile for the next 24 hours and 7 days, what it feels like,
   the chance of rain, wind, humidity, UV, sunrise and sunset; pull to refresh
 - **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more;
-  new tiles get a random one), and Android widgets right between the tiles
+  new tiles get a random one), and Android widgets right between the tiles. Tiles
+  move up to fill empty spots, or stay where you drop them if you prefer gaps
 - **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent
   contacts…) as buttons; choose them per tile
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
@@ -39,6 +40,11 @@ with your phone's model and Android version.
 - **Color themes** (optional): turn off wallpaper colors to give Tessera a Gruvbox, Catppuccin,
   Rosé Pine, Tokyo Night, Everforest, Nord, Solarized or black-and-white Monochrome look, or make your own. They recolor Tessera
   only; Android doesn't let apps change the system's colors.
+- **Tiles in your style** (optional): give every tile the same color instead of a mix, or make them
+  see-through glass over your wallpaper
+- **Colors from music** (optional): while something plays, Tessera takes on the colors of its cover
+- **Music wallpaper** (experimental, Android 14 and newer): a wallpaper with your own picture that
+  turns into the blurred cover of what's playing, on the lock screen, the home screen or both
 - **Expressive motion** (on by default): springy, bouncy animations for live tiles, folders, pull to
   search and tiles coming back home, with one bounciness slider and a switch for each effect
 - **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
@@ -69,8 +75,8 @@ with your phone's model and Android version.
   back to the start screen.
 - **Add a widget:** pin **Widget** from the Tessera section at the top of the app list, then
   long-press the empty slot and tap **Choose widget**.
-- **Settings:** the gear button next to **All apps**. Settings are grouped by topic: appearance,
-  tiles, app list, live tiles, weather and backup.
+- **Settings:** the gear button next to **All apps**. Settings are grouped by topic: colors,
+  start screen, icons, motion, app list, live tiles, weather, backup and experimental features.
 
 ## Install
 
