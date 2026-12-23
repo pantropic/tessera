@@ -74,25 +74,35 @@ data class GridOrigin(
 )
 
 /**
- * One app inside a folder. A child is rendered as a small tile in the open folder's panel, so it
+ * One app or pinned shortcut inside a folder (a web app is often only a shortcut its browser pinned, and
+ * an app to the user). A child is rendered as a small tile in the open folder's panel, so it
  * keeps the few tile settings an app tile has.
  *
- * @property app the app.
+ * @property app the app, or null for a pinned shortcut.
  * @property size [TileSize.Small] or [TileSize.Medium]; folders never hold bigger tiles.
  * @property photoSlideshow the app tile's photo slideshow choice, kept so a pinned tile loses
  *   nothing when it moves into a folder and back (see [Tile.photoSlideshow]).
  * @property origin the grid tile the app was before it moved in, or null if it was never pinned
  *   (old saved folders have none and behave like that).
  * @property clockFace the app tile's clock face choice, kept like [photoSlideshow] (see [Tile.clockFace]).
+ * @property shortcut the pinned shortcut, or null for an app. Exactly one of [app] and [shortcut] is set.
  */
 @Serializable
 data class FolderApp(
-    val app: AppKey,
+    val app: AppKey? = null,
     val size: TileSize = TileSize.Medium,
     val photoSlideshow: Boolean? = null,
     val origin: GridOrigin? = null,
     val clockFace: Boolean? = null,
-)
+    val shortcut: TileKind.Shortcut? = null,
+) {
+    init {
+        require((app == null) != (shortcut == null)) { "A folder child is either an app or a shortcut" }
+    }
+
+    /** What the child is as a tile of its own. */
+    val kind: FolderableKind get() = shortcut ?: TileKind.App(requireNotNull(app))
+}
 
 /**
  * What a tile shows and what tapping it does.
@@ -108,11 +118,11 @@ sealed interface TileKind {
     /** A pinned app. Its live content comes from the app's notifications. */
     @Serializable
     @SerialName("app")
-    data class App(val app: AppKey) : TileKind
+    data class App(val app: AppKey) : FolderableKind
 
     /**
      * A shortcut another app asked the launcher to pin (Chrome's "Add to home screen"). It opens
-     * through the launcher shortcut API, has no live faces and cannot go into folders.
+     * through the launcher shortcut API and has no live faces.
      *
      * @property shortcut which shortcut it is.
      * @property label the shortcut's name when it was pinned; shown only until the current one can
@@ -120,7 +130,7 @@ sealed interface TileKind {
      */
     @Serializable
     @SerialName("shortcut")
-    data class Shortcut(val shortcut: ShortcutKey, val label: String) : TileKind
+    data class Shortcut(val shortcut: ShortcutKey, val label: String) : FolderableKind
 
     /** Current conditions and forecast from Open-Meteo. */
     @Serializable
@@ -150,7 +160,7 @@ sealed interface TileKind {
     }
 
     /**
-     * A folder of apps: a normal tile whose face is a mini grid of its apps' icons and which opens
+     * A folder of apps and pinned shortcuts: a normal tile whose face is a mini grid of their icons and which opens
      * inline, as a panel below its row. Folders never nest and hold no Tessera tiles.
      *
      * @property folderId stable identity of the folder; it is the owning tile's id at creation.
@@ -165,6 +175,10 @@ sealed interface TileKind {
         val apps: List<FolderApp> = emptyList(),
     ) : TileKind
 }
+
+/** The tile kinds that can also live inside a folder, as a [FolderApp]. */
+@Serializable
+sealed interface FolderableKind : TileKind
 
 /**
  * One tile on the start screen.

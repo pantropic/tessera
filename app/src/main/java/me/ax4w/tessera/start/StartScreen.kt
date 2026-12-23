@@ -79,6 +79,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
+import me.ax4w.tessera.applist.AddToFolderSheet
+import me.ax4w.tessera.applist.folderRefs
 import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.apps.ShortcutKey
@@ -89,6 +91,7 @@ import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
+import me.ax4w.tessera.tiles.FolderableKind
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
@@ -158,6 +161,7 @@ fun StartScreen(
     val scrollState = rememberScrollState()
     val dragState = rememberTileDragState()
     var renamingTileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var addingToFolderId by remember { mutableStateOf<String?>(null) }
     var choosingShortcutsId by rememberSaveable { mutableStateOf<String?>(null) }
     WidgetRequestsEffect(viewModel)
 
@@ -235,6 +239,7 @@ fun StartScreen(
                 tile.placement.area(rowOffset = if (inPanel) currentPanelPlan?.insertionRow ?: 0 else 0)
             },
             onRename = { tile -> renamingTileId = tile.tile.id },
+            onAddToFolder = { tile -> addingToFolderId = tile.tile.id },
             onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
         )
         val haptics = LocalHapticFeedback.current
@@ -324,6 +329,7 @@ fun StartScreen(
     }
 
     renamingTileId?.let { id -> RenameDialog(viewModel, state, id, onDone = { renamingTileId = null }) }
+    addingToFolderId?.let { id -> AddToFolder(viewModel, state, id, onDone = { addingToFolderId = null }) }
     state.tiles.firstOrNull { it.tile.id == choosingShortcutsId }?.let { tile ->
         ChooseShortcuts(viewModel, tile, themed = state.themeTileShortcuts, onDone = { choosingShortcutsId = null })
     }
@@ -428,6 +434,44 @@ private fun RenameDialog(viewModel: StartViewModel, state: StartUiState, id: Str
             originalName = app.originalLabel,
             onConfirm = {
                 viewModel.renameApp(app.key, it)
+                onDone()
+            },
+            onDismiss = onDone,
+        )
+    }
+}
+
+/**
+ * Asks which folder the shortcut tile [id] goes into: one of the start screen's folders, or a new one the
+ * user names, which takes the tile's place. Without any folder it asks for the name right away.
+ *
+ * @param onDone closes the sheet or dialog.
+ */
+@Composable
+private fun AddToFolder(viewModel: StartViewModel, state: StartUiState, id: String, onDone: () -> Unit) {
+    val folders = state.tiles.map { it.tile }.folderRefs()
+    var choosing by remember { mutableStateOf(folders.isNotEmpty()) }
+    var naming by remember { mutableStateOf(folders.isEmpty()) }
+    if (choosing) {
+        AddToFolderSheet(
+            folders = folders,
+            supporting = state.tileOf(id)?.appLabel.orEmpty(),
+            onPick = { viewModel.moveToFolder(id, it.tileId) },
+            onNewFolder = { naming = true },
+            onDismiss = {
+                choosing = false
+                if (!naming) onDone()
+            },
+        )
+    }
+    if (naming) {
+        val defaultName = stringResource(R.string.folder_default_name)
+        NameDialog(
+            title = R.string.folder_dialog_new_title,
+            confirmLabel = R.string.folder_dialog_create,
+            initialName = defaultName,
+            onConfirm = {
+                viewModel.turnIntoFolder(id, it, fallbackName = defaultName)
                 onDone()
             },
             onDismiss = onDone,
@@ -637,6 +681,7 @@ private fun rememberStartTileActions(
     panelShift: (StartTileUi) -> Float,
     areaOf: (StartTileUi) -> GridArea,
     onRename: (StartTileUi) -> Unit,
+    onAddToFolder: (StartTileUi) -> Unit,
     onChooseShortcuts: (StartTileUi) -> Unit,
 ): StartTileActions {
     val view = LocalView.current
@@ -647,12 +692,12 @@ private fun rememberStartTileActions(
     return remember(
         viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
         requestPhotoAccess, motion,
-        panelShift, areaOf, onRename, onChooseShortcuts,
+        panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts,
     ) {
         StartScreenActions(
             viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
             requestPhotoAccess, motion,
-            panelShift, areaOf, onRename, onChooseShortcuts,
+            panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts,
         )
     }
 }
@@ -670,6 +715,7 @@ private fun rememberStartTileActions(
  * @param panelShift how far the open folder has pushed a Start tile down.
  * @param areaOf the cells a tile covers, an open panel's apps counted below the folder's row.
  * @param onRename asks the user for a new name for a folder tile.
+ * @param onAddToFolder asks the user which folder a shortcut tile goes into.
  * @param onChooseShortcuts asks the user which shortcuts a large app tile shows.
  */
 private class StartScreenActions(
@@ -687,6 +733,7 @@ private class StartScreenActions(
     private val panelShift: (StartTileUi) -> Float,
     private val areaOf: (StartTileUi) -> GridArea,
     private val onRename: (StartTileUi) -> Unit,
+    private val onAddToFolder: (StartTileUi) -> Unit,
     private val onChooseShortcuts: (StartTileUi) -> Unit,
 ) : StartTileActions {
 
@@ -752,6 +799,8 @@ private class StartScreenActions(
 
     override fun onRename(tile: StartTileUi) = onRename.invoke(tile)
 
+    override fun onAddToFolder(tile: StartTileUi) = onAddToFolder.invoke(tile)
+
     override fun onUngroup(tile: StartTileUi) = viewModel.ungroupFolder(tile.tile.id)
 
     override fun onRemoveFromFolder(tile: StartTileUi) = viewModel.removeFromFolder(tile.tile.id)
@@ -776,8 +825,8 @@ private class StartScreenActions(
         val kind = tile.tile.kind
         // A gallery tile waiting for photo access asks for it instead of opening the app.
         val asksForPhotos = kind is TileKind.App && tile.prompt == TilePrompt.ShowPhotos
-        // Opening anything but the folder's own panel leaves the open panel behind.
-        if (kind !is TileKind.Folder && (kind !is TileKind.App || asksForPhotos)) viewModel.closeFolder()
+        // Opening anything but the folder's own panel leaves the open panel behind; apps and shortcuts may be in it.
+        if (asksForPhotos || (kind !is TileKind.Folder && kind !is FolderableKind)) viewModel.closeFolder()
         when (kind) {
             is TileKind.App ->
                 if (asksForPhotos) {

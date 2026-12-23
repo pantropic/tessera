@@ -223,7 +223,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   by dragging. The round button at the list's bottom-right starts selection mode; "New folder" (name
   dialog) appends a medium folder tile at the end of the grid, "Add to folder" uses a sheet of
   existing folders. Chosen apps that are pinned move into the folder (an app lives in one place: a
-  grid tile or one folder). Children are apps only (small or medium), no nesting, no Weather/Widget.
+  grid tile or one folder). Children are apps and pinned shortcuts (small or medium), no nesting, no Weather/Widget.
   Face: mini grid of the children's icons (2x2 on medium/wide, 3x3 on large, first icon plus count
   on small); label is the folder name; the badge is the sum of the children's notification counts.
   Message previews and media covers of children are deliberately not shown on the folder.
@@ -237,9 +237,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   folder shows "In folder X" and "Remove from folder".
 - Pin requests from other apps (`ACTION_CONFIRM_PIN_SHORTCUT` / `_APPWIDGET`, `pinning/`): a pinned
   shortcut becomes a `TileKind.Shortcut` (serial name `"shortcut"`: package, shortcut id, user serial,
-  label at pin time) appended like a pinned app; it has no live faces, never goes into folders, and is
+  label at pin time) appended like a pinned app; it has no live faces, and is
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
-  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). A pinned
+  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). "Add to folder" in
+  its "Tile options" (issue #9; `FolderApp.shortcut`) moves it into a folder, or turns the tile itself into a new
+  one in its place; web apps are often such shortcuts, and it isn't in the app list, where apps are added. Taken
+  out again it always returns to the grid, as nothing else lists it. A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.
 - Renaming apps: one name per app (`AppKey`, so per profile) in the setting `app_names` (JSON array,
   tolerant per entry, `apps/AppNames.kt`). `AppRepository.apps` applies it (`AppEntry.label` is the shown

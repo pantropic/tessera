@@ -28,7 +28,7 @@ fun closeTargetTileId(tiles: List<Tile>, packageName: String, className: String,
         ?: apps.firstOrNull { (it.kind as TileKind.App).matches(exact = false) }?.id
         ?: tiles.firstOrNull { tile ->
             val folder = tile.kind as? TileKind.Folder
-            folder?.apps?.any { it.app.packageName == packageName && it.app.userSerial == userSerial } == true
+            folder?.apps?.any { it.app?.packageName == packageName && it.app.userSerial == userSerial } == true
         }?.id
 }
 

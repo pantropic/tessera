@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -350,9 +351,10 @@ fun AppListScreen(
         )
     }
     if (addingToFolder) {
+        val count = state.selection?.size ?: 0
         AddToFolderSheet(
             folders = state.folders,
-            selectedCount = state.selection?.size ?: 0,
+            supporting = pluralStringResource(R.plurals.folder_add_sheet_selected, count, count),
             onPick = viewModel::addToFolder,
             onNewFolder = { namingFolder = true },
             onDismiss = { addingToFolder = false },

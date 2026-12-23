@@ -25,6 +25,8 @@ import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.IconSubject
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.apps.SolidTint
+import me.ax4w.tessera.tiles.FolderApp
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.appContainer
 
 /**
@@ -96,6 +98,15 @@ fun FittedShortcutIcon(
     followTheme: Boolean = true,
 ) {
     FittedIcon(IconSubject.Shortcut(key, followTheme), tint, modifier)
+}
+
+/** The [FittedAppIcon] or [FittedShortcutIcon] of the folder child [child]. */
+@Composable
+fun FolderAppIcon(child: FolderApp, tint: Color, modifier: Modifier = Modifier) {
+    when (val kind = child.kind) {
+        is TileKind.App -> FittedAppIcon(kind.app, tint, modifier)
+        is TileKind.Shortcut -> FittedShortcutIcon(kind.shortcut, tint, modifier)
+    }
 }
 
 /** An icon of [subject] that fills the size its parent gives it, rendered at that size. */

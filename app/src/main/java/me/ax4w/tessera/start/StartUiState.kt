@@ -11,6 +11,7 @@ import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
+import me.ax4w.tessera.tiles.FolderableKind
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
@@ -75,6 +76,9 @@ data class StartTileUi(
 
     /** The folder this tile is, or null for other tiles. */
     val folder: TileKind.Folder? get() = placement.tile.kind as? TileKind.Folder
+
+    /** Whether the tile offers "Add to folder": a pinned shortcut on the grid. Apps are added from the app list. */
+    val canAddToFolder: Boolean get() = placement.tile.kind is TileKind.Shortcut && parentFolderId == null
 
     /** The widget slot this tile is, or null for other tiles. */
     val widgetSlot: TileKind.Widget? get() = placement.tile.kind as? TileKind.Widget
@@ -204,7 +208,7 @@ internal sealed interface DragTarget {
 /**
  * Tiles that should be shown: everything except app tiles whose app is not installed and shortcut
  * tiles that are not in [shortcuts] (removed, disabled, their app gone). Folders lose
- * their uninstalled apps the same way, and disappear if none is left. While [appLabels] is empty
+ * such apps and shortcuts the same way, and disappear if none is left. While [appLabels] is empty
  * (the app list has not loaded yet) every app tile counts as visible, and while [shortcuts] is null
  * every shortcut tile does, so tiles don't flash away during startup. Hidden tiles and apps stay in
  * storage and return if the app or shortcut does.
@@ -213,22 +217,24 @@ internal fun visibleTiles(
     stored: List<Tile>,
     appLabels: Map<AppKey, String>,
     shortcuts: Map<ShortcutKey, String>? = null,
-): List<Tile> =
-    if (appLabels.isEmpty() && shortcuts == null) {
-        stored
-    } else {
-        stored.mapNotNull { tile ->
-            when (val kind = tile.kind) {
-                is TileKind.App -> tile.takeIf { appLabels.isEmpty() || kind.app in appLabels }
-                is TileKind.Shortcut -> tile.takeIf { isShortcutVisible(kind.shortcut, shortcuts) }
-                is TileKind.Folder -> {
-                    val installed = kind.apps.filter { appLabels.isEmpty() || it.app in appLabels }
-                    tile.copy(kind = kind.copy(apps = installed)).takeIf { installed.isNotEmpty() || kind.apps.isEmpty() }
-                }
-                else -> tile
+): List<Tile> {
+    if (appLabels.isEmpty() && shortcuts == null) return stored
+
+    fun isAvailable(kind: FolderableKind): Boolean = when (kind) {
+        is TileKind.App -> appLabels.isEmpty() || kind.app in appLabels
+        is TileKind.Shortcut -> isShortcutVisible(kind.shortcut, shortcuts)
+    }
+    return stored.mapNotNull { tile ->
+        when (val kind = tile.kind) {
+            is FolderableKind -> tile.takeIf { isAvailable(kind) }
+            is TileKind.Folder -> {
+                val available = kind.apps.filter { isAvailable(it.kind) }
+                tile.copy(kind = kind.copy(apps = available)).takeIf { available.isNotEmpty() || kind.apps.isEmpty() }
             }
+            else -> tile
         }
     }
+}
 
 /**
  * Derives the [StartUiState] from the stored tiles, the installed apps, the edit state and the

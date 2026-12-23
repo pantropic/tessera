@@ -49,10 +49,17 @@ class TileRepository(context: Context) {
 
     /**
      * Adds a tile for [kind] (an app or one of Tessera's own kinds) at the end of the start screen.
-     * Does nothing if an identical [TileKind] is already pinned, so each kind has at most one tile.
+     * Does nothing if an identical [TileKind] is already pinned, so each kind has at most one tile, or if
+     * it is a shortcut that is already on the grid or in a folder.
      */
     suspend fun pin(kind: TileKind, size: TileSize = TileSize.Medium) = edit { tiles ->
-        if (tiles.any { it.kind == kind }) tiles else tiles + newTile(newId(), kind, size)
+        if (tiles.any { it.kind == kind } ||
+            tiles.pinnedShortcuts().any { it.opensSameAs(kind) }
+        ) {
+            tiles
+        } else {
+            tiles + newTile(newId(), kind, size)
+        }
     }
 
     /**
@@ -137,6 +144,12 @@ class TileRepository(context: Context) {
     suspend fun addToFolder(folderTileId: String, apps: List<AppKey>) = edit { tiles ->
         tiles.withAppsAddedToFolder(folderTileId, apps)
     }
+
+    /** Moves the grid tile [tileId] into the folder tile [folderTileId]. */
+    suspend fun moveToFolder(tileId: String, folderTileId: String) = edit { it.withTileMovedToFolder(tileId, folderTileId) }
+
+    /** Turns the grid tile [tileId] into a folder called [name] (passed through [sanitizeFolderName]) that holds it. */
+    suspend fun turnIntoFolder(tileId: String, name: String) = edit { it.withTileTurnedIntoFolder(tileId, name) }
 
     /** Takes the folder child [childTileId] out of its folder: back to its old grid spot if it came from there, or unpinned. */
     suspend fun removeFromFolder(childTileId: String, backToGrid: Boolean = true) = edit { tiles ->

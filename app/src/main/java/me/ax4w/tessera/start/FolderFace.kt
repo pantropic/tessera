@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.TileSize
-import me.ax4w.tessera.ui.components.FittedAppIcon
+import me.ax4w.tessera.ui.components.FolderAppIcon
 
 /**
  * How many icons a folder tile of [size] shows per row and column: two on medium and wide tiles,
@@ -50,7 +50,7 @@ internal fun FolderGlyph(apps: List<FolderApp>, size: TileSize, modifier: Modifi
     val tint = LocalContentColor.current
     if (size == TileSize.Small) {
         Box(modifier) {
-            apps.firstOrNull()?.let { FittedAppIcon(it.app, tint, Modifier.fillMaxSize()) }
+            apps.firstOrNull()?.let { FolderAppIcon(it, tint, Modifier.fillMaxSize()) }
             Text(
                 text = apps.size.toString(),
                 modifier = Modifier.align(Alignment.BottomEnd),
@@ -67,7 +67,7 @@ internal fun FolderGlyph(apps: List<FolderApp>, size: TileSize, modifier: Modifi
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(FOLDER_ICON_GAP)) {
                 repeat(side) { column ->
                     Box(Modifier.weight(1f).aspectRatio(1f)) {
-                        shown.getOrNull(row * side + column)?.let { FittedAppIcon(it.app, tint, Modifier.fillMaxSize()) }
+                        shown.getOrNull(row * side + column)?.let { FolderAppIcon(it, tint, Modifier.fillMaxSize()) }
                     }
                 }
             }

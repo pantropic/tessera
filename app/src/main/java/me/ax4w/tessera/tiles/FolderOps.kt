@@ -8,7 +8,8 @@ import me.ax4w.tessera.apps.AppKey
  * list and leaves the input alone; the repository and the start screen's optimistic copy apply the
  * very same functions, so both always agree. An app lives in at most one place (a grid tile or one
  * folder), so every operation that puts apps into a folder first takes them out of wherever they
- * were. A folder left without children disappears.
+ * were. Pinned shortcuts follow the same rule, but they are not in the app list: they only move in from
+ * the grid and always return there when taken out. A folder left without children disappears.
  */
 
 /** Longest folder name; longer input is cut, as a name must fit one line of a tile. */
@@ -26,32 +27,43 @@ fun sanitizeFolderName(raw: String, fallback: String): String =
 
 /**
  * The id of the tile a folder child is shown as in the open panel, and also the id it keeps when it
- * is taken out of the folder. Derived from the folder and the app so it is stable across edits,
- * unique (an app is in one place) and needs no id generator in the pure operations.
+ * is taken out of the folder. Derived from the folder and the app or shortcut so it is stable across
+ * edits, unique (an app is in one place) and needs no id generator in the pure operations.
  */
-fun FolderApp.tileId(folderTileId: String): String =
-    "$folderTileId/${app.packageName}/${app.className}/${app.userSerial}"
+fun FolderApp.tileId(folderTileId: String): String = when (val kind = kind) {
+    is TileKind.App -> "$folderTileId/${kind.app.packageName}/${kind.app.className}/${kind.app.userSerial}"
+    // "shortcut" has no dot, so it is never an app's package name.
+    is TileKind.Shortcut -> "$folderTileId/shortcut/${kind.shortcut.packageName}/${kind.shortcut.shortcutId}/${kind.shortcut.userSerial}"
+}
 
-/** The child as the app tile it is drawn and launched as. */
+/** The child as the app or shortcut tile it is drawn and launched as. */
 fun FolderApp.toTile(folderTileId: String): Tile =
-    Tile(tileId(folderTileId), TileKind.App(app), size, photoSlideshow = photoSlideshow, clockFace = clockFace)
+    Tile(tileId(folderTileId), kind, size, photoSlideshow = photoSlideshow, clockFace = clockFace)
+
+/** Whether both tiles open the same thing. A shortcut's stored label does not matter: it may have changed since. */
+internal fun TileKind.opensSameAs(other: TileKind): Boolean =
+    if (this is TileKind.Shortcut && other is TileKind.Shortcut) shortcut == other.shortcut else this == other
 
 /** The folder tile's children as tiles, for the open panel. Empty for tiles that are not folders. */
 fun Tile.folderChildTiles(): List<Tile> =
     (kind as? TileKind.Folder)?.apps.orEmpty().map { it.toTile(id) }
 
 /**
- * The app tile as a folder child: its size is clamped to small or medium, its slideshow and clock choices kept,
+ * The tile as a folder child, or null if its kind cannot go into folders: its size is clamped to small or medium, its slideshow and clock choices kept,
  * and its grid position, size and shape ([gridIndex] is its index in the list it was taken from)
  * remembered as the child's [FolderApp.origin].
  */
-private fun Tile.asFolderApp(app: AppKey, gridIndex: Int): FolderApp = FolderApp(
-    app = app,
-    size = if (size in CHILD_SIZES) size else TileSize.Medium,
-    photoSlideshow = photoSlideshow,
-    origin = GridOrigin(gridIndex, size, shape),
-    clockFace = clockFace,
-)
+private fun Tile.asFolderApp(gridIndex: Int): FolderApp? {
+    val folderable = kind as? FolderableKind ?: return null
+    return FolderApp(
+        app = (folderable as? TileKind.App)?.app,
+        size = if (size in CHILD_SIZES) size else TileSize.Medium,
+        photoSlideshow = photoSlideshow,
+        origin = GridOrigin(gridIndex, size, shape),
+        clockFace = clockFace,
+        shortcut = folderable as? TileKind.Shortcut,
+    )
+}
 
 /**
  * The child as the grid tile it was before it moved in (its size and shape), or, without a remembered
@@ -87,14 +99,13 @@ private fun List<Tile>.extractApps(apps: List<AppKey>): Pair<List<Tile>, List<Fo
     val taken = HashMap<AppKey, FolderApp>()
     val remaining = mapIndexedNotNull { index, tile ->
         when (val kind = tile.kind) {
-            is TileKind.App -> if (kind.app in wanted) {
-                taken[kind.app] = tile.asFolderApp(kind.app, index)
-                null
-            } else {
-                tile
+            is TileKind.App -> {
+                val child = if (kind.app in wanted) tile.asFolderApp(index) else null
+                if (child != null) taken[kind.app] = child
+                tile.takeIf { child == null }
             }
             is TileKind.Folder -> {
-                kind.apps.filter { it.app in wanted }.forEach { taken[it.app] = it }
+                kind.apps.forEach { child -> child.app?.takeIf { it in wanted }?.let { taken[it] = child } }
                 tile.copy(kind = kind.copy(apps = kind.apps.filterNot { it.app in wanted }))
             }
             else -> tile
@@ -137,6 +148,37 @@ fun List<Tile>.withAppsAddedToFolder(folderTileId: String, apps: List<AppKey>): 
 }
 
 /**
+ * Moves the grid tile [tileId] into the folder tile [folderTileId], after its current children. An
+ * unknown folder, or a tile that cannot go into one, returns the list unchanged.
+ */
+fun List<Tile>.withTileMovedToFolder(tileId: String, folderTileId: String): List<Tile> {
+    val index = indexOfFirst { it.id == tileId }
+    val child = getOrNull(index)?.asFolderApp(index) ?: return this
+    if (none { it.id == folderTileId && it.kind is TileKind.Folder }) return this
+    return filterNot { it.id == tileId }.map { tile ->
+        val kind = tile.kind
+        if (tile.id == folderTileId && kind is TileKind.Folder) {
+            tile.copy(kind = kind.copy(apps = kind.apps.filterNot { it.kind.opensSameAs(child.kind) } + child))
+        } else {
+            tile
+        }
+    }
+}
+
+/**
+ * Turns the grid tile [tileId] into a folder called [name] that holds it. The folder takes over the
+ * tile's id, place, size and shape, so the start screen stays as arranged. A tile that cannot go into
+ * a folder returns the list unchanged.
+ */
+fun List<Tile>.withTileTurnedIntoFolder(tileId: String, name: String): List<Tile> {
+    val index = indexOfFirst { it.id == tileId }
+    val tile = getOrNull(index) ?: return this
+    val child = tile.asFolderApp(index) ?: return this
+    val folder = TileKind.Folder(folderId = tileId, name = name, apps = listOf(child))
+    return withTileUpdated(tileId) { Tile(tileId, folder, tile.size, tile.shape, startCell = tile.startCell) }
+}
+
+/**
  * Replaces the folder child with tile id [childTileId] by [transform] applied to it. An unknown id
  * returns the list unchanged.
  */
@@ -163,8 +205,8 @@ fun List<Tile>.withFolderChildMoved(childTileId: String, toIndex: Int): List<Til
 /**
  * Takes the folder child [childTileId] out of its folder. With [backToGrid] a child that came from
  * the grid becomes its tile again at its old index (clamped to the list, with its old size and
- * shape); one added straight from the app list just leaves the folder, staying available in the app
- * list. Without [backToGrid] it is simply taken out. A folder left empty is dropped. An unknown id
+ * shape); an app added straight from the app list just leaves the folder, staying available in the app
+ * list, while a shortcut without a remembered origin goes to the end of the grid, as nothing else lists it. Without [backToGrid] it is simply taken out. A folder left empty is dropped. An unknown id
  * returns the list unchanged.
  */
 fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean = true): List<Tile> {
@@ -173,26 +215,26 @@ fun List<Tile>.withFolderChildRemoved(childTileId: String, backToGrid: Boolean =
     val remaining = map { tile ->
         if (tile.id == folder.id) tile.copy(kind = kind.copy(apps = kind.apps - child)) else tile
     }.withEmptyFoldersDropped()
-    val origin = child.origin
-    if (!backToGrid || origin == null) return remaining
+    val index = child.origin?.index ?: remaining.size.takeIf { child.shortcut != null }
+    if (!backToGrid || index == null) return remaining
     // The app may have been pinned again since; an app has one grid tile at most.
-    if (remaining.any { (it.kind as? TileKind.App)?.app == child.app }) return remaining
-    return remaining.toMutableList().apply { add(origin.index.coerceIn(0, size), child.toGridTile(folder.id)) }
+    if (remaining.any { it.kind.opensSameAs(child.kind) }) return remaining
+    return remaining.toMutableList().apply { add(index.coerceIn(0, size), child.toGridTile(folder.id)) }
 }
 
 /**
- * Dissolves the folder tile [folderTileId]: its children become app tiles in its place, in order,
+ * Dissolves the folder tile [folderTileId]: its children become tiles in its place, in order,
  * so nothing vanishes; children that came from the grid get their old size and shape back. On the grid
  * with gaps the first one takes the folder's cell and the rest go below the arrangement. A child whose
  * app already has a grid tile is not duplicated. An unknown id returns the list unchanged.
  */
 fun List<Tile>.withFolderUngrouped(folderTileId: String): List<Tile> {
     val folder = firstOrNull { it.id == folderTileId } ?: return this
-    val pinned = mapNotNullTo(HashSet()) { (it.kind as? TileKind.App)?.app }
     val children = (folder.kind as? TileKind.Folder)?.apps.orEmpty()
+        .filterNot { child -> any { it.kind.opensSameAs(child.kind) } }
     return flatMap { tile ->
         if (tile.id == folder.id) {
-            children.map { it.toGridTile(folder.id) }.filterNot { (it.kind as TileKind.App).app in pinned }
+            children.map { it.toGridTile(folder.id) }
                 .mapIndexed { index, tile -> if (index == 0) tile.copy(startCell = folder.startCell) else tile }
         } else {
             listOf(tile)
@@ -211,6 +253,6 @@ fun List<Tile>.withFolderRenamed(folderTileId: String, name: String): List<Tile>
         }
     }
 
-/** Removes folders that hold no apps. */
+/** Removes folders that hold nothing. */
 fun List<Tile>.withEmptyFoldersDropped(): List<Tile> =
     filterNot { (it.kind as? TileKind.Folder)?.apps?.isEmpty() == true }

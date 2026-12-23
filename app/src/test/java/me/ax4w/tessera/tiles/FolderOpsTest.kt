@@ -218,6 +218,67 @@ class FolderOpsTest {
     }
 
     @Test
+    fun aShortcutMovesIntoAFolderBesideAppsAndBackToItsSpot() {
+        val site = Tile("s", shortcut("site"), TileSize.Wide, TileShape.Circle)
+        val tiles = listOf(tile("x"), site, tile("y")).withFolderCreated("f", "F", listOf(a))
+        val moved = tiles.withTileMovedToFolder("s", "f")
+        assertEquals(listOf("x", "y", "f"), moved.ids())
+        val child = moved.last().folderChildTiles().last()
+        assertEquals(shortcut("site"), child.kind)
+        assertEquals(TileSize.Medium, child.size)
+        val back = moved.withFolderChildRemoved(child.id)
+        assertEquals(listOf("x", child.id, "y", "f"), back.ids())
+        assertEquals(TileSize.Wide, back[1].size)
+        assertEquals(TileShape.Circle, back[1].shape)
+    }
+
+    /** Nothing else lists a shortcut, so taking it out of a folder must never lose it. */
+    @Test
+    fun aShortcutWithoutARememberedSpotReturnsToTheEndOfTheGrid() {
+        val child = FolderApp(shortcut = shortcut("site"))
+        val tiles = listOf(Tile("f", TileKind.Folder("f", "F", listOf(child, FolderApp(a)))), tile("x"))
+        assertEquals(listOf("f", "x", child.tileId("f")), tiles.withFolderChildRemoved(child.tileId("f")).ids())
+        assertEquals(listOf("f", "x"), tiles.withFolderChildRemoved(child.tileId("f"), backToGrid = false).ids())
+    }
+
+    @Test
+    fun aShortcutTileTurnsIntoAFolderInItsPlace() {
+        val site = Tile("s", shortcut("site"), TileSize.Small, TileShape.Circle, startCell = TileCell(2, 1))
+        val result = listOf(tile("x"), site, tile("y")).withTileTurnedIntoFolder("s", "Web")
+        assertEquals(listOf("x", "s", "y"), result.ids())
+        val folder = result[1]
+        assertEquals("Web", (folder.kind as TileKind.Folder).name)
+        assertEquals(site.copy(kind = folder.kind), folder)
+        assertEquals(shortcut("site"), folder.folderChildTiles().single().kind)
+        val back = result.withFolderUngrouped("s")
+        assertEquals(site.copy(id = back[1].id), back[1])
+    }
+
+    @Test
+    fun onlyAppsAndShortcutsMoveIntoExistingFolders() {
+        val tiles = listOf(Tile("w", TileKind.Weather), Tile("s", shortcut("site"))).withFolderCreated("f", "F", listOf(a))
+        assertEquals(tiles, tiles.withTileMovedToFolder("w", "f"))
+        assertEquals(tiles, tiles.withTileMovedToFolder("f", "f"))
+        assertEquals(tiles, tiles.withTileMovedToFolder("s", "nope"))
+        assertEquals(tiles, tiles.withTileTurnedIntoFolder("w", "F"))
+    }
+
+    /** Pinned again under a new label, it is still the same shortcut: one place only. */
+    @Test
+    fun aShortcutIsNeverInAFolderTwice() {
+        val folder = TileKind.Folder("f", "F", listOf(FolderApp(shortcut = shortcut("site", "Old"))))
+        val tiles = listOf(Tile("s", shortcut("site", "New")), Tile("f", folder))
+        assertEquals(listOf(shortcut("site", "New")), tiles.withTileMovedToFolder("s", "f").single().folderChildTiles().map { it.kind })
+        assertEquals(listOf("s"), tiles.withFolderUngrouped("f").ids())
+    }
+
+    @Test
+    fun pinnedShortcutsAreFoundOnTheGridAndInFolders() {
+        val folder = Tile("f", TileKind.Folder("f", "F", listOf(FolderApp(a), FolderApp(shortcut = shortcut("inside")))))
+        assertEquals(setOf(shortcut("grid"), shortcut("inside")), listOf(tile("x"), Tile("s", shortcut("grid")), folder).pinnedShortcuts())
+    }
+
+    @Test
     fun emptyFoldersAreDropped() {
         val tiles = listOf(tile("x"), Tile("f", TileKind.Folder("f", "F")))
         assertEquals(listOf("x"), tiles.withEmptyFoldersDropped().ids())

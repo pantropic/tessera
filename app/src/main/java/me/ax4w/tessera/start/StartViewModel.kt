@@ -52,6 +52,8 @@ import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.nextSize
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.packedOrderAfterDrop
+import me.ax4w.tessera.tiles.pinnedShortcuts
+import me.ax4w.tessera.tiles.sanitizeFolderName
 import me.ax4w.tessera.tiles.withFolderChildMoved
 import me.ax4w.tessera.tiles.withFolderChildRemoved
 import me.ax4w.tessera.tiles.withFolderChildUpdated
@@ -61,6 +63,8 @@ import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.tiles.withStartTileMovedBy
 import me.ax4w.tessera.tiles.withStartTileResized
 import me.ax4w.tessera.tiles.withTileMoved
+import me.ax4w.tessera.tiles.withTileMovedToFolder
+import me.ax4w.tessera.tiles.withTileTurnedIntoFolder
 import me.ax4w.tessera.tiles.withTileUpdated
 import me.ax4w.tessera.tiles.withVisibleOrder
 import me.ax4w.tessera.tiles.withWidgetFilled
@@ -112,7 +116,7 @@ class StartViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val launchableShortcuts: StateFlow<Map<ShortcutKey, String>?> = combine(
-        storedTiles.filterNotNull().map { tiles -> tiles.mapNotNullTo(linkedSetOf()) { it.kind as? TileKind.Shortcut } },
+        storedTiles.filterNotNull().map { it.pinnedShortcuts() },
         appRepository.shortcutRevision,
     ) { shortcutTiles, _ -> shortcutTiles }
         .distinctUntilChanged()
@@ -268,7 +272,19 @@ class StartViewModel(
         editTiles({ it.withFolderUngrouped(id) }) { tileRepository.ungroupFolder(id) }
     }
 
-    /** Takes the app [childId] out of its open folder; it returns to its old grid spot if it came from the grid. */
+    /** Moves the grid tile [id] into the folder tile [folderId]. */
+    fun moveToFolder(id: String, folderId: String) {
+        if (edit.value.selectedTileId == id) exitEditMode()
+        editTiles({ it.withTileMovedToFolder(id, folderId) }) { tileRepository.moveToFolder(id, folderId) }
+    }
+
+    /** Turns the grid tile [id] into a folder called [name] (cleaned up, or [fallbackName] if blank) that holds it; it stays selected. */
+    fun turnIntoFolder(id: String, name: String, fallbackName: String) {
+        val clean = sanitizeFolderName(name, fallbackName)
+        editTiles({ it.withTileTurnedIntoFolder(id, clean) }) { tileRepository.turnIntoFolder(id, clean) }
+    }
+
+    /** Takes the app or shortcut [childId] out of its open folder; it returns to its old grid spot if it came from the grid. */
     fun removeFromFolder(childId: String) {
         if (edit.value.selectedTileId == childId) exitEditMode()
         editTiles({ it.withFolderChildRemoved(childId) }) { tileRepository.removeFromFolder(childId) }
@@ -568,8 +584,7 @@ class StartViewModel(
      */
     private suspend fun migrateGrid(layout: TileLayout) {
         val apps = withTimeoutOrNull(MIGRATION_APP_WAIT_MS) { appRepository.apps.first { it.isNotEmpty() } }.orEmpty()
-        val shortcutTiles = layout.tiles.mapNotNull { it.kind as? TileKind.Shortcut }
-        val shortcuts = appRepository.shortcuts.resolve(shortcutTiles)
+        val shortcuts = appRepository.shortcuts.resolve(layout.tiles.pinnedShortcuts())
         tileRepository.migrateToOneByOneGrid { tiles -> visibleTiles(tiles, apps.labels(), shortcuts) }
     }
 

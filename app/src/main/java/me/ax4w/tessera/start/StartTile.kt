@@ -148,10 +148,13 @@ internal interface StartTileActions {
     /** Ask for a new name for [tile]: a folder's own, or the name of an app tile's app (shown everywhere). */
     fun onRename(tile: StartTileUi)
 
+    /** Let the user choose a folder, or name a new one, to put [tile] into. */
+    fun onAddToFolder(tile: StartTileUi)
+
     /** Dissolve the folder [tile]; its apps return to the grid. */
     fun onUngroup(tile: StartTileUi)
 
-    /** Take the app [tile] out of the open folder, back onto the grid. */
+    /** Take the app or shortcut [tile] out of the open folder, back onto the grid. */
     fun onRemoveFromFolder(tile: StartTileUi)
 
     /** Let the user choose which of the app [tile]'s shortcuts its buttons show. */
@@ -161,7 +164,7 @@ internal interface StartTileActions {
 /**
  * One start tile: a tonal surface clipped to the tile's shape, with the tile's content, gestures,
  * press feedback, edit-mode styling and, when selected, the unpin, resize and shape buttons on its
- * corners (and, on a folder or an app, an overflow menu). Shape changes morph with a spring (see [TileShapeMorph]).
+ * corners (and, on a folder, an app or a shortcut, an overflow menu). Shape changes morph with a spring (see [TileShapeMorph]).
  *
  * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
  * so the corner buttons can overhang the tile. The buttons sit outside the clipped surface, so on
@@ -431,7 +434,8 @@ private class TileMenuItem(val label: String, val onClick: () -> Unit)
 /**
  * What the selected [tile]'s overflow menu offers, or nothing if it has no menu: Rename and Ungroup for
  * a folder; for an app tile (also inside a folder) Rename, then "Choose shortcuts" if it can, the
- * photo switch of a gallery app and the clock switch of a clock app.
+ * photo switch of a gallery app and the clock switch of a clock app; "Add to folder" for a pinned
+ * shortcut on the grid.
  */
 @Composable
 private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, actions: StartTileActions): List<TileMenuItem> =
@@ -455,6 +459,7 @@ private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, action
                 }
             },
         )
+        tile.canAddToFolder -> listOf(TileMenuItem(stringResource(R.string.folder_action_add)) { actions.onAddToFolder(tile) })
         else -> emptyList()
     }
 
@@ -536,6 +541,7 @@ private val TileEmphasis.elevation: Dp
  * @property rename label of the rename action of a folder or an app tile.
  * @property ungroup label of a folder's ungroup action.
  * @property removeFromFolder label of the action that takes an app out of its open folder.
+ * @property addToFolder label of the action that puts a shortcut tile into a folder.
  * @property chooseShortcuts label of the action that chooses a large app tile's shortcut buttons.
  */
 private class TileSemanticsText(
@@ -554,6 +560,7 @@ private class TileSemanticsText(
     val rename: String,
     val ungroup: String,
     val removeFromFolder: String,
+    val addToFolder: String,
     val chooseShortcuts: String,
 )
 
@@ -597,6 +604,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
     rename = stringResource(R.string.folder_action_rename),
     ungroup = stringResource(R.string.folder_action_ungroup),
     removeFromFolder = stringResource(R.string.folder_action_remove),
+    addToFolder = stringResource(R.string.folder_action_add),
     chooseShortcuts = stringResource(R.string.start_action_choose_shortcuts),
 )
 
@@ -604,7 +612,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
  * Accessibility for a tile: its name, a click action matching what a tap does, a "customize"
  * long-press action outside edit mode, and unpin/resize/change-shape/move actions on the selected
  * tile. A folder offers rename and ungroup all the time (open and close is its click action); a
- * selected app tile offers rename; an app in an open folder swaps change-shape for "remove from folder"
+ * selected app tile offers rename, a selected shortcut tile "Add to folder"; an app in an open folder swaps change-shape for "remove from folder"
  * (it reorders within its folder).
  * Outside edit mode, each of the app's [shortcuts] is an action named after it; while selected, a tile
  * that [canChooseShortcuts] offers "Choose shortcuts".
@@ -662,6 +670,7 @@ private fun Modifier.tileSemantics(
                 accessibilityAction(text.clockFace) { actions.onToggleClock(tile) }.takeIf { tile.clockChoice != null },
                 accessibilityAction(text.chooseShortcuts) { actions.onChooseShortcuts(tile) }.takeIf { canChooseShortcuts },
                 accessibilityAction(text.rename) { actions.onRename(tile) }.takeIf { tile.tile.kind is TileKind.App },
+                accessibilityAction(text.addToFolder) { actions.onAddToFolder(tile) }.takeIf { tile.canAddToFolder },
             ) + folderActions
         }
     }
