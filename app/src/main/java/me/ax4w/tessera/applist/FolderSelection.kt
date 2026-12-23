@@ -2,6 +2,7 @@
 package me.ax4w.tessera.applist
 
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileKind
 
@@ -17,13 +18,13 @@ import me.ax4w.tessera.tiles.TileKind
  * @property tileId the folder tile's id, what repository edits refer to.
  * @property name the folder's name.
  * @property appCount how many apps it holds.
- * @property preview the first few apps ([FOLDER_PREVIEW_COUNT]), for the mini icons of "Add to folder".
+ * @property preview the first few children ([FOLDER_PREVIEW_COUNT]), for the mini icons of "Add to folder".
  */
 data class FolderRef(
     val tileId: String,
     val name: String,
     val appCount: Int,
-    val preview: List<AppKey> = emptyList(),
+    val preview: List<FolderApp> = emptyList(),
 )
 
 /** How many apps a folder row of "Add to folder" previews: a 2x2 grid. */
@@ -31,7 +32,7 @@ const val FOLDER_PREVIEW_COUNT = 4
 
 /** The folder tile [tile] as a [FolderRef]. */
 private fun Tile.toFolderRef(folder: TileKind.Folder) =
-    FolderRef(id, folder.name, folder.apps.size, folder.apps.take(FOLDER_PREVIEW_COUNT).map { it.app })
+    FolderRef(id, folder.name, folder.apps.size, folder.apps.take(FOLDER_PREVIEW_COUNT))
 
 /** The folders among these tiles, in start screen order. */
 fun List<Tile>.folderRefs(): List<FolderRef> = mapNotNull { tile ->
@@ -43,7 +44,7 @@ fun List<Tile>.foldersByApp(): Map<AppKey, FolderRef> = buildMap {
     for (tile in this@foldersByApp) {
         val folder = tile.kind as? TileKind.Folder ?: continue
         val ref = tile.toFolderRef(folder)
-        folder.apps.forEach { put(it.app, ref) }
+        folder.apps.forEach { child -> child.app?.let { put(it, ref) } }
     }
 }
 

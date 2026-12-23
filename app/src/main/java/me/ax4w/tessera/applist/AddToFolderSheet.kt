@@ -44,11 +44,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
-import me.ax4w.tessera.apps.AppKey
-import me.ax4w.tessera.ui.components.FittedAppIcon
+import me.ax4w.tessera.tiles.FolderApp
+import me.ax4w.tessera.ui.components.FolderAppIcon
 
 /*
- * The "Add to folder" sheet of the app list's selection mode: a Material 3 modal bottom sheet with
+ * The "Add to folder" sheet of the app list's selection mode and of a shortcut tile's options: a Material 3 modal bottom sheet with
  * a title, generous rows (one per folder, with a mini preview) and a final "New folder…" row.
  */
 
@@ -64,18 +64,20 @@ private val TITLE_BOTTOM_PADDING = 8.dp
 private val LIST_BOTTOM_PADDING = 16.dp
 
 /**
- * A modal bottom sheet listing the existing [folders] to put [selectedCount] chosen apps into.
+ * A modal bottom sheet listing the existing [folders] to put what [supporting] describes into.
  * Picking one calls [onPick] and slides the sheet away, then [onDismiss]; the last row, "New
  * folder…", calls [onNewFolder] instead and closes the sheet the same way.
  *
  * The rows keep at least [ROW_MIN_HEIGHT] and grow with the font scale, so no text is clipped; the
  * list ends above the navigation bar.
+ *
+ * @param supporting what is about to be added, shown under the title: how many apps, or a shortcut's name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToFolderSheet(
     folders: List<FolderRef>,
-    selectedCount: Int,
+    supporting: String,
     onPick: (FolderRef) -> Unit,
     onNewFolder: () -> Unit,
     onDismiss: () -> Unit,
@@ -85,8 +87,8 @@ fun AddToFolderSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     val scope = rememberCoroutineScope()
-    // Picking clears the selection while the sheet still slides away; keep the count it opened with.
-    val count = remember { selectedCount }
+    // Picking clears the selection while the sheet still slides away; keep the text it opened with.
+    val openedWith = remember { supporting }
 
     /** Runs [action], then slides the sheet away and reports the dismissal. */
     fun chooseAndClose(action: () -> Unit) {
@@ -105,7 +107,7 @@ fun AddToFolderSheet(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                text = pluralStringResource(R.plurals.folder_add_sheet_selected, count, count),
+                text = openedWith,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -195,7 +197,7 @@ private fun PreviewBox(content: @Composable BoxScope.() -> Unit) {
 
 /** A 2x2 grid of the folder's first apps' icons, or the folder icon while it shows none. */
 @Composable
-private fun FolderPreview(apps: List<AppKey>) {
+private fun FolderPreview(apps: List<FolderApp>) {
     val tint = MaterialTheme.colorScheme.onSecondaryContainer
     PreviewBox {
         if (apps.isEmpty()) {
@@ -214,7 +216,7 @@ private fun FolderPreview(apps: List<AppKey>) {
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(PREVIEW_ICON_GAP)) {
                         repeat(2) { column ->
                             Box(Modifier.weight(1f).aspectRatio(1f)) {
-                                apps.getOrNull(row * 2 + column)?.let { FittedAppIcon(it, tint, Modifier.fillMaxSize()) }
+                                apps.getOrNull(row * 2 + column)?.let { FolderAppIcon(it, tint, Modifier.fillMaxSize()) }
                             }
                         }
                     }

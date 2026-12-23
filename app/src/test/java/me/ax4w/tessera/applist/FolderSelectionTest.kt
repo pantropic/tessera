@@ -41,7 +41,7 @@ class FolderSelectionTest {
         val refs = listOf(tile("x"), games, work).folderRefs()
         assertEquals(listOf("g", "w"), refs.map { it.tileId })
         assertEquals(listOf(2, 1), refs.map { it.appCount })
-        assertEquals(listOf(listOf(a, b), listOf(c)), refs.map { it.preview })
+        assertEquals(listOf(listOf(a, b), listOf(c)), refs.map { ref -> ref.preview.map { it.app } })
         assertEquals(emptyList<FolderRef>(), listOf(tile("x")).folderRefs())
     }
 

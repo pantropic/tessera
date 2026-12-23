@@ -59,7 +59,8 @@ with your phone's model and Android version.
   the app. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
-  you already have.
+  you already have. A shortcut from another app, like a website your browser added, goes into a folder
+  from the **⋮** button on its tile.
 - **Use a folder:** tap it to open it right on the start screen. In edit mode, the **⋮** button on
   the folder renames or ungroups it, and an app inside can be dragged into place or removed. A
   removed app goes back to its old spot if it was on the start screen before.

@@ -51,6 +51,15 @@ fun launchableShortcuts(wanted: Collection<TileKind.Shortcut>, found: Collection
     }.toMap()
 }
 
+/** Every pinned shortcut among these tiles, on the grid and inside folders. */
+fun List<Tile>.pinnedShortcuts(): Set<TileKind.Shortcut> = flatMapTo(linkedSetOf()) { tile ->
+    when (val kind = tile.kind) {
+        is TileKind.Shortcut -> listOf(kind)
+        is TileKind.Folder -> kind.apps.mapNotNull { it.shortcut }
+        else -> emptyList()
+    }
+}
+
 /**
  * Whether a tile for [shortcut] is shown. [launchable] is null while it is not known yet (startup,
  * or no way to ask), when every shortcut tile counts as visible so tiles do not flash away.

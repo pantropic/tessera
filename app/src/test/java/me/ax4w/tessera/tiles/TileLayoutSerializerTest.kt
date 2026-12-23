@@ -233,7 +233,11 @@ class TileLayoutSerializerTest {
             tiles = listOf(
                 Tile(
                     "f",
-                    TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a"), TileSize.Small, true), FolderApp(appKey("b")))),
+                    TileKind.Folder(
+                        "f",
+                        "Games",
+                        listOf(FolderApp(appKey("a"), TileSize.Small, true), FolderApp(shortcut = shortcut("b"))),
+                    ),
                     TileSize.Large,
                 ),
             ),

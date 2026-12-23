@@ -18,7 +18,9 @@ import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.WidgetProvider
 import me.ax4w.tessera.tiles.appKey
 import me.ax4w.tessera.tiles.cell
+import me.ax4w.tessera.tiles.folderChildTiles
 import me.ax4w.tessera.tiles.packTiles
+import me.ax4w.tessera.tiles.shortcut
 import me.ax4w.tessera.tiles.tile
 import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.tiles.withVisibleOrder
@@ -255,6 +257,18 @@ class StartUiStateTest {
         gallery = HandlerInfo(defaultPackage = appKey("a").packageName, packages = setOf(appKey("a").packageName, appKey("b").packageName)),
         access = PhotoAccess.None,
     )
+
+    @Test
+    fun foldersLoseShortcutsThatAreGoneAndLabelTheRest() {
+        val children =
+            listOf(FolderApp(shortcut = shortcut("site", "Old name")), FolderApp(shortcut = shortcut("gone")), FolderApp(appKey("a")))
+        val folder = Tile("f", TileKind.Folder("f", "F", children))
+        val launchable = mapOf(shortcut("site").shortcut to "New name")
+        val state = buildStartUiState(listOf(folder), labels, EditState(), openFolderId = "f", shortcuts = launchable)
+        assertEquals(listOf("New name", labels[appKey("a")]), state.openFolder!!.children.map { it.appLabel })
+        // Until the shortcuts are known, none is hidden.
+        assertEquals(3, visibleTiles(listOf(folder), labels).single().folderChildTiles().size)
+    }
 
     @Test
     fun foldersLoseUninstalledAppsAndVanishWhenNoneIsLeft() {
