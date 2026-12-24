@@ -59,11 +59,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
             SettingsPage.Main -> SettingsMainScreen(onBack = onExit, onOpen = { page = it })
             SettingsPage.Colors -> ColorSettingsScreen(onBack = back, onChooseColorTheme = { page = SettingsPage.ColorThemes })
             SettingsPage.StartScreen -> StartScreenSettingsScreen(onBack = back)
-            SettingsPage.Icons -> IconSettingsScreen(
-                onBack = back,
-                onChooseIconPack = { page = SettingsPage.IconPacks },
-                onChooseAppIcons = { page = SettingsPage.AppIcons },
-            )
+            SettingsPage.Icons -> IconSettingsScreen(onBack = back, onChooseIconPack = { page = SettingsPage.IconPacks })
             SettingsPage.AppList -> AppListSettingsScreen(onBack = back, onOpenHiddenApps = { page = SettingsPage.HiddenApps })
             SettingsPage.LiveTiles -> LiveTileSettingsScreen(onBack = back, onChoosePhotoFolder = { page = SettingsPage.PhotoFolders })
             SettingsPage.Weather -> WeatherSettingsScreen(onBack = back, onChooseCity = { page = SettingsPage.CitySearch })
@@ -78,7 +74,7 @@ fun SettingsApp(onExit: () -> Unit, initialTarget: SettingsTarget? = null) {
                 onOpenChangelog = { page = SettingsPage.Changelog },
                 onOpenLibraries = { page = SettingsPage.Libraries },
             )
-            SettingsPage.IconPacks -> IconPackScreen(onBack = back)
+            SettingsPage.IconPacks -> IconPackScreen(onBack = back, onChooseAppIcons = { page = SettingsPage.AppIcons })
             SettingsPage.AppIcons -> AppIconsScreen(onBack = back)
             SettingsPage.PhotoFolders -> PhotoFolderScreen(onBack = back, onPick = back)
             SettingsPage.CitySearch -> CitySearchScreen(onBack = back, onPick = back)

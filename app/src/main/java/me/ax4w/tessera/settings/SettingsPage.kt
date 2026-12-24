@@ -37,7 +37,8 @@ internal enum class SettingsPage {
         get() = when (this) {
             Main -> null
             Colors, StartScreen, Icons, Motion, AppList, LiveTiles, Weather, Backup, Experimental, About -> Main
-            IconPacks, AppIcons -> Icons
+            IconPacks -> Icons
+            AppIcons -> IconPacks
             ColorThemes -> Colors
             ColorThemeEditor -> ColorThemes
             PhotoFolders -> LiveTiles

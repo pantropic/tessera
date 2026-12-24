@@ -84,12 +84,14 @@ class IconPackViewModel(private val apps: AppRepository) : ViewModel() {
 
 /**
  * The page for choosing the icon pack: "None" and every installed pack with its name, its own icon
- * and a few of its icons for apps on this device.
+ * and a few of its icons for apps on this device. Below them, once there is a pack, the way to icons for
+ * single apps.
  *
- * @param onBack returns to the main settings list.
+ * @param onBack returns to the Icons page.
+ * @param onChooseAppIcons opens the list of apps to pick single icons for.
  */
 @Composable
-fun IconPackScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun IconPackScreen(onBack: () -> Unit, onChooseAppIcons: () -> Unit, modifier: Modifier = Modifier) {
     val picker = tesseraViewModel { IconPackViewModel(it.appRepository) }
     val settings = settingsViewModel()
     val packs by picker.packs.collectAsStateWithLifecycle()
@@ -116,6 +118,13 @@ fun IconPackScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         when {
             packs == null -> CenteredMessage { CircularProgressIndicator() }
             packs.isNullOrEmpty() -> CenteredMessage { MessageText(R.string.iconpack_empty) }
+            else -> SettingsSection(title = null, modifier = Modifier.padding(top = 16.dp)) {
+                NavigationSettingItem(
+                    title = stringResource(R.string.settings_app_icons),
+                    supportingText = stringResource(R.string.settings_app_icons_summary),
+                    onClick = onChooseAppIcons,
+                )
+            }
         }
     }
 }

@@ -63,7 +63,7 @@ class AppIconsViewModel(private val repository: AppRepository) : ViewModel() {
  * [AppIconPicker] with the icons of the installed packs. Without any pack there is nothing to pick from, and
  * the page says so.
  *
- * @param onBack returns to the Icons page.
+ * @param onBack returns to the Icon pack page.
  */
 @Composable
 internal fun AppIconsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {

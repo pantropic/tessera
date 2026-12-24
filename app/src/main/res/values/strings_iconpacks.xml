@@ -3,7 +3,7 @@
 <!-- User-visible text of the icon pack setting and picker, and of picking icons for single apps. -->
 <resources>
     <string name="settings_icon_pack">Icon pack</string>
-    <string name="settings_icon_pack_summary">Use icons from an installed icon pack</string>
+    <string name="settings_icon_pack_summary">Use an icon pack, or pick icons for single apps</string>
 
     <string name="iconpack_title">Icon pack</string>
     <string name="iconpack_none">None</string>

@@ -64,12 +64,15 @@ class IconPackRepository(context: Context) {
         return runCatching { resources.getDrawable(id, null) }.getOrNull()
     }
 
-    /** The names of all icons in the pack [packageName] ([PackIconNames.all]), without those it lists but lacks. */
+    /**
+     * The names of all icons in the pack [packageName] ([PackIconNames.all]). A few may not exist, as packs are
+     * written by hand. They aren't checked: looking up one name searches the whole pack, which took over 8 s for
+     * the 15,000 icons of Arcticons.
+     */
     fun iconNames(packageName: String): List<String> {
         val resources = resourcesOf(packageName) ?: return emptyList()
         val listed = readItems(resources, packageName, "drawable").map { it.drawable }
         return PackIconNames.all(listed, filter(packageName).drawables)
-            .filter { resources.drawableId(PackIcon(packageName, it)) != 0 }
     }
 
     /** The resources of the app [packageName], or null if it isn't installed. */

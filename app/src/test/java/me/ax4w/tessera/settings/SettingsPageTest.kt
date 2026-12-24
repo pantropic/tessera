@@ -51,7 +51,7 @@ class SettingsPageTest {
     @Test
     fun pickersReturnToTheirTopic() {
         assertEquals(SettingsPage.Icons, SettingsPage.IconPacks.parent)
-        assertEquals(SettingsPage.Icons, SettingsPage.AppIcons.parent)
+        assertEquals(SettingsPage.IconPacks, SettingsPage.AppIcons.parent)
         assertEquals(SettingsPage.LiveTiles, SettingsPage.PhotoFolders.parent)
         assertEquals(SettingsPage.Weather, SettingsPage.CitySearch.parent)
         assertEquals(SettingsPage.About, SettingsPage.Libraries.parent)

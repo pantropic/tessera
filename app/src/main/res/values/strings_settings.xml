@@ -10,7 +10,7 @@
     <string name="settings_section_start_screen">Start screen</string>
     <string name="settings_start_screen_summary">Background, glass, spacing, labels and buttons</string>
     <string name="settings_section_icons">Icons</string>
-    <string name="settings_icons_summary">Icon style, icon pack, app icons and shortcuts</string>
+    <string name="settings_icons_summary">Icon style, icon pack and shortcuts</string>
     <!-- Group headings on the Start screen page. -->
     <string name="settings_group_background">Behind the tiles</string>
     <string name="settings_group_layout">Layout</string>
