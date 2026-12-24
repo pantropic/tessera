@@ -129,14 +129,15 @@ internal fun StartScreenSettingsScreen(onBack: () -> Unit) {
 }
 
 /**
- * The Icons page: themed or colorful icons, the icon pack, and the shortcut buttons on large tiles
+ * The Icons page: themed or colorful icons, the icon pack, icons for single apps, and the shortcut buttons on large tiles
  * with their own icon theming (shown only while both apply).
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseIconPack opens the icon pack picker.
+ * @param onChooseAppIcons opens the list of apps to pick single icons for.
  */
 @Composable
-internal fun IconSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit) {
+internal fun IconSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit, onChooseAppIcons: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsTopicScreen(SettingsPage.Icons, onBack) {
@@ -150,6 +151,11 @@ internal fun IconSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             title = stringResource(R.string.settings_icon_pack),
             supportingText = stringResource(R.string.settings_icon_pack_summary),
             onClick = onChooseIconPack,
+        )
+        NavigationSettingItem(
+            title = stringResource(R.string.settings_app_icons),
+            supportingText = stringResource(R.string.settings_app_icons_summary),
+            onClick = onChooseAppIcons,
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_large_tile_shortcuts),

@@ -20,6 +20,7 @@ internal enum class SettingsPage {
     Backup,
     About,
     IconPacks,
+    AppIcons,
     PhotoFolders,
     CitySearch,
     Libraries,
@@ -36,7 +37,7 @@ internal enum class SettingsPage {
         get() = when (this) {
             Main -> null
             Colors, StartScreen, Icons, Motion, AppList, LiveTiles, Weather, Backup, Experimental, About -> Main
-            IconPacks -> Icons
+            IconPacks, AppIcons -> Icons
             ColorThemes -> Colors
             ColorThemeEditor -> ColorThemes
             PhotoFolders -> LiveTiles

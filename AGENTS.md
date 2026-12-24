@@ -53,7 +53,7 @@ app/src/main/java/me/ax4w/tessera/
   applist/     A–Z list, search, jump grid, in-place app card, "Tessera" section (Weather, Widget),
                folder selection mode (checkbox rows, action bar, add-to-folder sheet)
   apps/        LauncherApps catalog, icon loading and generated duotone icons, default handlers
-  iconpacks/   icon pack discovery, appfilter.xml parsing, icon resolution order, settings sync
+  iconpacks/   icon pack discovery, appfilter.xml parsing, icons picked for single apps, icon resolution order, settings sync
   weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache, weather screen
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
@@ -188,8 +188,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 ## Product decisions to respect
 
 - Settings main list (`SettingsPage.topics`): Colors (theme, wallpaper colors or color theme, tile color, colors from music), Start
-  screen (groups "Behind the tiles", "Layout", "Below the tiles"), Icons (theming, icon pack, shortcuts on large
-  tiles), Expressive motion, App list, Live tiles, Weather, Backup, Experimental, About. Sorted by what users think
+  screen (groups "Behind the tiles", "Layout", "Below the tiles"), Icons (theming, icon pack, icons for single apps,
+  shortcuts on large tiles), Expressive motion, App list, Live tiles, Weather, Backup, Experimental, About. Sorted by what users think
   of, not by code area; a long page gets group headings (`SettingsSection` titles) rather than a new topic.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
@@ -218,6 +218,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   own colors otherwise; uncovered apps follow the order pack, own glyph, duotone (themed) or colored
   icon (unthemed) in `iconpacks/IconSource`. Pack iconback/iconmask/iconupon and dynamic calendar
   icons are not supported. A pack that gets uninstalled resets the choice to none.
+- Icons for single apps (Icons → "App icons", issue #10, key `app_icons`, `iconpacks/ChosenIcons`): a list of
+  every app with the icon it shows; tapping one opens a sheet with all icons of an installed pack (its
+  `drawable.xml`, then what only its `appfilter.xml` names), a search over their drawable names and, with several
+  packs, a chip per pack. Any installed pack will do, also with "Icon pack" on None. One icon per `AppKey`, stored
+  as pack and drawable name; it wins over the selected pack and is themed the same way, and the sheet shows it
+  like that. While its pack is gone the app shows its usual icon, and the choice stays stored.
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
   are skipped; sensitive ones show the sender only; message slides are text-only (no images).
 - Widget slots: pin "Widget" from the app list's Tessera section any number of times, then

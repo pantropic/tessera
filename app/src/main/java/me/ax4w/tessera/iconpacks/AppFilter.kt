@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.iconpacks
 
-/** One `<item component="…" drawable="…"/>` of an `appfilter.xml`, attributes as written (or null). */
+/**
+ * One `<item component="…" drawable="…"/>` of an `appfilter.xml`, attributes as written (or null). The items of a
+ * `drawable.xml`, the pack's list of icons for pickers, have no component.
+ */
 data class AppFilterItem(val component: String?, val drawable: String?)
 
 /**
@@ -10,16 +13,19 @@ data class AppFilterItem(val component: String?, val drawable: String?)
  * Built from the raw items by [of], which skips what cannot be used instead of failing: packs are
  * written by hand and often contain broken lines.
  */
-class AppFilter private constructor(private val drawables: Map<PackComponent, String>) {
+class AppFilter private constructor(private val byComponent: Map<PackComponent, String>) {
 
     /** Number of apps the pack has an icon for. */
-    val size: Int get() = drawables.size
+    val size: Int get() = byComponent.size
 
     /** The mapped components in file order, e.g. to pick preview icons. */
-    val components: Collection<PackComponent> get() = drawables.keys
+    val components: Collection<PackComponent> get() = byComponent.keys
+
+    /** The names of the mapped drawables in file order; apps can share one. */
+    val drawables: Collection<String> get() = byComponent.values
 
     /** The name of the pack drawable for [component], or null if the pack has none. */
-    fun drawableFor(component: PackComponent): String? = drawables[component]
+    fun drawableFor(component: PackComponent): String? = byComponent[component]
 
     companion object {
         /** A filter without any icons. */

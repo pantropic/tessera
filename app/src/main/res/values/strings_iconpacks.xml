@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- User-visible text of the icon pack setting and picker. -->
+<!-- User-visible text of the icon pack setting and picker, and of picking icons for single apps. -->
 <resources>
     <string name="settings_icon_pack">Icon pack</string>
     <string name="settings_icon_pack_summary">Use icons from an installed icon pack</string>
@@ -9,4 +9,15 @@
     <string name="iconpack_none">None</string>
     <string name="iconpack_none_summary">Use each app\'s own icon</string>
     <string name="iconpack_empty">No icon packs installed. Install one, such as Arcticons, and it shows up here.</string>
+
+    <string name="settings_app_icons">App icons</string>
+    <string name="settings_app_icons_summary">Pick an icon for any app from your icon packs</string>
+
+    <!-- Under an app's name in the list, when the user picked its icon. -->
+    <string name="app_icons_picked">Picked by you</string>
+    <!-- Title of the icon picker; %1$s is the app's name. -->
+    <string name="app_icons_picker_title">Icon for %1$s</string>
+    <string name="app_icons_search_hint">Search icons</string>
+    <string name="app_icons_reset">Use default icon</string>
+    <string name="app_icons_none_found">No icons found</string>
 </resources>

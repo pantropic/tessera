@@ -17,6 +17,7 @@ import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
+import me.ax4w.tessera.iconpacks.PackIcon
 import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.MotionIntensity
@@ -298,6 +299,11 @@ class SettingsViewModel(
     /** Sets the unit of the weather tile's temperatures. */
     fun setTemperatureUnit(unit: TemperatureScale) {
         viewModelScope.launch { repository.setTemperatureUnit(unit) }
+    }
+
+    /** Shows [icon] for the app [key]; null gives it back the icon it has without a choice. */
+    fun setAppIcon(key: AppKey, icon: PackIcon?) {
+        viewModelScope.launch { repository.setAppIcon(key, icon) }
     }
 
     /** Shows [key] in the app list again. */

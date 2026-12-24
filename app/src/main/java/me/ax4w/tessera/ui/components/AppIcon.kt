@@ -25,6 +25,7 @@ import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.IconSubject
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.apps.SolidTint
+import me.ax4w.tessera.iconpacks.PackIcon
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.appContainer
@@ -37,7 +38,7 @@ import me.ax4w.tessera.ui.appContainer
 val LocalGlassBackdrop = compositionLocalOf<Color?> { null }
 
 /**
- * Loads the icons of an app or a pinned shortcut ([subject]) asynchronously, returning cached icons
+ * Loads the icons of an app, a pinned shortcut or an icon pack ([subject]) asynchronously, returning cached icons
  * immediately when available.
  *
  * @param size the size the icons will be drawn at; they are rendered at least that large, so the
@@ -49,7 +50,10 @@ fun rememberIcons(subject: IconSubject, size: Dp): AppIcons? {
     val loader = appContainer().appRepository.icons
     // A change of icon settings (theme, pack) reloads every visible icon.
     val style by loader.style.collectAsState()
-    val icons by produceState(initialValue = loader.cached(subject, size.value), subject, size, style) {
+    // Picking an icon for an app reloads that app's only.
+    val chosenIcons by loader.chosenIcons.collectAsState()
+    val chosen = loader.chosenFor(subject, chosenIcons)
+    val icons by produceState(initialValue = loader.cached(subject, size.value), subject, size, style, chosen) {
         value = loader.load(subject, size.value)
     }
     return icons
@@ -98,6 +102,12 @@ fun FittedShortcutIcon(
     followTheme: Boolean = true,
 ) {
     FittedIcon(IconSubject.Shortcut(key, followTheme), tint, modifier)
+}
+
+/** The icon pack's [icon], drawn like an app's icon it is picked for (see [AppIcon]). */
+@Composable
+fun FittedPackIcon(icon: PackIcon, tint: Color, modifier: Modifier = Modifier) {
+    FittedIcon(IconSubject.FromPack(icon), tint, modifier)
 }
 
 /** The [FittedAppIcon] or [FittedShortcutIcon] of the folder child [child]. */

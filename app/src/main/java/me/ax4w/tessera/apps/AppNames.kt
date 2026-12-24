@@ -2,11 +2,7 @@
 package me.ax4w.tessera.apps
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.decodeFromJsonElement
+import me.ax4w.tessera.settings.StoredList
 
 /** Longest name the user can give an app; like a folder name, it has to fit on a small tile's label. */
 const val APP_NAME_MAX_LENGTH = 30
@@ -21,32 +17,22 @@ const val APP_NAME_MAX_LENGTH = 30
  */
 object AppNames {
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** One stored entry. Field names are persisted; never rename them. */
     @Serializable
     private data class StoredName(val app: AppKey, val name: String)
 
     /** [names] as a JSON array, ordered by app so the stored text does not change without a reason. */
-    fun encode(names: Map<AppKey, String>): String = json.encodeToString(
+    fun encode(names: Map<AppKey, String>): String = StoredList.encode(
         names.entries
             .sortedWith(compareBy({ it.key.packageName }, { it.key.className }, { it.key.userSerial }))
             .map { StoredName(it.key, it.value) },
+        StoredName.serializer(),
     )
 
     /** The names stored in [encoded]; empty if it is null or not a JSON array. Blank names are dropped. */
-    fun decode(encoded: String?): Map<AppKey, String> {
-        if (encoded.isNullOrBlank()) return emptyMap()
-        val array = try {
-            json.parseToJsonElement(encoded) as? JsonArray
-        } catch (_: SerializationException) {
-            null
-        }
-        return array.orEmpty()
-            .mapNotNull(::decodeEntryOrNull)
-            .mapNotNull { stored -> sanitize(stored.name)?.let { stored.app to it } }
-            .toMap()
-    }
+    fun decode(encoded: String?): Map<AppKey, String> = StoredList.decode(encoded, StoredName.serializer())
+        .mapNotNull { stored -> sanitize(stored.name)?.let { stored.app to it } }
+        .toMap()
 
     /** The name to store for the user's [raw] input: trimmed and cut to [APP_NAME_MAX_LENGTH]; null if blank. */
     fun sanitize(raw: String): String? = raw.trim().take(APP_NAME_MAX_LENGTH).trim().ifEmpty { null }
@@ -62,13 +48,4 @@ object AppNames {
 
     /** What [key] is called: the user's name for it, else its [original] name. */
     fun labelOf(key: AppKey, original: String, names: Map<AppKey, String>): String = names[key] ?: original
-
-    /** One stored entry, or null if it cannot be read. */
-    private fun decodeEntryOrNull(element: JsonElement): StoredName? = try {
-        json.decodeFromJsonElement<StoredName>(element)
-    } catch (_: SerializationException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
 }

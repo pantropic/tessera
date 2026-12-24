@@ -22,7 +22,9 @@ import me.ax4w.tessera.backup.applyTo
 import me.ax4w.tessera.backup.toBackupSettings
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
+import me.ax4w.tessera.iconpacks.ChosenIcons
 import me.ax4w.tessera.iconpacks.IconPackInfo
+import me.ax4w.tessera.iconpacks.PackIcon
 import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.motion.ExpressiveEffect
@@ -65,6 +67,7 @@ class SettingsRepository(context: Context) {
             themeTileShortcuts = prefs[Keys.THEME_TILE_SHORTCUTS] ?: defaults.themeTileShortcuts,
             themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
             iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
+            appIcons = ChosenIcons.decode(prefs[Keys.APP_ICONS]),
             searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
             appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
             webSearch = prefs[Keys.WEB_SEARCH] ?: defaults.webSearch,
@@ -206,6 +209,15 @@ class SettingsRepository(context: Context) {
     /** Chooses the icon pack by package name; null selects none. */
     suspend fun setIconPack(packPackage: String?) {
         store.edit { if (packPackage == null) it.remove(Keys.ICON_PACK) else it[Keys.ICON_PACK] = packPackage }
+    }
+
+    /** Shows [icon] for the app [key]; null gives it back the icon it has without a choice. Edited in one transaction. */
+    suspend fun setAppIcon(key: AppKey, icon: PackIcon?) {
+        store.edit {
+            val current = ChosenIcons.decode(it[Keys.APP_ICONS])
+            val icons = if (icon == null) current - key else current + (key to icon)
+            if (icons.isEmpty()) it.remove(Keys.APP_ICONS) else it[Keys.APP_ICONS] = ChosenIcons.encode(icons)
+        }
     }
 
     /** Turns focusing the app list's search field when the list is opened on or off. */
@@ -391,6 +403,7 @@ class SettingsRepository(context: Context) {
         val THEME_TILE_SHORTCUTS = booleanPreferencesKey("theme_tile_shortcuts")
         val THEME_ALL_APP_ICONS = booleanPreferencesKey("theme_all_app_icons")
         val ICON_PACK = stringPreferencesKey("icon_pack")
+        val APP_ICONS = stringPreferencesKey("app_icons")
         val SEARCH_ON_OPEN = booleanPreferencesKey("search_on_open")
         val APP_LIST_BLUR = booleanPreferencesKey("app_list_blur")
         val WEB_SEARCH = booleanPreferencesKey("web_search")

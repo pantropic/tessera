@@ -2,11 +2,7 @@
 package me.ax4w.tessera.colorthemes
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.decodeFromJsonElement
+import me.ax4w.tessera.settings.StoredList
 
 /**
  * A color theme the user made in the theme editor. It starts as a copy of another theme and keeps
@@ -35,22 +31,14 @@ object CustomColorThemes {
     /** Prefix of every custom theme's id, keeping them apart from the built-in ids. */
     const val ID_PREFIX = "custom-"
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** [themes] as a JSON array. */
     fun encode(themes: List<CustomColorTheme>): String =
-        json.encodeToString(themes.map { it.toStored() })
+        StoredList.encode(themes.map { it.toStored() }, StoredTheme.serializer())
 
     /** The themes stored in [encoded]; empty if it is null or not a JSON array. */
-    fun decode(encoded: String?): List<CustomColorTheme> {
-        if (encoded.isNullOrBlank()) return emptyList()
-        val array = try {
-            json.parseToJsonElement(encoded) as? JsonArray
-        } catch (_: SerializationException) {
-            null
-        }
-        return array.orEmpty().mapNotNull(::decodeThemeOrNull).distinctBy { it.id }
-    }
+    fun decode(encoded: String?): List<CustomColorTheme> = StoredList.decode(encoded, StoredTheme.serializer())
+        .mapNotNull(::themeOrNull)
+        .distinctBy { it.id }
 
     /** A new theme called [name] with [id], starting with [base]'s light and dark colors. */
     fun create(id: String, name: String, base: ColorTheme): CustomColorTheme =
@@ -76,15 +64,8 @@ object CustomColorThemes {
             .first { it.lowercase() !in taken }
     }
 
-    /** One stored theme, or null if it has no id. */
-    private fun decodeThemeOrNull(element: JsonElement): CustomColorTheme? {
-        val stored = try {
-            json.decodeFromJsonElement<StoredTheme>(element)
-        } catch (_: SerializationException) {
-            return null
-        } catch (_: IllegalArgumentException) {
-            return null
-        }
+    /** The theme [stored] holds, or null if it has no id. */
+    private fun themeOrNull(stored: StoredTheme): CustomColorTheme? {
         if (stored.id.isBlank()) return null
         val fallback = BuiltInColorTheme.Default
         return CustomColorTheme(

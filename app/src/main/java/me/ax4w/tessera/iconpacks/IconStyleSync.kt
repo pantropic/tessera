@@ -11,7 +11,7 @@ import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.settings.SettingsRepository
 
 /**
- * Keeps the icon loader in step with the user's icon settings ("Theme app icons" and "Icon pack").
+ * Keeps the icon loader in step with the user's icon settings ("Theme app icons", "Icon pack" and "App icons").
  *
  * It also notices when the selected pack is gone, which the app catalog's package signal reports,
  * and then stores "no pack" so the choice does not come back if the pack is reinstalled later.
@@ -34,6 +34,7 @@ class IconStyleSync(
             if (selected != null && pack == null) settings.setIconPack(null)
             apps.icons.setPack(pack)
             apps.icons.setThemed(current.themeAllAppIcons)
+            apps.icons.setChosenIcons(current.appIcons)
         }
     }
 }

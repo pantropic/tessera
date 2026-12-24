@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import me.ax4w.tessera.iconpacks.IconPackRepository
 import me.ax4w.tessera.iconpacks.IconSource
 import me.ax4w.tessera.iconpacks.IconStyleConfig
+import me.ax4w.tessera.iconpacks.PackIcon
 
 /**
  * An app icon rendered for the current [IconStyleConfig].
@@ -33,7 +34,7 @@ import me.ax4w.tessera.iconpacks.IconStyleConfig
  */
 data class AppIcons(val image: ImageBitmap, val tintable: Boolean)
 
-/** What an icon is drawn for: an installed app or a pinned shortcut. */
+/** What an icon is drawn for: an installed app, a pinned shortcut or an icon of a pack. */
 sealed interface IconSubject {
 
     /** The package the icon comes from; changes to it evict the icon. */
@@ -51,10 +52,23 @@ sealed interface IconSubject {
     data class Shortcut(val key: ShortcutKey, val followTheme: Boolean = true) : IconSubject {
         override val packageName: String get() = key.packageName
     }
+
+    /** One [icon] of an icon pack, for choosing it. */
+    data class FromPack(val icon: PackIcon) : IconSubject {
+        override val packageName: String get() = icon.packPackage
+    }
 }
 
-/** Cache identity of a rendering: the subject, the [IconSizeBucket] (in dp) and how icons are styled. */
-private data class IconCacheKey(val subject: IconSubject, val bucketDp: Int, val style: IconStyleConfig)
+/**
+ * Cache identity of a rendering: the subject, the [IconSizeBucket] (in dp), how icons are styled and the
+ * icon the user picked for the app ([chosen]), if any.
+ */
+private data class IconCacheKey(
+    val subject: IconSubject,
+    val bucketDp: Int,
+    val style: IconStyleConfig,
+    val chosen: PackIcon?,
+)
 
 /**
  * Renders app icons to bitmaps and keeps them in a memory cache bounded by bytes.
@@ -66,7 +80,7 @@ private data class IconCacheKey(val subject: IconSubject, val bucketDp: Int, val
  *
  * What an icon looks like follows [style] (see [IconSource] for the order: pack icon, the app's own
  * glyph, duotone or colored icon); changing it empties the cache and makes watching composables
- * reload.
+ * reload. An icon the user picked for an app ([chosenIcons]) comes before the selected pack's.
  *
  * Pinned shortcuts go through the same rules: a pack never covers them and they have no own glyph,
  * so they are a duotone mask while themed and in full color otherwise.
@@ -86,6 +100,11 @@ class AppIconLoader internal constructor(
     /** How icons are currently rendered; observe it to reload icons when it changes. */
     val style: StateFlow<IconStyleConfig> = _style
 
+    private val _chosenIcons = MutableStateFlow<Map<AppKey, PackIcon>>(emptyMap())
+
+    /** The icons the user picked for single apps; observe it to reload an app's icon when its choice ([chosenFor]) changes. */
+    val chosenIcons: StateFlow<Map<AppKey, PackIcon>> = _chosenIcons
+
     private val cache = object : LruCache<IconCacheKey, AppIcons>(CACHE_BYTES) {
         override fun sizeOf(key: IconCacheKey, value: AppIcons): Int = value.image.byteCount()
     }
@@ -95,6 +114,15 @@ class AppIconLoader internal constructor(
 
     /** Selects the icon pack to take icons from (its package name), or none; a change empties the cache. */
     fun setPack(packPackage: String?) = updateStyle { it.copy(packPackage = packPackage) }
+
+    /** Sets the icons picked for single apps. Only those apps' icons load again. */
+    fun setChosenIcons(icons: Map<AppKey, PackIcon>) {
+        _chosenIcons.value = icons
+    }
+
+    /** The icon the user picked for [subject], by default as set now; null for none and for anything but an app. */
+    fun chosenFor(subject: IconSubject, icons: Map<AppKey, PackIcon> = _chosenIcons.value): PackIcon? =
+        (subject as? IconSubject.App)?.let { icons[it.key] }
 
     private fun updateStyle(change: (IconStyleConfig) -> IconStyleConfig) {
         val updated = change(_style.value)
@@ -115,8 +143,9 @@ class AppIconLoader internal constructor(
         return cache.get(cacheKey) ?: withContext(Dispatchers.IO) {
             val sizePx = (cacheKey.bucketDp * scale).toInt()
             when (subject) {
-                is IconSubject.App -> renderApp(subject.key, sizePx, cacheKey.style)
+                is IconSubject.App -> renderApp(subject.key, sizePx, cacheKey.style, cacheKey.chosen)
                 is IconSubject.Shortcut -> renderShortcut(subject.key, sizePx, themed = cacheKey.style.themed && subject.followTheme)
+                is IconSubject.FromPack -> renderPackIcon(subject.icon, sizePx, cacheKey.style.themed)
             }?.also { cache.put(cacheKey, it) }
         }
     }
@@ -124,15 +153,17 @@ class AppIconLoader internal constructor(
     /** Drops every cached icon belonging to [packageName] (called on install/update/removal). */
     fun evict(packageName: String) {
         iconPacks.invalidate(packageName)
-        // An updated or removed icon pack changes every icon, not just its own package's.
-        if (packageName == _style.value.packPackage) updateStyle { it.copy(revision = it.revision + 1) }
+        // An updated or removed icon pack changes other apps' icons, not just its own package's.
+        val inUse = packageName == _style.value.packPackage || _chosenIcons.value.values.any { it.packPackage == packageName }
+        if (inUse) updateStyle { it.copy(revision = it.revision + 1) }
         cache.snapshot().keys.filter { it.subject.packageName == packageName }.forEach(cache::remove)
     }
 
     private fun cacheKey(subject: IconSubject, sizeDp: Float) =
-        IconCacheKey(subject, IconSizeBucket.forDp(sizeDp), _style.value)
+        IconCacheKey(subject, IconSizeBucket.forDp(sizeDp), _style.value, chosenFor(subject))
 
-    private fun renderApp(key: AppKey, sizePx: Int, style: IconStyleConfig): AppIcons? {
+    /** Renders the app [key]'s icon: the [chosen] one while its pack has it, else as [style] says. */
+    private fun renderApp(key: AppKey, sizePx: Int, style: IconStyleConfig, chosen: PackIcon?): AppIcons? {
         val user = userManager.getUserForSerialNumber(key.userSerial) ?: return null
         val intent = Intent(Intent.ACTION_MAIN).setComponent(key.component)
         val info = runCatching { launcherApps.resolveActivity(intent, user) }.getOrNull() ?: return null
@@ -143,7 +174,7 @@ class AppIconLoader internal constructor(
         } else {
             null
         }
-        val packIcon = style.packPackage?.let { iconPacks.drawable(it, key.component) }
+        val packIcon = chosen?.let(iconPacks::drawable) ?: style.packPackage?.let { iconPacks.drawable(it, key.component) }
         val source = IconSource.resolve(packIcon != null, hasMonochrome = monochrome != null, themed = style.themed)
         return styled(source, icon, monochrome, packIcon, sizePx) { info.getBadgedIcon(density) }
     }
@@ -156,6 +187,13 @@ class AppIconLoader internal constructor(
         val icon = shortcuts.iconDrawable(key, density) ?: return null
         val source = IconSource.resolve(hasPackIcon = false, hasMonochrome = false, themed = themed)
         return styled(source, icon, monochrome = null, packIcon = null, sizePx) { icon }
+    }
+
+    /** Renders [icon] the way an app it is picked for would show it; null if the pack doesn't have it. */
+    private fun renderPackIcon(icon: PackIcon, sizePx: Int, themed: Boolean): AppIcons? {
+        val drawable = iconPacks.drawable(icon) ?: return null
+        val source = IconSource.resolve(hasPackIcon = true, hasMonochrome = false, themed = themed)
+        return styled(source, drawable, monochrome = null, packIcon = drawable, sizePx) { drawable }
     }
 
     /**

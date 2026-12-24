@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -79,6 +81,24 @@ fun SettingsSection(
             modifier = Modifier.clip(RoundedCornerShape(SECTION_CORNER_RADIUS)),
             content = content,
         )
+    }
+}
+
+/**
+ * [rows] as one group that looks like a [SettingsSection], composed only as they scroll into view: for a
+ * [LazySettingsScaffold] with a row per app.
+ *
+ * @param key a stable, saveable key of a row.
+ */
+fun <T> LazyListScope.settingsRows(rows: List<T>, key: (T) -> Any, row: @Composable (T) -> Unit) {
+    itemsIndexed(rows, key = { _, item -> key(item) }) { index, item ->
+        val top = if (index == 0) SECTION_CORNER_RADIUS else 0.dp
+        val bottom = if (index == rows.lastIndex) SECTION_CORNER_RADIUS else 0.dp
+        Box(
+            Modifier
+                .padding(top = if (index == 0) 0.dp else ITEM_SPACING)
+                .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)),
+        ) { row(item) }
     }
 }
 
