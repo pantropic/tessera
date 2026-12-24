@@ -13,6 +13,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
@@ -255,9 +256,12 @@ private fun closeInto(
 }
 
 /**
- * A surface over a tile showing the tile's last frame ([picture], [width] by [height] pixels), above
- * the launcher's window so the system can scale it in from the closing app. Hands its surface to
- * [onCreated] once it exists.
+ * A surface over a tile showing the tile ([picture], [width] by [height] pixels), above the launcher's
+ * window so the system can scale it in from the closing app. Hands its surface to [onCreated] once it exists.
+ *
+ * The tile may still change while the app flies in: colors from music and covers catch up only once the
+ * launcher is visible again. So the surface is drawn again after every frame the launcher draws, which is
+ * when the (hidden) tile's picture is up to date.
  */
 private class TileSurface(
     context: Context,
@@ -268,15 +272,42 @@ private class TileSurface(
 ) : SurfaceHolder.Callback2 {
     private val density = Density(context)
 
-    val view = SurfaceView(context).apply {
+    /** Whether there is a surface to draw on; asking a view without one for its canvas blocks for a while. */
+    private var hasSurface = false
+
+    /** Whether [redraw] is on its way, so several draws of a frame ask for it once. */
+    private var redrawPosted = false
+
+    private val redraw = Runnable {
+        redrawPosted = false
+        if (hasSurface) draw(view.holder)
+    }
+
+    /** Called just before the launcher draws; the tile's picture is only brought up to date while it does. */
+    private val beforeLauncherDraws = ViewTreeObserver.OnDrawListener {
+        if (hasSurface && !redrawPosted) redrawPosted = view.post(redraw)
+    }
+
+    val view: SurfaceView = SurfaceView(context).apply {
         setZOrderOnTop(true)
         holder.setFormat(PixelFormat.TRANSLUCENT)
         holder.addCallback(this@TileSurface)
         // Only a picture of the tile, which the grid still announces.
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnDrawListener(beforeLauncherDraws)
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.viewTreeObserver.removeOnDrawListener(beforeLauncherDraws)
+                    v.removeCallbacks(redraw)
+                }
+            },
+        )
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
+        hasSurface = true
         draw(holder)
         onCreated(view.surfaceControl)
     }
@@ -285,7 +316,9 @@ private class TileSurface(
 
     override fun surfaceRedrawNeeded(holder: SurfaceHolder) = draw(holder)
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        hasSurface = false
+    }
 
     private fun draw(holder: SurfaceHolder) {
         val canvas = runCatching { holder.lockHardwareCanvas() }.getOrNull() ?: return

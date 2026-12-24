@@ -130,6 +130,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   horizontal drags (→ pager); long-press (→ edit + drag, one continuous gesture) is detected in
   Compose by `widgetLongPressDrag` (Initial pass, `start/WidgetGestures.kt`) because the View
   loses the finger when edit mode starts mid-gesture. Keep all of that working.
+- "Close apps into their tiles" shows a picture of the tile on its own surface, drawn separately from the launcher's
+  window. Colors from music and covers only catch up once the launcher is visible, so `TileSurface` draws it again
+  after every launcher frame; drawn once, it flies in with the last song's colors.
 - Media covers override notification faces and the badge while playing (`FaceStack.of`). Media sessions are
   followed only while someone collects `nowPlaying` (its `subscriptionCount`, 5 s grace): tiles and colors from music
   while the launcher is visible, the music wallpaper while it is set. From the callbacks' own data; a cover is scaled
