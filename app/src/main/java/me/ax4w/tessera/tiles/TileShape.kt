@@ -46,6 +46,10 @@ enum class TileShape {
     @SerialName("cookie_6")
     Cookie6,
 
+    /** A cookie with seven scalloped sides. */
+    @SerialName("cookie_7")
+    Cookie7,
+
     /** A cookie with nine scalloped sides. */
     @SerialName("cookie_9")
     Cookie9,

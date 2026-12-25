@@ -83,6 +83,7 @@ private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
     TileShape.Clover8Leaf -> MaterialShapes.Clover8Leaf
     TileShape.Cookie4 -> MaterialShapes.Cookie4Sided
     TileShape.Cookie6 -> MaterialShapes.Cookie6Sided
+    TileShape.Cookie7 -> MaterialShapes.Cookie7Sided
     TileShape.Cookie9 -> MaterialShapes.Cookie9Sided
     TileShape.Cookie12 -> MaterialShapes.Cookie12Sided
     TileShape.Sunny -> MaterialShapes.Sunny
@@ -179,6 +180,7 @@ internal val TileShape.labelRes: Int
         TileShape.Clover8Leaf -> R.string.start_shape_clover_8_leaf
         TileShape.Cookie4 -> R.string.start_shape_cookie_4
         TileShape.Cookie6 -> R.string.start_shape_cookie_6
+        TileShape.Cookie7 -> R.string.start_shape_cookie_7
         TileShape.Cookie9 -> R.string.start_shape_cookie_9
         TileShape.Cookie12 -> R.string.start_shape_cookie_12
         TileShape.Sunny -> R.string.start_shape_sunny
