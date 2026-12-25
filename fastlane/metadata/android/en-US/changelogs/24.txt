@@ -1,0 +1,5 @@
+- New: pick icons for single apps from any installed icon pack (Settings > Icons > Icon pack > App icons) (#10)
+- Web apps and other pinned shortcuts can go into folders (#9)
+- Tiles have "Add to folder" in their "Tile options"
+- "Close apps into their tiles": the tile no longer flies in with the last song's colors
+- The launcher icon's tile is a bit smaller
