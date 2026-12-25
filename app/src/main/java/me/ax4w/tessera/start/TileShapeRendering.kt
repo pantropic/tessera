@@ -72,6 +72,7 @@ internal val TileSize.aspectRatio: Float get() = columns.toFloat() / rows
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
     TileShape.Squircle -> roundedRectangle(size.aspectRatio, size.tileCornerFraction)
+    TileShape.ClamShell -> clamShell(size.aspectRatio)
     TileShape.Slanted -> slantedRectangle(size.aspectRatio, size.tileCornerFraction)
     TileShape.Pill -> squeezedToUnitSquare(size.aspectRatio) { width ->
         RoundedPolygon.pill(width = width, height = 1f, centerX = width / 2, centerY = 0.5f)
@@ -136,6 +137,29 @@ private fun slantedRectangle(aspectRatio: Float, cornerFraction: Float): Rounded
     }
 
 /**
+ * A wide ClamShell with the proportions of the Material preset's ends, measured in tile heights.
+ * Only the straight middle grows with width. Extend each tip by the distance rounding trims away
+ * so the rounded ends meet the tile bounds.
+ */
+private fun clamShell(aspectRatio: Float): RoundedPolygon = squeezedToUnitSquare(aspectRatio) { width ->
+    val taper = 0.28f
+    val shoulder = CornerRounding(0.233f)
+    val tip = CornerRounding(0.205f)
+    val slope = taper / 0.5f
+    val overhang = tip.radius * (sqrt(1f + slope * slope) - 1f)
+    val x = taper - overhang
+    RoundedPolygon(
+        vertices = floatArrayOf(
+            x, 0f, width - x, 0f, width + overhang, 0.5f,
+            width - x, 1f, x, 1f, -overhang, 0.5f,
+        ),
+        perVertexRounding = listOf(shoulder, shoulder, tip, shoulder, shoulder, tip),
+        centerX = width / 2,
+        centerY = 0.5f,
+    )
+}
+
+/**
  * Builds a polygon in a box [aspectRatio] wide and 1 high (passing the width to [build]) and
  * scales it horizontally into the unit square.
  */
@@ -167,6 +191,7 @@ internal val TileShape.labelRes: Int
         TileShape.Arch -> R.string.start_shape_arch
         TileShape.Pill -> R.string.start_shape_pill
         TileShape.Slanted -> R.string.start_shape_slanted
+        TileShape.ClamShell -> R.string.start_shape_clam_shell
     }
 
 /** A unit-square [polygon] stretched to the bounds it outlines. */

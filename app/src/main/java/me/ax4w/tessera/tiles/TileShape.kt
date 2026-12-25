@@ -89,16 +89,17 @@ enum class TileShape {
     /** A capsule with fully rounded ends; only for wide tiles. */
     @SerialName("pill")
     Pill,
+
+    /** A wide hexagon with rounded shoulders and softly pointed ends. */
+    @SerialName("clam_shell")
+    ClamShell,
 }
 
 /** Shapes constructed at the tile’s own aspect ratio for wide tiles. */
-private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill)
+private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill, TileShape.ClamShell)
 
-/**
- * Shapes a square tile may use: everything except [TileShape.Pill], which on a square is just a
- * circle.
- */
-private val SQUARE_SHAPES: List<TileShape> = TileShape.entries - TileShape.Pill
+/** Square tiles exclude the two shapes designed exclusively for wide layouts. */
+private val SQUARE_SHAPES: List<TileShape> = TileShape.entries - TileShape.Pill - TileShape.ClamShell
 
 /** Whether a tile of this size has a 1:1 footprint. */
 val TileSize.isSquare: Boolean get() = columns == rows

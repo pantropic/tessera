@@ -61,6 +61,27 @@ class TileShapeGeometryTest {
     }
 
     @Test
+    fun clamShellEndsStayCenteredAndKeepTheirDepthAcrossWideSizes() {
+        for (size in listOf(TileSize.Wide, TileSize.FullWidth, TileSize.FullWidthTall)) {
+            val polygon = TileShapeGeometry.of(TileShape.ClamShell, size).polygon
+            val points = outlinePoints(polygon.cubics, samplesPerCubic = 128, minDistance = 0f)
+            assertArrayEquals(size.name, floatArrayOf(0f, 0f, 1f, 1f), bounds(points), 0.001f)
+            val indices = points.indices.step(2)
+            val left = indices.minBy { points[it] }
+            val right = indices.maxBy { points[it] }
+            assertEquals(size.name, 0.5f, points[left + 1], 0.003f)
+            assertEquals(size.name, 0.5f, points[right + 1], 0.003f)
+
+            // Top and bottom straight sections start the same distance from each end in tile heights.
+            for (y in listOf(0f, 1f)) {
+                val edge = indices.filter { abs(points[it + 1] - y) < 0.00001f }
+                assertEquals(size.name, 0.387f, edge.minOf { points[it] } * size.aspectRatio, 0.005f)
+                assertEquals(size.name, 0.387f, (1f - edge.maxOf { points[it] }) * size.aspectRatio, 0.005f)
+            }
+        }
+    }
+
+    @Test
     fun onlyRoundedSquaresUseTheCornerLayout() {
         for (shape in allowedShapes(TileSize.Medium)) {
             val expected = if (shape == TileShape.Squircle) 0f else 1f
