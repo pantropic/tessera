@@ -90,6 +90,10 @@ enum class TileShape {
     @SerialName("arch")
     Arch,
 
+    /** A rounded ghost silhouette with a wavy base. */
+    @SerialName("ghostish")
+    Ghostish,
+
     /** A capsule with fully rounded ends; only for wide tiles. */
     @SerialName("pill")
     Pill,

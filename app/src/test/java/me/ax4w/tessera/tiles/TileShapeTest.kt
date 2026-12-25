@@ -131,7 +131,7 @@ class TileShapeTest {
         val expected = listOf(
             "squircle", "slanted", "circle", "flower", "clover_4_leaf", "clover_8_leaf", "cookie_4", "cookie_6", "cookie_7",
             "cookie_9", "cookie_12", "sunny", "very_sunny", "puffy", "puffy_diamond", "soft_burst", "gem",
-            "pentagon", "arch", "pill", "clam_shell",
+            "pentagon", "arch", "ghostish", "pill", "clam_shell",
         )
         val encoded = Json.encodeToString(ListSerializer(TileShape.serializer()), TileShape.entries)
         assertEquals(expected.joinToString(",", "[", "]") { "\"$it\"" }, encoded)

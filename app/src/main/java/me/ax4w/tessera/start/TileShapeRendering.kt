@@ -94,6 +94,7 @@ private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
     TileShape.Gem -> MaterialShapes.Gem
     TileShape.Pentagon -> MaterialShapes.Pentagon
     TileShape.Arch -> MaterialShapes.Arch
+    TileShape.Ghostish -> MaterialShapes.Ghostish
 }
 
 /** Corner radius of a rounded or slanted tile of this size, as a fraction of its shorter side. */
@@ -191,6 +192,7 @@ internal val TileShape.labelRes: Int
         TileShape.Gem -> R.string.start_shape_gem
         TileShape.Pentagon -> R.string.start_shape_pentagon
         TileShape.Arch -> R.string.start_shape_arch
+        TileShape.Ghostish -> R.string.start_shape_ghostish
         TileShape.Pill -> R.string.start_shape_pill
         TileShape.Slanted -> R.string.start_shape_slanted
         TileShape.ClamShell -> R.string.start_shape_clam_shell
