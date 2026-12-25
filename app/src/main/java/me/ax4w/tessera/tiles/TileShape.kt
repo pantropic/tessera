@@ -6,7 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * The outline a tile is drawn with: Tessera's rounded square or one of the Material 3 Expressive
+ * The outline a tile is drawn with: Tessera's own geometry or one of the Material 3 Expressive
  * shapes. Declaration order is the order of the shape picker.
  *
  * The [SerialName]s are written to disk, so never rename them. Unknown names (from a newer build)
@@ -17,6 +17,10 @@ enum class TileShape {
     /** A rounded square (a rounded rectangle on wide tiles); the classic tile look. */
     @SerialName("squircle")
     Squircle,
+
+    /** A right-leaning parallelogram with the same corner radii as the rounded square. */
+    @SerialName("slanted")
+    Slanted,
 
     /** A circle. */
     @SerialName("circle")
@@ -41,6 +45,10 @@ enum class TileShape {
     /** A cookie with six scalloped sides. */
     @SerialName("cookie_6")
     Cookie6,
+
+    /** A cookie with seven scalloped sides. */
+    @SerialName("cookie_7")
+    Cookie7,
 
     /** A cookie with nine scalloped sides. */
     @SerialName("cookie_9")
@@ -82,19 +90,28 @@ enum class TileShape {
     @SerialName("arch")
     Arch,
 
+    /** A rounded ghost silhouette with a wavy base. */
+    @SerialName("ghostish")
+    Ghostish,
+
     /** A capsule with fully rounded ends; only for wide tiles. */
     @SerialName("pill")
     Pill,
+
+    /** A wide hexagon with rounded shoulders and softly pointed ends. */
+    @SerialName("clam_shell")
+    ClamShell,
+
+    /** Two rounded lobes with a notch halfway down each side. */
+    @SerialName("bun")
+    Bun,
 }
 
-/** Shapes a wide tile may use; polygons would have to be stretched, so only these two fit. */
-private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Pill)
+/** Shapes constructed at the tile’s own aspect ratio for wide tiles. */
+private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill, TileShape.ClamShell, TileShape.Bun)
 
-/**
- * Shapes a square tile may use: everything except [TileShape.Pill], which on a square is just a
- * circle.
- */
-private val SQUARE_SHAPES: List<TileShape> = TileShape.entries - TileShape.Pill
+/** Square tiles exclude the two shapes designed exclusively for wide layouts. */
+private val SQUARE_SHAPES: List<TileShape> = TileShape.entries - TileShape.Pill - TileShape.ClamShell
 
 /** Whether a tile of this size has a 1:1 footprint. */
 val TileSize.isSquare: Boolean get() = columns == rows
