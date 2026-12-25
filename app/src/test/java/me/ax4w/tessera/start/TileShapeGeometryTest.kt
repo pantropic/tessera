@@ -82,6 +82,20 @@ class TileShapeGeometryTest {
     }
 
     @Test
+    fun bunKeepsBothNotchesAndRoundedEndsAtTheSameDepthRelativeToHeight() {
+        for (size in TileSize.entries) {
+            val polygon = TileShapeGeometry.of(TileShape.Bun, size).polygon
+            val points = outlinePoints(polygon.cubics, samplesPerCubic = 64, minDistance = 0f)
+            val middle = points.indices.step(2).filter { abs(points[it + 1] - 0.5f) < 0.0001f }
+            val edges = bounds(points)
+            assertEquals(size.name, 0f, edges[1], 0.001f)
+            assertEquals(size.name, 1f, edges[3], 0.001f)
+            assertEquals(size.name, 0.188f, (middle.minOf { points[it] } - edges[0]) * size.aspectRatio, 0.002f)
+            assertEquals(size.name, 0.188f, (edges[2] - middle.maxOf { points[it] }) * size.aspectRatio, 0.002f)
+        }
+    }
+
+    @Test
     fun onlyRoundedSquaresUseTheCornerLayout() {
         for (shape in allowedShapes(TileSize.Medium)) {
             val expected = if (shape == TileShape.Squircle) 0f else 1f

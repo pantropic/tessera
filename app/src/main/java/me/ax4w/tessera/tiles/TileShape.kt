@@ -101,10 +101,14 @@ enum class TileShape {
     /** A wide hexagon with rounded shoulders and softly pointed ends. */
     @SerialName("clam_shell")
     ClamShell,
+
+    /** Two rounded lobes with a notch halfway down each side. */
+    @SerialName("bun")
+    Bun,
 }
 
 /** Shapes constructed at the tile’s own aspect ratio for wide tiles. */
-private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill, TileShape.ClamShell)
+private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill, TileShape.ClamShell, TileShape.Bun)
 
 /** Square tiles exclude the two shapes designed exclusively for wide layouts. */
 private val SQUARE_SHAPES: List<TileShape> = TileShape.entries - TileShape.Pill - TileShape.ClamShell

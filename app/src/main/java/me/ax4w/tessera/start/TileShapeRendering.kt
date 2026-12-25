@@ -68,10 +68,11 @@ internal class TileShapeGeometry private constructor(
 /** Width divided by height of a tile of this size. */
 internal val TileSize.aspectRatio: Float get() = columns.toFloat() / rows
 
-/** Wide-capable shapes are built at their native ratio. Material presets only appear on square tiles. */
+/** Wide-capable shapes are built at their native ratio. Square-only presets keep their original proportions. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
     TileShape.Squircle -> roundedRectangle(size.aspectRatio, size.tileCornerFraction)
+    TileShape.Bun -> bun(size.aspectRatio)
     TileShape.ClamShell -> clamShell(size.aspectRatio)
     TileShape.Slanted -> slantedRectangle(size.aspectRatio, size.tileCornerFraction)
     TileShape.Pill -> squeezedToUnitSquare(size.aspectRatio) { width ->
@@ -162,6 +163,25 @@ private fun clamShell(aspectRatio: Float): RoundedPolygon = squeezedToUnitSquare
 }
 
 /**
+ * Bun's top and bottom are straight across the center. Move the two ends apart in tile-height
+ * units so only those straight sections grow, keeping the lobes and side notches unchanged.
+ * The polygon center stays midway between the ends for morphing.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun bun(aspectRatio: Float): RoundedPolygon {
+    val square = MaterialShapes.Bun
+    if (aspectRatio == 1f) return square
+    return square.transformed { x, y ->
+        val scaledX = when {
+            x < 0.5f -> x / aspectRatio
+            x > 0.5f -> 1f - (1f - x) / aspectRatio
+            else -> 0.5f
+        }
+        TransformResult(scaledX, y)
+    }
+}
+
+/**
  * Builds a polygon in a box [aspectRatio] wide and 1 high (passing the width to [build]) and
  * scales it horizontally into the unit square.
  */
@@ -196,6 +216,7 @@ internal val TileShape.labelRes: Int
         TileShape.Pill -> R.string.start_shape_pill
         TileShape.Slanted -> R.string.start_shape_slanted
         TileShape.ClamShell -> R.string.start_shape_clam_shell
+        TileShape.Bun -> R.string.start_shape_bun
     }
 
 /** A unit-square [polygon] stretched to the bounds it outlines. */
