@@ -6,7 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * The outline a tile is drawn with: Tessera's rounded square or one of the Material 3 Expressive
+ * The outline a tile is drawn with: Tessera's own geometry or one of the Material 3 Expressive
  * shapes. Declaration order is the order of the shape picker.
  *
  * The [SerialName]s are written to disk, so never rename them. Unknown names (from a newer build)
@@ -17,6 +17,10 @@ enum class TileShape {
     /** A rounded square (a rounded rectangle on wide tiles); the classic tile look. */
     @SerialName("squircle")
     Squircle,
+
+    /** A right-leaning parallelogram with the same corner radii as the rounded square. */
+    @SerialName("slanted")
+    Slanted,
 
     /** A circle. */
     @SerialName("circle")
@@ -87,8 +91,8 @@ enum class TileShape {
     Pill,
 }
 
-/** Shapes a wide tile may use; polygons would have to be stretched, so only these two fit. */
-private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Pill)
+/** Shapes constructed at the tile’s own aspect ratio for wide tiles. */
+private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill)
 
 /**
  * Shapes a square tile may use: everything except [TileShape.Pill], which on a square is just a

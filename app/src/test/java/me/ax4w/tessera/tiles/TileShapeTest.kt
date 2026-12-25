@@ -60,8 +60,15 @@ class TileShapeTest {
     }
 
     @Test
-    fun wideTilesOnlyAllowRoundedRectanglesAndPills() {
-        assertEquals(listOf(TileShape.Squircle, TileShape.Pill), allowedShapes(Wide))
+    fun wideTilesAllowOnlyAspectAwareShapes() {
+        val expected = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill)
+        for (size in TileSize.entries.filterNot { it.isSquare }) assertEquals(expected, allowedShapes(size))
+    }
+
+    @Test
+    fun slantedSurvivesResizingBetweenSquareAndWideTiles() {
+        val tile = Tile("t", app, Small, TileShape.Slanted)
+        for (size in TileSize.entries) assertEquals(TileShape.Slanted, effectiveShape(tile.copy(size = size)))
     }
 
     @Test
@@ -113,7 +120,7 @@ class TileShapeTest {
     @Test
     fun serialNamesAreStable() {
         val expected = listOf(
-            "squircle", "circle", "flower", "clover_4_leaf", "clover_8_leaf", "cookie_4", "cookie_6",
+            "squircle", "slanted", "circle", "flower", "clover_4_leaf", "clover_8_leaf", "cookie_4", "cookie_6",
             "cookie_9", "cookie_12", "sunny", "very_sunny", "puffy", "puffy_diamond", "soft_burst", "gem",
             "pentagon", "arch", "pill",
         )

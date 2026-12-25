@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import android.graphics.Matrix
 import androidx.annotation.StringRes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -16,10 +15,11 @@ import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Cubic
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.TransformResult
 import androidx.graphics.shapes.pill
 import androidx.graphics.shapes.rectangle
-import androidx.graphics.shapes.transformed
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.sqrt
 import me.ax4w.tessera.R
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
@@ -68,13 +68,11 @@ internal class TileShapeGeometry private constructor(
 /** Width divided by height of a tile of this size. */
 internal val TileSize.aspectRatio: Float get() = columns.toFloat() / rows
 
-/**
- * The unit-square polygon of this shape on a tile of [size]. Shapes other than [TileShape.Squircle]
- * and [TileShape.Pill] are only allowed on square tiles, so they are not adapted to other ratios.
- */
+/** Wide-capable shapes are built at their native ratio. Material presets only appear on square tiles. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
-    TileShape.Squircle -> roundedRectangle(size.aspectRatio, size.squircleCornerFraction)
+    TileShape.Squircle -> roundedRectangle(size.aspectRatio, size.tileCornerFraction)
+    TileShape.Slanted -> slantedRectangle(size.aspectRatio, size.tileCornerFraction)
     TileShape.Pill -> squeezedToUnitSquare(size.aspectRatio) { width ->
         RoundedPolygon.pill(width = width, height = 1f, centerX = width / 2, centerY = 0.5f)
     }
@@ -96,8 +94,8 @@ private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
     TileShape.Arch -> MaterialShapes.Arch
 }
 
-/** Corner radius of a rounded-square tile of this size, as a fraction of its shorter side. */
-private val TileSize.squircleCornerFraction: Float
+/** Corner radius of a rounded or slanted tile of this size, as a fraction of its shorter side. */
+private val TileSize.tileCornerFraction: Float
     get() = when (this) {
         TileSize.Small -> StartDimens.SMALL_CORNER_FRACTION
         TileSize.Medium, TileSize.Wide, TileSize.FullWidth, TileSize.FullWidthTall -> StartDimens.CORNER_FRACTION
@@ -116,13 +114,34 @@ private fun roundedRectangle(aspectRatio: Float, cornerFraction: Float): Rounded
         )
     }
 
+/** Horizontal shift per unit of height, close to the lean of Material Shapes' Slanted. */
+private const val SLANT = 0.1f
+
+/**
+ * Rounds the parallelogram before scaling so the angle and radii stay consistent on wide tiles.
+ * At the acute corners the circle center is a radius away from both the base and the sloped
+ * edge. Extend the vertices by the resulting inset so the arcs reach both sides of the tile.
+ */
+private fun slantedRectangle(aspectRatio: Float, cornerFraction: Float): RoundedPolygon =
+    squeezedToUnitSquare(aspectRatio) { width ->
+        val inset = cornerFraction * (sqrt(1f + SLANT * SLANT) + SLANT - 1f)
+        val left = -inset
+        val right = width + inset
+        RoundedPolygon(
+            vertices = floatArrayOf(left + SLANT, 0f, right, 0f, right - SLANT, 1f, left, 1f),
+            rounding = CornerRounding(cornerFraction),
+            centerX = width / 2,
+            centerY = 0.5f,
+        )
+    }
+
 /**
  * Builds a polygon in a box [aspectRatio] wide and 1 high (passing the width to [build]) and
  * scales it horizontally into the unit square.
  */
 private inline fun squeezedToUnitSquare(aspectRatio: Float, build: (width: Float) -> RoundedPolygon): RoundedPolygon {
     val polygon = build(aspectRatio)
-    return if (aspectRatio == 1f) polygon else polygon.transformed(Matrix().apply { setScale(1f / aspectRatio, 1f) })
+    return if (aspectRatio == 1f) polygon else polygon.transformed { x, y -> TransformResult(x / aspectRatio, y) }
 }
 
 /** Name of this shape for the shape picker and screen readers. */
@@ -147,6 +166,7 @@ internal val TileShape.labelRes: Int
         TileShape.Pentagon -> R.string.start_shape_pentagon
         TileShape.Arch -> R.string.start_shape_arch
         TileShape.Pill -> R.string.start_shape_pill
+        TileShape.Slanted -> R.string.start_shape_slanted
     }
 
 /** A unit-square [polygon] stretched to the bounds it outlines. */

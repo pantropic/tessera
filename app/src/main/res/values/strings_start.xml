@@ -59,4 +59,5 @@
     <string name="start_shape_pentagon">Pentagon</string>
     <string name="start_shape_arch">Arch</string>
     <string name="start_shape_pill">Pill</string>
+    <string name="start_shape_slanted">Slanted</string>
 </resources>
