@@ -113,6 +113,8 @@ internal fun TileSettingsScreen(onBack: () -> Unit) {
             selected = settings.tilesPerRow,
             onSelect = viewModel::setTilesPerRow,
             label = { it.count.toString() },
+            glyph = { TilesPerRowPreview(it) },
+            labelBesideGlyph = true,
         )
         SingleChoiceSettingItem(
             title = stringResource(R.string.settings_tile_spacing),

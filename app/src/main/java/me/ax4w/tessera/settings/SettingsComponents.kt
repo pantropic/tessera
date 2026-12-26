@@ -220,6 +220,7 @@ fun SwitchSettingItem(
  * @param supportingText optional explanation, e.g. of the selected option.
  * @param glyph optional picture of an option, such as a color swatch. Segments then show it in place
  *   of the [label], which stays what screen readers announce; stacked rows show both.
+ * @param labelBesideGlyph whether segments show the [label] beside the [glyph] too; only for very short labels.
  */
 @Composable
 fun <T> SingleChoiceSettingItem(
@@ -231,6 +232,7 @@ fun <T> SingleChoiceSettingItem(
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     glyph: (@Composable (T) -> Unit)? = null,
+    labelBesideGlyph: Boolean = false,
 ) {
     SettingsItem(
         title = title,
@@ -248,10 +250,16 @@ fun <T> SingleChoiceSettingItem(
                             shape = SegmentedButtonDefaults.itemShape(index, options.size),
                         ) {
                             val name = label(option)
-                            if (glyph == null) {
-                                Text(name, maxLines = 1)
-                            } else {
-                                Box(Modifier.semantics { contentDescription = name }) { glyph(option) }
+                            when {
+                                glyph == null -> Text(name, maxLines = 1)
+                                labelBesideGlyph -> Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    glyph(option)
+                                    Text(name, maxLines = 1)
+                                }
+                                else -> Box(Modifier.semantics { contentDescription = name }) { glyph(option) }
                             }
                         }
                     }
