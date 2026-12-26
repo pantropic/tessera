@@ -79,11 +79,14 @@ internal object StartDimens {
     /** Height (and minimum width) of the notification count badge on small tiles. */
     val SmallBadgeHeight = 18.dp
 
+    /** Space between the count badge and the tile's name, when both are at the bottom. */
+    val BadgeLabelGap = 4.dp
+
     /** Horizontal padding inside the count badge, for counts of two or more digits. */
     val BadgePadding = 6.dp
 
     /**
-     * How far the count badge's center sits inside the tile's outline, along the top-end diagonal. A
+     * How far the count badge's center sits inside the tile's outline, along its corner's diagonal. A
      * little more than the edit buttons' inset, so about a third of the badge pokes out.
      */
     val BadgeInset = 3.dp

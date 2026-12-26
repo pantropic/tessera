@@ -73,6 +73,7 @@ import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.liveTileScale
 import me.ax4w.tessera.motion.pressedTileScale
 import me.ax4w.tessera.motion.springOr
+import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.colors
@@ -171,6 +172,7 @@ internal interface StartTileActions {
  * round shapes they float just off the outline and stay fully visible and tappable.
  *
  * @param showLabel whether the user wants names on tiles.
+ * @param badgeCorner which corner holds the notification count ([TileBadge]); the name keeps clear of it.
  * @param faces the tile's live faces; they cycle outside edit mode.
  * @param grid the grid's cell size in dp, from which a widget gets its real size.
  * @param glass whether the tile's color is see-through ([StartDimens.GLASS_TILE_ALPHA]) over the
@@ -201,6 +203,7 @@ internal fun StartTile(
     tile: StartTileUi,
     emphasis: TileEmphasis,
     showLabel: Boolean,
+    badgeCorner: BadgeCorner,
     faces: List<TileFace>,
     actions: StartTileActions,
     grid: GridDp,
@@ -342,6 +345,7 @@ internal fun StartTile(
                     TileContent(
                         tile = tile,
                         showLabel = showLabel,
+                        badgeCorner = badgeCorner,
                         faces = faces,
                         paused = emphasis != TileEmphasis.Normal,
                         frame = { faceFrame.value },

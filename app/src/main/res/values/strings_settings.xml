@@ -82,12 +82,12 @@
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_previews">Previews</string>
     <string name="settings_notifications_count_only">Count only</string>
+    <string name="settings_notifications_off">Off</string>
     <string name="settings_badge_position">Notification badge position</string>
     <string name="settings_badge_top_left">Top left</string>
     <string name="settings_badge_top_right">Top right</string>
     <string name="settings_badge_bottom_left">Bottom left</string>
     <string name="settings_badge_bottom_right">Bottom right</string>
-    <string name="settings_notifications_off">Off</string>
     <string name="settings_notification_access">Allow notification access</string>
     <string name="settings_notification_access_summary">Needed for notification counts, previews, now playing and colors from music</string>
     <string name="settings_live_photos">Photo slideshow</string>

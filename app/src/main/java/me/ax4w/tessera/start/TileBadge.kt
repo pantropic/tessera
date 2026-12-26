@@ -20,15 +20,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
 import me.ax4w.tessera.live.FaceStack
@@ -122,13 +128,74 @@ internal fun TileBadge(
 }
 
 /**
+ * The room a tile's name leaves for a notification badge in one of the bottom corners, where the badge
+ * would otherwise cover the start or end of the name.
+ *
+ * @property corner which corner holds the badge.
+ * @property anchor the badge's place on the outline, from [BadgeAnchors].
+ * @property badgeWidth the badge's width in pixels.
+ * @property shown how much of the room is taken: 0 without a badge, 1 with one, in between while it
+ *   appears. Read during layout, so the name glides aside without recomposing.
+ */
+internal class BadgeRoom(
+    private val corner: BadgeCorner,
+    private val anchor: Offset,
+    private val badgeWidth: Float,
+    private val shown: () -> Float,
+) {
+    /** [metrics] with the label kept clear of the badge on a tile of size [tile], plus [gap]. */
+    fun applyTo(metrics: TileFaceMetrics, tile: Size, inset: Float, gap: Float): TileFaceMetrics {
+        val center = badgeCenter(anchor, tile.width, tile.height, inset)
+        val distance = (badgeReach(center, tile.width, badgeWidth) + gap) * shown()
+        return when {
+            !corner.bottom -> metrics
+            corner.end -> metrics.copy(badgeEnd = distance)
+            else -> metrics.copy(badgeStart = distance)
+        }
+    }
+}
+
+/** The [BadgeRoom] for [count] notifications on [tile], with the badge in [corner]. */
+@Composable
+internal fun rememberBadgeRoom(tile: StartTileUi, corner: BadgeCorner, count: Int): BadgeRoom {
+    val size = tile.tile.size
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shown = animateFloatAsState(
+        targetValue = if (count > 0 && corner.bottom) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "badgeRoom",
+    )
+    // Keeps the last count's width while the badge leaves.
+    val shownCount = remember { intArrayOf(0) }
+    if (count > 0) shownCount[0] = count
+    val text = formatBadgeCount(shownCount[0])
+    val style = badgeTextStyle(size)
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(tile.shape, size, corner, rtl, text, style, density, measurer) {
+        val width = with(density) {
+            maxOf(badgeHeight(size).toPx(), measurer.measure(text, style).size.width + 2 * StartDimens.BadgePadding.toPx())
+        }
+        BadgeRoom(corner, TileShapeGeometry.of(tile.shape, size).badgeAnchors.anchor(corner, rtl), width) { shown.value }
+    }
+}
+
+/** Height and minimum width of the badge on a tile of [size]. */
+private fun badgeHeight(size: TileSize): Dp = if (size == TileSize.Small) StartDimens.SmallBadgeHeight else StartDimens.BadgeHeight
+
+/** Text style of the badge's count on a tile of [size]. */
+@Composable
+@ReadOnlyComposable
+private fun badgeTextStyle(size: TileSize): TextStyle =
+    if (size == TileSize.Small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge
+
+/**
  * The count itself: a pill in the error colors that is a circle for one digit, larger than
  * Material's 16dp badge, which is lost on a tile (smaller on small tiles).
  */
 @Composable
 private fun CountBadge(count: Int, size: TileSize) {
-    val small = size == TileSize.Small
-    val height = if (small) StartDimens.SmallBadgeHeight else StartDimens.BadgeHeight
+    val height = badgeHeight(size)
     Box(
         modifier = Modifier
             .heightIn(min = height)
@@ -140,7 +207,7 @@ private fun CountBadge(count: Int, size: TileSize) {
         Text(
             text = formatBadgeCount(count),
             color = MaterialTheme.colorScheme.onError,
-            style = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+            style = badgeTextStyle(size),
             maxLines = 1,
         )
     }

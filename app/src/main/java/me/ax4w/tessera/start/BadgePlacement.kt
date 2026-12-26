@@ -2,6 +2,7 @@
 package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Offset
+import kotlin.math.min
 import kotlin.math.sqrt
 import me.ax4w.tessera.settings.BadgeCorner
 
@@ -61,3 +62,10 @@ internal fun badgeCenter(anchor: Offset, width: Float, height: Float, inset: Flo
     val scale = if (length > 0f) inset.coerceAtMost(length) / length else 0f
     return Offset(x + dx * scale, y + dy * scale)
 }
+
+/**
+ * How far a badge [badgeWidth] wide, centered at [center] (from [badgeCenter]), reaches into a tile of
+ * [tileWidth] from the side edge it hangs over. The tile's name keeps clear of that much.
+ */
+internal fun badgeReach(center: Offset, tileWidth: Float, badgeWidth: Float): Float =
+    min(center.x, tileWidth - center.x) + badgeWidth / 2f

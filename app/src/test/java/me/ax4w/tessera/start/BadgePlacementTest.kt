@@ -2,6 +2,7 @@
 package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.graphics.shapes.Cubic
 import kotlin.math.PI
 import kotlin.math.cos
@@ -86,5 +87,25 @@ class BadgePlacementTest {
     fun insetNeverPassesTheCenter() {
         assertOffset(50f, 50f, badgeCenter(Offset(0.5f, 0.5f), 100f, 100f, inset = 10f))
         assertOffset(50f, 50f, badgeCenter(Offset(0.55f, 0.45f), 100f, 100f, inset = 999f))
+    }
+
+    @Test
+    fun reachIsMeasuredFromTheSideTheBadgeHangsOver() {
+        assertEquals(22f, badgeReach(Offset(10f, 90f), tileWidth = 200f, badgeWidth = 24f), tolerance)
+        assertEquals(22f, badgeReach(Offset(190f, 90f), tileWidth = 200f, badgeWidth = 24f), tolerance)
+    }
+
+    @Test
+    fun theNameClearsOnlyABadgeThatIsAtTheBottomAndShown() {
+        val metrics = TileFaceMetrics(iconFraction = 0.4f, padding = 12f, gap = 4f)
+        val tile = Size(200f, 200f)
+        fun room(corner: BadgeCorner, shown: Float) =
+            BadgeRoom(corner, Offset(if (corner.end) 0.95f else 0.05f, 0.95f), badgeWidth = 24f, shown = { shown })
+                .applyTo(metrics, tile, inset = 0f, gap = 4f)
+        assertEquals(26f, room(BadgeCorner.BottomStart, shown = 1f).badgeStart, tolerance)
+        assertEquals(0f, room(BadgeCorner.BottomStart, shown = 1f).badgeEnd, tolerance)
+        assertEquals(26f, room(BadgeCorner.BottomEnd, shown = 1f).badgeEnd, tolerance)
+        assertEquals(metrics, room(BadgeCorner.BottomStart, shown = 0f))
+        assertEquals(metrics, room(BadgeCorner.TopStart, shown = 1f))
     }
 }

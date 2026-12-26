@@ -35,6 +35,29 @@ class TileFaceLayoutTest {
     }
 
     @Test
+    fun aBadgeInABottomCornerMovesOrShortensTheLabelOfRoundedSquares() {
+        val badgeAtStart = metrics.copy(badgeStart = 30f)
+        assertEquals(Offset(30f, 168f), placeTileFace(tile, roundedSquare, badgeAtStart, label).label)
+        assertEquals(158f, tileLabelMaxWidth(tile, roundedSquare, badgeAtStart), 1e-3f)
+        val badgeAtEnd = metrics.copy(badgeEnd = 30f)
+        assertEquals(Offset(12f, 168f), placeTileFace(tile, roundedSquare, badgeAtEnd, label).label)
+        assertEquals(158f, tileLabelMaxWidth(tile, roundedSquare, badgeAtEnd), 1e-3f)
+    }
+
+    @Test
+    fun aBadgeOnAShapedTileMovesOnlyLabelsThatWouldReachIt() {
+        val badgeAtStart = metrics.copy(badgeStart = 50f)
+        val badgeAtEnd = metrics.copy(badgeEnd = 50f)
+        // The safe area starts at 30, the badge ends at 50.
+        assertEquals(120f, tileLabelMaxWidth(tile, circle, badgeAtStart), 1e-3f)
+        assertEquals(120f, tileLabelMaxWidth(tile, circle, badgeAtEnd), 1e-3f)
+        val long = Size(120f, 20f)
+        assertEquals(50f, placeTileFace(tile, circle, badgeAtStart, long).label.x, 1e-3f)
+        assertEquals(30f, placeTileFace(tile, circle, badgeAtEnd, long).label.x, 1e-3f)
+        assertEquals(placeTileFace(tile, circle, metrics, label), placeTileFace(tile, circle, badgeAtStart, label))
+    }
+
+    @Test
     fun aTallLabelOnARoundedSquarePushesTheIconUpAndShrinksIt() {
         // Two lines reach to y = 128; the icon must end 4 above it.
         val twoLines = Size(150f, 60f)

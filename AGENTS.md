@@ -227,6 +227,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   like that. While its pack is gone the app shows its usual icon, and the choice stays stored.
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
   are skipped; sensitive ones show the sender only; message slides are text-only (no images).
+- Badge position (Live tiles → "Notification badge position", `BadgeCorner`, key `badge_corner`, top end by default,
+  hidden while notifications are off; outside contribution, !4): one corner for every tile. The badge sits on the
+  shape's own outline in that corner (`BadgeAnchors`). In a bottom corner the tile's name moves beside the badge,
+  or gets shorter, while there is one (`BadgeRoom`), so the count never covers it.
 - Widget slots: pin "Widget" from the app list's Tessera section any number of times, then
   "Choose widget" in edit mode.
 - Folders (`TileKind.Folder`, serial name `"folder"`): created Niagara-style from the app list, never

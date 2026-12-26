@@ -401,6 +401,7 @@ private fun GridTile(
         tile = tile,
         emphasis = emphasis,
         showLabel = presentation.showLabel,
+        badgeCorner = presentation.badgeCorner,
         faces = faces,
         actions = actions,
         grid = grid,

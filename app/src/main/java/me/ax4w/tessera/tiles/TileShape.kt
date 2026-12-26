@@ -107,7 +107,7 @@ enum class TileShape {
     Bun,
 }
 
-/** Shapes constructed at the tile’s own aspect ratio for wide tiles. */
+/** Shapes constructed at the tile's own aspect ratio for wide tiles. */
 private val WIDE_SHAPES: List<TileShape> = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill, TileShape.ClamShell, TileShape.Bun)
 
 /** Square tiles exclude the two shapes designed exclusively for wide layouts. */

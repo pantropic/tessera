@@ -30,6 +30,7 @@ import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
+import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
@@ -91,6 +92,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
  *
  * @param showLabel whether the user wants names on tiles; small tiles never show one. A tile's
  *   prompt ("Set location") shows regardless, as it tells the user what to do.
+ * @param badgeCorner which corner holds the notification count; at the bottom, the name moves beside it.
  * @param faces the tile's live faces, in order after the front face.
  * @param paused whether cycling is suspended (edit mode), which shows the front face.
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
@@ -103,6 +105,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
 internal fun TileContent(
     tile: StartTileUi,
     showLabel: Boolean,
+    badgeCorner: BadgeCorner,
     faces: List<TileFace>,
     paused: Boolean,
     frame: () -> TileFaceFrame,
@@ -118,12 +121,13 @@ internal fun TileContent(
     // A tile may rest on a live face instead of its icon and name (the weather's current
     // temperature, the cover of what plays); see FaceStack.of for which faces do.
     val stack = remember(faces) { FaceStack.of(faces) }
+    val badgeRoom = rememberBadgeRoom(tile, badgeCorner, stack.badgeCount)
     val photoCursor = remember(tile.tile.id) { PhotoCursor() }
     CyclingFaces(
         tileId = tile.tile.id,
         stack = stack,
         paused = paused,
-        front = { FrontFace(tile, label, labelLines, frame, bottomReserve) },
+        front = { FrontFace(tile, label, labelLines, frame, badgeRoom, bottomReserve) },
         modifier = modifier,
         onFaceChanging = onFaceChanging,
         face = { LiveFaceContent(it, size, frame, photoCursor, bottomReserve) },
@@ -135,7 +139,7 @@ private const val PROMPT_MAX_LINES = 2
 
 /**
  * The front face of [tile]: the app's icon or the own tile's glyph, with [label] if there is one,
- * on at most [labelLines] lines, above [bottomReserve].
+ * on at most [labelLines] lines, beside [badgeRoom] and above [bottomReserve].
  */
 @Composable
 private fun FrontFace(
@@ -143,21 +147,25 @@ private fun FrontFace(
     label: String?,
     labelLines: Int,
     frame: () -> TileFaceFrame,
+    badgeRoom: BadgeRoom,
     bottomReserve: Dp,
 ) {
     val size = tile.tile.size
     when (val kind = tile.tile.kind) {
-        is TileKind.Folder -> StaticFace(size, label, labelLines, frame, iconFraction = StartDimens.FOLDER_ICON_FRACTION) { iconModifier ->
+        is TileKind.Folder -> StaticFace(
+            size, label, labelLines, frame, badgeRoom,
+            iconFraction = StartDimens.FOLDER_ICON_FRACTION,
+        ) { iconModifier ->
             FolderGlyph(kind.apps, size, iconModifier)
         }
-        is TileKind.App -> StaticFace(size, label, labelLines, frame, bottomReserve = bottomReserve) { iconModifier ->
+        is TileKind.App -> StaticFace(size, label, labelLines, frame, badgeRoom, bottomReserve = bottomReserve) { iconModifier ->
             FittedAppIcon(
                 key = kind.app,
                 tint = LocalContentColor.current,
                 modifier = iconModifier,
             )
         }
-        is TileKind.Shortcut -> StaticFace(size, label, labelLines, frame) { iconModifier ->
+        is TileKind.Shortcut -> StaticFace(size, label, labelLines, frame, badgeRoom) { iconModifier ->
             FittedShortcutIcon(
                 key = kind.shortcut,
                 tint = LocalContentColor.current,
@@ -166,7 +174,7 @@ private fun FrontFace(
         }
         // ownTileInfo() covers every other kind.
         else -> kind.ownTileInfo()?.let { info ->
-            StaticFace(size, label, labelLines, frame) { iconModifier ->
+            StaticFace(size, label, labelLines, frame, badgeRoom) { iconModifier ->
                 Icon(painterResource(info.icon), contentDescription = null, modifier = iconModifier)
             }
         }
@@ -184,6 +192,7 @@ private enum class TileFacePart { Icon, Label }
  * @param size the tile's size class; picks the icon proportion.
  * @param label the name to show, or null to show only the glyph (centered).
  * @param labelLines the most lines [label] may wrap to.
+ * @param badgeRoom the room [label] leaves for the notification badge.
  * @param iconFraction the glyph's side as a fraction of the tile's shorter side; null for the usual
  *   proportion of the tile size. A folder's mini grid asks for more, as its icons are small.
  * @param bottomReserve height left free at the bottom; the face is arranged on the tile above it.
@@ -195,6 +204,7 @@ private fun StaticFace(
     label: String?,
     labelLines: Int,
     frame: () -> TileFaceFrame,
+    badgeRoom: BadgeRoom,
     modifier: Modifier = Modifier,
     iconFraction: Float? = null,
     bottomReserve: Dp = 0.dp,
@@ -230,11 +240,17 @@ private fun StaticFace(
     ) { measurables, constraints ->
         val tileSize = Size(constraints.maxWidth.toFloat(), (constraints.maxHeight - bottomReserve.toPx()).coerceAtLeast(0f))
         val currentFrame = frame()
+        // Above the shortcut buttons, the name is out of the badge's reach already.
+        val faceMetrics = if (bottomReserve > 0.dp) {
+            metrics
+        } else {
+            badgeRoom.applyTo(metrics, tileSize, StartDimens.BadgeInset.toPx(), StartDimens.BadgeLabelGap.toPx())
+        }
         val labelPlaceable = measurables.firstOrNull { it.layoutId == TileFacePart.Label }?.measure(
-            Constraints(maxWidth = tileLabelMaxWidth(tileSize, currentFrame, metrics).roundToInt()),
+            Constraints(maxWidth = tileLabelMaxWidth(tileSize, currentFrame, faceMetrics).roundToInt()),
         )
         val labelSize = labelPlaceable?.let { Size(it.width.toFloat(), it.height.toFloat()) }
-        val placement = placeTileFace(tileSize, currentFrame, metrics, labelSize)
+        val placement = placeTileFace(tileSize, currentFrame, faceMetrics, labelSize)
         val side = placement.icon.width.roundToInt()
         val iconPlaceable = measurables.first { it.layoutId == TileFacePart.Icon }
             .measure(Constraints.fixed(side, side))
