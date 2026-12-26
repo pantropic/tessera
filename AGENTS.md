@@ -14,7 +14,8 @@ or tilt).
   (Android 17). Main test device: Pixel 11 Pro.
 - F-Droid friendly: **no Google Play services, Firebase, analytics or proprietary libraries.**
   Location uses `LocationManager`, weather uses Open-Meteo (no API key, CC BY 4.0 credit in About).
-- Privacy: nothing leaves the device except weather requests. No tracking, ever.
+- Privacy: nothing leaves the device except weather requests (and, with "Use current location", the rounded position
+  that Android's own geocoder turns into a town name; the store text and README say so). No tracking, ever.
 
 ## Code style and quality
 

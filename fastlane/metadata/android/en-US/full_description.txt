@@ -16,7 +16,7 @@ Tessera is an open-source home screen built around tiles. Pin your apps as tiles
 </ul>
 
 <b>Privacy</b>
-No tracking, no analytics, no ads and no Google services. Nothing leaves your device except the weather request: the weather tile asks Open-Meteo.com for a forecast for the city you chose, or for your approximate location if you allow it. Weather data by Open-Meteo.com (CC BY 4.0).
+No tracking, no analytics, no ads and no Google services. Nothing leaves your device except the weather request: the weather tile asks Open-Meteo.com for a forecast for the city you chose, or for your approximate location if you allow it. If you use your current location, Android also looks up the name of the town, which on many phones goes through Google. Pick a city by hand to avoid that. Weather data by Open-Meteo.com (CC BY 4.0).
 
 <b>Permissions</b>
 Every permission is optional, and a tile that lacks one says so and lets you grant it.

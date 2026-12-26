@@ -51,7 +51,9 @@ with your phone's model and Android version.
   turns into the blurred cover of what's playing, on the lock screen, the home screen or both
 - **Expressive motion** (on by default): springy, bouncy animations for live tiles, folders, pull to
   search and tiles coming back home, with one bounciness slider and a switch for each effect
-- **Private:** no Google Play services, no tracking. Only weather requests leave your phone.
+- **Private:** no Google Play services, no tracking. Only weather requests leave your phone. If you
+  use your current location, Android also looks up the name of the town, on many phones through Google;
+  pick a city by hand to avoid that.
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_folder.png" alt="An open folder" width="200">
