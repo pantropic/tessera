@@ -94,6 +94,27 @@ class StartUiStateTest {
     }
 
     @Test
+    fun onlyWideRoundedClocksAtLargeDensityUseSmallerContent() {
+        val tiles = listOf(
+            tile("wide", TileSize.Wide),
+            tile("pill", TileSize.Wide).copy(shape = TileShape.Pill),
+            tile("medium", TileSize.Medium),
+            tile("large", TileSize.Large),
+            tile("small", TileSize.Small),
+        )
+        for (density in TileDensity.entries) {
+            for (beside in listOf(false, true)) {
+                val settings = LauncherSettings(tileDensity = density, buttonsBesideTiles = beside)
+                val state = buildStartUiState(tiles, emptyMap(), EditState(), settings)
+                for (tile in state.tiles) {
+                    val reduced = density == TileDensity.Large && tile.tile.id == "wide"
+                    assertEquals(if (reduced) 0.95f else 1f, tile.clockContentScale)
+                }
+            }
+        }
+    }
+
+    @Test
     fun sideButtonsKeepTwoMediumTilesAcrossAndScaleBadgesAgainstTheFullScreen() {
         val settings = LauncherSettings(tileDensity = TileDensity.Large, buttonsBesideTiles = true, scaleLargeBadges = true)
         val width = 360f - SIDE_BUTTON_SPACE_DP

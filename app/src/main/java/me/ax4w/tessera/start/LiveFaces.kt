@@ -45,7 +45,6 @@ import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.faceEnterScale
 import me.ax4w.tessera.motion.spring
-import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.ui.rememberReducedMotion
 
 /** Fraction of a face's height it slides while changing: a gentle nudge, not a swipe. */
@@ -168,7 +167,7 @@ internal fun Modifier.faceBounds(
  * Draws one live face: inside the tile's safe area, except for a media cover, which fills the
  * whole tile because the tile's shape already clips it.
  *
- * @param size the tile's size class, which picks the face's arrangement.
+ * @param tile the tile whose size and shape determine the face layout.
  * @param frame the shape's current [TileFaceFrame].
  * @param photoCursor the tile's slideshow position, for a [PhotoFace].
  * @param bottomReserve height text faces leave free at the bottom, for the tile's shortcut buttons.
@@ -176,15 +175,20 @@ internal fun Modifier.faceBounds(
 @Composable
 internal fun LiveFaceContent(
     face: TileFace,
-    size: TileSize,
+    tile: StartTileUi,
     frame: () -> TileFaceFrame,
     photoCursor: PhotoCursor,
     bottomReserve: Dp = 0.dp,
 ) {
+    val size = tile.tile.size
     when (face) {
         is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
-        is ClockFace -> ClockFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve))
+        is ClockFace -> ClockFaceContent(
+            face, size,
+            Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve),
+            contentScale = tile.clockContentScale,
+        )
         // Previews never show on small tiles, so they get the same inset as the tile's name.
         is NotificationFace -> NotificationFaceContent(
             face, size, frame,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -73,18 +74,20 @@ internal fun spokenClock(face: ClockFace): String {
  * medium ones; on wide tiles the time beside the date and next alarm; on large ones all three stacked.
  * Fills the area it is given, which the caller has already fitted to the tile's shape. The time
  * shrinks rather than being cut off where a narrow shape leaves too little width.
+ * [contentScale] adjusts both the text proportions and the maximum width of the centered row.
  */
 @Composable
-internal fun ClockFaceContent(face: ClockFace, size: TileSize, modifier: Modifier = Modifier) {
+internal fun ClockFaceContent(face: ClockFace, size: TileSize, modifier: Modifier = Modifier, contentScale: Float = 1f) {
     val locale = LocalConfiguration.current.locales[0]
     val text = remember(face.reading, locale) { clockText(face.reading, locale) }
     val lines = clockLines(size)
     val alarm = text.alarm?.takeIf { lines.alarm }
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val p = Proportions(minOf(maxWidth, maxHeight), LocalDensity.current)
+        val p = Proportions(minOf(maxWidth, maxHeight) * contentScale, LocalDensity.current)
         when (size) {
             TileSize.Small -> FaceText(text.time, p.text(SMALL_TIME), weight = FontWeight.Medium, shrinkToFit = true)
             TileSize.Wide -> Row(
+                modifier = Modifier.widthIn(max = maxWidth * contentScale),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(p.length(WIDE_GAP)),
             ) {
