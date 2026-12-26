@@ -61,6 +61,7 @@ class SettingsRepository(context: Context) {
             musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
+            showSearchButton = prefs[Keys.SHOW_SEARCH_BUTTON] ?: defaults.showSearchButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
             tileGaps = prefs[Keys.TILE_GAPS] ?: defaults.tileGaps,
             largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
@@ -180,12 +181,17 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.LOCK_SCREEN_COVER_HEIGHT] = height.coerceIn(PictureFit.COVER_HEIGHTS) }
     }
 
-    /** Shows or hides the round settings button below the start screen's tiles. */
+    /** Shows or hides the round settings button on the start screen. */
     suspend fun setShowSettingsButton(show: Boolean) {
         store.edit { it[Keys.SHOW_SETTINGS_BUTTON] = show }
     }
 
-    /** Shows or hides the "All apps" button below the start screen's tiles. */
+    /** Shows or hides the app search button on the start screen. */
+    suspend fun setShowSearchButton(show: Boolean) {
+        store.edit { it[Keys.SHOW_SEARCH_BUTTON] = show }
+    }
+
+    /** Shows or hides the "All apps" button on the start screen. */
     suspend fun setShowAllAppsButton(show: Boolean) {
         store.edit { it[Keys.SHOW_ALL_APPS_BUTTON] = show }
     }
@@ -421,6 +427,7 @@ class SettingsRepository(context: Context) {
         val MUSIC_TILE_COLORS = booleanPreferencesKey("music_tile_colors")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
+        val SHOW_SEARCH_BUTTON = booleanPreferencesKey("show_search_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
         val TILE_GAPS = booleanPreferencesKey("tile_gaps")
         val LARGE_TILE_SHORTCUTS = booleanPreferencesKey("large_tile_shortcuts")

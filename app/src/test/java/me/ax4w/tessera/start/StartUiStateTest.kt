@@ -76,6 +76,22 @@ class StartUiStateTest {
     }
 
     @Test
+    fun searchCanBeTheOnlyButtonAtAnyDensity() {
+        for (density in TileDensity.entries) {
+            val settings = LauncherSettings(
+                tileDensity = density,
+                buttonsBesideTiles = true,
+                showSettingsButton = false,
+                showSearchButton = true,
+                showAllAppsButton = false,
+            )
+            val state = buildStartUiState(stored, labels, EditState(), settings)
+            assertTrue(state.showSearchButton)
+            assertEquals(density == TileDensity.Large, state.buttonsBesideTiles)
+        }
+    }
+
+    @Test
     fun sideButtonsKeepTwoMediumTilesAcrossAndScaleBadgesAgainstTheFullScreen() {
         val settings = LauncherSettings(tileDensity = TileDensity.Large, buttonsBesideTiles = true, scaleLargeBadges = true)
         val width = 360f - SIDE_BUTTON_SPACE_DP

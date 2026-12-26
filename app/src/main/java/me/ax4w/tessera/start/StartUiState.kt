@@ -119,9 +119,10 @@ data class OpenFolderUi(
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
- * @property buttonColorRole palette role for both start buttons.
+ * @property buttonColorRole palette role for the start buttons.
  * @property buttonsBesideTiles whether to reserve a column for the visible start buttons.
  * @property showSettingsButton whether the round settings button shows (a user setting).
+ * @property showSearchButton whether the app search button shows.
  * @property showAllAppsButton whether the "All apps" button shows (a user setting).
  * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
  * @property badgeCorner which corner holds the notification count.
@@ -149,6 +150,7 @@ data class StartUiState(
     val buttonColorRole: TileColorRole = TileColorRole.Secondary,
     val buttonsBesideTiles: Boolean = false,
     val showSettingsButton: Boolean = true,
+    val showSearchButton: Boolean = false,
     val showAllAppsButton: Boolean = true,
     val largeTileShortcuts: Boolean = true,
     val badgeCorner: BadgeCorner = BadgeCorner.TopEnd,
@@ -278,7 +280,7 @@ internal fun buildStartUiState(
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
     val buttonsBesideTiles = settings.buttonsBesideTiles && settings.tileDensity == TileDensity.Large &&
-        (settings.showSettingsButton || settings.showAllAppsButton)
+        (settings.showSettingsButton || settings.showSearchButton || settings.showAllAppsButton)
     val measuredGrid = grid.copy(columns = columns)
     val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
     val roles = assignColorRoles(committed, columns, sharedColor)
@@ -359,6 +361,7 @@ internal fun buildStartUiState(
         buttonColorRole = sharedColor ?: TileColorRole.Secondary,
         buttonsBesideTiles = buttonsBesideTiles,
         showSettingsButton = settings.showSettingsButton,
+        showSearchButton = settings.showSearchButton,
         showAllAppsButton = settings.showAllAppsButton,
         largeTileShortcuts = settings.largeTileShortcuts,
         badgeCorner = settings.badgeCorner,

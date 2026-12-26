@@ -8,6 +8,8 @@ import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -37,6 +39,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -114,7 +117,7 @@ import me.ax4w.tessera.widgets.WidgetHost
 import me.ax4w.tessera.widgets.WidgetRequest
 
 /**
- * The start screen: the scrolling grid of tiles, with "Settings" and "All apps" buttons beside or below it.
+ * The start screen: the scrolling grid of tiles, with start buttons beside or below it.
  *
  * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
  * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
@@ -131,7 +134,7 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * @param closingApps where the system asks where an app swiped away should go ("Close apps into their tiles").
  * @param enterAnimations when the system is done animating the launcher in, which the returning tiles wait for.
  * @param pageProgress how far the pager has moved to the app list, from 0 (start screen) to 1; snapshot state.
- * @param onOpenAppList switches the pager to the app list.
+ * @param onOpenAppList switches to the app list and optionally focuses search once the pager settles.
  * @param onEditModeChange called with true when edit mode starts and false when it ends. The home
  *   pager stops swiping meanwhile, so dragging a tile sideways never flips the page.
  */
@@ -141,7 +144,7 @@ fun StartScreen(
     closingApps: ClosingAppRelay,
     enterAnimations: EnterAnimationSignal,
     pageProgress: () -> Float,
-    onOpenAppList: () -> Unit,
+    onOpenAppList: (focusSearch: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onEditModeChange: (Boolean) -> Unit = {},
 ) {
@@ -285,9 +288,9 @@ fun StartScreen(
                 .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, viewModel::closeFolder, openSettingsByLongPress)
                 .verticalScroll(scrollState),
         ) {
-            val openApps = {
+            val openApps = { focusSearch: Boolean ->
                 viewModel.exitEditMode()
-                onOpenAppList()
+                onOpenAppList(focusSearch)
             }
             Row {
                 TileGrid(
@@ -880,8 +883,24 @@ private class StartScreenActions(
 
 /** Start actions share the grid's scroll position in both layouts. */
 @Composable
-private fun StartButtons(state: StartUiState, openSettings: () -> Unit, openApps: () -> Unit, modifier: Modifier = Modifier) {
+private fun StartButtons(
+    state: StartUiState,
+    onOpenSettings: () -> Unit,
+    onOpenApps: (focusSearch: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = state.buttonColorRole.colors()
+    val settingsButton: @Composable () -> Unit = {
+        if (state.showSettingsButton) {
+            StartIconButton(colors, R.drawable.ic_tile_settings, R.string.start_settings, onOpenSettings)
+        }
+    }
+    val searchButton: @Composable () -> Unit = {
+        if (state.showSearchButton) {
+            StartIconButton(colors, R.drawable.ic_applist_search, R.string.applist_search_hint, onClick = { onOpenApps(true) })
+        }
+    }
+    val onAllApps = { onOpenApps(false) }
     if (state.buttonsBesideTiles) {
         Column(
             modifier = modifier.padding(end = StartDimens.OuterPadding).width(StartDimens.SIDE_BUTTON_SIZE),
@@ -889,11 +908,10 @@ private fun StartButtons(state: StartUiState, openSettings: () -> Unit, openApps
             verticalArrangement = Arrangement.spacedBy(StartDimens.BUTTON_SPACING),
         ) {
             if (state.showAllAppsButton) {
-                StartIconButton(colors, R.drawable.ic_tile_arrow_forward, R.string.start_all_apps, openApps)
+                StartIconButton(colors, R.drawable.ic_tile_arrow_forward, R.string.start_all_apps, onAllApps)
             }
-            if (state.showSettingsButton) {
-                StartIconButton(colors, R.drawable.ic_tile_settings, R.string.start_settings, openSettings)
-            }
+            searchButton()
+            settingsButton()
         }
     } else {
         Row(
@@ -901,17 +919,34 @@ private fun StartButtons(state: StartUiState, openSettings: () -> Unit, openApps
             horizontalArrangement = Arrangement.spacedBy(StartDimens.BUTTON_SPACING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (state.showSettingsButton) StartIconButton(colors, R.drawable.ic_tile_settings, R.string.start_settings, openSettings)
-            if (state.showAllAppsButton) AllAppsButton(colors, onClick = openApps)
+            settingsButton()
+            searchButton()
+            if (state.showAllAppsButton) {
+                // Each round button has an inset inside its touch target. Match it on the pill's leading edge.
+                val inset = if (state.showSettingsButton && state.showSearchButton) {
+                    val target = LocalMinimumInteractiveComponentSize.current
+                    ((target - IconButtonDefaults.smallContainerSize().width) / 2).coerceAtLeast(0.dp)
+                } else {
+                    0.dp
+                }
+                AllAppsButton(colors, onClick = onAllApps, modifier = Modifier.padding(start = inset))
+            }
         }
     }
 }
 
 /** A round start button with a spoken name. */
 @Composable
-private fun StartIconButton(colors: TileColors, icon: Int, label: Int, onClick: () -> Unit) {
+private fun StartIconButton(
+    colors: TileColors,
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     FilledTonalIconButton(
         onClick = onClick,
+        modifier = modifier,
         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.container, contentColor = colors.content),
     ) {
         Icon(

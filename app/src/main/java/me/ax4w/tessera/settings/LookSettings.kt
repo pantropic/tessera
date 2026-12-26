@@ -144,6 +144,12 @@ internal fun StartScreenSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = viewModel::setShowSettingsButton,
             )
             SwitchSettingItem(
+                title = stringResource(R.string.settings_show_search_button),
+                supportingText = stringResource(R.string.settings_show_search_button_summary),
+                checked = settings.showSearchButton,
+                onCheckedChange = viewModel::setShowSearchButton,
+            )
+            SwitchSettingItem(
                 title = stringResource(R.string.settings_show_all_apps_button),
                 supportingText = stringResource(R.string.settings_show_all_apps_button_summary),
                 checked = settings.showAllAppsButton,

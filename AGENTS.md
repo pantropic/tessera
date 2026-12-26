@@ -352,7 +352,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   never polling, one cover read per song, up to `MUSIC_COVER_SIDE` (640 px).
 - Tile color (Colors page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
-  the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
+  the apps in an open folder and the start buttons. The choices are swatches in the current
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
 - When opposite edit buttons would overlap, tapping the selected tile opens Tile options with all
@@ -382,9 +382,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   before that; the result looks the same on the 1x1 grid wherever the old rows had no gaps.
 - Start screen → Layout → Tile density fits two (Large), three (Medium, default) or four (Dense) medium tiles per row.
   Large alone offers proportional notification badges and "Buttons beside tiles" (under Buttons), both off by default.
-  The side column scrolls with the grid and takes no space when both buttons are hidden.
-- The start screen's settings button and "All apps" button can each be hidden (Start screen → "Buttons", both shown
-  by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
+  The side column scrolls with the grid and takes no space when all buttons are hidden.
+- Start screen → Buttons shows Settings and All apps by default. Search is optional at every density, between the
+  other two buttons. It opens the keyboard once the app list settles, independently of "Open keyboard for search".
+  Settings stays reachable by touching and holding empty space and the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
   (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP
   `Transition.shouldApplyAnimOptionsToTask` needs the hidden `overrideTaskTransition`), so an "opening

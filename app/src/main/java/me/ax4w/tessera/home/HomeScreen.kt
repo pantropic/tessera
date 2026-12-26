@@ -11,6 +11,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,11 @@ fun HomeScreen(
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
+    val listSettled = pagerState.settledPage == HomePage.AppList.ordinal
+    var searchRequested by remember { mutableStateOf(false) }
+    LaunchedEffect(listSettled) {
+        if (!listSettled) searchRequested = false
+    }
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
 
@@ -123,14 +129,19 @@ fun HomeScreen(
                         closingApps = closingApps,
                         enterAnimations = enterAnimations,
                         pageProgress = { pagerProgress(pagerState) },
-                        onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
+                        onOpenAppList = { focusSearch ->
+                            scope.launch {
+                                pagerState.animateScrollToPage(HomePage.AppList.ordinal)
+                                searchRequested = focusSearch
+                            }
+                        },
                         onEditModeChange = { startEditing = it },
                     )
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,
                         isVisible = onAppList,
                         // Settled, so the keyboard doesn't push the list around mid-swipe.
-                        focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
+                        focusSearch = listSettled && (settings.searchOnOpen || searchRequested),
                         blurBehind = blur.appList,
                         webSearch = settings.webSearch,
                         letterSlider = settings.letterSlider,
