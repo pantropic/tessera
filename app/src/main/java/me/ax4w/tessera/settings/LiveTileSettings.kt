@@ -2,9 +2,19 @@
 package me.ax4w.tessera.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
 import me.ax4w.tessera.photos.PhotoSource
@@ -29,6 +39,17 @@ internal fun LiveTileSettingsScreen(onBack: () -> Unit, onChoosePhotoFolder: () 
             onSelect = viewModel::setNotificationDisplay,
             label = { stringResource(it.labelRes()) },
         )
+        if (settings.notificationDisplay != NotificationDisplay.Off) {
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_badge_position),
+                options = BadgeCorner.entries,
+                selected = settings.badgeCorner,
+                onSelect = viewModel::setBadgeCorner,
+                label = { stringResource(it.labelRes(rtl)) },
+                glyph = { BadgePreview(it, rtl) },
+            )
+        }
         NotificationAccessItems(needed = settings.notificationDisplay != NotificationDisplay.Off || settings.liveMedia)
         SwitchSettingItem(
             title = stringResource(R.string.settings_live_photos),
@@ -64,4 +85,26 @@ private fun NotificationDisplay.labelRes(): Int = when (this) {
     NotificationDisplay.Previews -> R.string.settings_notifications_previews
     NotificationDisplay.CountOnly -> R.string.settings_notifications_count_only
     NotificationDisplay.Off -> R.string.settings_notifications_off
+}
+
+/** Name the physical corner shown in the preview, including for screen readers. */
+@StringRes
+private fun BadgeCorner.labelRes(rtl: Boolean): Int = when {
+    bottom && isRight(rtl) -> R.string.settings_badge_bottom_right
+    bottom -> R.string.settings_badge_bottom_left
+    isRight(rtl) -> R.string.settings_badge_top_right
+    else -> R.string.settings_badge_top_left
+}
+
+/** A miniature tile with the count dot on the chosen corner. */
+@Composable
+private fun BadgePreview(corner: BadgeCorner, rtl: Boolean) {
+    val tile = MaterialTheme.colorScheme.onSurfaceVariant
+    val badge = MaterialTheme.colorScheme.error
+    Canvas(Modifier.size(24.dp)) {
+        drawRoundRect(tile, Offset(4.dp.toPx(), 4.dp.toPx()), Size(16.dp.toPx(), 16.dp.toPx()), CornerRadius(4.dp.toPx()))
+        val x = if (corner.isRight(rtl)) 19.dp else 5.dp
+        val y = if (corner.bottom) 19.dp else 5.dp
+        drawCircle(badge, 4.dp.toPx(), Offset(x.toPx(), y.toPx()))
+    }
 }

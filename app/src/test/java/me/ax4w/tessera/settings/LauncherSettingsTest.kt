@@ -45,6 +45,14 @@ class LauncherSettingsTest {
         assertEquals(PhotoSource.Recent, defaults.photoSource)
     }
 
+    @Test
+    fun badgeCornersRoundTripAndOlderSettingsKeepTopEnd() {
+        assertEquals(BadgeCorner.TopEnd, LauncherSettings().badgeCorner)
+        assertEquals(BadgeCorner.TopEnd, BadgeCorner.fromName(null))
+        assertEquals(BadgeCorner.TopEnd, BadgeCorner.fromName("unknown"))
+        for (corner in BadgeCorner.entries) assertEquals(corner, BadgeCorner.fromName(corner.name))
+    }
+
     /** Notification displays round-trip through their stored names; unknown names show previews. */
     @Test
     fun `notification display is stored by name`() {
