@@ -130,7 +130,7 @@ internal fun TileContent(
         front = { FrontFace(tile, label, labelLines, frame, badgeRoom, bottomReserve) },
         modifier = modifier,
         onFaceChanging = onFaceChanging,
-        face = { LiveFaceContent(it, size, frame, photoCursor, bottomReserve) },
+        face = { LiveFaceContent(it, tile, frame, photoCursor, bottomReserve) },
     )
 }
 

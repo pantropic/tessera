@@ -54,6 +54,7 @@ import me.ax4w.tessera.widgets.widgetSizes
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
  * @property parentFolderId for an app or shortcut shown in an open folder's panel, the folder tile's id; null
  *   for tiles on the grid.
+ * @property clockContentScale scale of the visible clock and its available width.
  * @property badgeScale size of the count badge relative to its default size.
  * @property isOpen whether this is a folder whose panel is open.
  */
@@ -68,6 +69,7 @@ data class StartTileUi(
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
     val parentFolderId: String? = null,
+    val clockContentScale: Float = 1f,
     val badgeScale: Float = 1f,
     val isOpen: Boolean = false,
 ) {
@@ -300,6 +302,14 @@ internal fun buildStartUiState(
         val widget = placement.tile.kind as? TileKind.Widget
         val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
         return StartTileUi(
+            clockContentScale = if (
+                columns == TilesPerRow.Two.columns && placement.tile.size == TileSize.Wide &&
+                effectiveShape(placement.tile) == TileShape.Squircle
+            ) {
+                WIDE_CLOCK_SCALE
+            } else {
+                1f
+            },
             badgeScale = measuredGrid.badgeScale(placement.tile.size, buttonsBesideTiles),
             placement = placement,
             colorRole = colorRole,
@@ -386,3 +396,6 @@ private fun GridDp.badgeScale(size: TileSize, buttonsBesideTiles: Boolean): Floa
     val reference = medium.spanExtent(size.rows)
     return if (reference > 0f) heightOf(size) / reference else 1f
 }
+
+/** Leave a little more space around a clock spanning the full row. */
+private const val WIDE_CLOCK_SCALE = 0.95f

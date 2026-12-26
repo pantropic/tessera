@@ -211,7 +211,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
   (`DefaultHandlers.clockIntent`, SHOW_ALARMS) rests on the time in place of its icon: time alone on
   small, plus the date on medium, plus the next alarm (within a week, weekday if not today) on wide and
-  large. Big digits drop AM/PM. Per tile, "Show the icon"/"Show the time" in "Tile options"
+  large. Big digits drop AM/PM. With 2 tiles per row a wide rounded-square clock uses slightly smaller
+  text and a narrower centered row to leave more space at both sides.
+  Per tile, "Show the icon"/"Show the time" in "Tile options"
   (`Tile.clockFace`, null = automatic: on for the default clock app, off for other clock apps; kept on
   `FolderApp` like `photoSlideshow`). No global setting. `ClockRepository` listens to TIME_TICK, time,
   zone and next-alarm broadcasts only while a clock tile is collected (so only while the launcher is
