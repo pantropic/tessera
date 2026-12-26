@@ -4,8 +4,8 @@
 <resources>
     <string name="motion_expressive">Expressive motion</string>
     <string name="motion_expressive_summary">Springy, bouncy animations that make the launcher feel alive</string>
-    <string name="motion_page_title">Expressive motion</string>
-    <string name="motion_summary">Springy animations, bounciness and effects</string>
+    <string name="motion_page_title">Animations</string>
+    <string name="motion_summary">Bounciness and effects</string>
 
     <string name="motion_bounciness">Bounciness</string>
     <string name="motion_intensity_gentle">Gentle</string>
@@ -18,6 +18,7 @@
     <string name="motion_preview_description">Preview of the bounciness</string>
 
     <string name="motion_effects">Effects</string>
+    <string name="motion_effects_summary">Choose what springs and bounces</string>
     <string name="motion_effect_live_tiles">Live tiles</string>
     <string name="motion_effect_live_tiles_summary">Tiles grow a little while they switch to live content, like weather or messages</string>
     <string name="motion_effect_folders">Folders</string>

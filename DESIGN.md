@@ -66,6 +66,8 @@ This file covers what holds for all of them.
   - something that depends on undocumented system behavior: under "Experimental", off by default.
 - **Never change the look of existing users.** A new setting defaults to how Tessera looked before it,
   unless the owner decides otherwise. Once a user has stored a choice, it wins over a new default.
+- **Every setting can be found.** It gets an entry in `settings/SettingsIndex.kt`, with other words people may type for
+  it. Pages stay short: a topic that grows gets a page below it.
 - **Use the building blocks** in `settings/SettingsComponents.kt` instead of new row styles:
   - `SettingsSection` for groups of rows;
   - `SwitchSettingItem` for on and off;

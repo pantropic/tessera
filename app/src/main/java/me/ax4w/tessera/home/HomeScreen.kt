@@ -2,6 +2,7 @@
 package me.ax4w.tessera.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,12 +12,14 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -62,6 +65,11 @@ fun HomeScreen(
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
+    val listSettled = pagerState.settledPage == HomePage.AppList.ordinal
+    var searchRequested by remember { mutableStateOf(false) }
+    LaunchedEffect(listSettled) {
+        if (!listSettled) searchRequested = false
+    }
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
 
@@ -123,17 +131,24 @@ fun HomeScreen(
                         closingApps = closingApps,
                         enterAnimations = enterAnimations,
                         pageProgress = { pagerProgress(pagerState) },
-                        onOpenAppList = { scope.launch { pagerState.animateScrollToPage(HomePage.AppList.ordinal) } },
+                        onOpenAppList = { focusSearch ->
+                            scope.launch {
+                                pagerState.animateScrollToPage(HomePage.AppList.ordinal)
+                                searchRequested = focusSearch
+                            }
+                        },
                         onEditModeChange = { startEditing = it },
                     )
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,
                         isVisible = onAppList,
                         // Settled, so the keyboard doesn't push the list around mid-swipe.
-                        focusSearch = settings.searchOnOpen && pagerState.settledPage == HomePage.AppList.ordinal,
+                        focusSearch = listSettled && (settings.searchOnOpen || searchRequested),
                         blurBehind = blur.appList,
                         webSearch = settings.webSearch,
                         letterSlider = settings.letterSlider,
+                        // With a keyboard, focus must not slip into the page beside the screen: the pager would follow it.
+                        modifier = Modifier.focusProperties { onEnter = { if (!onAppList) cancelFocusChange() } }.focusGroup(),
                     )
                 }
             }

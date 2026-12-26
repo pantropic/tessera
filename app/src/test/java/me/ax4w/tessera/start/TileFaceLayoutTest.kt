@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -141,5 +142,19 @@ class TileFaceLayoutTest {
         val to = faceContentBounds(tile, circle, padding = 6f)
         assertEquals((from.left + to.left) / 2, halfway.left, 1e-3f)
         assertEquals((from.bottom + to.bottom) / 2, halfway.bottom, 1e-3f)
+    }
+
+    /** Four tiles per row at font scale 2.0: the icon stays and the name goes, instead of only "…" being left. */
+    @Test
+    fun aNameThatWouldSqueezeOutTheIconIsLeftOut() {
+        val small = Size(66f, 66f)
+        val bigText = Size(20f, 40f)
+        assertFalse(labelFits(small, roundedSquare, metrics, bigText, mayCrowdIcon = false))
+        assertFalse(labelFits(small, circle, metrics, bigText, mayCrowdIcon = false))
+        assertTrue(labelFits(tile, roundedSquare, metrics, label, mayCrowdIcon = false))
+        assertTrue(labelFits(tile, circle, metrics, label, mayCrowdIcon = false))
+        // A prompt may push the icon aside, but never leaves the tile itself.
+        assertTrue(labelFits(small, roundedSquare, metrics, bigText, mayCrowdIcon = true))
+        assertFalse(labelFits(small, roundedSquare, metrics, Size(40f, 80f), mayCrowdIcon = true))
     }
 }

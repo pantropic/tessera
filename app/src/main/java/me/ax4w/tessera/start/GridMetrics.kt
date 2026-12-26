@@ -16,8 +16,9 @@ import me.ax4w.tessera.tiles.TilePlacement
  *
  * @property cellSize side of one grid cell, in pixels.
  * @property gap space between neighboring cells, in pixels.
+ * @property columns number of cells across the grid.
  */
-data class GridMetrics(val cellSize: Float, val gap: Float) {
+data class GridMetrics(val cellSize: Float, val gap: Float, val columns: Int = START_GRID_COLUMNS) {
 
     /** Distance from the grid origin to the start of cell [index] along one axis. */
     fun cellOffset(index: Int): Float = index * (cellSize + gap)
@@ -56,7 +57,7 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
 
         /** Metrics for a grid [width] pixels wide with [columns] cells separated by [gap] pixels. */
         fun forWidth(width: Float, gap: Float, columns: Int = START_GRID_COLUMNS): GridMetrics =
-            GridMetrics(cellSize = ((width - (columns - 1) * gap) / columns).coerceAtLeast(0f), gap = gap)
+            GridMetrics(cellSize = ((width - (columns - 1) * gap) / columns).coerceAtLeast(0f), gap = gap, columns = columns)
     }
 }
 

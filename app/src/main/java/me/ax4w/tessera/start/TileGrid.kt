@@ -37,7 +37,6 @@ import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.folderSpring
 import me.ax4w.tessera.motion.springOr
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 
 /** Height a closed panel has shrunk to, as a fraction of its open height. */
 private const val PANEL_MIN_SCALE = 0.85f
@@ -148,7 +147,7 @@ private class PanelRetainer {
  * opening panel and the tiles it pushes down with [ExpressiveEffect.Folders].
  *
  * Every tile is measured with [slotOverflow] extra room on each side, for content that overhangs
- * the tile (its edit buttons); [contentPadding] must leave at least that much room around the grid.
+ * the tile (its count badge); [contentPadding] must leave at least that much room around the grid.
  *
  * @param tiles the tiles with their grid positions.
  * @param rowCount rows used by [tiles].
@@ -268,7 +267,7 @@ internal fun TileGrid(
         val overflow = slotOverflow.roundToPx()
         val start = contentPadding.calculateStartPadding(layoutDirection).roundToPx()
         val top = contentPadding.calculateTopPadding().roundToPx()
-        val width = start + metrics.spanExtent(START_GRID_COLUMNS).roundToInt() +
+        val width = start + metrics.spanExtent(metrics.columns).roundToInt() +
             contentPadding.calculateEndPadding(layoutDirection).roundToPx()
         val panelPlan = shownPanel?.plan
         val panelShift = (panelPlan?.shift ?: 0f) * progress.value

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlin.math.abs
+
 /**
  * Reading order of tiles in a manually arranged grid, also the order they are stored in, so the
  * default packing of that order ([packTiles]) comes close to the arrangement once gaps are off.
@@ -31,7 +33,7 @@ internal fun placeStartTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMN
             unplaced += tile
             continue
         }
-        val slot = TilePlacement(tile, cell.column.coerceIn(0, lastColumn(tile, columns)), cell.row)
+        val slot = TilePlacement(tile, cell.column.coerceIn(0, lastColumn(tile, columns)), cell.row, columns)
         if (placed.any { it.overlaps(slot) }) blocked += slot else placed += slot
     }
     for (slot in blocked) placed += slot.firstFreeBelow(placed)
@@ -54,7 +56,8 @@ internal fun List<TilePlacement>.lastDropRow(draggedId: String): Int = filterNot
  * The arranged grid with the tile [id] dropped at [target] (kept inside the grid). A tile already
  * there takes the cell just vacated if it is alone and fits there; a lone tile of the same size that
  * the drop only partly covers trades places with the dropped tile instead, so nudging a tile toward
- * its neighbor swaps the two. Otherwise the tiles in the way move to just below the dropped tile,
+ * its neighbor swaps the two. A medium or bigger tile first lines up with the ones it lands on
+ * ([linedUp]). Otherwise the tiles in the way move to just below the dropped tile,
  * together and in their order, pushing whatever they land on further down, as on Windows Phone. Empty
  * rows are then removed. Returns [placements] itself when nothing moves.
  */
@@ -65,9 +68,14 @@ internal fun moveStartTile(
     columns: Int = START_GRID_COLUMNS,
 ): List<TilePlacement> {
     val current = placements.firstOrNull { it.tile.id == id } ?: return placements
-    val cell = current.clampDropCell(target, placements.lastDropRow(id), columns)
-    val moved = current.copy(column = cell.column, row = cell.row)
-    return placeStartTileAt(placements, current, moved, columns)
+    return placeStartTileAt(placements, current, placements.landing(current, target, columns), columns)
+}
+
+/** Where [current], one of these tiles, lands when dropped at [target]: inside the grid and lined up ([linedUp]). */
+private fun List<TilePlacement>.landing(current: TilePlacement, target: TileCell, columns: Int): TilePlacement {
+    val lastRow = lastDropRow(current.tile.id)
+    val dropped = current.at(current.clampDropCell(target, lastRow, columns))
+    return dropped.linedUp(current, filterNot { it.tile.id == current.tile.id }, lastRow, columns)
 }
 
 /**
@@ -76,7 +84,9 @@ internal fun moveStartTile(
  * swaps or the tiles in the way move down). The tiles it did not move keep their order; each tile it
  * moved goes right before the first unmoved one that now reads after it, so packing again only closes
  * the gaps the drop left. Dropping a wide tile above a row of small tiles keeps that row below it, where
- * an order picked by position alone would pack the small tiles beside it.
+ * an order picked by position alone would pack the small tiles beside it. If packing then pulls the dropped
+ * tile into a hole away from where it was dropped, the order that keeps it nearest is used ([nearestOrder]).
+ * A drop within the tile's own row slides the tiles between along instead of swapping ([slidOrder]).
  */
 internal fun packedOrderAfterDrop(
     placements: List<TilePlacement>,
@@ -84,6 +94,7 @@ internal fun packedOrderAfterDrop(
     target: TileCell,
     columns: Int = START_GRID_COLUMNS,
 ): List<String> {
+    slidOrder(placements, id, target, columns)?.let { return it }
     val after = moveStartTile(placements, id, target, columns)
     if (after === placements) return placements.map { it.tile.id }
     val before = placements.associate { it.tile.id to it.cell }
@@ -96,7 +107,65 @@ internal fun packedOrderAfterDrop(
         val index = order.indexOfFirst { it in unmovedIds && reads.compare(cells.getValue(it), slot.cell) > 0 }
         if (index < 0) order += slot.tile.id else order.add(index, slot.tile.id)
     }
-    return order
+    return nearestOrder(order, placements, id, cells.getValue(id), columns)
+}
+
+/**
+ * The order after a drop of [id] on tiles of its own row: it goes before them when it came from their end side and
+ * after them otherwise, so the tiles between slide over, as when inserting it there. Null if the drop is not
+ * like that, or if sliding would shuffle other rows; a tile there may only close up by a row in its own columns.
+ */
+private fun slidOrder(placements: List<TilePlacement>, id: String, target: TileCell, columns: Int): List<String>? {
+    val current = placements.firstOrNull { it.tile.id == id } ?: return null
+    val landing = placements.landing(current, target, columns)
+    val covered = placements.filter { it.tile.id != id && it.overlaps(landing) }
+    if (covered.isEmpty() || (covered + landing).any { it.row != current.row }) return null
+    val others = placements.filterNot { it.tile.id == id }
+    val towardStart = landing.column < current.column
+    val index = if (towardStart) others.indexOfFirst { it in covered } else others.indexOfLast { it in covered } + 1
+    val slid = packTiles(others.take(index).map { it.tile } + current.tile + others.drop(index).map { it.tile }, columns)
+    val before = placements.associate { it.tile.id to it.cell }
+    val othersStay = slid.all { slot ->
+        val old = before.getValue(slot.tile.id)
+        val inRow = old.row == current.row && slot.row == current.row
+        inRow || (slot.column == old.column && abs(slot.row - old.row) <= 1)
+    }
+    return if (othersStay) slid.map { it.tile.id } else null
+}
+
+/** How many cells packing may move a dropped tile away before another order is tried: as far as lining up does. */
+private const val MAX_PACKING_SHIFT = 1
+
+/**
+ * [order], or if packing it puts the tile [id] clearly away from [target], the order with [id] at the list
+ * position that packs it nearest to there, and among those the one that moves the fewest other tiles.
+ */
+private fun nearestOrder(
+    order: List<String>,
+    placements: List<TilePlacement>,
+    id: String,
+    target: TileCell,
+    columns: Int,
+): List<String> {
+    val tiles = placements.associate { it.tile.id to it.tile }
+    val before = placements.associate { it.tile.id to it.cell }
+
+    fun packed(ids: List<String>) = packTiles(ids.map(tiles::getValue), columns)
+
+    fun shift(packed: List<TilePlacement>): Int {
+        val cell = packed.first { it.tile.id == id }.cell
+        return abs(cell.column - target.column) + abs(cell.row - target.row)
+    }
+
+    if (shift(packed(order)) <= MAX_PACKING_SHIFT) return order
+    val others = order - id
+    val candidates = listOf(order) + (0..others.size).map { others.take(it) + id + others.drop(it) }
+    return candidates.minWith(
+        compareBy(
+            { shift(packed(it)) },
+            { ids -> packed(ids).count { before[it.tile.id] != it.cell } },
+        ),
+    )
 }
 
 /**
@@ -111,6 +180,39 @@ internal fun List<Tile>.withVisibleOrder(order: List<String>): List<Tile> {
     val reordered = map { if (it.id in named && next.hasNext()) byId.getValue(next.next()) else it }
     return if (reordered.map { it.id } == map { it.id }) this else reordered.withoutStartCells()
 }
+
+/** This tile starting on [cell]. */
+private fun TilePlacement.at(cell: TileCell): TilePlacement = copy(column = cell.column, row = cell.row)
+
+/**
+ * This dropped tile, moved by at most one cell each way so it lines up with the medium and bigger tiles of
+ * [others] it lands on. The grid is 1x1 so small tiles fit anywhere, but a medium tile dropped half onto its
+ * neighbors would push all of them aside and shuffle most of the screen. The nearest spot wins, then one that
+ * moves fewer tiles, then the one further from [origin], so a nudge toward a neighbor reaches it. Drops on
+ * free space or small tiles, and small tiles themselves, stay exactly where they are.
+ *
+ * @param lastRow the last row the tile may start on.
+ */
+private fun TilePlacement.linedUp(origin: TilePlacement, others: List<TilePlacement>, lastRow: Int, columns: Int): TilePlacement {
+    if (cell == origin.cell || others.none { isOffsetFrom(it) }) return this
+    val nearby = (-1..1).flatMap { dy -> (-1..1).map { dx -> TileCell(column + dx, row + dy) } }
+        .filter { it.row in 0..lastRow && it.column in 0..lastColumn(tile, columns) && it != origin.cell }
+        .map { at(it) }
+    return nearby.minWith(
+        compareBy<TilePlacement> { spot -> others.count { spot.isOffsetFrom(it) } }
+            .thenBy { it.distanceTo(this) }
+            .thenBy { spot -> others.count { it.overlaps(spot) } }
+            .thenByDescending { it.distanceTo(origin) },
+    )
+}
+
+/** Whether this tile covers part of [other] half a medium tile off, both being medium or bigger. */
+private fun TilePlacement.isOffsetFrom(other: TilePlacement): Boolean =
+    minOf(columnSpan, rowSpan, other.columnSpan, other.rowSpan) >= TileSize.Medium.rows && overlaps(other) &&
+        ((column - other.column) % 2 != 0 || (row - other.row) % 2 != 0)
+
+/** Cells between the starts of this tile and [other], along the grid. */
+private fun TilePlacement.distanceTo(other: TilePlacement): Int = abs(column - other.column) + abs(row - other.row)
 
 /** [target] kept inside the grid, at most [lastRow] for its top. */
 private fun TilePlacement.clampDropCell(target: TileCell, lastRow: Int, columns: Int = START_GRID_COLUMNS): TileCell =
@@ -171,9 +273,14 @@ private fun MutableList<TilePlacement>.pushDown(slot: TilePlacement, row: Int) {
 }
 
 /** Saves the drop at [target] and any displaced neighbors, leaving hidden tiles untouched. */
-internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visibleIds: Set<String>): List<Tile> {
-    val placements = placeStartTiles(filter { it.id in visibleIds })
-    val updated = moveStartTile(placements, id, target)
+internal fun List<Tile>.withStartTileMoved(
+    id: String,
+    target: TileCell,
+    visibleIds: Set<String>,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
+    val placements = placeStartTiles(filter { it.id in visibleIds }, columns)
+    val updated = moveStartTile(placements, id, target, columns)
     return if (updated === placements) this else withStartCells(updated)
 }
 
@@ -182,8 +289,13 @@ internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visible
  * neighbor down, leaving the two tiles in the same order, so the reordered tiles are assigned to the
  * existing slots instead, scanning forward only where a footprint no longer fits.
  */
-internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds: Set<String>): List<Tile> {
-    val slots = placeStartTiles(filter { it.id in visibleIds }).sortedWith(START_READING_ORDER)
+internal fun List<Tile>.withStartTileMovedBy(
+    id: String,
+    delta: Int,
+    visibleIds: Set<String>,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
+    val slots = placeStartTiles(filter { it.id in visibleIds }, columns).sortedWith(START_READING_ORDER)
     val from = slots.indexOfFirst { it.tile.id == id }
     if (from < 0) return this
     val to = (from + delta).coerceIn(0, slots.lastIndex)
@@ -193,11 +305,11 @@ internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds:
     var next = 0
     for ((index, tile) in ordered.withIndex()) {
         val slot = slots[index]
-        next = maxOf(next, slot.row * START_GRID_COLUMNS + slot.column.coerceAtMost(lastColumn(tile, START_GRID_COLUMNS)))
+        next = maxOf(next, slot.row * columns + slot.column.coerceAtMost(lastColumn(tile, columns)))
         while (true) {
-            val candidate = TilePlacement(tile, next % START_GRID_COLUMNS, next / START_GRID_COLUMNS)
+            val candidate = TilePlacement(tile, next % columns, next / columns, columns)
             next++
-            val fits = candidate.endColumn <= START_GRID_COLUMNS && placed.none { it.overlaps(candidate) }
+            val fits = candidate.endColumn <= columns && placed.none { it.overlaps(candidate) }
             if (!fits) continue
             placed += candidate
             break
@@ -207,15 +319,20 @@ internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds:
 }
 
 /** Resizes at the saved position when possible and saves any cells displaced by the new footprint. */
-internal fun List<Tile>.withStartTileResized(id: String, size: TileSize, visibleIds: Set<String>): List<Tile> {
+internal fun List<Tile>.withStartTileResized(
+    id: String,
+    size: TileSize,
+    visibleIds: Set<String>,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
     val resized = withTileUpdated(id) { it.copy(size = size) }
     val visible = filter { it.id in visibleIds }
     if (visible.none { it.startCell != null }) return resized
-    val placements = placeStartTiles(visible)
+    val placements = placeStartTiles(visible, columns)
     val current = placements.firstOrNull { it.tile.id == id } ?: return resized
     val tile = current.tile.copy(size = size)
-    val adjusted = current.copy(tile = tile, column = current.column.coerceAtMost(lastColumn(tile, START_GRID_COLUMNS)))
-    return resized.withStartCells(placeStartTileAt(placements, current, adjusted, START_GRID_COLUMNS))
+    val adjusted = current.copy(tile = tile, column = current.column.coerceAtMost(lastColumn(tile, columns)))
+    return resized.withStartCells(placeStartTileAt(placements, current, adjusted, columns))
 }
 
 /**
@@ -243,11 +360,17 @@ private fun List<Tile>.withStartCells(placements: List<TilePlacement>): List<Til
  * These tiles with [widget] in the slot tile [id] at [size]. With [visibleIds] (the grid with gaps) the
  * size changes like a resize ([withStartTileResized]); otherwise in place.
  */
-internal fun List<Tile>.withWidgetFilled(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>?): List<Tile> {
+internal fun List<Tile>.withWidgetFilled(
+    id: String,
+    widget: TileKind.Widget,
+    size: TileSize,
+    visibleIds: Set<String>?,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
     val filled = withTileUpdated(id) { it.copy(kind = widget) }
     return when (visibleIds) {
         null -> filled.withTileUpdated(id) { it.copy(size = size) }
-        else -> filled.withStartTileResized(id, size, visibleIds)
+        else -> filled.withStartTileResized(id, size, visibleIds, columns)
     }
 }
 
@@ -256,7 +379,7 @@ internal fun List<Tile>.withoutStartCells(): List<Tile> =
     if (none { it.startCell != null }) this else map { if (it.startCell == null) it else it.copy(startCell = null) }
 
 /** The furthest start column that still fits the tile's width. */
-private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.size.columns).coerceAtLeast(0)
+private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.size.columnsFor(columns)).coerceAtLeast(0)
 
 /** Whether two tiles share any cells. */
 private fun TilePlacement.overlaps(other: TilePlacement): Boolean =

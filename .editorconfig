@@ -34,5 +34,5 @@ ktlint_standard_argument-list-wrapping = disabled
 ktlint_standard_blank-line-between-when-conditions = disabled
 
 # Compose rules (io.nlopez.compose.rules). These CompositionLocals are deliberate: the pager relay,
-# the glass tile backdrop and the expressive motion choice reach deep into the tree.
-compose_allowed_composition_locals = LocalPageSwipeRelay,LocalGlassBackdrop,LocalExpressiveMotion
+# the glass tile backdrop, the expressive motion choice and the setting a search found reach deep into the tree.
+compose_allowed_composition_locals = LocalPageSwipeRelay,LocalGlassBackdrop,LocalExpressiveMotion,LocalFoundSetting

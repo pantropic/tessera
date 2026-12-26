@@ -91,7 +91,7 @@ internal enum class TileEmphasis {
     /** In edit mode, but another tile is selected. */
     Dimmed,
 
-    /** The tile being edited; shows the edit buttons. */
+    /** The tile being edited; the toolbar acts on it. */
     Selected,
 
     /** The tile under the finger while reordering. */
@@ -164,12 +164,11 @@ internal interface StartTileActions {
 
 /**
  * One start tile: a tonal surface clipped to the tile's shape, with the tile's content, gestures,
- * press feedback, edit-mode styling and, when selected, the unpin, resize and shape buttons on its
- * corners (and, on a folder, an app or a shortcut, an overflow menu). Shape changes morph with a spring (see [TileShapeMorph]).
+ * press feedback and edit-mode styling. What can be done with a selected tile is in the [TileToolbar]; screen
+ * readers find it on the tile too ([tileSemantics]). Shape changes morph with a spring (see [TileShapeMorph]).
  *
- * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
- * so the corner buttons can overhang the tile. The buttons sit outside the clipped surface, so on
- * round shapes they float just off the outline and stay fully visible and tappable.
+ * Fills its grid slot, which is [StartDimens.SlotOverflow] larger than the tile on every side
+ * so the count badge can overhang the tile.
  *
  * @param showLabel whether the user wants names on tiles.
  * @param badgeCorner which corner holds the notification count ([TileBadge]); the name keeps clear of it.
@@ -190,13 +189,7 @@ internal interface StartTileActions {
  *   [anchor], so where the tile is (for launching and closing apps) never includes the entrance.
  *
  * A slot with a widget has no tile surface: the widget is clipped to the system widget corner
- * radius and shows no name, and in edit mode the Shape button gives way to "Choose widget".
- *
- * The top-start corner holds an overflow menu ([tileMenuItems]): Rename and Ungroup on a folder; on an
- * app tile "Tile options" with Rename, "Add to folder", "Choose shortcuts" if it can choose them, a gallery app's
- * photo switch and a clock app's clock switch; on a shortcut "Add to folder". What is inside an open
- * folder's panel has no shape of its own: its Shape button gives way to "Remove from folder" (Unpin and
- * Resize, which toggles small and medium, stay).
+ * radius and shows no name.
  */
 @Composable
 internal fun StartTile(
@@ -269,7 +262,7 @@ internal fun StartTile(
     Box(modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                .padding(StartDimens.ControlsOverflow)
+                .padding(StartDimens.SlotOverflow)
                 .fillMaxSize()
                 .launchAnchor(anchor)
                 .tileGestures(
@@ -367,127 +360,6 @@ internal fun StartTile(
                         )
                     }
                 }
-            }
-        }
-        val showControls = emphasis == TileEmphasis.Selected
-        val controlStyle = tile.tile.size.controlStyle
-        TileCornerButton(
-            visible = showControls,
-            corner = Corner.TopEnd,
-            style = controlStyle,
-            icon = R.drawable.ic_tile_close,
-            label = stringResource(R.string.start_action_unpin),
-            onClick = { actions.onUnpin(tile) },
-        )
-        TileCornerButton(
-            visible = showControls && tile.canResize,
-            corner = Corner.BottomEnd,
-            style = controlStyle,
-            icon = R.drawable.ic_tile_resize,
-            label = stringResource(R.string.start_action_resize),
-            onClick = { actions.onResize(tile) },
-        )
-        val menuItems = tileMenuItems(tile, canChooseShortcuts, actions)
-        var menuOpen by remember(showControls) { mutableStateOf(false) }
-        TileCornerButton(
-            visible = showControls && menuItems.isNotEmpty(),
-            corner = Corner.TopStart,
-            style = controlStyle,
-            icon = R.drawable.ic_tile_more,
-            label = stringResource(if (tile.folder != null) R.string.folder_action_more else R.string.start_action_tile_options),
-            onClick = { menuOpen = true },
-        )
-        if (menuItems.isNotEmpty()) {
-            TileMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, items = menuItems)
-        }
-        // Widgets and what is in a folder are never shaped: a widget slot gets the widget picker and a
-        // folder's child "Remove from folder" in the Shape button's place.
-        if (tile.widgetSlot != null) {
-            TileCornerButton(
-                visible = showControls,
-                corner = Corner.BottomStart,
-                style = controlStyle,
-                icon = R.drawable.ic_tile_widget,
-                label = stringResource(R.string.widget_action_choose),
-                onClick = { actions.onChooseWidget(tile) },
-            )
-        } else if (tile.parentFolderId != null) {
-            TileCornerButton(
-                visible = showControls,
-                corner = Corner.BottomStart,
-                style = controlStyle,
-                icon = R.drawable.ic_tile_folder_remove,
-                label = stringResource(R.string.folder_action_remove),
-                onClick = { actions.onRemoveFromFolder(tile) },
-            )
-        } else {
-            TileCornerButton(
-                visible = showControls,
-                corner = Corner.BottomStart,
-                style = controlStyle,
-                icon = R.drawable.ic_tile_shape,
-                label = stringResource(R.string.start_action_change_shape),
-                onClick = { actions.onChangeShape(tile) },
-            )
-        }
-    }
-}
-
-/** One entry of a tile's overflow menu ([TileMenu]). */
-private class TileMenuItem(val label: String, val onClick: () -> Unit)
-
-/**
- * What the selected [tile]'s overflow menu offers, or nothing if it has no menu: Rename and Ungroup for
- * a folder; for an app tile (also inside a folder) Rename, "Add to folder" on the grid, "Choose shortcuts" if it can, the
- * photo switch of a gallery app and the clock switch of a clock app; "Add to folder" for a pinned
- * shortcut on the grid.
- */
-@Composable
-private fun tileMenuItems(tile: StartTileUi, canChooseShortcuts: Boolean, actions: StartTileActions): List<TileMenuItem> {
-    val addToFolder = TileMenuItem(stringResource(R.string.folder_action_add)) {
-        actions.onAddToFolder(tile)
-    }.takeIf { tile.canAddToFolder }
-    return when {
-        tile.folder != null -> listOf(
-            TileMenuItem(stringResource(R.string.folder_action_rename)) { actions.onRename(tile) },
-            TileMenuItem(stringResource(R.string.folder_action_ungroup)) { actions.onUngroup(tile) },
-        )
-        tile.tile.kind is TileKind.App -> listOfNotNull(
-            TileMenuItem(stringResource(R.string.applist_rename)) { actions.onRename(tile) },
-            addToFolder,
-            TileMenuItem(stringResource(R.string.start_action_choose_shortcuts)) { actions.onChooseShortcuts(tile) }
-                .takeIf { canChooseShortcuts },
-            tile.slideshowChoice?.let { on ->
-                TileMenuItem(stringResource(if (on) R.string.photos_action_turn_off else R.string.photos_action_turn_on)) {
-                    actions.onTogglePhotos(tile)
-                }
-            },
-            tile.clockChoice?.let { on ->
-                TileMenuItem(stringResource(if (on) R.string.clock_action_turn_off else R.string.clock_action_turn_on)) {
-                    actions.onToggleClock(tile)
-                }
-            },
-        )
-        else -> listOfNotNull(addToFolder)
-    }
-}
-
-/**
- * The overflow menu of a selected tile, anchored at its top-start corner button. Every item closes the
- * menu first.
- */
-@Composable
-private fun BoxScope.TileMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<TileMenuItem>) {
-    Box(Modifier.align(Alignment.TopStart).size(StartDimens.ControlTouchSize)) {
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-            items.forEach { item ->
-                DropdownMenuItem(
-                    text = { Text(item.label) },
-                    onClick = {
-                        onDismiss()
-                        item.onClick()
-                    },
-                )
             }
         }
     }
@@ -701,49 +573,3 @@ private val TileSize.labelRes: Int
         TileSize.FullWidth -> R.string.start_tile_size_full_width
         TileSize.FullWidthTall -> R.string.start_tile_size_full_width_tall
     }
-
-/**
- * The corners of a tile's slot that hold edit buttons.
- *
- * @property alignment where the button's touch target sits in the slot.
- * @property outwardX which way is out of the tile along x: -1 towards the start edge, 1 towards the end edge.
- * @property outwardY which way is out of the tile along y: -1 up, 1 down.
- */
-private enum class Corner(val alignment: Alignment, val outwardX: Int, val outwardY: Int) {
-    TopStart(Alignment.TopStart, -1, -1),
-    TopEnd(Alignment.TopEnd, 1, -1),
-    BottomStart(Alignment.BottomStart, -1, 1),
-    BottomEnd(Alignment.BottomEnd, 1, 1),
-}
-
-/**
- * A small circular edit button that pops in on a selected tile's [corner]. Its 48dp touch target
- * is centered [StartDimens.ControlInset] inside the tile corner (the slot's corner); the circle
- * itself is drawn per [style], on small tiles smaller and shifted outwards.
- */
-@Composable
-private fun BoxScope.TileCornerButton(
-    visible: Boolean,
-    corner: Corner,
-    style: ControlStyle,
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-) {
-    val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(corner.alignment),
-        enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
-        exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-    ) {
-        Box(Modifier.size(StartDimens.ControlTouchSize), contentAlignment = Alignment.Center) {
-            val buttonModifier = Modifier
-                .offset(style.outwardShift * corner.outwardX, style.outwardShift * corner.outwardY)
-                .size(style.buttonSize)
-            FilledTonalIconButton(onClick = onClick, modifier = buttonModifier) {
-                Icon(painter = painterResource(icon), contentDescription = label, modifier = Modifier.size(style.iconSize))
-            }
-        }
-    }
-}

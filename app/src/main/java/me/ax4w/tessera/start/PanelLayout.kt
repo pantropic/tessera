@@ -3,7 +3,6 @@ package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TilePlacement
 
 /**
@@ -75,26 +74,26 @@ internal fun planPanel(
 }
 
 /**
- * How far the content must scroll so the panel's bottom edge is visible, without hiding its top edge
- * under [safeTop]. Zero if the panel already fits.
+ * How far the content must scroll so the bottom edge of an open panel or a selected tile is visible,
+ * without hiding its top edge under [safeTop]. Zero if it already fits.
  *
- * @param panelTop panel's top edge in scroll-content pixels.
- * @param panelBottom panel's bottom edge in scroll-content pixels.
+ * @param top the top edge in scroll-content pixels.
+ * @param bottom the bottom edge in scroll-content pixels.
  * @param scroll current scroll offset.
  * @param viewportBottom bottom of the visible area, in viewport pixels (above the navigation bar).
  * @param safeTop top of the visible area, in viewport pixels (below the status bar).
- * @param margin breathing room kept below the panel.
+ * @param margin breathing room kept around it.
  */
-internal fun scrollToRevealPanel(
-    panelTop: Float,
-    panelBottom: Float,
+internal fun scrollToReveal(
+    top: Float,
+    bottom: Float,
     scroll: Float,
     viewportBottom: Float,
     safeTop: Float,
     margin: Float,
 ): Float {
-    val toShowBottom = panelBottom + margin - (scroll + viewportBottom)
-    val toKeepTop = panelTop - margin - (scroll + safeTop)
+    val toShowBottom = bottom + margin - (scroll + viewportBottom)
+    val toKeepTop = top - margin - (scroll + safeTop)
     return toShowBottom.coerceAtMost(toKeepTop).coerceAtLeast(0f)
 }
 
@@ -106,6 +105,6 @@ internal fun scrollToRevealPanel(
 internal fun panelDragBounds(metrics: GridMetrics, childRows: Int, tileSize: Size): Rect = Rect(
     left = 0f,
     top = 0f,
-    right = metrics.spanExtent(START_GRID_COLUMNS) - tileSize.width,
+    right = metrics.spanExtent(metrics.columns) - tileSize.width,
     bottom = metrics.gridHeight(childRows) - tileSize.height,
 )

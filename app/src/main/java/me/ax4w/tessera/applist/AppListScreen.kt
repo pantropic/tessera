@@ -97,7 +97,7 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
  * @param isVisible whether this page is the current pager page; the keyboard is dismissed
  *   when it stops being so.
  * @param focusSearch whether the search field should take focus and open the keyboard now; true
- *   once the user has swiped here with the "open keyboard for search" setting on.
+ *   after tapping Search or opening the list with "Open keyboard for search" turned on.
  * @param blurBehind whether the wallpaper shows blurred behind the list (the system is blurring
  *   the window's background); the surface then turns translucent so the blur can be seen.
  * @param webSearch whether search offers a web search ([webSearchUrl]) in the default browser: a

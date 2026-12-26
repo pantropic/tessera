@@ -9,7 +9,10 @@ private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 private enum class MatchRank { Prefix, WordPrefix, Substring, Initials }
 
 /** Lowercases and strips accents so matching ignores case and diacritics. */
-private fun normalizeForSearch(text: String): String = foldAccents(text).lowercase(Locale.ROOT)
+internal fun normalizeForSearch(text: String): String = foldAccents(text).lowercase(Locale.ROOT)
+
+/** The words of [text], normalized for searching ([normalizeForSearch]). */
+internal fun searchWords(text: String): List<String> = normalizeForSearch(text).split(NON_WORD).filter { it.isNotEmpty() }
 
 /**
  * Ranks how well [label] matches the already normalized [query], or null if it does not.
@@ -19,7 +22,7 @@ private fun normalizeForSearch(text: String): String = foldAccents(text).lowerca
  */
 private fun matchRank(label: String, query: String): MatchRank? {
     val normalized = normalizeForSearch(label)
-    val words = normalized.split(NON_WORD).filter { it.isNotEmpty() }
+    val words = searchWords(label)
     val initials = words.map { it.first() }.joinToString("")
     return when {
         normalized.startsWith(query) -> MatchRank.Prefix

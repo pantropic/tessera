@@ -64,8 +64,11 @@ internal fun badgeCenter(anchor: Offset, width: Float, height: Float, inset: Flo
 }
 
 /**
- * How far a badge [badgeWidth] wide, centered at [center] (from [badgeCenter]), reaches into a tile of
- * [tileWidth] from the side edge it hangs over. The tile's name keeps clear of that much.
+ * How far the badge reaches into the tile from its nearest edge. Only [overflow] can hang outside
+ * the tile, so a wide count can move farther in than its outline anchor suggests.
  */
-internal fun badgeReach(center: Offset, tileWidth: Float, badgeWidth: Float): Float =
-    min(center.x, tileWidth - center.x) + badgeWidth / 2f
+internal fun badgeReach(center: Offset, tileWidth: Float, badgeWidth: Float, overflow: Float): Float {
+    val width = min(badgeWidth, tileWidth + 2 * overflow)
+    val anchored = min(center.x, tileWidth - center.x) + width / 2f
+    return maxOf(anchored, width - overflow).coerceAtMost(tileWidth)
+}

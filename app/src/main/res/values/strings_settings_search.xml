@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- User-visible text of the search on the main settings page. -->
+<resources>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No settings found</string>
+    <!-- Where a found setting is: %1$s is a page, %2$s a page inside it, e.g. "Colors › Colors from music". -->
+    <string name="settings_search_path">%1$s › %2$s</string>
+
+    <!-- Never shown: other words people may type to find a setting, separated by commas. Translate freely. -->
+    <string name="settings_keywords_theme">dark mode, light mode, night, day, appearance</string>
+    <string name="settings_keywords_wallpaper_colors">material you, dynamic color, monet, accent</string>
+    <string name="settings_keywords_color_theme">palette, custom colors, scheme, accent, monochrome, black</string>
+    <string name="settings_keywords_tile_color">accent, single color</string>
+    <string name="settings_keywords_music">song, cover, album art, spotify, player, media</string>
+    <string name="settings_keywords_background">wallpaper, solid color</string>
+    <string name="settings_keywords_dim">darken, brightness</string>
+    <string name="settings_keywords_glass">transparent, translucent, opacity, see-through</string>
+    <string name="settings_keywords_theme_icons">monochrome, tint, themed icons, colorful</string>
+    <string name="settings_keywords_app_icons">change icon, custom icon, single app</string>
+    <string name="settings_keywords_motion">animation, effects, speed, bounce, spring</string>
+    <string name="settings_keywords_tiles_per_row">density, columns, grid size, tile size, bigger, smaller</string>
+    <string name="settings_keywords_tile_spacing">gap, margin, padding, distance</string>
+    <string name="settings_keywords_tile_gaps">free placement, arrange, empty space, gaps</string>
+    <string name="settings_keywords_labels">names, app names, text, title</string>
+    <string name="settings_keywords_web_search">duckduckgo, browser, internet, google</string>
+    <string name="settings_keywords_letter_slider">alphabet, scroll bar, index</string>
+    <string name="settings_keywords_hidden_apps">hide, unhide, secret</string>
+    <string name="settings_keywords_notifications">badge, count, dot, messages, unread</string>
+    <string name="settings_keywords_photos">gallery, pictures, images, folder, album</string>
+    <string name="settings_keywords_weather_location">city, place, gps, position</string>
+    <string name="settings_keywords_units">celsius, fahrenheit, degrees</string>
+    <string name="settings_keywords_backup">export, import, save, restore, transfer, reset</string>
+    <string name="settings_keywords_changelog">updates, release notes, changelog</string>
+    <string name="settings_keywords_report">bug, issue, feedback, help, contact</string>
+</resources>

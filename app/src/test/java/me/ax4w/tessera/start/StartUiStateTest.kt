@@ -8,6 +8,7 @@ import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileColorMode
+import me.ax4w.tessera.settings.TilesPerRow
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
@@ -26,9 +27,9 @@ import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.tiles.withVisibleOrder
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
-import me.ax4w.tessera.widgets.WIDGET_SIZES
 import me.ax4w.tessera.widgets.WidgetFacts
 import me.ax4w.tessera.widgets.WidgetLimits
+import me.ax4w.tessera.widgets.widgetSizes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -44,6 +45,133 @@ class StartUiStateTest {
 
     /** The ids of the tiles in this state, in order. */
     private fun StartUiState.ids() = tiles.map { it.tile.id }
+
+    @Test
+    fun threeMediumTilesFitByDefaultAndTheChoiceSetsTheGrid() {
+        val apps = List(8) { tile(it.toString()) }
+        for (choice in TilesPerRow.entries) {
+            val count = choice.count
+            val settings = LauncherSettings(tilesPerRow = choice)
+            val state = buildStartUiState(apps, emptyMap(), EditState(), settings)
+            assertEquals(count, state.tiles.count { it.placement.row == 0 })
+            assertEquals(count * 2, state.grid.columns)
+            assertEquals(state.grid.extent(count * 2), state.grid.widthOf(TileSize.FullWidth))
+        }
+    }
+
+    @Test
+    fun sideButtonsNeedTwoTilesPerRowAndAtLeastOneVisibleButton() {
+        val large = LauncherSettings(tilesPerRow = TilesPerRow.Two)
+        fun beside(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).buttonsBesideTiles
+        assertFalse(beside(large))
+        val enabled = large.copy(buttonsBesideTiles = true)
+        assertTrue(beside(enabled))
+        assertTrue(beside(enabled.copy(showSettingsButton = false)))
+        assertTrue(beside(enabled.copy(showAllAppsButton = false)))
+        assertFalse(beside(enabled.copy(showSettingsButton = false, showAllAppsButton = false)))
+        assertFalse(beside(enabled.copy(tilesPerRow = TilesPerRow.Three)))
+        assertFalse(beside(enabled.copy(tilesPerRow = TilesPerRow.Four)))
+    }
+
+    @Test
+    fun searchCanBeTheOnlyButtonWithAnyTilesPerRow() {
+        for (choice in TilesPerRow.entries) {
+            val settings = LauncherSettings(
+                tilesPerRow = choice,
+                buttonsBesideTiles = true,
+                showSettingsButton = false,
+                showSearchButton = true,
+                showAllAppsButton = false,
+            )
+            val state = buildStartUiState(stored, labels, EditState(), settings)
+            assertTrue(state.showSearchButton)
+            assertEquals(choice == TilesPerRow.Two, state.buttonsBesideTiles)
+        }
+    }
+
+    @Test
+    fun onlyWideRoundedClocksWithTwoTilesPerRowUseSmallerContent() {
+        val tiles = listOf(
+            tile("wide", TileSize.Wide),
+            tile("pill", TileSize.Wide).copy(shape = TileShape.Pill),
+            tile("medium", TileSize.Medium),
+            tile("large", TileSize.Large),
+            tile("small", TileSize.Small),
+        )
+        for (choice in TilesPerRow.entries) {
+            for (beside in listOf(false, true)) {
+                val settings = LauncherSettings(tilesPerRow = choice, buttonsBesideTiles = beside)
+                val state = buildStartUiState(tiles, emptyMap(), EditState(), settings)
+                for (tile in state.tiles) {
+                    val reduced = choice == TilesPerRow.Two && tile.tile.id == "wide"
+                    assertEquals(if (reduced) 0.95f else 1f, tile.clockContentScale)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun sideButtonsKeepTwoMediumTilesAcrossAndScaleBadgesAgainstTheFullScreen() {
+        val settings = LauncherSettings(tilesPerRow = TilesPerRow.Two, buttonsBesideTiles = true)
+        val width = 360f - SIDE_BUTTON_SPACE_DP
+        val large = GridMetrics.forWidth(width, 8f, 4)
+        val grid = GridDp(large.cellSize, large.gap, large.columns)
+        val state = buildStartUiState(List(3) { tile(it.toString()) }, emptyMap(), EditState(), settings, grid = grid)
+        assertEquals(2, state.tiles.count { it.placement.row == 0 })
+        assertEquals(width, state.grid.widthOf(TileSize.FullWidth), 0.001f)
+        val reference = GridMetrics.forWidth(360f, 8f, 6).spanExtent(2)
+        assertEquals(large.spanExtent(2), reference * state.tiles.first().badgeScale, 0.001f)
+    }
+
+    @Test
+    fun badgesGrowOnlyWithTwoTilesPerRow() {
+        for (choice in TilesPerRow.entries - TilesPerRow.Two) {
+            val state = buildStartUiState(listOf(tile("a")), emptyMap(), EditState(), LauncherSettings(tilesPerRow = choice))
+            assertEquals(1f, state.tiles.single().badgeScale)
+        }
+    }
+
+    @Test
+    fun badgesOfBigTilesKeepTheMediumRatioIncludingTileSpacing() {
+        val settings = LauncherSettings(tilesPerRow = TilesPerRow.Two)
+        for (gap in listOf(4f, 8f, 14f)) {
+            val large = GridMetrics.forWidth(360f, gap, 4)
+            val medium = GridMetrics.forWidth(360f, gap, 6)
+            val grid = GridDp(large.cellSize, gap, 4)
+            for (size in listOf(TileSize.Small, TileSize.Medium, TileSize.Wide, TileSize.Large)) {
+                val state = buildStartUiState(listOf(tile("a", size)), emptyMap(), EditState(), settings, grid = grid)
+                val scale = state.tiles.single().badgeScale
+                assertEquals(large.spanExtent(size.rows), medium.spanExtent(size.rows) * scale, 0.001f)
+            }
+        }
+    }
+
+    @Test
+    fun twoTilesPerRowOfferEachWidgetFootprintOnce() {
+        val settings = LauncherSettings(tilesPerRow = TilesPerRow.Two)
+        for (size in listOf(TileSize.Wide, TileSize.FullWidth)) {
+            val widget = Tile("widget", TileKind.Widget("widget"), size)
+            val state = buildStartUiState(listOf(widget), emptyMap(), EditState(), settings)
+            val sizes = state.tiles.single().allowedSizes.orEmpty()
+            assertTrue(size in sizes)
+            assertEquals(sizes.size, sizes.distinctBy { it.columnsFor(4) to it.rows }.size)
+        }
+    }
+
+    @Test
+    fun savedTilesAndFullWidthWidgetsFitAfterChangingTilesPerRow() {
+        val apps = listOf(tile("a"), tile("b"))
+        val moved = apps.withStartTileMoved("b", TileCell(6, 0), setOf("a", "b"), columns = 8)
+        val tiles = moved + Tile("widget", TileKind.Widget("widget"), TileSize.FullWidthTall)
+        for (choice in TilesPerRow.entries) {
+            val settings = LauncherSettings(tilesPerRow = choice, tileGaps = true)
+            val state = buildStartUiState(tiles, emptyMap(), EditState(), settings)
+            val slots = state.tiles.map { it.placement }
+            assertEquals(choice.columns - 2, slots.single { it.tile.id == "b" }.column)
+            assertEquals(choice.columns, slots.single { it.tile.id == "widget" }.columnSpan)
+            assertEquals(2, slots.single { it.tile.id == "widget" }.row)
+        }
+    }
 
     @Test
     fun everythingIsVisibleWhileAppsAreLoading() {
@@ -88,10 +216,10 @@ class StartUiStateTest {
     @Test
     fun dragPreviewReordersButKeepsColors() {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
-        // Dropped on the weather tile, the two swap.
+        // Dropped on the weather tile in the same row, the others slide over.
         val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
 
-        assertEquals(listOf("b", "a", "weather"), dragging.ids())
+        assertEquals(listOf("b", "weather", "a"), dragging.ids())
         assertEquals(
             resting.tiles.associate { it.tile.id to it.colorRole },
             dragging.tiles.associate { it.tile.id to it.colorRole },
@@ -115,7 +243,7 @@ class StartUiStateTest {
         assertFalse(buildStartUiState(stored, labels, EditState(), LauncherSettings(showTileLabels = false)).showTileLabels)
     }
 
-    /** The buttons below the tiles show by default and hide one at a time. */
+    /** Settings and All apps show by default and can be hidden independently. */
     @Test
     fun buttonSettingsArePassedThrough() {
         val shown = buildStartUiState(stored, labels, EditState())
@@ -177,7 +305,7 @@ class StartUiStateTest {
     @Test
     fun committedMoveMatchesThePreview() {
         val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
-        val committedStored = stored.withVisibleOrder(listOf("b", "a", "weather"))
+        val committedStored = stored.withVisibleOrder(listOf("b", "weather", "a"))
         val committed =
             buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
         assertEquals(preview.ids(), committed.ids())
@@ -209,7 +337,7 @@ class StartUiStateTest {
         val state = buildStartUiState(listOf(emptySlot), emptyMap(), EditState())
         val ui = state.tiles.single()
         assertEquals(TilePrompt.ChooseWidget, ui.prompt)
-        assertEquals(WIDGET_SIZES, ui.allowedSizes)
+        assertEquals(GridDp.Typical.widgetSizes(), ui.allowedSizes)
         assertTrue(ui.canResize)
         assertNull(ui.widgetLabel)
     }
@@ -316,14 +444,14 @@ class StartUiStateTest {
     }
 
     @Test
-    fun fixedColorAppliesToGridFolderTilesAndButtonsBelowTheGrid() {
+    fun fixedColorAppliesToGridFolderTilesAndStartButtons() {
         val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")))))
         val tiles = listOf(folder, weather)
         val defaults = buildStartUiState(tiles, labels, EditState(), openFolderId = "f")
         assertTrue(defaults.tiles.map { it.colorRole }.toSet().size > 1)
         assertTrue(defaults.openFolder!!.children.map { it.colorRole }.toSet().size > 1)
 
-        assertEquals(TileColorRole.Secondary, defaults.bottomButtonColorRole)
+        assertEquals(TileColorRole.Secondary, defaults.buttonColorRole)
 
         for (mode in TileColorMode.entries.filter { it != TileColorMode.Mixed }) {
             val role = mode.sharedRole!!
@@ -331,7 +459,7 @@ class StartUiStateTest {
             val uniform = buildStartUiState(tiles, labels, EditState(), settings, openFolderId = "f")
             assertEquals(listOf(role, role), uniform.tiles.map { it.colorRole })
             assertEquals(listOf(role, role), uniform.openFolder!!.children.map { it.colorRole })
-            assertEquals(role, uniform.bottomButtonColorRole)
+            assertEquals(role, uniform.buttonColorRole)
         }
     }
 

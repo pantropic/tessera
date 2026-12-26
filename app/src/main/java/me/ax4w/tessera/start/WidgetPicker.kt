@@ -158,7 +158,7 @@ private fun WidgetEntryRow(entry: WidgetProviderEntry, appIcon: ImageBitmap?, gr
         Column {
             Text(text = entry.label, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                text = stringResource(R.string.widget_default_size, size.columns, size.rows),
+                text = stringResource(R.string.widget_default_size, size.columnsFor(grid.columns), size.rows),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

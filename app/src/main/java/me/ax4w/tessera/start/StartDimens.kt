@@ -1,38 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.ax4w.tessera.tiles.TileSize
 
-/**
- * How the edit buttons on a selected tile's corners look.
- *
- * @property buttonSize visible diameter of a button.
- * @property iconSize size of the icon inside it.
- * @property outwardShift how far the visible circle sits further out of the tile's corner than the
- *   center of its touch target.
- */
-internal data class ControlStyle(val buttonSize: Dp, val iconSize: Dp, val outwardShift: Dp)
+/** Grid margin in dp, shared by screen measurement and badge sizing. */
+private const val OUTER_PADDING_DP = 16f
 
-/** The edit button style of tiles of this size. */
-internal val TileSize.controlStyle: ControlStyle
-    get() = if (this == TileSize.Small) StartDimens.SmallControls else StartDimens.Controls
+/** Width of a side button's touch target in dp. */
+private const val SIDE_BUTTON_SIZE_DP = 48f
+
+/** Width the start buttons take from the grid while they sit beside it. */
+internal const val SIDE_BUTTON_SPACE_DP = SIDE_BUTTON_SIZE_DP + OUTER_PADDING_DP
 
 /** Sizes and visual constants of the start screen, kept together so they stay consistent. */
 internal object StartDimens {
 
     /** Space between the screen edges and the grid. */
-    val OuterPadding = 16.dp
+    val OuterPadding = OUTER_PADDING_DP.dp
+
+    /** Width of the start buttons beside the tiles, including their touch targets. */
+    val SIDE_BUTTON_SIZE = SIDE_BUTTON_SIZE_DP.dp
 
     /** Extra space between the status bar and the first row. */
     val TopSpacing = 24.dp
 
-    /** Space below the "All apps" button, above the navigation bar. */
+    /** Space below the start screen content, above the navigation bar. */
     val BottomSpacing = 24.dp
 
-    /** Space between the "All apps" button and the settings button next to it. */
-    val BottomButtonSpacing = 8.dp
+    /** Space between adjacent start buttons in either layout. */
+    val ButtonSpacing = 8.dp
 
     /**
      * Corner radius of rounded-square medium and wide tiles, as a fraction of the tile's shorter
@@ -87,31 +83,24 @@ internal object StartDimens {
 
     /**
      * How far the count badge's center sits inside the tile's outline, along its corner's diagonal. A
-     * little more than the edit buttons' inset, so about a third of the badge pokes out.
+     * little inside, so about a third of the badge pokes out.
      */
     val BadgeInset = 3.dp
 
-    /** Touch target of the edit buttons (Material minimum), on every tile size. */
-    val ControlTouchSize = 48.dp
-
-    /** Look of the edit buttons on medium and larger tiles. */
-    val Controls = ControlStyle(buttonSize = 36.dp, iconSize = 20.dp, outwardShift = 0.dp)
-
     /**
-     * Look of the edit buttons on small tiles, where four full-size ones nearly cover the tile:
-     * smaller circles, pushed 4dp further out of the corner inside their unchanged 48dp touch targets
-     * (the outermost 4dp of a target lies outside the tile's slot and cannot be hit).
+     * Room around each tile inside its layout slot, where the count badge can overhang the tile. Also how far
+     * past the tile's edge a badge may reach.
      */
-    val SmallControls = ControlStyle(buttonSize = 28.dp, iconSize = 16.dp, outwardShift = 4.dp)
+    val SlotOverflow = 16.dp
 
-    /** How far a control's center sits inside the tile's corner. */
-    val ControlInset = 8.dp
+    /** Distance of the edit toolbar from the navigation bar and the screen's sides. */
+    val ToolbarMargin = 16.dp
 
-    /**
-     * Room reserved around each tile for its edit buttons' touch targets, so they stay inside the
-     * tile's layout slot (and thus hit-testable) even where they overhang the tile.
-     */
-    val ControlsOverflow = ControlTouchSize / 2 - ControlInset
+    /** Space around the edit toolbar's buttons. */
+    val ToolbarPadding = 8.dp
+
+    /** Room the edit toolbar takes above the navigation bar: a 48dp button, its padding and its margins. */
+    val ToolbarSpace = 48.dp + ToolbarPadding * 2 + ToolbarMargin * 2
 
     /** Height of the strip above an open folder's apps that holds its name. */
     val PanelHeaderHeight = 48.dp
@@ -121,8 +110,7 @@ internal object StartDimens {
 
     /**
      * Space below an open folder's apps, equal to the card's margin beside them ([OuterPadding] minus
-     * [PanelCardInset]), so the apps sit evenly inside the card. A selected app's edit buttons may
-     * reach slightly past the card here, as they do at the sides.
+     * [PanelCardInset]), so the apps sit evenly inside the card.
      */
     val PanelBottomPadding = OuterPadding - PanelCardInset
 

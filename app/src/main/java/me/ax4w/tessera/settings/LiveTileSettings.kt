@@ -20,8 +20,8 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.photos.PhotoSource
 
 /**
- * The Live tiles page: notification previews (with the way to grant access when they need it), the
- * photo slideshow and its source, now playing covers and the weather forecast faces.
+ * The Live tiles page: the photo slideshow and its source, now playing covers (with the way to grant
+ * notification access when they need it) and the weather forecast faces.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChoosePhotoFolder opens the folder picker for the photo slideshow.
@@ -32,25 +32,6 @@ internal fun LiveTileSettingsScreen(onBack: () -> Unit, onChoosePhotoFolder: () 
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     SettingsTopicScreen(SettingsPage.LiveTiles, onBack) {
-        SingleChoiceSettingItem(
-            title = stringResource(R.string.settings_notifications),
-            options = NotificationDisplay.entries,
-            selected = settings.notificationDisplay,
-            onSelect = viewModel::setNotificationDisplay,
-            label = { stringResource(it.labelRes()) },
-        )
-        if (settings.notificationDisplay != NotificationDisplay.Off) {
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_badge_position),
-                options = BadgeCorner.entries,
-                selected = settings.badgeCorner,
-                onSelect = viewModel::setBadgeCorner,
-                label = { stringResource(it.labelRes(rtl)) },
-                glyph = { BadgePreview(it, rtl) },
-            )
-        }
-        NotificationAccessItems(needed = settings.notificationDisplay != NotificationDisplay.Off || settings.liveMedia)
         SwitchSettingItem(
             title = stringResource(R.string.settings_live_photos),
             supportingText = stringResource(R.string.settings_live_photos_summary),
@@ -70,6 +51,7 @@ internal fun LiveTileSettingsScreen(onBack: () -> Unit, onChoosePhotoFolder: () 
             checked = settings.liveMedia,
             onCheckedChange = viewModel::setLiveMedia,
         )
+        NotificationAccessItems(needed = settings.liveMedia)
         SwitchSettingItem(
             title = stringResource(R.string.settings_live_weather),
             supportingText = stringResource(R.string.settings_live_weather_summary),
@@ -79,7 +61,41 @@ internal fun LiveTileSettingsScreen(onBack: () -> Unit, onChoosePhotoFolder: () 
     }
 }
 
-/** Short name of this display in the "Notifications" choice. */
+/**
+ * The Notifications page: what app tiles show of their notifications, the way to grant access when that needs
+ * it, and where the count sits.
+ *
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun NotificationSettingsScreen(onBack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsTopicScreen(SettingsPage.Notifications, onBack) {
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_notifications),
+            supportingText = stringResource(R.string.settings_notifications_summary),
+            options = NotificationDisplay.entries,
+            selected = settings.notificationDisplay,
+            onSelect = viewModel::setNotificationDisplay,
+            label = { stringResource(it.labelRes()) },
+        )
+        if (settings.notificationDisplay != NotificationDisplay.Off) {
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_badge_position),
+                options = BadgeCorner.entries,
+                selected = settings.badgeCorner,
+                onSelect = viewModel::setBadgeCorner,
+                label = { stringResource(it.labelRes(rtl)) },
+                glyph = { BadgePreview(it, rtl) },
+            )
+        }
+        NotificationAccessItems(needed = settings.notificationDisplay != NotificationDisplay.Off)
+    }
+}
+
+/** Short name of this display in the "Notifications on tiles" choice. */
 @StringRes
 private fun NotificationDisplay.labelRes(): Int = when (this) {
     NotificationDisplay.Previews -> R.string.settings_notifications_previews

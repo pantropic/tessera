@@ -12,8 +12,8 @@ import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
+import me.ax4w.tessera.settings.TilesPerRow
 import me.ax4w.tessera.tiles.FolderableKind
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
@@ -33,9 +33,9 @@ import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
-import me.ax4w.tessera.widgets.WIDGET_SIZES
 import me.ax4w.tessera.widgets.WidgetFacts
 import me.ax4w.tessera.widgets.allowedWidgetSizes
+import me.ax4w.tessera.widgets.widgetSizes
 
 /**
  * One tile as the start screen draws it.
@@ -54,6 +54,8 @@ import me.ax4w.tessera.widgets.allowedWidgetSizes
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
  * @property parentFolderId for an app or shortcut shown in an open folder's panel, the folder tile's id; null
  *   for tiles on the grid.
+ * @property clockContentScale scale of the visible clock and its available width.
+ * @property badgeScale size of the count badge relative to its default size.
  * @property isOpen whether this is a folder whose panel is open.
  */
 @Immutable
@@ -67,6 +69,8 @@ data class StartTileUi(
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
     val parentFolderId: String? = null,
+    val clockContentScale: Float = 1f,
+    val badgeScale: Float = 1f,
     val isOpen: Boolean = false,
 ) {
     /** The underlying tile. */
@@ -117,9 +121,11 @@ data class OpenFolderUi(
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
- * @property bottomButtonColorRole palette role for both buttons below the grid.
- * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
- * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
+ * @property buttonColorRole palette role for the start buttons.
+ * @property buttonsBesideTiles whether to reserve a column for the visible start buttons.
+ * @property showSettingsButton whether the round settings button shows (a user setting).
+ * @property showSearchButton whether the app search button shows.
+ * @property showAllAppsButton whether the "All apps" button shows (a user setting).
  * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
  * @property badgeCorner which corner holds the notification count.
  * @property themeTileShortcuts whether those shortcut buttons' icons follow the icon theme (a user setting).
@@ -143,8 +149,10 @@ data class StartUiState(
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
-    val bottomButtonColorRole: TileColorRole = TileColorRole.Secondary,
+    val buttonColorRole: TileColorRole = TileColorRole.Secondary,
+    val buttonsBesideTiles: Boolean = false,
     val showSettingsButton: Boolean = true,
+    val showSearchButton: Boolean = false,
     val showAllAppsButton: Boolean = true,
     val largeTileShortcuts: Boolean = true,
     val badgeCorner: BadgeCorner = BadgeCorner.TopEnd,
@@ -263,7 +271,7 @@ internal fun buildStartUiState(
     photos: PhotoTileState = PhotoTileState(),
     grid: GridDp = GridDp.Typical,
     widgets: (TileKind.Widget) -> WidgetFacts? = { null },
-    columns: Int = START_GRID_COLUMNS,
+    columns: Int = settings.tilesPerRow.columns,
     openFolderId: String? = null,
     shortcuts: Map<ShortcutKey, String>? = null,
     clockApps: HandlerInfo = HandlerInfo(),
@@ -273,6 +281,9 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
+    val buttonsBesideTiles = settings.buttonsBesideTiles && settings.tilesPerRow == TilesPerRow.Two &&
+        (settings.showSettingsButton || settings.showSearchButton || settings.showAllAppsButton)
+    val measuredGrid = grid.copy(columns = columns)
     val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
     val roles = assignColorRoles(committed, columns, sharedColor)
     val draggedOnGrid = selectedId?.takeIf { id -> visible.any { it.id == id } }
@@ -291,6 +302,15 @@ internal fun buildStartUiState(
         val widget = placement.tile.kind as? TileKind.Widget
         val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
         return StartTileUi(
+            clockContentScale = if (
+                columns == TilesPerRow.Two.columns && placement.tile.size == TileSize.Wide &&
+                effectiveShape(placement.tile) == TileShape.Squircle
+            ) {
+                WIDE_CLOCK_SCALE
+            } else {
+                1f
+            },
+            badgeScale = measuredGrid.badgeScale(placement.tile.size, buttonsBesideTiles),
             placement = placement,
             colorRole = colorRole,
             appLabel = when (val kind = placement.tile.kind) {
@@ -308,10 +328,16 @@ internal fun buildStartUiState(
             slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
             clockChoice = clockApps.tileClockChoice(placement.tile),
             allowedSizes = widget?.let {
-                when {
-                    it.isEmpty -> WIDGET_SIZES
-                    facts != null -> allowedWidgetSizes(facts.limits, grid)
+                val sizes = when {
+                    it.isEmpty -> measuredGrid.widgetSizes()
+                    facts != null -> allowedWidgetSizes(facts.limits, measuredGrid)
                     else -> listOf(placement.tile.size)
+                }
+                // On four columns Wide and FullWidth look identical. Keep the current one in the resize cycle.
+                if (columns == TileSize.Wide.columns && TileSize.FullWidth in sizes && TileSize.Wide in sizes) {
+                    sizes - if (placement.tile.size == TileSize.FullWidth) TileSize.Wide else TileSize.FullWidth
+                } else {
+                    sizes
                 }
             },
             widgetLabel = facts?.label,
@@ -340,10 +366,12 @@ internal fun buildStartUiState(
         selectedTileId = selectedId,
         isPickingShape = edit.pickingShape && selectedId != null,
         isPickingWidget = edit.pickingWidget && selectedId != null,
-        grid = grid,
+        grid = measuredGrid,
         showTileLabels = settings.showTileLabels,
-        bottomButtonColorRole = sharedColor ?: TileColorRole.Secondary,
+        buttonColorRole = sharedColor ?: TileColorRole.Secondary,
+        buttonsBesideTiles = buttonsBesideTiles,
         showSettingsButton = settings.showSettingsButton,
+        showSearchButton = settings.showSearchButton,
         showAllAppsButton = settings.showAllAppsButton,
         largeTileShortcuts = settings.largeTileShortcuts,
         badgeCorner = settings.badgeCorner,
@@ -356,3 +384,18 @@ internal fun buildStartUiState(
         tileGaps = settings.tileGaps,
     )
 }
+
+/**
+ * How much bigger a badge is with two tiles per row, so it keeps its proportion to the tile: the height of a
+ * tile of [size] compared with the default grid at the same screen width and spacing.
+ */
+private fun GridDp.badgeScale(size: TileSize, buttonsBesideTiles: Boolean): Float {
+    if (columns != TilesPerRow.Two.columns) return 1f
+    val fullWidth = extent(columns) + if (buttonsBesideTiles) SIDE_BUTTON_SPACE_DP else 0f
+    val medium = GridMetrics.forWidth(fullWidth, gap, TilesPerRow.Three.columns)
+    val reference = medium.spanExtent(size.rows)
+    return if (reference > 0f) heightOf(size) / reference else 1f
+}
+
+/** Leave a little more space around a clock spanning the full row. */
+private const val WIDE_CLOCK_SCALE = 0.95f

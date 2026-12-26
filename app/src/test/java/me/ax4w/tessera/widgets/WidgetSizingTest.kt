@@ -92,7 +92,7 @@ class WidgetSizingTest {
             limits(110f, 110f, horizontal = true, vertical = true, minResizeWidth = 40f, minResizeHeight = 40f),
             grid,
         )
-        assertEquals(WIDGET_SIZES, allowed)
+        assertEquals(grid.widgetSizes(), allowed)
     }
 
     @Test
@@ -140,6 +140,23 @@ class WidgetSizingTest {
         val areas = allowed.map { it.columns * it.rows }
         assertEquals(areas.sorted(), areas)
         assertEquals(listOf(Small, Medium, Wide, FullWidth, Large, FullWidthTall), allowed)
+    }
+
+    @Test
+    fun fourColumnsPreferThreeRowsOverFourWhenBothFit() {
+        val narrow = GridDp(cell = 76f, gap = 8f, columns = 4)
+        val fixed = limits(minWidth = 300f, minHeight = 200f)
+        assertEquals(FullWidthTall, defaultWidgetSize(fixed, narrow))
+        assertEquals(listOf(FullWidthTall), allowedWidgetSizes(fixed, narrow))
+        assertEquals(listOf(FullWidthTall, Large), allowedWidgetSizes(fixed.copy(resizeVertical = true), narrow))
+        assertEquals(Large, defaultWidgetSize(fixed.copy(minHeight = 400f), narrow))
+    }
+
+    @Test
+    fun closestWidgetSizeUsesTheCurrentWidthOfAFullRow() {
+        val choices = listOf(Medium, FullWidthTall)
+        assertEquals(FullWidthTall, closestAllowedSize(Wide, choices, columns = 4))
+        assertEquals(Medium, closestAllowedSize(Wide, choices, columns = 8))
     }
 
     @Test

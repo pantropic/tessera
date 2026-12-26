@@ -103,7 +103,7 @@ internal fun FolderPanel(
                 top = StartDimens.PanelHeaderHeight,
                 bottom = StartDimens.PanelBottomPadding,
             ),
-            slotOverflow = StartDimens.ControlsOverflow,
+            slotOverflow = StartDimens.SlotOverflow,
             tileContent = if (bounce == null) {
                 tileContent
             } else {
@@ -165,9 +165,9 @@ internal fun RevealOpenPanelEffect(
         // The grid grows as the panel opens; scrolling before that would stop at the old end.
         animationDelay(REVEAL_DELAY_MILLIS)
         val top = gridTop + metrics.cellOffset(open.insertionRow)
-        val by = scrollToRevealPanel(
-            panelTop = top,
-            panelBottom = top + open.height,
+        val by = scrollToReveal(
+            top = top,
+            bottom = top + open.height,
             scroll = scrollState.value.toFloat(),
             viewportBottom = scrollState.viewportSize - safeBottom,
             safeTop = safeTop,

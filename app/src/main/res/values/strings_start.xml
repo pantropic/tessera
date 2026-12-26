@@ -5,7 +5,7 @@
     <!-- Names of Tessera's own tiles, shown on the tile and read by screen readers. -->
     <string name="start_tile_weather">Weather</string>
 
-    <!-- Button below the tiles that opens the alphabetical app list. -->
+    <!-- Button below or beside the tiles that opens the alphabetical app list. -->
     <string name="start_all_apps">All apps</string>
     <!-- Accessibility label of the round button next to "All apps" that opens the launcher settings. -->
     <string name="start_settings">Launcher settings</string>

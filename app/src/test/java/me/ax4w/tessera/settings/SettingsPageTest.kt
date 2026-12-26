@@ -38,13 +38,13 @@ class SettingsPageTest {
         assertEquals(about - 2, SettingsPage.topics.indexOf(SettingsPage.Backup))
     }
 
-    /** The look comes first, by what users think of: colors, the start screen, icons, then motion. */
+    /** The look comes first, then where things are, what tiles show, and the app itself; no topic is in two groups. */
     @Test
-    fun lookTopicsComeFirst() {
-        assertEquals(
-            listOf(SettingsPage.Colors, SettingsPage.StartScreen, SettingsPage.Icons, SettingsPage.Motion),
-            SettingsPage.topics.take(4),
-        )
+    fun topicsAreGroupedByWhatTheyAreAbout() {
+        assertEquals(SettingsPage.Colors, SettingsPage.topics.first())
+        assertEquals(SettingsPage.About, SettingsPage.topics.last())
+        assertEquals(SettingsPage.topics.distinct(), SettingsPage.topics)
+        assertEquals(SettingsPage.entries.filter { it.parent == SettingsPage.Main }.toSet(), SettingsPage.topics.toSet())
     }
 
     /** A picker returns to the topic it was opened from. */
@@ -58,6 +58,8 @@ class SettingsPageTest {
         assertEquals(SettingsPage.About, SettingsPage.Changelog.parent)
         assertEquals(SettingsPage.AppList, SettingsPage.HiddenApps.parent)
         assertEquals(SettingsPage.Colors, SettingsPage.ColorThemes.parent)
+        assertEquals(SettingsPage.Colors, SettingsPage.MusicColors.parent)
+        assertEquals(SettingsPage.Motion, SettingsPage.MotionEffects.parent)
         assertEquals(SettingsPage.ColorThemes, SettingsPage.ColorThemeEditor.parent)
         assertEquals(3, SettingsPage.ColorThemeEditor.depth)
         assertEquals(2, SettingsPage.CitySearch.depth)
@@ -71,6 +73,18 @@ class SettingsPageTest {
         // Opened normally, back from a topic shows the main list, and back from that leaves.
         assertEquals(SettingsPage.Main, SettingsPage.backFrom(SettingsPage.Weather, entry = SettingsPage.Main))
         assertNull(SettingsPage.backFrom(SettingsPage.Main, entry = SettingsPage.Main))
+    }
+
+    /** Back from a found setting's page returns to the results; pages opened from there go back step by step. */
+    @Test
+    fun backFromASearchResultReturnsToTheResults() {
+        val found = SettingsPage.MusicColors
+        assertEquals(SettingsPage.Main, SettingsPage.backFrom(found, entry = SettingsPage.Main, found = found))
+        assertEquals(SettingsPage.Colors, SettingsPage.backFrom(found, entry = SettingsPage.Main))
+        assertEquals(
+            SettingsPage.IconPacks,
+            SettingsPage.backFrom(SettingsPage.AppIcons, entry = SettingsPage.Main, found = SettingsPage.IconPacks),
+        )
     }
 
     /** A link from elsewhere opens the target's topic page; no target opens the main list. */

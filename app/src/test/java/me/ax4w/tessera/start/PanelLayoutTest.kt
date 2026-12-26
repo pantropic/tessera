@@ -106,13 +106,13 @@ class PanelLayoutTest {
     @Test
     fun scrollingRevealsTheBottomButKeepsTheTopVisible() {
         // Fits already.
-        assertEquals(0f, scrollToRevealPanel(100f, 300f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
+        assertEquals(0f, scrollToReveal(100f, 300f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
         // Needs 116 to show the bottom plus margin; the top has room to move up.
-        assertEquals(116f, scrollToRevealPanel(600f, 900f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
+        assertEquals(116f, scrollToReveal(600f, 900f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
         // A panel taller than the screen only scrolls until its top sits below the safe area.
-        assertEquals(534f, scrollToRevealPanel(600f, 2000f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
+        assertEquals(534f, scrollToReveal(600f, 2000f, scroll = 0f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
         // Never scrolls back.
-        assertEquals(0f, scrollToRevealPanel(100f, 300f, scroll = 500f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
+        assertEquals(0f, scrollToReveal(100f, 300f, scroll = 500f, viewportBottom = 800f, safeTop = 50f, margin = 16f), 0f)
     }
 
     @Test

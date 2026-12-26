@@ -4,8 +4,8 @@ package me.ax4w.tessera.settings
 import me.ax4w.tessera.tiles.TileColorRole
 
 /**
- * Which palette colors the start screen's tiles, the apps in an open folder and the buttons below
- * the grid use. Stored by name.
+ * Which palette colors the start screen's tiles, the apps in an open folder and the start buttons
+ * use. Stored by name.
  *
  * @property sharedRole the one color every tile gets, or null for the usual mix.
  */

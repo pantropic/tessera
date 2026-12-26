@@ -74,6 +74,22 @@ fun placeTileFace(tile: Size, frame: TileFaceFrame, metrics: TileFaceMetrics, la
     )
 }
 
+/** Smallest share of its usual size the icon may shrink to for a name. */
+private const val MIN_ICON_SHARE = 0.5f
+
+/**
+ * Whether a label of size [label] still fits on the face: whole, and without squeezing the icon to less than
+ * [MIN_ICON_SHARE] of its usual size. On small tiles with a big font size the icon says more than the first
+ * letter of a name, so the face then shows the icon alone.
+ *
+ * @param mayCrowdIcon whether the label matters more than the icon (a prompt), so only its own height counts.
+ */
+internal fun labelFits(tile: Size, frame: TileFaceFrame, metrics: TileFaceMetrics, label: Size, mayCrowdIcon: Boolean): Boolean {
+    val usual = placeTileFace(tile, frame, metrics, label = null).icon.width
+    val crowded = placeTileFace(tile, frame, metrics, label).icon.width
+    return label.height <= tile.height - 2 * metrics.padding && (mayCrowdIcon || crowded >= usual * MIN_ICON_SHARE)
+}
+
 /**
  * The area live faces may fill on a tile of size [tile]: the tile inset by [padding] on rounded
  * squares, the centered safe area on every other shape, and in between while the shape morphs.
