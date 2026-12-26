@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
-
 /**
  * Start screen density, persisted by name.
  *
@@ -13,7 +11,7 @@ enum class TileDensity(val columns: Int) {
     Large(4),
 
     /** Three medium tiles per row, the original layout. */
-    Medium(START_GRID_COLUMNS),
+    Medium(6),
 
     /** Four medium tiles per row. */
     Dense(8),

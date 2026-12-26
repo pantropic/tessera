@@ -10,6 +10,7 @@ import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileColorMode
 import me.ax4w.tessera.settings.TileDensity
 import me.ax4w.tessera.tiles.FolderApp
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
@@ -48,6 +49,7 @@ class StartUiStateTest {
 
     @Test
     fun densityDefaultsToThreeMediumTilesAcross() {
+        assertEquals(LauncherSettings().tileDensity.columns, START_GRID_COLUMNS)
         assertEquals(TileDensity.Medium, LauncherSettings().tileDensity)
         assertEquals(TileDensity.Medium, TileDensity.fromName(null))
         assertEquals(TileDensity.Medium, TileDensity.fromName("unknown"))
