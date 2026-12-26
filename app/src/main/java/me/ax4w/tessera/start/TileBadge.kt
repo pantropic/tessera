@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -33,15 +34,16 @@ import kotlin.math.roundToInt
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.notifications.formatBadgeCount
+import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.tiles.TileSize
 
 /**
- * The notification count of a tile, hanging over the tile's top-end corner like on iOS. It is the
+ * The notification count of a tile, hanging over the tile's chosen [corner]. It is the
  * tile's overlay (see [SlotModifiers]): a sibling of the tile rather than part of its clipped
  * surface, so neither the shape nor a neighbor can cut it off, and [TileGrid] stacks it above all
  * tiles.
  *
- * The badge is centered on the shape's outline in the top-end diagonal direction, moved
+ * The badge is centered on the shape's outline in the selected diagonal direction, moved
  * [StartDimens.BadgeInset] towards the tile's center (see [badgeCenter]): a circle gets it at 45
  * degrees on the circle, a squircle near its corner. It is kept inside the slot, which the grid
  * keeps on screen. The count comes from [faces] via [FaceStack]: none while a media cover plays,
@@ -61,13 +63,15 @@ internal fun TileBadge(
     tile: StartTileUi,
     emphasis: TileEmphasis,
     faces: List<TileFace>,
+    corner: BadgeCorner,
     modifier: Modifier = Modifier,
     hidden: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     val count = remember(faces) { FaceStack.of(faces).badgeCount }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val anchor = animateValueAsState(
-        targetValue = TileShapeGeometry.of(tile.shape, tile.tile.size).badgeAnchor,
+        targetValue = TileShapeGeometry.of(tile.shape, tile.tile.size).badgeAnchors.anchor(corner, rtl),
         typeConverter = Offset.VectorConverter,
         animationSpec = motion.defaultSpatialSpec(),
         label = "badgeAnchor",
@@ -105,9 +109,8 @@ internal fun TileBadge(
                 width = (constraints.maxWidth - 2 * overflow).toFloat(),
                 height = (constraints.maxHeight - 2 * overflow).toFloat(),
                 inset = StartDimens.BadgeInset.toPx(),
-                rtl = layoutDirection == LayoutDirection.Rtl,
             )
-            // place, not placeRelative: badgeCenter already mirrors for RTL.
+            // place, not placeRelative: the anchor already accounts for RTL.
             val left = (overflow + center.x - badge.width / 2f).roundToInt()
             val top = (overflow + center.y - badge.height / 2f).roundToInt()
             badge.place(

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.start
 
-import androidx.compose.ui.geometry.Offset
 import androidx.graphics.shapes.Cubic
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
@@ -69,13 +68,12 @@ internal fun centeredSafeScale(points: FloatArray): Float {
     return scale.coerceAtLeast(0f)
 }
 
-/** The [topEndOutlinePoint] of the outline made of [cubics], measured on densely sampled points. */
-internal fun topEndOutlinePoint(cubics: List<Cubic>): Offset =
-    topEndOutlinePoint(outlinePoints(cubics, SAFE_AREA_SAMPLES_PER_CUBIC))
+/** Dense samples shared by the badge anchors and the safe area of a tile. */
+internal fun tileOutlinePoints(cubics: List<Cubic>): FloatArray = outlinePoints(cubics, SAFE_AREA_SAMPLES_PER_CUBIC)
 
 /** The [centeredSafeScale] of the outline made of [cubics], measured on densely sampled points. */
 internal fun centeredSafeScale(cubics: List<Cubic>): Float =
-    centeredSafeScale(outlinePoints(cubics, SAFE_AREA_SAMPLES_PER_CUBIC))
+    centeredSafeScale(tileOutlinePoints(cubics))
 
 /**
  * The outline this morph shows at [progress], as a polygon through densely sampled points. Lets a

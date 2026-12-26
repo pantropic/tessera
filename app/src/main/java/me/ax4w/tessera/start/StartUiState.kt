@@ -9,6 +9,7 @@ import me.ax4w.tessera.clock.tileClockChoice
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
+import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.tiles.FolderableKind
@@ -120,6 +121,7 @@ data class OpenFolderUi(
  * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
  * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
  * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
+ * @property badgeCorner which corner holds the notification count.
  * @property themeTileShortcuts whether those shortcut buttons' icons follow the icon theme (a user setting).
  * @property tileSpacing the gap between tiles (a user setting).
  * @property closeAppsIntoTiles whether apps swiped away land on their tiles (an experimental user setting).
@@ -145,6 +147,7 @@ data class StartUiState(
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
     val largeTileShortcuts: Boolean = true,
+    val badgeCorner: BadgeCorner = BadgeCorner.TopEnd,
     val themeTileShortcuts: Boolean = true,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val closeAppsIntoTiles: Boolean = false,
@@ -343,6 +346,7 @@ internal fun buildStartUiState(
         showSettingsButton = settings.showSettingsButton,
         showAllAppsButton = settings.showAllAppsButton,
         largeTileShortcuts = settings.largeTileShortcuts,
+        badgeCorner = settings.badgeCorner,
         themeTileShortcuts = settings.themeTileShortcuts,
         tileSpacing = settings.tileSpacing,
         closeAppsIntoTiles = settings.closeAppsIntoTiles,
