@@ -129,6 +129,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setTileDensity(density) }
     }
 
+    /** Sets whether notification badges grow with tiles at Large density. */
+    fun setScaleLargeBadges(enabled: Boolean) {
+        viewModelScope.launch { repository.setScaleLargeBadges(enabled) }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     fun setTileSpacing(spacing: TileSpacing) {
         viewModelScope.launch { repository.setTileSpacing(spacing) }

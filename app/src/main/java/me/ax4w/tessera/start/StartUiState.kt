@@ -11,6 +11,7 @@ import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.settings.TileDensity
 import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.tiles.FolderableKind
 import me.ax4w.tessera.tiles.Tile
@@ -53,6 +54,7 @@ import me.ax4w.tessera.widgets.widgetSizes
  * @property widgetLabel the name of the widget in a filled slot, while its provider is known.
  * @property parentFolderId for an app or shortcut shown in an open folder's panel, the folder tile's id; null
  *   for tiles on the grid.
+ * @property badgeScale size of the count badge relative to its default size.
  * @property isOpen whether this is a folder whose panel is open.
  */
 @Immutable
@@ -66,6 +68,7 @@ data class StartTileUi(
     val allowedSizes: List<TileSize>? = null,
     val widgetLabel: String? = null,
     val parentFolderId: String? = null,
+    val badgeScale: Float = 1f,
     val isOpen: Boolean = false,
 ) {
     /** The underlying tile. */
@@ -291,6 +294,7 @@ internal fun buildStartUiState(
         val widget = placement.tile.kind as? TileKind.Widget
         val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
         return StartTileUi(
+            badgeScale = if (settings.scaleLargeBadges) measuredGrid.badgeScale(placement.tile.size) else 1f,
             placement = placement,
             colorRole = colorRole,
             appLabel = when (val kind = placement.tile.kind) {
@@ -361,4 +365,12 @@ internal fun buildStartUiState(
         glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,
         tileGaps = settings.tileGaps,
     )
+}
+
+/** Compares tile heights at the same screen width and spacing, including the gaps inside a tile. */
+private fun GridDp.badgeScale(size: TileSize): Float {
+    if (columns != TileDensity.Large.columns) return 1f
+    val medium = GridMetrics.forWidth(extent(columns), gap, TileDensity.Medium.columns)
+    val reference = medium.spanExtent(size.rows)
+    return if (reference > 0f) heightOf(size) / reference else 1f
 }

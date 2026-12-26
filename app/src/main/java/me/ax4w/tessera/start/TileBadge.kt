@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
@@ -94,7 +96,9 @@ internal fun TileBadge(
                 enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
                 exit = if (hidden) ExitTransition.None else scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
             ) {
-                CountBadge(shownCount[0], tile.tile.size)
+                CompositionLocalProvider(LocalDensity provides badgeDensity(tile.badgeScale)) {
+                    CountBadge(shownCount[0], tile.tile.size)
+                }
             }
         },
         modifier = modifier
@@ -114,7 +118,7 @@ internal fun TileBadge(
                 anchor = anchor.value,
                 width = (constraints.maxWidth - 2 * overflow).toFloat(),
                 height = (constraints.maxHeight - 2 * overflow).toFloat(),
-                inset = StartDimens.BadgeInset.toPx(),
+                inset = StartDimens.BadgeInset.toPx() * tile.badgeScale,
             )
             // place, not placeRelative: the anchor already accounts for RTL.
             val left = (overflow + center.x - badge.width / 2f).roundToInt()
@@ -134,6 +138,7 @@ internal fun TileBadge(
  * @property corner which corner holds the badge.
  * @property anchor the badge's place on the outline, from [BadgeAnchors].
  * @property badgeWidth the badge's width in pixels.
+ * @property scale how much the badge inset grows with the count.
  * @property shown how much of the room is taken: 0 without a badge, 1 with one, in between while it
  *   appears. Read during layout, so the name glides aside without recomposing.
  */
@@ -141,17 +146,27 @@ internal class BadgeRoom(
     private val corner: BadgeCorner,
     private val anchor: Offset,
     private val badgeWidth: Float,
+    private val scale: Float = 1f,
     private val shown: () -> Float,
 ) {
     /** [metrics] with the label kept clear of the badge on a tile of size [tile], plus [gap]. */
-    fun applyTo(metrics: TileFaceMetrics, tile: Size, inset: Float, gap: Float): TileFaceMetrics {
-        val center = badgeCenter(anchor, tile.width, tile.height, inset)
-        val distance = (badgeReach(center, tile.width, badgeWidth) + gap) * shown()
+    fun applyTo(metrics: TileFaceMetrics, tile: Size, inset: Float, gap: Float, overflow: Float): TileFaceMetrics {
+        val center = badgeCenter(anchor, tile.width, tile.height, inset * scale)
+        val distance = (badgeReach(center, tile.width, badgeWidth, overflow) + gap) * shown()
         return when {
             !corner.bottom -> metrics
             corner.end -> metrics.copy(badgeEnd = distance)
             else -> metrics.copy(badgeStart = distance)
         }
+    }
+}
+
+/** Use the same density to draw the count and measure the space beside the label. */
+@Composable
+private fun badgeDensity(scale: Float): Density {
+    val density = LocalDensity.current
+    return remember(density, scale) {
+        if (scale == 1f) density else Density(density.density * scale, density.fontScale)
     }
 }
 
@@ -170,13 +185,14 @@ internal fun rememberBadgeRoom(tile: StartTileUi, corner: BadgeCorner, count: In
     if (count > 0) shownCount[0] = count
     val text = formatBadgeCount(shownCount[0])
     val style = badgeTextStyle(size)
-    val density = LocalDensity.current
+    val density = badgeDensity(tile.badgeScale)
     val measurer = rememberTextMeasurer()
     return remember(tile.shape, size, corner, rtl, text, style, density, measurer) {
         val width = with(density) {
-            maxOf(badgeHeight(size).toPx(), measurer.measure(text, style).size.width + 2 * StartDimens.BadgePadding.toPx())
+            val textWidth = measurer.measure(text, style, density = density).size.width
+            maxOf(badgeHeight(size).roundToPx(), textWidth + 2 * StartDimens.BadgePadding.roundToPx()).toFloat()
         }
-        BadgeRoom(corner, TileShapeGeometry.of(tile.shape, size).badgeAnchors.anchor(corner, rtl), width) { shown.value }
+        BadgeRoom(corner, TileShapeGeometry.of(tile.shape, size).badgeAnchors.anchor(corner, rtl), width, tile.badgeScale) { shown.value }
     }
 }
 

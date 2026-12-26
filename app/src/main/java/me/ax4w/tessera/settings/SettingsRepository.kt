@@ -85,6 +85,7 @@ class SettingsRepository(context: Context) {
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
             tileDensity = TileDensity.fromName(prefs[Keys.TILE_DENSITY]),
+            scaleLargeBadges = prefs[Keys.SCALE_LARGE_BADGES] ?: defaults.scaleLargeBadges,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             expressiveMotion = ExpressiveMotion(
                 enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
@@ -320,6 +321,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.TILE_DENSITY] = density.name }
     }
 
+    /** Sets whether notification badges grow with tiles at Large density. */
+    suspend fun setScaleLargeBadges(enabled: Boolean) {
+        store.edit { it[Keys.SCALE_LARGE_BADGES] = enabled }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     suspend fun setTileSpacing(spacing: TileSpacing) {
         store.edit { it[Keys.TILE_SPACING] = spacing.name }
@@ -433,6 +439,7 @@ class SettingsRepository(context: Context) {
         val START_BLUR = booleanPreferencesKey("start_blur")
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
         val TILE_DENSITY = stringPreferencesKey("tile_density")
+        val SCALE_LARGE_BADGES = booleanPreferencesKey("scale_large_badges")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
         val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")

@@ -100,6 +100,14 @@ internal fun StartScreenSettingsScreen(onBack: () -> Unit) {
                 glyph = { TileDensityPreview(it) },
                 label = { stringResource(it.labelRes()) },
             )
+            if (settings.tileDensity == TileDensity.Large) {
+                SwitchSettingItem(
+                    title = stringResource(R.string.settings_scale_large_badges),
+                    supportingText = stringResource(R.string.settings_scale_large_badges_summary),
+                    checked = settings.scaleLargeBadges,
+                    onCheckedChange = viewModel::setScaleLargeBadges,
+                )
+            }
             SingleChoiceSettingItem(
                 title = stringResource(R.string.settings_tile_spacing),
                 options = TileSpacing.entries,

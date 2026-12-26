@@ -244,7 +244,12 @@ private fun StaticFace(
         val faceMetrics = if (bottomReserve > 0.dp) {
             metrics
         } else {
-            badgeRoom.applyTo(metrics, tileSize, StartDimens.BadgeInset.toPx(), StartDimens.BadgeLabelGap.toPx())
+            badgeRoom.applyTo(
+                metrics, tileSize,
+                inset = StartDimens.BadgeInset.toPx(),
+                gap = StartDimens.BadgeLabelGap.toPx(),
+                overflow = StartDimens.ControlsOverflow.roundToPx().toFloat(),
+            )
         }
         val labelPlaceable = measurables.firstOrNull { it.layoutId == TileFacePart.Label }?.measure(
             Constraints(maxWidth = tileLabelMaxWidth(tileSize, currentFrame, faceMetrics).roundToInt()),

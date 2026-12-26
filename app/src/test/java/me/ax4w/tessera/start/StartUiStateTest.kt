@@ -62,6 +62,32 @@ class StartUiStateTest {
     }
 
     @Test
+    fun badgeScalingIsOptInAndOnlyAppliesToLargeDensity() {
+        val apps = listOf(tile("a"))
+        for (density in TileDensity.entries) {
+            val settings = LauncherSettings(tileDensity = density, scaleLargeBadges = density != TileDensity.Large)
+            val state = buildStartUiState(apps, emptyMap(), EditState(), settings)
+            assertEquals(1f, state.tiles.single().badgeScale)
+        }
+        assertFalse(LauncherSettings().scaleLargeBadges)
+    }
+
+    @Test
+    fun largeBadgesKeepTheMediumRatioIncludingTileSpacing() {
+        val settings = LauncherSettings(tileDensity = TileDensity.Large, scaleLargeBadges = true)
+        for (gap in listOf(4f, 8f, 14f)) {
+            val large = GridMetrics.forWidth(360f, gap, 4)
+            val medium = GridMetrics.forWidth(360f, gap, 6)
+            val grid = GridDp(large.cellSize, gap, 4)
+            for (size in listOf(TileSize.Small, TileSize.Medium, TileSize.Wide, TileSize.Large)) {
+                val state = buildStartUiState(listOf(tile("a", size)), emptyMap(), EditState(), settings, grid = grid)
+                val scale = state.tiles.single().badgeScale
+                assertEquals(large.spanExtent(size.rows), medium.spanExtent(size.rows) * scale, 0.001f)
+            }
+        }
+    }
+
+    @Test
     fun largeDensityOffersEachWidgetFootprintOnce() {
         val settings = LauncherSettings(tileDensity = TileDensity.Large)
         for (size in listOf(TileSize.Wide, TileSize.FullWidth)) {

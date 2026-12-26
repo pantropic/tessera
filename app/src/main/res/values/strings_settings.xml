@@ -36,6 +36,8 @@
     <string name="settings_tile_density_large">Large</string>
     <string name="settings_tile_density_medium">Medium</string>
     <string name="settings_tile_density_dense">Dense</string>
+    <string name="settings_scale_large_badges">Scale notification badges</string>
+    <string name="settings_scale_large_badges_summary">Keep badges in the same proportion to tiles as on Medium density.</string>
     <string name="settings_tile_spacing">Tile spacing</string>
     <string name="settings_tile_spacing_compact">Compact</string>
     <string name="settings_tile_spacing_normal">Normal</string>
