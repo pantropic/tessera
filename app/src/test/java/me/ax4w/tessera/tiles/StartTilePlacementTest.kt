@@ -315,6 +315,9 @@ class StartTilePlacementTest {
             }
         }
 
+    /** The row tile [id] starts on in [placements]. */
+    private fun cellRow(placements: List<TilePlacement>, id: String): Int = placements.single { it.tile.id == id }.row
+
     /** The packed grid of [tiles] after a drop of [id] on [cell]. */
     private fun packedAfterDrop(tiles: List<Tile>, id: String, cell: TileCell, columns: Int): List<TilePlacement> {
         val byId = tiles.associateBy { it.id }
@@ -337,13 +340,27 @@ class StartTilePlacementTest {
                     val gaps = moveStartTile(placeStartTiles(tiles, columns), "f", target, columns)
                     for (after in listOf(packed, gaps)) {
                         val moved = after.filter { before.getValue(it.tile.id) != it.cell }.map { it.tile.id }
-                        assertTrue("f to $target on $columns columns moved $moved:\n${picture(after, columns)}", moved.size <= 2)
+                        // Without gaps a drop in the tile's own row slides the tiles between; everything else stays.
+                        val slid = after === packed && moved.all { before.getValue(it).row == before.getValue("f").row } &&
+                            cellRow(after, "f") == before.getValue("f").row
+                        assertTrue("f to $target on $columns columns moved $moved:\n${picture(after, columns)}", slid || moved.size <= 2)
                         val cell = after.single { it.tile.id == "f" }.cell
                         assertTrue(abs(cell.column - column) <= 1 && abs(cell.row - row) <= 1)
                     }
                 }
             }
         }
+    }
+
+    /** Within its row a tile is inserted: the ones between slide over, in their order, and the row below stays. */
+    @Test
+    fun aDropInTheSameRowSlidesTheTilesBetween() {
+        val tiles = listOf(tile("a"), tile("s", TileSize.Small), tile("b"), tile("c", TileSize.Wide), tile("d"))
+        assertEquals("bbaas.\nbbaadd\nccccdd\ncccc..", picture(packedAfterDrop(tiles, "b", TileCell(0, 0), 6), 6))
+        assertEquals("sbbaa.\n.bbaa.\nccccdd\nccccdd", picture(packedAfterDrop(tiles, "a", TileCell(3, 0), 6), 6))
+        // With gaps, tiles stay where they were put: the two swap.
+        val gaps = moveStartTile(placeStartTiles(tiles), "b", TileCell(0, 0))
+        assertEquals("bbsaa.\nbb.aa.\nccccdd\nccccdd", picture(gaps, 6))
     }
 
     /** Packing must not pull the dropped tile into a hole elsewhere: the tile after it fills that one instead. */

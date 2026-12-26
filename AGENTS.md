@@ -384,7 +384,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   The drop target keeps its cell until the tile is clearly past it (`GridMetrics.dropCell`), so a nudge
   doesn't flicker. A medium or bigger tile dropped half onto others of that kind lines up with them (`linedUp`, at most one
   cell away), or one cell off would push nearly every tile. Without gaps, if packing pulls the dropped tile into a hole
-  elsewhere, the order that keeps it nearest to the finger is used (`nearestOrder`). Layouts from the old 2x2 grid (no `gridVersion` in `TileLayout`, also old backups) are
+  elsewhere, the order that keeps it nearest to the finger is used (`nearestOrder`). A drop in the tile's own row without
+  gaps inserts it: the tiles between slide over (`slidOrder`; owner's decision, 2026-12-26); swapping is for other rows and gaps. Layouts from the old 2x2 grid (no `gridVersion` in `TileLayout`, also old backups) are
   reordered once by `StartViewModel` after the app list loads, into the reading order of their old placement
   of the *shown* tiles (`tiles/GridMigration.kt`; hidden tiles keep their list place), and are not shown
   before that; the result looks the same on the 1x1 grid wherever the old rows had no gaps.

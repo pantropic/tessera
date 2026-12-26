@@ -195,10 +195,10 @@ class StartUiStateTest {
     @Test
     fun dragPreviewReordersButKeepsColors() {
         val resting = buildStartUiState(stored, labels, EditState(selectedTileId = "b"))
-        // Dropped on the weather tile, the two swap.
+        // Dropped on the weather tile in the same row, the others slide over.
         val dragging = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
 
-        assertEquals(listOf("b", "a", "weather"), dragging.ids())
+        assertEquals(listOf("b", "weather", "a"), dragging.ids())
         assertEquals(
             resting.tiles.associate { it.tile.id to it.colorRole },
             dragging.tiles.associate { it.tile.id to it.colorRole },
@@ -284,7 +284,7 @@ class StartUiStateTest {
     @Test
     fun committedMoveMatchesThePreview() {
         val preview = buildStartUiState(stored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
-        val committedStored = stored.withVisibleOrder(listOf("b", "a", "weather"))
+        val committedStored = stored.withVisibleOrder(listOf("b", "weather", "a"))
         val committed =
             buildStartUiState(committedStored, labels, EditState(selectedTileId = "b", dragTarget = DragTarget.Cell(TileCell(0, 0))))
         assertEquals(preview.ids(), committed.ids())

@@ -68,10 +68,14 @@ internal fun moveStartTile(
     columns: Int = START_GRID_COLUMNS,
 ): List<TilePlacement> {
     val current = placements.firstOrNull { it.tile.id == id } ?: return placements
-    val lastRow = placements.lastDropRow(id)
+    return placeStartTileAt(placements, current, placements.landing(current, target, columns), columns)
+}
+
+/** Where [current], one of these tiles, lands when dropped at [target]: inside the grid and lined up ([linedUp]). */
+private fun List<TilePlacement>.landing(current: TilePlacement, target: TileCell, columns: Int): TilePlacement {
+    val lastRow = lastDropRow(current.tile.id)
     val dropped = current.at(current.clampDropCell(target, lastRow, columns))
-    val moved = dropped.linedUp(current, placements.filterNot { it.tile.id == id }, lastRow, columns)
-    return placeStartTileAt(placements, current, moved, columns)
+    return dropped.linedUp(current, filterNot { it.tile.id == current.tile.id }, lastRow, columns)
 }
 
 /**
@@ -82,6 +86,7 @@ internal fun moveStartTile(
  * the gaps the drop left. Dropping a wide tile above a row of small tiles keeps that row below it, where
  * an order picked by position alone would pack the small tiles beside it. If packing then pulls the dropped
  * tile into a hole away from where it was dropped, the order that keeps it nearest is used ([nearestOrder]).
+ * A drop within the tile's own row slides the tiles between along instead of swapping ([slidOrder]).
  */
 internal fun packedOrderAfterDrop(
     placements: List<TilePlacement>,
@@ -89,6 +94,7 @@ internal fun packedOrderAfterDrop(
     target: TileCell,
     columns: Int = START_GRID_COLUMNS,
 ): List<String> {
+    slidOrder(placements, id, target, columns)?.let { return it }
     val after = moveStartTile(placements, id, target, columns)
     if (after === placements) return placements.map { it.tile.id }
     val before = placements.associate { it.tile.id to it.cell }
@@ -102,6 +108,29 @@ internal fun packedOrderAfterDrop(
         if (index < 0) order += slot.tile.id else order.add(index, slot.tile.id)
     }
     return nearestOrder(order, placements, id, cells.getValue(id), columns)
+}
+
+/**
+ * The order after a drop of [id] on tiles of its own row: it goes before them when it came from their end side and
+ * after them otherwise, so the tiles between slide over, as when inserting it there. Null if the drop is not
+ * like that, or if sliding would shuffle other rows; a tile there may only close up by a row in its own columns.
+ */
+private fun slidOrder(placements: List<TilePlacement>, id: String, target: TileCell, columns: Int): List<String>? {
+    val current = placements.firstOrNull { it.tile.id == id } ?: return null
+    val landing = placements.landing(current, target, columns)
+    val covered = placements.filter { it.tile.id != id && it.overlaps(landing) }
+    if (covered.isEmpty() || (covered + landing).any { it.row != current.row }) return null
+    val others = placements.filterNot { it.tile.id == id }
+    val towardStart = landing.column < current.column
+    val index = if (towardStart) others.indexOfFirst { it in covered } else others.indexOfLast { it in covered } + 1
+    val slid = packTiles(others.take(index).map { it.tile } + current.tile + others.drop(index).map { it.tile }, columns)
+    val before = placements.associate { it.tile.id to it.cell }
+    val othersStay = slid.all { slot ->
+        val old = before.getValue(slot.tile.id)
+        val inRow = old.row == current.row && slot.row == current.row
+        inRow || (slot.column == old.column && abs(slot.row - old.row) <= 1)
+    }
+    return if (othersStay) slid.map { it.tile.id } else null
 }
 
 /** How many cells packing may move a dropped tile away before another order is tried: as far as lining up does. */
