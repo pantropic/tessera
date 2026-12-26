@@ -64,17 +64,17 @@ with your phone's model and Android version.
 - **Pin an app:** swipe left to the app list, long-press the app, then tap **Pin**.
 - **Search:** swipe left to the app list and type. When the list is at the top, pull it down to open
   the keyboard.
-- **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the buttons on
-  the selected tile to unpin, resize or change its shape. The **⋮** button on an app tile renames
-  the app or adds it to a folder. Tap **Back** when you're done.
+- **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the bar at
+  the bottom to resize the selected tile, change its shape or unpin it. For an app, its **⋮** button
+  renames the app or adds it to a folder. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
   you already have.
 - **Put a tile into a folder:** long-press the tile, tap **⋮**, then **Add to folder**. Pick a folder,
   or make a new one in the tile's place. This works for apps and for shortcuts, like a website your
   browser added to the start screen.
-- **Use a folder:** tap it to open it right on the start screen. In edit mode, the **⋮** button on
-  the folder renames or ungroups it, and an app inside can be dragged into place or removed. A
+- **Use a folder:** tap it to open it right on the start screen. In edit mode, the **⋮** button in
+  the bar renames or ungroups it, and an app inside can be dragged into place or removed. A
   removed app goes back to its old spot if it was on the start screen before; a shortcut always goes
   back to the start screen.
 - **Add a widget:** pin **Widget** from the Tessera section at the top of the app list, then
