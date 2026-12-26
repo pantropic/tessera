@@ -131,6 +131,7 @@ fun <T> LazyListScope.settingsRows(rows: List<T>, key: (T) -> Any, row: @Composa
  * @param onClick makes the whole row clickable; null for a purely informational row.
  * @param leading optional content at the start of the row, e.g. a thumbnail.
  * @param trailing optional content at the end of the row.
+ * @param verticalAlignment how the leading and trailing controls align with the text block.
  * @param belowContent optional content under the supporting text, e.g. a control that needs the
  *   full row width.
  */
@@ -142,6 +143,7 @@ fun SettingsItem(
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    verticalAlignment: Alignment.Vertical = ListItemDefaults.verticalAlignment(),
     belowContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -171,6 +173,7 @@ fun SettingsItem(
         },
         leadingContent = leading,
         trailingContent = trailing,
+        verticalAlignment = verticalAlignment,
         colors = ListItemDefaults.colors(
             containerColor = lerp(colors.surfaceContainer, colors.secondaryContainer, highlight.value),
             contentColor = lerp(colors.onSurface, colors.onSecondaryContainer, highlight.value),
@@ -202,6 +205,7 @@ fun SwitchSettingItem(
         supportingText = supportingText,
         modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
         trailing = { Switch(checked = checked, onCheckedChange = null) },
+        verticalAlignment = Alignment.CenterVertically,
     )
 }
 
