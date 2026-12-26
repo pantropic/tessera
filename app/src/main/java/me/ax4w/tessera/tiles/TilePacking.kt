@@ -8,15 +8,17 @@ package me.ax4w.tessera.tiles
  *
  * @property tile the placed tile.
  * @property column leftmost (start-side) column the tile covers.
+ * @property gridColumns width of the grid that resolves full-width spans.
  * @property row topmost row the tile covers.
  */
 data class TilePlacement(
     val tile: Tile,
     val column: Int,
     val row: Int,
+    private val gridColumns: Int = START_GRID_COLUMNS,
 ) {
     /** Number of columns the tile covers. */
-    val columnSpan: Int get() = tile.size.columns
+    val columnSpan: Int get() = tile.size.columnsFor(gridColumns)
 
     /** Number of rows the tile covers. */
     val rowSpan: Int get() = tile.size.rows
@@ -49,12 +51,12 @@ fun packTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMNS): List<TilePl
     val grid = OccupancyGrid(columns)
     var origin = 0
     return tiles.map { tile ->
-        val span = tile.size.columns.coerceAtMost(columns)
+        val span = tile.size.columnsFor(columns)
         val height = tile.size.rows
         val (column, row) = grid.firstFit(span, height, origin)
         grid.occupy(column, row, span, height)
         if (span == columns) origin = row + height
-        TilePlacement(tile, column, row)
+        TilePlacement(tile, column, row, columns)
     }
 }
 

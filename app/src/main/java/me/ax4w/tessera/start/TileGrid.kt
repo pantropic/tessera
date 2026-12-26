@@ -37,7 +37,6 @@ import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.folderSpring
 import me.ax4w.tessera.motion.springOr
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 
 /** Height a closed panel has shrunk to, as a fraction of its open height. */
 private const val PANEL_MIN_SCALE = 0.85f
@@ -268,7 +267,7 @@ internal fun TileGrid(
         val overflow = slotOverflow.roundToPx()
         val start = contentPadding.calculateStartPadding(layoutDirection).roundToPx()
         val top = contentPadding.calculateTopPadding().roundToPx()
-        val width = start + metrics.spanExtent(START_GRID_COLUMNS).roundToInt() +
+        val width = start + metrics.spanExtent(metrics.columns).roundToInt() +
             contentPadding.calculateEndPadding(layoutDirection).roundToPx()
         val panelPlan = shownPanel?.plan
         val panelShift = (panelPlan?.shift ?: 0f) * progress.value

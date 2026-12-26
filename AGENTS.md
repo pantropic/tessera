@@ -355,6 +355,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
+- When opposite edit buttons would overlap, tapping the selected tile opens Tile options with all
+  its edit actions. Dragging still moves the tile. Tap outside or press Back to dismiss the menu.
+  Once the menu closes, tapping empty space or pressing Back exits edit mode.
 - Tile gaps (Start screen → "Layout", "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
   second outside contribution, !2). The grid is 1x1: every tile may start on any cell, so small tiles line
   up in rows and the next tiles follow a row of them directly, as on Windows 10 Mobile. Off packs the tiles in

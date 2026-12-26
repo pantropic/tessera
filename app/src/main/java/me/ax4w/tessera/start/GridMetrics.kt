@@ -15,9 +15,10 @@ import me.ax4w.tessera.tiles.TilePlacement
  * Coordinates start at the top-left (top-start in RTL) of the first cell, without outer padding.
  *
  * @property cellSize side of one grid cell, in pixels.
+ * @property columns number of cells across the grid.
  * @property gap space between neighboring cells, in pixels.
  */
-data class GridMetrics(val cellSize: Float, val gap: Float) {
+data class GridMetrics(val cellSize: Float, val gap: Float, val columns: Int = START_GRID_COLUMNS) {
 
     /** Distance from the grid origin to the start of cell [index] along one axis. */
     fun cellOffset(index: Int): Float = index * (cellSize + gap)
@@ -56,9 +57,13 @@ data class GridMetrics(val cellSize: Float, val gap: Float) {
 
         /** Metrics for a grid [width] pixels wide with [columns] cells separated by [gap] pixels. */
         fun forWidth(width: Float, gap: Float, columns: Int = START_GRID_COLUMNS): GridMetrics =
-            GridMetrics(cellSize = ((width - (columns - 1) * gap) / columns).coerceAtLeast(0f), gap = gap)
+            GridMetrics(cellSize = ((width - (columns - 1) * gap) / columns).coerceAtLeast(0f), gap = gap, columns = columns)
     }
 }
+
+/** Two opposite edit targets must fit in the tile plus the overflow on both sides. */
+internal fun needsEditMenu(shortSide: Float, target: Float, overflow: Float): Boolean =
+    shortSide + 2 * overflow < 2 * target
 
 /** How far past a cell (in cells) a dragged tile's corner goes before the target leaves it. */
 private const val STICKY_CELL = 0.7f

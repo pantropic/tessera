@@ -13,7 +13,6 @@ import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.tiles.FolderableKind
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
@@ -33,9 +32,9 @@ import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
-import me.ax4w.tessera.widgets.WIDGET_SIZES
 import me.ax4w.tessera.widgets.WidgetFacts
 import me.ax4w.tessera.widgets.allowedWidgetSizes
+import me.ax4w.tessera.widgets.widgetSizes
 
 /**
  * One tile as the start screen draws it.
@@ -263,7 +262,7 @@ internal fun buildStartUiState(
     photos: PhotoTileState = PhotoTileState(),
     grid: GridDp = GridDp.Typical,
     widgets: (TileKind.Widget) -> WidgetFacts? = { null },
-    columns: Int = START_GRID_COLUMNS,
+    columns: Int = settings.tileDensity.columns,
     openFolderId: String? = null,
     shortcuts: Map<ShortcutKey, String>? = null,
     clockApps: HandlerInfo = HandlerInfo(),
@@ -273,6 +272,7 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
+    val measuredGrid = grid.copy(columns = columns)
     val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
     val roles = assignColorRoles(committed, columns, sharedColor)
     val draggedOnGrid = selectedId?.takeIf { id -> visible.any { it.id == id } }
@@ -308,10 +308,16 @@ internal fun buildStartUiState(
             slideshowChoice = photos.gallery.tileSlideshowChoice(placement.tile).takeIf { settings.livePhotos },
             clockChoice = clockApps.tileClockChoice(placement.tile),
             allowedSizes = widget?.let {
-                when {
-                    it.isEmpty -> WIDGET_SIZES
-                    facts != null -> allowedWidgetSizes(facts.limits, grid)
+                val sizes = when {
+                    it.isEmpty -> measuredGrid.widgetSizes()
+                    facts != null -> allowedWidgetSizes(facts.limits, measuredGrid)
                     else -> listOf(placement.tile.size)
+                }
+                // On four columns Wide and FullWidth look identical. Keep the current one in the resize cycle.
+                if (columns == TileSize.Wide.columns && TileSize.FullWidth in sizes && TileSize.Wide in sizes) {
+                    sizes - if (placement.tile.size == TileSize.FullWidth) TileSize.Wide else TileSize.FullWidth
+                } else {
+                    sizes
                 }
             },
             widgetLabel = facts?.label,
@@ -340,7 +346,7 @@ internal fun buildStartUiState(
         selectedTileId = selectedId,
         isPickingShape = edit.pickingShape && selectedId != null,
         isPickingWidget = edit.pickingWidget && selectedId != null,
-        grid = grid,
+        grid = measuredGrid,
         showTileLabels = settings.showTileLabels,
         bottomButtonColorRole = sharedColor ?: TileColorRole.Secondary,
         showSettingsButton = settings.showSettingsButton,

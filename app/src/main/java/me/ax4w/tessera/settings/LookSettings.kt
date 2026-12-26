@@ -92,6 +92,15 @@ internal fun StartScreenSettingsScreen(onBack: () -> Unit) {
         }
         SettingsSection(title = stringResource(R.string.settings_group_layout)) {
             SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_tile_density),
+                options = TileDensity.entries,
+                selected = settings.tileDensity,
+                onSelect = viewModel::setTileDensity,
+                supportingText = stringResource(settings.tileDensity.summaryRes()),
+                glyph = { TileDensityPreview(it) },
+                label = { stringResource(it.labelRes()) },
+            )
+            SingleChoiceSettingItem(
                 title = stringResource(R.string.settings_tile_spacing),
                 options = TileSpacing.entries,
                 selected = settings.tileSpacing,
@@ -229,6 +238,22 @@ private fun ThemeMode.labelRes(): Int = when (this) {
 private fun BackgroundMode.labelRes(): Int = when (this) {
     BackgroundMode.Wallpaper -> R.string.settings_background_wallpaper
     BackgroundMode.SolidColor -> R.string.settings_background_solid
+}
+
+/** Explain the selected row even when the segments show only pictures. */
+@StringRes
+private fun TileDensity.summaryRes(): Int = when (this) {
+    TileDensity.Large -> R.string.settings_tile_density_large_summary
+    TileDensity.Medium -> R.string.settings_tile_density_medium_summary
+    TileDensity.Dense -> R.string.settings_tile_density_dense_summary
+}
+
+/** Short name of this density option in the "Tile density" choice. */
+@StringRes
+private fun TileDensity.labelRes(): Int = when (this) {
+    TileDensity.Large -> R.string.settings_tile_density_large
+    TileDensity.Medium -> R.string.settings_tile_density_medium
+    TileDensity.Dense -> R.string.settings_tile_density_dense
 }
 
 /** Short name of this spacing in the "Tile spacing" choice. */

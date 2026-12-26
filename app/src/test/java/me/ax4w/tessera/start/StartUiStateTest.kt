@@ -8,6 +8,7 @@ import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileColorMode
+import me.ax4w.tessera.settings.TileDensity
 import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
@@ -44,6 +45,48 @@ class StartUiStateTest {
 
     /** The ids of the tiles in this state, in order. */
     private fun StartUiState.ids() = tiles.map { it.tile.id }
+
+    @Test
+    fun densityDefaultsToThreeMediumTilesAcross() {
+        assertEquals(TileDensity.Medium, LauncherSettings().tileDensity)
+        assertEquals(TileDensity.Medium, TileDensity.fromName(null))
+        assertEquals(TileDensity.Medium, TileDensity.fromName("unknown"))
+        val apps = List(8) { tile(it.toString()) }
+        for ((density, count) in listOf(TileDensity.Large to 2, TileDensity.Medium to 3, TileDensity.Dense to 4)) {
+            val settings = LauncherSettings(tileDensity = TileDensity.fromName(density.name))
+            val state = buildStartUiState(apps, emptyMap(), EditState(), settings)
+            assertEquals(count, state.tiles.count { it.placement.row == 0 })
+            assertEquals(count * 2, state.grid.columns)
+            assertEquals(state.grid.extent(count * 2), state.grid.widthOf(TileSize.FullWidth))
+        }
+    }
+
+    @Test
+    fun largeDensityOffersEachWidgetFootprintOnce() {
+        val settings = LauncherSettings(tileDensity = TileDensity.Large)
+        for (size in listOf(TileSize.Wide, TileSize.FullWidth)) {
+            val widget = Tile("widget", TileKind.Widget("widget"), size)
+            val state = buildStartUiState(listOf(widget), emptyMap(), EditState(), settings)
+            val sizes = state.tiles.single().allowedSizes.orEmpty()
+            assertTrue(size in sizes)
+            assertEquals(sizes.size, sizes.distinctBy { it.columnsFor(4) to it.rows }.size)
+        }
+    }
+
+    @Test
+    fun savedTilesAndFullWidthWidgetsFitAfterChangingDensity() {
+        val apps = listOf(tile("a"), tile("b"))
+        val moved = apps.withStartTileMoved("b", TileCell(6, 0), setOf("a", "b"), columns = 8)
+        val tiles = moved + Tile("widget", TileKind.Widget("widget"), TileSize.FullWidthTall)
+        for (density in TileDensity.entries) {
+            val settings = LauncherSettings(tileDensity = density, tileGaps = true)
+            val state = buildStartUiState(tiles, emptyMap(), EditState(), settings)
+            val slots = state.tiles.map { it.placement }
+            assertEquals(density.columns - 2, slots.single { it.tile.id == "b" }.column)
+            assertEquals(density.columns, slots.single { it.tile.id == "widget" }.columnSpan)
+            assertEquals(2, slots.single { it.tile.id == "widget" }.row)
+        }
+    }
 
     @Test
     fun everythingIsVisibleWhileAppsAreLoading() {

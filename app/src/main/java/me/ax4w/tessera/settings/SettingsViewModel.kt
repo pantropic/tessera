@@ -124,6 +124,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setWallpaperDimPercent(percent) }
     }
 
+    /** Sets how many tiles fit across the start screen. */
+    fun setTileDensity(density: TileDensity) {
+        viewModelScope.launch { repository.setTileDensity(density) }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     fun setTileSpacing(spacing: TileSpacing) {
         viewModelScope.launch { repository.setTileSpacing(spacing) }

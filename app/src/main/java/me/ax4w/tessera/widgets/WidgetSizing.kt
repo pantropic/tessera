@@ -2,6 +2,7 @@
 package me.ax4w.tessera.widgets
 
 import kotlin.math.abs
+import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileSize
 
 /**
@@ -37,15 +38,16 @@ data class WidgetLimits(
  * The start grid's cell metrics in dp: what turns a [TileSize] into the real size a widget gets.
  *
  * @property cell side of one grid cell.
+ * @property columns number of cells across the grid.
  * @property gap space between neighboring cells.
  */
-data class GridDp(val cell: Float, val gap: Float) {
+data class GridDp(val cell: Float, val gap: Float, val columns: Int = START_GRID_COLUMNS) {
 
     /** Length covered by [span] cells, including the gaps between them. */
     fun extent(span: Int): Float = if (span <= 0) 0f else span * cell + (span - 1) * gap
 
     /** Width of a tile of [size], in dp. */
-    fun widthOf(size: TileSize): Float = extent(size.columns)
+    fun widthOf(size: TileSize): Float = extent(size.columnsFor(columns))
 
     /** Height of a tile of [size], in dp. */
     fun heightOf(size: TileSize): Float = extent(size.rows)
@@ -65,11 +67,15 @@ private const val CELL_MARGIN_DP = 30f
 /** Rounding slack, in dp: a size may be this much short of a minimum and still count as fitting. */
 private const val TOLERANCE_DP = 1f
 
-/** Every size a widget slot may take, smallest first; the order of the resize cycle. */
-val WIDGET_SIZES: List<TileSize> = TileSize.entries.sortedBy { it.area }
+/** Area in cells, including the actual width of widgets that span the grid. */
+private fun TileSize.area(columns: Int): Int = columnsFor(columns) * rows
 
-/** Area of a size in grid units. */
-private val TileSize.area: Int get() = columns * rows
+/** The resize cycle on the original six-column grid. */
+val WIDGET_SIZES: List<TileSize> = TileSize.entries.sortedBy { it.area(START_GRID_COLUMNS) }
+
+/** The smallest footprint comes first, even when a full row is only four cells wide. */
+internal fun GridDp.widgetSizes(): List<TileSize> =
+    if (columns == START_GRID_COLUMNS) WIDGET_SIZES else TileSize.entries.sortedBy { it.area(columns) }
 
 /**
  * The size a widget gets by default: the smallest grid size that is at least as big as what the
@@ -79,9 +85,10 @@ private val TileSize.area: Int get() = columns * rows
 fun defaultWidgetSize(limits: WidgetLimits, grid: GridDp): TileSize {
     val wantedWidth = cellsToDp(limits.targetCellWidth, limits.minWidth)
     val wantedHeight = cellsToDp(limits.targetCellHeight, limits.minHeight)
-    return WIDGET_SIZES.firstOrNull { size ->
+    val sizes = grid.widgetSizes()
+    return sizes.firstOrNull { size ->
         grid.widthOf(size) + TOLERANCE_DP >= wantedWidth && grid.heightOf(size) + TOLERANCE_DP >= wantedHeight
-    } ?: WIDGET_SIZES.last()
+    } ?: sizes.last()
 }
 
 /** [cells] launcher cells in dp, or [fallback] when the provider gave no cell count. */
@@ -100,11 +107,12 @@ fun allowedWidgetSizes(limits: WidgetLimits, grid: GridDp): List<TileSize> {
     val default = defaultWidgetSize(limits, grid)
     val minWidth = effectiveMin(limits.minWidth, limits.minResizeWidth)
     val minHeight = effectiveMin(limits.minHeight, limits.minResizeHeight)
-    val fitting = WIDGET_SIZES.filter { size ->
+    return grid.widgetSizes().filter { size ->
+        if (size == default) return@filter true
         val widthFits = if (limits.resizeHorizontal) {
             grid.widthOf(size).fitsBetween(minWidth, limits.maxResizeWidth)
         } else {
-            size.columns == default.columns
+            grid.widthOf(size) == grid.widthOf(default)
         }
         val heightFits = if (limits.resizeVertical) {
             grid.heightOf(size).fitsBetween(minHeight, limits.maxResizeHeight)
@@ -113,7 +121,6 @@ fun allowedWidgetSizes(limits: WidgetLimits, grid: GridDp): List<TileSize> {
         }
         widthFits && heightFits
     }
-    return (fitting + default).distinct().sortedBy { it.area }
 }
 
 /** The smallest extent the widget accepts on an axis: its resize minimum if that is below [min]. */
@@ -128,12 +135,12 @@ private fun Float.fitsBetween(min: Float, max: Float): Boolean =
  * The size to give a widget that was just put into a slot of size [current]: [current] if the
  * widget allows it, otherwise the allowed size closest to it (by columns and rows, then area).
  */
-fun closestAllowedSize(current: TileSize, allowed: List<TileSize>): TileSize {
+fun closestAllowedSize(current: TileSize, allowed: List<TileSize>, columns: Int = START_GRID_COLUMNS): TileSize {
     if (current in allowed) return current
     return allowed.minWithOrNull(
-        compareBy<TileSize> { abs(it.columns - current.columns) + abs(it.rows - current.rows) }
-            .thenBy { abs(it.area - current.area) }
-            .thenBy { it.area },
+        compareBy<TileSize> { abs(it.columnsFor(columns) - current.columnsFor(columns)) + abs(it.rows - current.rows) }
+            .thenBy { abs(it.area(columns) - current.area(columns)) }
+            .thenBy { it.area(columns) },
     ) ?: current
 }
 

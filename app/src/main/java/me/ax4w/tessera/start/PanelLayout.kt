@@ -3,7 +3,6 @@ package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TilePlacement
 
 /**
@@ -106,6 +105,6 @@ internal fun scrollToRevealPanel(
 internal fun panelDragBounds(metrics: GridMetrics, childRows: Int, tileSize: Size): Rect = Rect(
     left = 0f,
     top = 0f,
-    right = metrics.spanExtent(START_GRID_COLUMNS) - tileSize.width,
+    right = metrics.spanExtent(metrics.columns) - tileSize.width,
     bottom = metrics.gridHeight(childRows) - tileSize.height,
 )

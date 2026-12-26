@@ -117,8 +117,9 @@ import me.ax4w.tessera.widgets.WidgetRequest
  *
  * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
  * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
- * another tile selects it instead, and tapping the selected tile, empty space, back or home
- * leaves edit mode. The selected tile's shape button opens the shape picker. Outside edit mode,
+ * another tile selects it. Tapping the selection opens its menu when corner controls would overlap,
+ * otherwise it leaves edit mode. Empty space, back and home also leave edit mode.
+ * The selected tile's shape button opens the shape picker. Outside edit mode,
  * long-pressing empty space opens the settings.
  *
  * Tapping a folder opens its panel inline, below the folder's row (see [FolderPanel]). The panel
@@ -196,16 +197,17 @@ fun StartScreen(
         modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
     ) {
         val density = LocalDensity.current
-        val metrics = remember(maxWidth, density, state.tileSpacing) {
+        val metrics = remember(maxWidth, density, state.tileSpacing, state.grid.columns) {
             with(density) {
                 GridMetrics.forWidth(
                     width = (maxWidth - StartDimens.OuterPadding * 2).toPx(),
+                    columns = state.grid.columns,
                     gap = state.tileSpacing.gapDp.dp.toPx(),
                 )
             }
         }
         val gridDp = remember(metrics, density) {
-            GridDp(cell = metrics.cellSize / density.density, gap = metrics.gap / density.density)
+            GridDp(cell = metrics.cellSize / density.density, gap = metrics.gap / density.density, columns = metrics.columns)
         }
         LaunchedEffect(gridDp) { viewModel.onGridMeasured(gridDp) }
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()

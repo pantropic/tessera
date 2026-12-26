@@ -6,13 +6,13 @@ import kotlinx.serialization.Serializable
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.ShortcutKey
 
-/** Number of unit columns on the start screen. A medium tile spans two, so three fit per row. */
+/** Default number of unit columns on the start screen. A medium tile spans two, so three fit per row. */
 const val START_GRID_COLUMNS = 6
 
 /**
  * Tile footprint on the start grid, in grid units.
  *
- * @property columns horizontal span.
+ * @property columns horizontal span on the default grid.
  * @property rows vertical span.
  * @property widgetOnly whether only widget slots may use the size. App tiles and Tessera's own
  *   tiles never get it, and it is not part of their resize cycle.
@@ -30,6 +30,12 @@ enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = f
     /** A whole row, three units tall. */
     FullWidthTall(START_GRID_COLUMNS, 3, widgetOnly = true),
     ;
+
+    /** Full-width widgets follow the grid while other sizes keep their unit spans. */
+    fun columnsFor(gridColumns: Int): Int = when (this) {
+        FullWidth, FullWidthTall -> gridColumns
+        else -> columns.coerceAtMost(gridColumns)
+    }
 
     /**
      * The next size in the resize cycle of app tiles and own tiles (small → medium → wide → large →

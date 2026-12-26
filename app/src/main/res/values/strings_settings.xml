@@ -29,6 +29,13 @@
     <string name="settings_glass_tiles_summary">Tiles let your wallpaper shine through</string>
     <!-- A slider's value: %1$d is a whole number from 0 to 60. -->
     <string name="settings_percent">%1$d%%</string>
+    <string name="settings_tile_density">Tile density</string>
+    <string name="settings_tile_density_large_summary">Large fits two medium tiles per row.</string>
+    <string name="settings_tile_density_medium_summary">Medium fits three medium tiles per row.</string>
+    <string name="settings_tile_density_dense_summary">Dense fits four medium tiles per row.</string>
+    <string name="settings_tile_density_large">Large</string>
+    <string name="settings_tile_density_medium">Medium</string>
+    <string name="settings_tile_density_dense">Dense</string>
     <string name="settings_tile_spacing">Tile spacing</string>
     <string name="settings_tile_spacing_compact">Compact</string>
     <string name="settings_tile_spacing_normal">Normal</string>

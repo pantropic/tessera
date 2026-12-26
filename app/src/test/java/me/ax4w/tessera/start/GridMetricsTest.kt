@@ -9,10 +9,23 @@ import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.tile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Tests for [GridMetrics]. */
 class GridMetricsTest {
+
+    @Test
+    fun editTargetsShareAMenuOnlyWhenTheyWouldOverlap() {
+        for (gap in listOf(4f, 8f, 14f)) {
+            val dense = GridMetrics.forWidth(width = 328f, gap = gap, columns = 8)
+            assertTrue(needsEditMenu(dense.cellSize, target = 48f, overflow = 16f))
+            assertFalse(needsEditMenu(dense.spanExtent(2), target = 48f, overflow = 16f))
+        }
+        assertTrue(needsEditMenu(shortSide = 63f, target = 48f, overflow = 16f))
+        assertFalse(needsEditMenu(shortSide = 64f, target = 48f, overflow = 16f))
+    }
 
     @Test
     fun cellPositionCountsCellsWithTheirGaps() {

@@ -76,6 +76,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   used with [BackgroundMode.Wallpaper] and where the system allows cross-window blur.
  * @property glassTiles whether start tiles are see-through over the wallpaper, like glass (frosted
  *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
+ * @property tileDensity how many tiles fit across the start screen.
  * @property tileSpacing the gap between tiles on the start screen.
  * @property expressiveMotion whether animations are springier and bouncier than the standard
  *   Material motion, how much so, and where (see [ExpressiveMotion]). On by default, every effect on; a
@@ -127,6 +128,7 @@ data class LauncherSettings(
     val wallpaperDimPercent: Int = 0,
     val startBlur: Boolean = false,
     val glassTiles: Boolean = false,
+    val tileDensity: TileDensity = TileDensity.Medium,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val expressiveMotion: ExpressiveMotion = ExpressiveMotion(enabled = true),
     val closeAppsIntoTiles: Boolean = false,
