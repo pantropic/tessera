@@ -143,6 +143,23 @@ class WidgetSizingTest {
     }
 
     @Test
+    fun fourColumnsPreferThreeRowsOverFourWhenBothFit() {
+        val narrow = GridDp(cell = 76f, gap = 8f, columns = 4)
+        val fixed = limits(minWidth = 300f, minHeight = 200f)
+        assertEquals(FullWidthTall, defaultWidgetSize(fixed, narrow))
+        assertEquals(listOf(FullWidthTall), allowedWidgetSizes(fixed, narrow))
+        assertEquals(listOf(FullWidthTall, Large), allowedWidgetSizes(fixed.copy(resizeVertical = true), narrow))
+        assertEquals(Large, defaultWidgetSize(fixed.copy(minHeight = 400f), narrow))
+    }
+
+    @Test
+    fun closestWidgetSizeUsesTheCurrentWidthOfAFullRow() {
+        val choices = listOf(Medium, FullWidthTall)
+        assertEquals(FullWidthTall, closestAllowedSize(Wide, choices, columns = 4))
+        assertEquals(Medium, closestAllowedSize(Wide, choices, columns = 8))
+    }
+
+    @Test
     fun closestAllowedSizeKeepsAFittingSize() {
         assertEquals(Medium, closestAllowedSize(Medium, listOf(Medium, Wide)))
     }

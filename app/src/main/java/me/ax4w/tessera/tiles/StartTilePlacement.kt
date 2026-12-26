@@ -31,7 +31,7 @@ internal fun placeStartTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMN
             unplaced += tile
             continue
         }
-        val slot = TilePlacement(tile, cell.column.coerceIn(0, lastColumn(tile, columns)), cell.row)
+        val slot = TilePlacement(tile, cell.column.coerceIn(0, lastColumn(tile, columns)), cell.row, columns)
         if (placed.any { it.overlaps(slot) }) blocked += slot else placed += slot
     }
     for (slot in blocked) placed += slot.firstFreeBelow(placed)
@@ -171,9 +171,14 @@ private fun MutableList<TilePlacement>.pushDown(slot: TilePlacement, row: Int) {
 }
 
 /** Saves the drop at [target] and any displaced neighbors, leaving hidden tiles untouched. */
-internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visibleIds: Set<String>): List<Tile> {
-    val placements = placeStartTiles(filter { it.id in visibleIds })
-    val updated = moveStartTile(placements, id, target)
+internal fun List<Tile>.withStartTileMoved(
+    id: String,
+    target: TileCell,
+    visibleIds: Set<String>,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
+    val placements = placeStartTiles(filter { it.id in visibleIds }, columns)
+    val updated = moveStartTile(placements, id, target, columns)
     return if (updated === placements) this else withStartCells(updated)
 }
 
@@ -182,8 +187,13 @@ internal fun List<Tile>.withStartTileMoved(id: String, target: TileCell, visible
  * neighbor down, leaving the two tiles in the same order, so the reordered tiles are assigned to the
  * existing slots instead, scanning forward only where a footprint no longer fits.
  */
-internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds: Set<String>): List<Tile> {
-    val slots = placeStartTiles(filter { it.id in visibleIds }).sortedWith(START_READING_ORDER)
+internal fun List<Tile>.withStartTileMovedBy(
+    id: String,
+    delta: Int,
+    visibleIds: Set<String>,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
+    val slots = placeStartTiles(filter { it.id in visibleIds }, columns).sortedWith(START_READING_ORDER)
     val from = slots.indexOfFirst { it.tile.id == id }
     if (from < 0) return this
     val to = (from + delta).coerceIn(0, slots.lastIndex)
@@ -193,11 +203,11 @@ internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds:
     var next = 0
     for ((index, tile) in ordered.withIndex()) {
         val slot = slots[index]
-        next = maxOf(next, slot.row * START_GRID_COLUMNS + slot.column.coerceAtMost(lastColumn(tile, START_GRID_COLUMNS)))
+        next = maxOf(next, slot.row * columns + slot.column.coerceAtMost(lastColumn(tile, columns)))
         while (true) {
-            val candidate = TilePlacement(tile, next % START_GRID_COLUMNS, next / START_GRID_COLUMNS)
+            val candidate = TilePlacement(tile, next % columns, next / columns, columns)
             next++
-            val fits = candidate.endColumn <= START_GRID_COLUMNS && placed.none { it.overlaps(candidate) }
+            val fits = candidate.endColumn <= columns && placed.none { it.overlaps(candidate) }
             if (!fits) continue
             placed += candidate
             break
@@ -207,15 +217,20 @@ internal fun List<Tile>.withStartTileMovedBy(id: String, delta: Int, visibleIds:
 }
 
 /** Resizes at the saved position when possible and saves any cells displaced by the new footprint. */
-internal fun List<Tile>.withStartTileResized(id: String, size: TileSize, visibleIds: Set<String>): List<Tile> {
+internal fun List<Tile>.withStartTileResized(
+    id: String,
+    size: TileSize,
+    visibleIds: Set<String>,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
     val resized = withTileUpdated(id) { it.copy(size = size) }
     val visible = filter { it.id in visibleIds }
     if (visible.none { it.startCell != null }) return resized
-    val placements = placeStartTiles(visible)
+    val placements = placeStartTiles(visible, columns)
     val current = placements.firstOrNull { it.tile.id == id } ?: return resized
     val tile = current.tile.copy(size = size)
-    val adjusted = current.copy(tile = tile, column = current.column.coerceAtMost(lastColumn(tile, START_GRID_COLUMNS)))
-    return resized.withStartCells(placeStartTileAt(placements, current, adjusted, START_GRID_COLUMNS))
+    val adjusted = current.copy(tile = tile, column = current.column.coerceAtMost(lastColumn(tile, columns)))
+    return resized.withStartCells(placeStartTileAt(placements, current, adjusted, columns))
 }
 
 /**
@@ -243,11 +258,17 @@ private fun List<Tile>.withStartCells(placements: List<TilePlacement>): List<Til
  * These tiles with [widget] in the slot tile [id] at [size]. With [visibleIds] (the grid with gaps) the
  * size changes like a resize ([withStartTileResized]); otherwise in place.
  */
-internal fun List<Tile>.withWidgetFilled(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>?): List<Tile> {
+internal fun List<Tile>.withWidgetFilled(
+    id: String,
+    widget: TileKind.Widget,
+    size: TileSize,
+    visibleIds: Set<String>?,
+    columns: Int = START_GRID_COLUMNS,
+): List<Tile> {
     val filled = withTileUpdated(id) { it.copy(kind = widget) }
     return when (visibleIds) {
         null -> filled.withTileUpdated(id) { it.copy(size = size) }
-        else -> filled.withStartTileResized(id, size, visibleIds)
+        else -> filled.withStartTileResized(id, size, visibleIds, columns)
     }
 }
 
@@ -256,7 +277,7 @@ internal fun List<Tile>.withoutStartCells(): List<Tile> =
     if (none { it.startCell != null }) this else map { if (it.startCell == null) it else it.copy(startCell = null) }
 
 /** The furthest start column that still fits the tile's width. */
-private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.size.columns).coerceAtLeast(0)
+private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.size.columnsFor(columns)).coerceAtLeast(0)
 
 /** Whether two tiles share any cells. */
 private fun TilePlacement.overlaps(other: TilePlacement): Boolean =

@@ -124,6 +124,21 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setWallpaperDimPercent(percent) }
     }
 
+    /** Sets how many tiles fit across the start screen. */
+    fun setTileDensity(density: TileDensity) {
+        viewModelScope.launch { repository.setTileDensity(density) }
+    }
+
+    /** Sets whether notification badges grow with tiles at Large density. */
+    fun setScaleLargeBadges(enabled: Boolean) {
+        viewModelScope.launch { repository.setScaleLargeBadges(enabled) }
+    }
+
+    /** Sets whether the start buttons sit beside the tiles at Large density. */
+    fun setButtonsBesideTiles(enabled: Boolean) {
+        viewModelScope.launch { repository.setButtonsBesideTiles(enabled) }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     fun setTileSpacing(spacing: TileSpacing) {
         viewModelScope.launch { repository.setTileSpacing(spacing) }
@@ -154,12 +169,17 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setLockScreenCoverHeight(height) }
     }
 
-    /** Shows or hides the round settings button below the start screen's tiles. */
+    /** Shows or hides the round settings button on the start screen. */
     fun setShowSettingsButton(show: Boolean) {
         viewModelScope.launch { repository.setShowSettingsButton(show) }
     }
 
-    /** Shows or hides the "All apps" button below the start screen's tiles. */
+    /** Shows or hides the app search button on the start screen. */
+    fun setShowSearchButton(show: Boolean) {
+        viewModelScope.launch { repository.setShowSearchButton(show) }
+    }
+
+    /** Shows or hides the "All apps" button on the start screen. */
     fun setShowAllAppsButton(show: Boolean) {
         viewModelScope.launch { repository.setShowAllAppsButton(show) }
     }

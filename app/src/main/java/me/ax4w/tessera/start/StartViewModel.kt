@@ -337,7 +337,10 @@ class StartViewModel(
         val size = tile.allowedSizes?.let { nextWidgetSize(tile.tile.size, it) } ?: tile.tile.size.next()
         if (uiState.value.tileGaps) {
             val visibleIds = uiState.value.tiles.mapTo(HashSet()) { it.tile.id }
-            editTiles({ it.withStartTileResized(id, size, visibleIds) }) { tileRepository.resizeOnStart(id, size, visibleIds) }
+            val columns = uiState.value.grid.columns
+            editTiles({ it.withStartTileResized(id, size, visibleIds, columns) }) {
+                tileRepository.resizeOnStart(id, size, visibleIds, columns)
+            }
         } else {
             editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
         }
@@ -404,14 +407,16 @@ class StartViewModel(
             return
         }
         val kind = TileKind.Widget(slot.slotId, done.appWidgetId, done.provider)
-        val size = closestAllowedSize(tile.size, allowedWidgetSizes(facts.limits, grid.value))
+        val measured = uiState.value.grid
+        val size = closestAllowedSize(tile.size, allowedWidgetSizes(facts.limits, measured), measured.columns)
         unsavedWidgetIds += done.appWidgetId
         // With gaps, the new size moves the tiles in its way, as a resize does.
         val visibleIds = uiState.value.takeIf {
             it.tileGaps
         }?.let { visibleSiblings(storedTiles.value.orEmpty(), tile.id).mapTo(HashSet()) { it.id } }
-        editTiles({ it.withWidgetFilled(tile.id, kind, size, visibleIds) }) {
-            tileRepository.fillWidgetSlot(tile.id, kind, size, visibleIds)
+        val columns = measured.columns
+        editTiles({ it.withWidgetFilled(tile.id, kind, size, visibleIds, columns) }) {
+            tileRepository.fillWidgetSlot(tile.id, kind, size, visibleIds, columns)
             unsavedWidgetIds -= done.appWidgetId
             slot.appWidgetId?.let(widgetHost::deleteId)
         }
@@ -480,7 +485,10 @@ class StartViewModel(
         val visible = visibleSiblings(stored, id)
         if (stored.findFolderChild(id) == null && uiState.value.tileGaps) {
             val ids = visible.mapTo(HashSet()) { it.id }
-            saveGridMove(stored, stored.withStartTileMovedBy(id, delta, ids)) { tileRepository.moveOnStartBy(id, delta, ids) }
+            val columns = uiState.value.grid.columns
+            saveGridMove(stored, stored.withStartTileMovedBy(id, delta, ids, columns)) {
+                tileRepository.moveOnStartBy(id, delta, ids, columns)
+            }
             return
         }
         val from = visible.indexOfFirst { it.id == id }
@@ -549,13 +557,17 @@ class StartViewModel(
     private fun moveVisibleGridTile(id: String, cell: TileCell) {
         val stored = storedTiles.value ?: return
         val ids = visibleSiblings(stored, id).mapTo(HashSet()) { it.id }
-        saveGridMove(stored, stored.withStartTileMoved(id, cell, ids)) { tileRepository.moveOnStart(id, cell, ids) }
+        val columns = uiState.value.grid.columns
+        saveGridMove(stored, stored.withStartTileMoved(id, cell, ids, columns)) {
+            tileRepository.moveOnStart(id, cell, ids, columns)
+        }
     }
 
     /** Saves a drop on the packed grid as the new order of the visible tiles (see [packedOrderAfterDrop]). */
     private fun movePackedGridTile(id: String, cell: TileCell) {
         val stored = storedTiles.value ?: return
-        val order = packedOrderAfterDrop(packTiles(visibleSiblings(stored, id)), id, cell)
+        val columns = uiState.value.grid.columns
+        val order = packedOrderAfterDrop(packTiles(visibleSiblings(stored, id), columns), id, cell, columns)
         saveGridMove(stored, stored.withVisibleOrder(order)) { tileRepository.reorderVisible(order) }
     }
 

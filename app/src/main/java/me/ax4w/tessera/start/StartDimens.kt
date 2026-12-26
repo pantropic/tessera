@@ -19,20 +19,32 @@ internal data class ControlStyle(val buttonSize: Dp, val iconSize: Dp, val outwa
 internal val TileSize.controlStyle: ControlStyle
     get() = if (this == TileSize.Small) StartDimens.SmallControls else StartDimens.Controls
 
+/** Grid margin in dp, shared by screen measurement and badge sizing. */
+private const val OUTER_PADDING_DP = 16f
+
+/** Width of a side button's touch target in dp. */
+private const val SIDE_BUTTON_SIZE_DP = 48f
+
+/** Extra width available to the Medium grid when the Large grid has buttons beside it. */
+internal const val SIDE_BUTTON_SPACE_DP = SIDE_BUTTON_SIZE_DP + OUTER_PADDING_DP
+
 /** Sizes and visual constants of the start screen, kept together so they stay consistent. */
 internal object StartDimens {
 
     /** Space between the screen edges and the grid. */
-    val OuterPadding = 16.dp
+    val OuterPadding = OUTER_PADDING_DP.dp
+
+    /** Width of the start buttons beside the tiles, including their touch targets. */
+    val SIDE_BUTTON_SIZE = SIDE_BUTTON_SIZE_DP.dp
 
     /** Extra space between the status bar and the first row. */
     val TopSpacing = 24.dp
 
-    /** Space below the "All apps" button, above the navigation bar. */
+    /** Space below the start screen content, above the navigation bar. */
     val BottomSpacing = 24.dp
 
-    /** Space between the "All apps" button and the settings button next to it. */
-    val BottomButtonSpacing = 8.dp
+    /** Space between adjacent start buttons in either layout. */
+    val BUTTON_SPACING = 8.dp
 
     /**
      * Corner radius of rounded-square medium and wide tiles, as a fraction of the tile's shorter

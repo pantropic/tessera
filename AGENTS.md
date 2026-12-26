@@ -188,7 +188,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 ## Product decisions to respect
 
 - Settings main list (`SettingsPage.topics`): Colors (theme, wallpaper colors or color theme, tile color, colors from music), Start
-  screen (groups "Behind the tiles", "Layout", "Below the tiles"), Icons (theming, icon pack, shortcuts on large
+  screen (groups "Behind the tiles", "Layout", "Buttons"), Icons (theming, icon pack, shortcuts on large
   tiles), Expressive motion, App list, Live tiles, Weather, Backup, Experimental, About. Sorted by what users think
   of, not by code area; a long page gets group headings (`SettingsSection` titles) rather than a new topic.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
@@ -202,7 +202,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Clock face (`clock/`, `live/ClockLiveSource.kt`, `start/ClockFaces.kt`): the default clock app's tile
   (`DefaultHandlers.clockIntent`, SHOW_ALARMS) rests on the time in place of its icon: time alone on
   small, plus the date on medium, plus the next alarm (within a week, weekday if not today) on wide and
-  large. Big digits drop AM/PM. Per tile, "Show the icon"/"Show the time" in "Tile options"
+  large. Big digits drop AM/PM. At Large density a wide rounded-square clock uses slightly smaller
+  text and a narrower centered row to leave more space at both sides.
+  Per tile, "Show the icon"/"Show the time" in "Tile options"
   (`Tile.clockFace`, null = automatic: on for the default clock app, off for other clock apps; kept on
   `FolderApp` like `photoSlideshow`). No global setting. `ClockRepository` listens to TIME_TICK, time,
   zone and next-alarm broadcasts only while a clock tile is collected (so only while the launcher is
@@ -352,9 +354,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   never polling, one cover read per song, up to `MUSIC_COVER_SIDE` (640 px).
 - Tile color (Colors page, `TileColorMode`, key `tile_color_mode`, first outside contribution, !1): "Mixed"
   (default, the neighbor-aware mix of `assignColorRoles`) or one of the three tile colors for every tile,
-  the apps in an open folder and the settings/"All apps" buttons. The choices are swatches in the current
+  the apps in an open folder and the start buttons. The choices are swatches in the current
   theme (`settings/TileColorSwatch.kt`), named like the color theme editor's slots for screen readers and
   the stacked rows at large font sizes; the supporting text says what the chosen one does.
+- When opposite edit buttons would overlap, tapping the selected tile opens Tile options with all
+  its edit actions. Dragging still moves the tile. Tap outside or press Back to dismiss the menu.
+  Once the menu closes, tapping empty space or pressing Back exits edit mode.
 - Tile gaps (Start screen → "Layout", "Keep tiles where you drop them", `tileGaps`, key `tile_gaps`, off by default;
   second outside contribution, !2). The grid is 1x1: every tile may start on any cell, so small tiles line
   up in rows and the next tiles follow a row of them directly, as on Windows 10 Mobile. Off packs the tiles in
@@ -377,8 +382,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   reordered once by `StartViewModel` after the app list loads, into the reading order of their old placement
   of the *shown* tiles (`tiles/GridMigration.kt`; hidden tiles keep their list place), and are not shown
   before that; the result looks the same on the 1x1 grid wherever the old rows had no gaps.
-- The start screen's settings button and "All apps" button can each be hidden (Start screen → "Below the tiles", both shown
-  by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
+- Start screen → Layout → Tile density fits two (Large), three (Medium, default) or four (Dense) medium tiles per row.
+  Large alone offers proportional notification badges and "Buttons beside tiles" (under Buttons), both off by default.
+  The side column scrolls with the grid and takes no space when all buttons are hidden.
+- Start screen → Buttons shows Settings and All apps by default. Search is optional at every density, between the
+  other two buttons. It opens the keyboard once the app list settles, independently of "Open keyboard for search".
+  Settings stays reachable by touching and holding empty space and the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
   (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP
   `Transition.shouldApplyAnimOptionsToTask` needs the hidden `overrideTaskTransition`), so an "opening

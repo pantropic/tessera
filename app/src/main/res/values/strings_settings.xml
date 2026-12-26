@@ -8,13 +8,13 @@
     <string name="settings_section_colors">Colors</string>
     <string name="settings_colors_summary">Light or dark, color theme, tile color and colors from music</string>
     <string name="settings_section_start_screen">Start screen</string>
-    <string name="settings_start_screen_summary">Background, glass, spacing, labels and buttons</string>
+    <string name="settings_start_screen_summary">Background, glass, tile density, spacing, labels and buttons</string>
     <string name="settings_section_icons">Icons</string>
     <string name="settings_icons_summary">Icon style, icon pack and shortcuts</string>
     <!-- Group headings on the Start screen page. -->
     <string name="settings_group_background">Behind the tiles</string>
     <string name="settings_group_layout">Layout</string>
-    <string name="settings_group_below_tiles">Below the tiles</string>
+    <string name="settings_group_start_buttons">Buttons</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">Follow device</string>
     <string name="settings_theme_light">Light</string>
@@ -29,6 +29,15 @@
     <string name="settings_glass_tiles_summary">Tiles let your wallpaper shine through</string>
     <!-- A slider's value: %1$d is a whole number from 0 to 60. -->
     <string name="settings_percent">%1$d%%</string>
+    <string name="settings_tile_density">Tile density</string>
+    <string name="settings_tile_density_large_summary">Large fits two medium tiles per row.</string>
+    <string name="settings_tile_density_medium_summary">Medium fits three medium tiles per row.</string>
+    <string name="settings_tile_density_dense_summary">Dense fits four medium tiles per row.</string>
+    <string name="settings_tile_density_large">Large</string>
+    <string name="settings_tile_density_medium">Medium</string>
+    <string name="settings_tile_density_dense">Dense</string>
+    <string name="settings_scale_large_badges">Scale notification badges</string>
+    <string name="settings_scale_large_badges_summary">Keep badges in the same proportion to tiles as on Medium density.</string>
     <string name="settings_tile_spacing">Tile spacing</string>
     <string name="settings_tile_spacing_compact">Compact</string>
     <string name="settings_tile_spacing_normal">Normal</string>
@@ -37,14 +46,16 @@
     <string name="settings_tile_color_mixed">Mixed</string>
     <string name="settings_tile_color_mixed_summary">Tiles next to each other get different colors</string>
     <!-- %1$s is the chosen color's name, e.g. "Accent" or "Second tile color". -->
-    <string name="settings_tile_color_shared_summary">%1$s on every tile and the buttons below them</string>
+    <string name="settings_tile_color_shared_summary">%1$s on every tile and the start screen buttons</string>
 
     <string name="settings_theme_all_icons">Theme app icons</string>
     <string name="settings_theme_all_icons_summary">Match icons to your colors. Off shows every app\'s own colorful icon.</string>
     <string name="settings_show_tile_labels">Show labels on tiles</string>
     <string name="settings_show_tile_labels_summary">Names appear on tiles. Screen readers announce them either way.</string>
+    <string name="settings_buttons_beside_tiles">Buttons beside tiles</string>
+    <string name="settings_buttons_beside_tiles_summary">Make tiles smaller to fit the buttons beside the top row.</string>
     <string name="settings_show_settings_button">Settings button</string>
-    <string name="settings_show_settings_button_summary">The round button below your tiles. Without it, touch and hold an empty spot to open settings.</string>
+    <string name="settings_show_settings_button_summary">When hidden, touch and hold an empty spot to open settings.</string>
     <string name="settings_large_tile_shortcuts">Shortcuts on large tiles</string>
     <string name="settings_large_tile_shortcuts_summary">Large app tiles show the app\'s shortcuts, like New message, as buttons</string>
     <string name="settings_changelog">What\'s new</string>
@@ -52,8 +63,10 @@
     <string name="settings_changelog_version">Version %1$s</string>
     <string name="settings_theme_tile_shortcuts">Theme shortcut icons</string>
     <string name="settings_theme_tile_shortcuts_summary">Match shortcut buttons to your colors. Off shows contacts and other shortcuts in their own colors.</string>
+    <string name="settings_show_search_button">Search button</string>
+    <string name="settings_show_search_button_summary">Open the app list with the keyboard ready to search.</string>
     <string name="settings_show_all_apps_button">All apps button</string>
-    <string name="settings_show_all_apps_button_summary">The button below your tiles. Without it, swipe to reach your apps.</string>
+    <string name="settings_show_all_apps_button_summary">When hidden, swipe to reach your apps.</string>
     <string name="settings_tile_gaps">Keep tiles where you drop them</string>
     <string name="settings_tile_gaps_summary">Empty spots between tiles stay empty. Off, tiles move up to fill them.</string>
 

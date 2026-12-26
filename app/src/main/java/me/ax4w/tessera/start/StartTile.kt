@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -167,6 +168,9 @@ internal interface StartTileActions {
  * press feedback, edit-mode styling and, when selected, the unpin, resize and shape buttons on its
  * corners (and, on a folder, an app or a shortcut, an overflow menu). Shape changes morph with a spring (see [TileShapeMorph]).
  *
+ * When the edit targets would overlap, the selected tile opens one menu with all its actions.
+ * Its gesture detector stays in place so dragging still works from the same press.
+ *
  * Fills its grid slot, which is [StartDimens.ControlsOverflow] larger than the tile on every side
  * so the corner buttons can overhang the tile. The buttons sit outside the clipped surface, so on
  * round shapes they float just off the outline and stay fully visible and tappable.
@@ -266,6 +270,19 @@ internal fun StartTile(
     val currentEmphasis by rememberUpdatedState(emphasis)
     val currentActions by rememberUpdatedState(actions)
 
+    val showControls = emphasis == TileEmphasis.Selected
+    val compact = showControls && needsEditMenu(
+        shortSide = minOf(grid.widthOf(tile.tile.size), grid.heightOf(tile.tile.size)),
+        target = StartDimens.ControlTouchSize.value,
+        overflow = StartDimens.ControlsOverflow.value,
+    )
+    var menuOpen by remember(showControls, compact) { mutableStateOf(false) }
+    val onTileTap = {
+        if (compact) menuOpen = true else actions.onTap(tile, anchor)
+    }
+    val currentTap by rememberUpdatedState(onTileTap)
+    val text = tileSemanticsText(tile, emphasis, faces, compact)
+
     Box(modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -275,7 +292,7 @@ internal fun StartTile(
                 .tileGestures(
                     interactionSource = interactionSource,
                     isSelected = { currentEmphasis.isSelected },
-                    onTap = { currentActions.onTap(currentTile, anchor) },
+                    onTap = { currentTap() },
                     onDragStart = { grab, byLongPress -> currentActions.onDragStart(currentTile, grab.y, byLongPress) },
                     onDrag = { currentActions.onDrag(it) },
                     onDragEnd = { currentActions.onDragEnd() },
@@ -294,7 +311,7 @@ internal fun StartTile(
                         )
                     },
                 )
-                .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor, shortcuts, canChooseShortcuts)
+                .tileSemantics(text, tile, emphasis, actions, anchor, shortcuts, canChooseShortcuts, onTileTap)
                 .graphicsLayer {
                     val grown = liveBounce?.let {
                         val full = liveTileScale(it, size.minDimension, grid.gap.dp.toPx() / 2f)
@@ -369,7 +386,35 @@ internal fun StartTile(
                 }
             }
         }
-        val showControls = emphasis == TileEmphasis.Selected
+        val menuItems = tileMenuItems(tile, canChooseShortcuts, actions)
+        if (compact) {
+            // The tile handles taps and drags. A second clickable here would intercept the drag.
+            Icon(
+                painter = painterResource(R.drawable.ic_tile_more),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.align(Alignment.Center)
+                    .size(StartDimens.SmallControls.buttonSize)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                    .padding((StartDimens.SmallControls.buttonSize - StartDimens.SmallControls.iconSize) / 2),
+            )
+            if (menuOpen) {
+                val items = buildList {
+                    if (tile.canResize) add(TileMenuItem(text.resize) { actions.onResize(tile) })
+                    add(
+                        when {
+                            tile.widgetSlot != null -> TileMenuItem(text.chooseWidget) { actions.onChooseWidget(tile) }
+                            tile.parentFolderId != null -> TileMenuItem(text.removeFromFolder) { actions.onRemoveFromFolder(tile) }
+                            else -> TileMenuItem(text.changeShape) { actions.onChangeShape(tile) }
+                        },
+                    )
+                    addAll(menuItems)
+                    add(TileMenuItem(text.unpin) { actions.onUnpin(tile) })
+                }
+                TileMenu(expanded = true, onDismiss = { menuOpen = false }, items = items)
+            }
+            return@Box
+        }
         val controlStyle = tile.tile.size.controlStyle
         TileCornerButton(
             visible = showControls,
@@ -387,8 +432,6 @@ internal fun StartTile(
             label = stringResource(R.string.start_action_resize),
             onClick = { actions.onResize(tile) },
         )
-        val menuItems = tileMenuItems(tile, canChooseShortcuts, actions)
-        var menuOpen by remember(showControls) { mutableStateOf(false) }
         TileCornerButton(
             visible = showControls && menuItems.isNotEmpty(),
             corner = Corner.TopStart,
@@ -575,7 +618,12 @@ private class TileSemanticsText(
 
 /** Resolves the [TileSemanticsText] for [tile] shown with [emphasis] and showing [faces]. */
 @Composable
-private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: List<TileFace>) = TileSemanticsText(
+private fun tileSemanticsText(
+    tile: StartTileUi,
+    emphasis: TileEmphasis,
+    faces: List<TileFace>,
+    compact: Boolean,
+) = TileSemanticsText(
     label = tileDescription(tile, faces),
     clickLabel = stringResource(
         when (emphasis) {
@@ -586,7 +634,7 @@ private fun tileSemanticsText(tile: StartTileUi, emphasis: TileEmphasis, faces: 
                 else -> R.string.folder_action_open
             }
             TileEmphasis.Dimmed -> R.string.start_action_select
-            TileEmphasis.Selected, TileEmphasis.Dragged -> R.string.start_action_done
+            TileEmphasis.Selected, TileEmphasis.Dragged -> if (compact) R.string.start_action_tile_options else R.string.start_action_done
         },
     ),
     customizeLabel = stringResource(R.string.start_action_customize),
@@ -634,6 +682,7 @@ private fun Modifier.tileSemantics(
     anchor: LaunchAnchor,
     shortcuts: List<AppShortcut>,
     canChooseShortcuts: Boolean,
+    onTileTap: () -> Unit,
 ): Modifier {
     // A widget outside edit mode is not one big button: its own views must stay reachable.
     val liveWidget = tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal
@@ -642,7 +691,7 @@ private fun Modifier.tileSemantics(
         if (!liveWidget) {
             role = Role.Button
             onClick(text.clickLabel) {
-                actions.onTap(tile, anchor)
+                onTileTap()
                 true
             }
         }

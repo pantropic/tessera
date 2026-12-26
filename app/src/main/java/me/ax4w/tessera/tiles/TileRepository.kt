@@ -71,8 +71,14 @@ class TileRepository(context: Context) {
      * Puts [widget] into the slot tile [id] and gives the tile [size], which fits the widget. With
      * [visibleIds] (the grid with gaps), the new size moves the tiles in its way, as a resize does.
      */
-    suspend fun fillWidgetSlot(id: String, widget: TileKind.Widget, size: TileSize, visibleIds: Set<String>? = null) =
-        edit { it.withWidgetFilled(id, widget, size, visibleIds) }
+    suspend fun fillWidgetSlot(
+        id: String,
+        widget: TileKind.Widget,
+        size: TileSize,
+        visibleIds: Set<String>? = null,
+        columns: Int = START_GRID_COLUMNS,
+    ) =
+        edit { it.withWidgetFilled(id, widget, size, visibleIds, columns) }
 
     /**
      * Reorders a layout from before the 1×1 grid so it looks as it did ([inOneByOneGridOrder]), once:
@@ -182,8 +188,13 @@ class TileRepository(context: Context) {
     }
 
     /** Like [resize] on the grid with gaps: neighbors in the new footprint's way move and keep their new cells. */
-    internal suspend fun resizeOnStart(id: String, size: TileSize, visibleIds: Set<String>) =
-        edit { it.withStartTileResized(id, size, visibleIds) }
+    internal suspend fun resizeOnStart(
+        id: String,
+        size: TileSize,
+        visibleIds: Set<String>,
+        columns: Int = START_GRID_COLUMNS,
+    ) =
+        edit { it.withStartTileResized(id, size, visibleIds, columns) }
 
     /** Stores [shape] for the tile with [id]; null restores the default shape. */
     suspend fun setShape(id: String, shape: TileShape?) = edit { tiles ->
@@ -208,12 +219,22 @@ class TileRepository(context: Context) {
     internal suspend fun reorderVisible(order: List<String>) = edit { it.withVisibleOrder(order) }
 
     /** Moves a tile on the grid with gaps in reading order, for screen readers. */
-    internal suspend fun moveOnStartBy(id: String, delta: Int, visibleIds: Set<String>) =
-        edit { it.withStartTileMovedBy(id, delta, visibleIds) }
+    internal suspend fun moveOnStartBy(
+        id: String,
+        delta: Int,
+        visibleIds: Set<String>,
+        columns: Int = START_GRID_COLUMNS,
+    ) =
+        edit { it.withStartTileMovedBy(id, delta, visibleIds, columns) }
 
     /** Drops a tile on the grid with gaps; saves its cell and its neighbors' in the same transaction. */
-    internal suspend fun moveOnStart(id: String, target: TileCell, visibleIds: Set<String>) =
-        edit { it.withStartTileMoved(id, target, visibleIds) }
+    internal suspend fun moveOnStart(
+        id: String,
+        target: TileCell,
+        visibleIds: Set<String>,
+        columns: Int = START_GRID_COLUMNS,
+    ) =
+        edit { it.withStartTileMoved(id, target, visibleIds, columns) }
 
     /**
      * Creates the starter layout on first run. Returns without changes if the layout was

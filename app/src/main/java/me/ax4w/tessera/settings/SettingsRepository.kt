@@ -61,6 +61,7 @@ class SettingsRepository(context: Context) {
             musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
             showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
             showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
+            showSearchButton = prefs[Keys.SHOW_SEARCH_BUTTON] ?: defaults.showSearchButton,
             showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
             tileGaps = prefs[Keys.TILE_GAPS] ?: defaults.tileGaps,
             largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
@@ -84,6 +85,9 @@ class SettingsRepository(context: Context) {
             wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
+            tileDensity = TileDensity.fromName(prefs[Keys.TILE_DENSITY]),
+            scaleLargeBadges = prefs[Keys.SCALE_LARGE_BADGES] ?: defaults.scaleLargeBadges,
+            buttonsBesideTiles = prefs[Keys.BUTTONS_BESIDE_TILES] ?: defaults.buttonsBesideTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             expressiveMotion = ExpressiveMotion(
                 enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
@@ -152,7 +156,7 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    /** Chooses how tiles and the buttons below the grid use the active palette. */
+    /** Chooses how tiles and the start buttons use the active palette. */
     suspend fun setTileColorMode(mode: TileColorMode) {
         store.edit { it[Keys.TILE_COLOR_MODE] = mode.name }
     }
@@ -177,12 +181,17 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.LOCK_SCREEN_COVER_HEIGHT] = height.coerceIn(PictureFit.COVER_HEIGHTS) }
     }
 
-    /** Shows or hides the round settings button below the start screen's tiles. */
+    /** Shows or hides the round settings button on the start screen. */
     suspend fun setShowSettingsButton(show: Boolean) {
         store.edit { it[Keys.SHOW_SETTINGS_BUTTON] = show }
     }
 
-    /** Shows or hides the "All apps" button below the start screen's tiles. */
+    /** Shows or hides the app search button on the start screen. */
+    suspend fun setShowSearchButton(show: Boolean) {
+        store.edit { it[Keys.SHOW_SEARCH_BUTTON] = show }
+    }
+
+    /** Shows or hides the "All apps" button on the start screen. */
     suspend fun setShowAllAppsButton(show: Boolean) {
         store.edit { it[Keys.SHOW_ALL_APPS_BUTTON] = show }
     }
@@ -314,6 +323,21 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.WALLPAPER_DIM_PERCENT] = decodeWallpaperDimPercent(percent) }
     }
 
+    /** Sets how many tiles fit across the start screen. */
+    suspend fun setTileDensity(density: TileDensity) {
+        store.edit { it[Keys.TILE_DENSITY] = density.name }
+    }
+
+    /** Sets whether notification badges grow with tiles at Large density. */
+    suspend fun setScaleLargeBadges(enabled: Boolean) {
+        store.edit { it[Keys.SCALE_LARGE_BADGES] = enabled }
+    }
+
+    /** Sets whether the start buttons sit beside the tiles at Large density. */
+    suspend fun setButtonsBesideTiles(enabled: Boolean) {
+        store.edit { it[Keys.BUTTONS_BESIDE_TILES] = enabled }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     suspend fun setTileSpacing(spacing: TileSpacing) {
         store.edit { it[Keys.TILE_SPACING] = spacing.name }
@@ -403,6 +427,7 @@ class SettingsRepository(context: Context) {
         val MUSIC_TILE_COLORS = booleanPreferencesKey("music_tile_colors")
         val SHOW_TILE_LABELS = booleanPreferencesKey("show_tile_labels")
         val SHOW_SETTINGS_BUTTON = booleanPreferencesKey("show_settings_button")
+        val SHOW_SEARCH_BUTTON = booleanPreferencesKey("show_search_button")
         val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
         val TILE_GAPS = booleanPreferencesKey("tile_gaps")
         val LARGE_TILE_SHORTCUTS = booleanPreferencesKey("large_tile_shortcuts")
@@ -426,6 +451,9 @@ class SettingsRepository(context: Context) {
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val START_BLUR = booleanPreferencesKey("start_blur")
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
+        val TILE_DENSITY = stringPreferencesKey("tile_density")
+        val SCALE_LARGE_BADGES = booleanPreferencesKey("scale_large_badges")
+        val BUTTONS_BESIDE_TILES = booleanPreferencesKey("buttons_beside_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
         val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")

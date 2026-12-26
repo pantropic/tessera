@@ -3,7 +3,6 @@ package me.ax4w.tessera.start
 
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.abs
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.withTileMoved
@@ -29,7 +28,7 @@ fun reorderTarget(
     draggedId: String,
     draggedCenter: Offset,
     metrics: GridMetrics,
-    columns: Int = START_GRID_COLUMNS,
+    columns: Int = metrics.columns,
 ): Int {
     val current = tiles.indexOfFirst { it.id == draggedId }
     if (current < 0) return -1

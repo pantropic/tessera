@@ -91,8 +91,34 @@ class BadgePlacementTest {
 
     @Test
     fun reachIsMeasuredFromTheSideTheBadgeHangsOver() {
-        assertEquals(22f, badgeReach(Offset(10f, 90f), tileWidth = 200f, badgeWidth = 24f), tolerance)
-        assertEquals(22f, badgeReach(Offset(190f, 90f), tileWidth = 200f, badgeWidth = 24f), tolerance)
+        assertEquals(22f, badgeReach(Offset(10f, 90f), tileWidth = 200f, badgeWidth = 24f, overflow = 16f), tolerance)
+        assertEquals(22f, badgeReach(Offset(190f, 90f), tileWidth = 200f, badgeWidth = 24f, overflow = 16f), tolerance)
+    }
+
+    @Test
+    fun wideCountsLeaveRoomForThePartPushedInsideEitherEdge() {
+        val metrics = TileFaceMetrics(iconFraction = 0.4f, padding = 12f, gap = 4f)
+        val tile = Size(160f, 160f)
+        for (corner in listOf(BadgeCorner.BottomStart, BadgeCorner.BottomEnd)) {
+            for (x in listOf(0.02f, 0.98f)) {
+                val room = BadgeRoom(corner, Offset(x, 0.98f), badgeWidth = 72f, scale = 1.5f) { 1f }
+                val result = room.applyTo(metrics, tile, inset = 3f, gap = 4f, overflow = 16f)
+                assertEquals(if (corner.end) 0f else 60f, result.badgeStart, tolerance)
+                assertEquals(if (corner.end) 60f else 0f, result.badgeEnd, tolerance)
+            }
+        }
+        assertEquals(80f, badgeReach(Offset.Zero, tileWidth = 80f, badgeWidth = 200f, overflow = 16f), tolerance)
+    }
+
+    @Test
+    fun scaledBadgeReservesTheSameInsetThatItDraws() {
+        val metrics = TileFaceMetrics(iconFraction = 0.4f, padding = 12f, gap = 4f)
+        val tile = Size(200f, 200f)
+        val anchor = Offset(0.95f, 0.95f)
+        val room = BadgeRoom(BadgeCorner.BottomEnd, anchor, badgeWidth = 36f, scale = 1.5f) { 1f }
+        val center = badgeCenter(anchor, tile.width, tile.height, inset = 4.5f)
+        val expected = badgeReach(center, tile.width, badgeWidth = 36f, overflow = 16f) + 4f
+        assertEquals(expected, room.applyTo(metrics, tile, inset = 3f, gap = 4f, overflow = 16f).badgeEnd, tolerance)
     }
 
     @Test
@@ -101,7 +127,7 @@ class BadgePlacementTest {
         val tile = Size(200f, 200f)
         fun room(corner: BadgeCorner, shown: Float) =
             BadgeRoom(corner, Offset(if (corner.end) 0.95f else 0.05f, 0.95f), badgeWidth = 24f, shown = { shown })
-                .applyTo(metrics, tile, inset = 0f, gap = 4f)
+                .applyTo(metrics, tile, inset = 0f, gap = 4f, overflow = 16f)
         assertEquals(26f, room(BadgeCorner.BottomStart, shown = 1f).badgeStart, tolerance)
         assertEquals(0f, room(BadgeCorner.BottomStart, shown = 1f).badgeEnd, tolerance)
         assertEquals(26f, room(BadgeCorner.BottomEnd, shown = 1f).badgeEnd, tolerance)
