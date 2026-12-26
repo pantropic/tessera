@@ -20,9 +20,10 @@ private const val WALLPAPER_DIM_STEP_PERCENT = 5
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseColorTheme opens the color theme list.
+ * @param onOpenMusicColors opens the "Colors from music" page.
  */
 @Composable
-internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> Unit) {
+internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> Unit, onOpenMusicColors: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsTopicScreen(SettingsPage.Colors, onBack) {
@@ -43,125 +44,154 @@ internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> U
             supportingText = settings.tileColorMode.summary(),
             glyph = { TileColorSwatch(it) },
         )
-        MusicColorSettingItems(settings)
+        NavigationSettingItem(
+            title = stringResource(R.string.music_colors),
+            supportingText = stringResource(if (settings.musicColors) R.string.music_colors_on else R.string.music_colors_off),
+            onClick = onOpenMusicColors,
+        )
     }
 }
 
 /**
- * The Start screen page, in three groups: what is behind the tiles (the wallpaper's dim and blur and
- * glass tiles only show with the wallpaper background, as a solid one hides the wallpaper), how the
- * tiles are laid out, and where the start buttons appear.
+ * The Background page: what is behind the tiles. The wallpaper's dim and blur and glass tiles only show with
+ * the wallpaper background, as a solid one hides the wallpaper.
  *
  * @param onBack called when the back arrow is tapped.
  */
 @Composable
-internal fun StartScreenSettingsScreen(onBack: () -> Unit) {
+internal fun BackgroundSettingsScreen(onBack: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    SettingsScaffold(title = stringResource(SettingsPage.StartScreen.titleRes()), onBack = onBack) {
-        SettingsSection(title = stringResource(R.string.settings_group_background)) {
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_background),
-                options = BackgroundMode.entries,
-                selected = settings.backgroundMode,
-                onSelect = viewModel::setBackgroundMode,
-                label = { stringResource(it.labelRes()) },
-            )
-            if (settings.backgroundMode == BackgroundMode.Wallpaper) {
-                SliderSettingItem(
-                    title = stringResource(R.string.settings_wallpaper_dim),
-                    value = settings.wallpaperDimPercent,
-                    valueRange = 0..MAX_WALLPAPER_DIM_PERCENT,
-                    step = WALLPAPER_DIM_STEP_PERCENT,
-                    valueLabel = { stringResource(R.string.settings_percent, it) },
-                    onValueChangeFinished = viewModel::setWallpaperDimPercent,
-                )
-                SwitchSettingItem(
-                    title = stringResource(R.string.settings_start_blur),
-                    supportingText = stringResource(R.string.settings_start_blur_summary),
-                    checked = settings.startBlur,
-                    onCheckedChange = viewModel::setStartBlur,
-                )
-                SwitchSettingItem(
-                    title = stringResource(R.string.settings_glass_tiles),
-                    supportingText = stringResource(R.string.settings_glass_tiles_summary),
-                    checked = settings.glassTiles,
-                    onCheckedChange = viewModel::setGlassTiles,
-                )
-            }
-        }
-        SettingsSection(title = stringResource(R.string.settings_group_layout)) {
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_tile_density),
-                options = TileDensity.entries,
-                selected = settings.tileDensity,
-                onSelect = viewModel::setTileDensity,
-                supportingText = stringResource(settings.tileDensity.summaryRes()),
-                glyph = { TileDensityPreview(it) },
-                label = { stringResource(it.labelRes()) },
-            )
-            if (settings.tileDensity == TileDensity.Large) {
-                SwitchSettingItem(
-                    title = stringResource(R.string.settings_scale_large_badges),
-                    supportingText = stringResource(R.string.settings_scale_large_badges_summary),
-                    checked = settings.scaleLargeBadges,
-                    onCheckedChange = viewModel::setScaleLargeBadges,
-                )
-            }
-            SingleChoiceSettingItem(
-                title = stringResource(R.string.settings_tile_spacing),
-                options = TileSpacing.entries,
-                selected = settings.tileSpacing,
-                onSelect = viewModel::setTileSpacing,
-                label = { stringResource(it.labelRes()) },
+    SettingsTopicScreen(SettingsPage.Background, onBack) {
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_background),
+            options = BackgroundMode.entries,
+            selected = settings.backgroundMode,
+            onSelect = viewModel::setBackgroundMode,
+            label = { stringResource(it.labelRes()) },
+        )
+        if (settings.backgroundMode == BackgroundMode.Wallpaper) {
+            SliderSettingItem(
+                title = stringResource(R.string.settings_wallpaper_dim),
+                value = settings.wallpaperDimPercent,
+                valueRange = 0..MAX_WALLPAPER_DIM_PERCENT,
+                step = WALLPAPER_DIM_STEP_PERCENT,
+                valueLabel = { stringResource(R.string.settings_percent, it) },
+                onValueChangeFinished = viewModel::setWallpaperDimPercent,
             )
             SwitchSettingItem(
-                title = stringResource(R.string.settings_tile_gaps),
-                supportingText = stringResource(R.string.settings_tile_gaps_summary),
-                checked = settings.tileGaps,
-                onCheckedChange = viewModel::setTileGaps,
+                title = stringResource(R.string.settings_start_blur),
+                supportingText = stringResource(R.string.settings_start_blur_summary),
+                checked = settings.startBlur,
+                onCheckedChange = viewModel::setStartBlur,
             )
             SwitchSettingItem(
-                title = stringResource(R.string.settings_show_tile_labels),
-                supportingText = stringResource(R.string.settings_show_tile_labels_summary),
-                checked = settings.showTileLabels,
-                onCheckedChange = viewModel::setShowTileLabels,
-            )
-        }
-        SettingsSection(title = stringResource(R.string.settings_group_start_buttons)) {
-            if (settings.tileDensity == TileDensity.Large) {
-                SwitchSettingItem(
-                    title = stringResource(R.string.settings_buttons_beside_tiles),
-                    supportingText = stringResource(R.string.settings_buttons_beside_tiles_summary),
-                    checked = settings.buttonsBesideTiles,
-                    onCheckedChange = viewModel::setButtonsBesideTiles,
-                )
-            }
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_show_settings_button),
-                supportingText = stringResource(R.string.settings_show_settings_button_summary),
-                checked = settings.showSettingsButton,
-                onCheckedChange = viewModel::setShowSettingsButton,
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_show_search_button),
-                supportingText = stringResource(R.string.settings_show_search_button_summary),
-                checked = settings.showSearchButton,
-                onCheckedChange = viewModel::setShowSearchButton,
-            )
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_show_all_apps_button),
-                supportingText = stringResource(R.string.settings_show_all_apps_button_summary),
-                checked = settings.showAllAppsButton,
-                onCheckedChange = viewModel::setShowAllAppsButton,
+                title = stringResource(R.string.settings_glass_tiles),
+                supportingText = stringResource(R.string.settings_glass_tiles_summary),
+                checked = settings.glassTiles,
+                onCheckedChange = viewModel::setGlassTiles,
             )
         }
     }
 }
 
 /**
- * The Icons page: themed or colorful icons, the icon pack, and the shortcut buttons on large tiles
- * with their own icon theming (shown only while both apply).
+ * The Tiles page: how many tiles fit in a row, how they are arranged and named, and the shortcut buttons on
+ * large tiles with their own icon theming (shown only while both apply).
+ *
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun TileSettingsScreen(onBack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsTopicScreen(SettingsPage.Tiles, onBack) {
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_tiles_per_row),
+            supportingText = stringResource(R.string.settings_tiles_per_row_summary),
+            options = TilesPerRow.entries,
+            selected = settings.tilesPerRow,
+            onSelect = viewModel::setTilesPerRow,
+            label = { it.count.toString() },
+        )
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_tile_spacing),
+            options = TileSpacing.entries,
+            selected = settings.tileSpacing,
+            onSelect = viewModel::setTileSpacing,
+            label = { stringResource(it.labelRes()) },
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_tile_gaps),
+            supportingText = stringResource(R.string.settings_tile_gaps_summary),
+            checked = settings.tileGaps,
+            onCheckedChange = viewModel::setTileGaps,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_tile_labels),
+            supportingText = stringResource(R.string.settings_show_tile_labels_summary),
+            checked = settings.showTileLabels,
+            onCheckedChange = viewModel::setShowTileLabels,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_large_tile_shortcuts),
+            supportingText = stringResource(R.string.settings_large_tile_shortcuts_summary),
+            checked = settings.largeTileShortcuts,
+            onCheckedChange = viewModel::setLargeTileShortcuts,
+        )
+        if (settings.offersShortcutTheming) {
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_theme_tile_shortcuts),
+                supportingText = stringResource(R.string.settings_theme_tile_shortcuts_summary),
+                checked = settings.themeTileShortcuts,
+                onCheckedChange = viewModel::setThemeTileShortcuts,
+            )
+        }
+    }
+}
+
+/**
+ * The Start screen buttons page: which round buttons the start screen shows and, with two tiles per row,
+ * whether they sit beside the tiles.
+ *
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun StartButtonSettingsScreen(onBack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsTopicScreen(SettingsPage.StartButtons, onBack) {
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_settings_button),
+            supportingText = stringResource(R.string.settings_show_settings_button_summary),
+            checked = settings.showSettingsButton,
+            onCheckedChange = viewModel::setShowSettingsButton,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_search_button),
+            supportingText = stringResource(R.string.settings_show_search_button_summary),
+            checked = settings.showSearchButton,
+            onCheckedChange = viewModel::setShowSearchButton,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_show_all_apps_button),
+            supportingText = stringResource(R.string.settings_show_all_apps_button_summary),
+            checked = settings.showAllAppsButton,
+            onCheckedChange = viewModel::setShowAllAppsButton,
+        )
+        if (settings.tilesPerRow == TilesPerRow.Two) {
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_buttons_beside_tiles),
+                supportingText = stringResource(R.string.settings_buttons_beside_tiles_summary),
+                checked = settings.buttonsBesideTiles,
+                onCheckedChange = viewModel::setButtonsBesideTiles,
+            )
+        }
+    }
+}
+
+/**
+ * The Icons page: themed or colorful icons, and the icon pack.
  *
  * @param onBack called when the back arrow is tapped.
  * @param onChooseIconPack opens the icon pack picker.
@@ -182,20 +212,6 @@ internal fun IconSettingsScreen(onBack: () -> Unit, onChooseIconPack: () -> Unit
             supportingText = stringResource(R.string.settings_icon_pack_summary),
             onClick = onChooseIconPack,
         )
-        SwitchSettingItem(
-            title = stringResource(R.string.settings_large_tile_shortcuts),
-            supportingText = stringResource(R.string.settings_large_tile_shortcuts_summary),
-            checked = settings.largeTileShortcuts,
-            onCheckedChange = viewModel::setLargeTileShortcuts,
-        )
-        if (settings.offersShortcutTheming) {
-            SwitchSettingItem(
-                title = stringResource(R.string.settings_theme_tile_shortcuts),
-                supportingText = stringResource(R.string.settings_theme_tile_shortcuts_summary),
-                checked = settings.themeTileShortcuts,
-                onCheckedChange = viewModel::setThemeTileShortcuts,
-            )
-        }
     }
 }
 
@@ -260,22 +276,6 @@ private fun ThemeMode.labelRes(): Int = when (this) {
 private fun BackgroundMode.labelRes(): Int = when (this) {
     BackgroundMode.Wallpaper -> R.string.settings_background_wallpaper
     BackgroundMode.SolidColor -> R.string.settings_background_solid
-}
-
-/** Explain the selected row even when the segments show only pictures. */
-@StringRes
-private fun TileDensity.summaryRes(): Int = when (this) {
-    TileDensity.Large -> R.string.settings_tile_density_large_summary
-    TileDensity.Medium -> R.string.settings_tile_density_medium_summary
-    TileDensity.Dense -> R.string.settings_tile_density_dense_summary
-}
-
-/** Short name of this density option in the "Tile density" choice. */
-@StringRes
-private fun TileDensity.labelRes(): Int = when (this) {
-    TileDensity.Large -> R.string.settings_tile_density_large
-    TileDensity.Medium -> R.string.settings_tile_density_medium
-    TileDensity.Dense -> R.string.settings_tile_density_dense
 }
 
 /** Short name of this spacing in the "Tile spacing" choice. */

@@ -92,7 +92,7 @@ class WidgetSizingTest {
             limits(110f, 110f, horizontal = true, vertical = true, minResizeWidth = 40f, minResizeHeight = 40f),
             grid,
         )
-        assertEquals(WIDGET_SIZES, allowed)
+        assertEquals(grid.widgetSizes(), allowed)
     }
 
     @Test

@@ -39,14 +39,14 @@ import me.ax4w.tessera.motion.OPEN_APPS_DELAY_STEP_MS
 import me.ax4w.tessera.motion.pop
 
 /**
- * The expressive motion page: the switch for expressive motion, and while it is on, a preview that
- * bounces with the chosen intensity, one slider for how bouncy every effect is, and a switch per effect.
- * While "Opening apps" is on, a slider under it sets how long a launch waits for the tiles, in fixed steps.
+ * The Animations page: the switch for expressive motion, and while it is on, a preview that
+ * bounces with the chosen intensity, one slider for how bouncy every effect is, and the way to the effects.
  *
  * @param onBack called when the back arrow is tapped.
+ * @param onOpenEffects opens the page with a switch per effect.
  */
 @Composable
-internal fun MotionSettingsScreen(onBack: () -> Unit) {
+internal fun MotionSettingsScreen(onBack: () -> Unit, onOpenEffects: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val motion = settings.expressiveMotion
@@ -68,28 +68,44 @@ internal fun MotionSettingsScreen(onBack: () -> Unit) {
                     valueLabel = { stringResource(MotionIntensity.atIndex(it).labelRes()) },
                     onValueChangeFinished = { viewModel.setMotionIntensity(MotionIntensity.atIndex(it)) },
                 )
+                NavigationSettingItem(
+                    title = stringResource(R.string.motion_effects),
+                    supportingText = stringResource(R.string.motion_effects_summary),
+                    onClick = onOpenEffects,
+                )
             }
         }
-        if (motion.enabled) {
-            SettingsSection(title = stringResource(R.string.motion_effects)) {
-                for (effect in ExpressiveEffect.entries) {
-                    SwitchSettingItem(
-                        title = stringResource(effect.titleRes()),
-                        supportingText = stringResource(effect.summaryRes()),
-                        checked = motion.isOn(effect),
-                        onCheckedChange = { viewModel.setExpressiveEffect(effect, it) },
-                    )
-                    if (effect == ExpressiveEffect.OpenApps && motion.isOn(effect)) {
-                        SliderSettingItem(
-                            title = stringResource(R.string.motion_open_apps_delay),
-                            value = motion.openAppsDelayMillis,
-                            valueRange = OPEN_APPS_DELAY_RANGE_MS,
-                            step = OPEN_APPS_DELAY_STEP_MS,
-                            valueLabel = { stringResource(R.string.motion_open_apps_delay_value, it / 1000f) },
-                            onValueChangeFinished = viewModel::setOpenAppsDelay,
-                        )
-                    }
-                }
+    }
+}
+
+/**
+ * The Effects page: one switch per expressive effect. While "Opening apps" is on, a slider under it sets how
+ * long a launch waits for the tiles, in fixed steps.
+ *
+ * @param onBack called when the back arrow is tapped.
+ */
+@Composable
+internal fun MotionEffectSettingsScreen(onBack: () -> Unit) {
+    val viewModel = settingsViewModel()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val motion = settings.expressiveMotion
+    SettingsTopicScreen(SettingsPage.MotionEffects, onBack) {
+        for (effect in ExpressiveEffect.entries) {
+            SwitchSettingItem(
+                title = stringResource(effect.titleRes()),
+                supportingText = stringResource(effect.summaryRes()),
+                checked = motion.isOn(effect),
+                onCheckedChange = { viewModel.setExpressiveEffect(effect, it) },
+            )
+            if (effect == ExpressiveEffect.OpenApps && motion.isOn(effect)) {
+                SliderSettingItem(
+                    title = stringResource(R.string.motion_open_apps_delay),
+                    value = motion.openAppsDelayMillis,
+                    valueRange = OPEN_APPS_DELAY_RANGE_MS,
+                    step = OPEN_APPS_DELAY_STEP_MS,
+                    valueLabel = { stringResource(R.string.motion_open_apps_delay_value, it / 1000f) },
+                    onValueChangeFinished = viewModel::setOpenAppsDelay,
+                )
             }
         }
     }
@@ -151,7 +167,7 @@ internal fun MotionIntensity.labelRes(): Int = when (this) {
 
 /** Title of this effect's switch. */
 @StringRes
-private fun ExpressiveEffect.titleRes(): Int = when (this) {
+internal fun ExpressiveEffect.titleRes(): Int = when (this) {
     ExpressiveEffect.LiveTiles -> R.string.motion_effect_live_tiles
     ExpressiveEffect.Folders -> R.string.motion_effect_folders
     ExpressiveEffect.PullToSearch -> R.string.motion_effect_pull_to_search
@@ -163,7 +179,7 @@ private fun ExpressiveEffect.titleRes(): Int = when (this) {
 
 /** What this effect does, under its switch. */
 @StringRes
-private fun ExpressiveEffect.summaryRes(): Int = when (this) {
+internal fun ExpressiveEffect.summaryRes(): Int = when (this) {
     ExpressiveEffect.LiveTiles -> R.string.motion_effect_live_tiles_summary
     ExpressiveEffect.Folders -> R.string.motion_effect_folders_summary
     ExpressiveEffect.PullToSearch -> R.string.motion_effect_pull_to_search_summary

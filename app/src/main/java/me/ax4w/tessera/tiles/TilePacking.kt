@@ -8,8 +8,8 @@ package me.ax4w.tessera.tiles
  *
  * @property tile the placed tile.
  * @property column leftmost (start-side) column the tile covers.
- * @property gridColumns width of the grid that resolves full-width spans.
  * @property row topmost row the tile covers.
+ * @property gridColumns width of the grid, which a full-width tile spans.
  */
 data class TilePlacement(
     val tile: Tile,

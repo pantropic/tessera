@@ -147,7 +147,7 @@ private class PanelRetainer {
  * opening panel and the tiles it pushes down with [ExpressiveEffect.Folders].
  *
  * Every tile is measured with [slotOverflow] extra room on each side, for content that overhangs
- * the tile (its edit buttons); [contentPadding] must leave at least that much room around the grid.
+ * the tile (its count badge); [contentPadding] must leave at least that much room around the grid.
  *
  * @param tiles the tiles with their grid positions.
  * @param rowCount rows used by [tiles].

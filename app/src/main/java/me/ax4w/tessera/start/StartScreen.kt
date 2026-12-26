@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -40,6 +42,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -121,9 +124,8 @@ import me.ax4w.tessera.widgets.WidgetRequest
  *
  * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
  * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
- * another tile selects it. Tapping the selection opens its menu when corner controls would overlap,
- * otherwise it leaves edit mode. Empty space, back and home also leave edit mode.
- * The selected tile's shape button opens the shape picker. Outside edit mode,
+ * another tile selects it instead, and tapping the selected tile, empty space, back or home
+ * leaves edit mode. A toolbar at the bottom ([TileToolbar]) acts on the selected tile. Outside edit mode,
  * long-pressing empty space opens the settings.
  *
  * Tapping a folder opens its panel inline, below the folder's row (see [FolderPanel]). The panel
@@ -221,7 +223,7 @@ fun StartScreen(
             start = StartDimens.OuterPadding,
             end = StartDimens.OuterPadding,
             top = statusBarTop + StartDimens.TopSpacing,
-            bottom = StartDimens.ControlsOverflow,
+            bottom = StartDimens.SlotOverflow,
         )
         val chrome = with(density) { (StartDimens.PanelHeaderHeight + StartDimens.PanelBottomPadding).toPx() }
         val panelPlan = remember(state.tiles, state.openFolder?.tileId, state.openFolder?.rowCount, metrics, chrome) {
@@ -266,20 +268,37 @@ fun StartScreen(
         }
 
         ReorderWhileDragging(viewModel, dragState, metrics)
-        // A dragged panel app's coordinates start at the panel's children, below the panel's top and header.
+        val gridTop = with(density) { gridPadding.calculateTopPadding().toPx() }
+        // A panel app's coordinates start at the panel's children, below the panel's top and header.
+        val panelAppsTop = panelPlan?.let {
+            gridTop + metrics.cellOffset(it.insertionRow) + with(density) { StartDimens.PanelHeaderHeight.toPx() }
+        } ?: gridTop
         val draggingPanelApp = state.openFolder?.children?.any { it.tile.id == dragState.tileId } == true
-        val dragOriginTop = with(density) { gridPadding.calculateTopPadding().toPx() } +
-            if (draggingPanelApp && panelPlan != null) {
-                metrics.cellOffset(panelPlan.insertionRow) + with(density) { StartDimens.PanelHeaderHeight.toPx() }
-            } else {
-                0f
-            }
         AutoScrollWhileDragging(
             dragState = dragState,
             scrollState = scrollState,
-            gridTop = dragOriginTop,
+            gridTop = if (draggingPanelApp) panelAppsTop else gridTop,
             safeTop = with(density) { statusBarTop.toPx() },
             safeBottom = with(density) { navigationBarBottom.toPx() },
+        )
+
+        val selected = state.selectedTile
+        val selectedBounds = selected?.takeIf { dragState.tileId == null }?.let { tile ->
+            val bounds = metrics.boundsOf(tile.placement)
+            val top = if (tile.parentFolderId != null) panelAppsTop else gridTop + (panelPlan?.shiftOf(tile.placement) ?: 0f)
+            top + bounds.top..top + bounds.bottom
+        }
+        RevealSelectedTileEffect(
+            bounds = selectedBounds,
+            scrollState = scrollState,
+            safeTop = with(density) { statusBarTop.toPx() },
+            coveredBottom = with(density) { (navigationBarBottom + StartDimens.ToolbarSpace).toPx() },
+        )
+        // Room to scroll the last tiles above the toolbar. There at once, but gives way softly, as that may scroll the grid.
+        val toolbarRoom by animateDpAsState(
+            targetValue = if (state.inEditMode) StartDimens.ToolbarSpace else 0.dp,
+            animationSpec = if (state.inEditMode) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "toolbarRoom",
         )
 
         Column(
@@ -300,7 +319,7 @@ fun StartScreen(
                     selectedTileId = state.selectedTileId,
                     dragState = dragState,
                     contentPadding = gridPadding,
-                    slotOverflow = StartDimens.ControlsOverflow,
+                    slotOverflow = StartDimens.SlotOverflow,
                     modifier = Modifier.weight(1f),
                     footer = if (state.buttonsBesideTiles) {
                         null
@@ -329,8 +348,16 @@ fun StartScreen(
                     StartButtons(state, openSettings, openApps, Modifier.padding(top = gridPadding.calculateTopPadding()))
                 }
             }
-            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
+            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing + toolbarRoom))
         }
+        val toolbarShortcuts = rememberShortcuts(viewModel, selected, shown = selected?.let(state::showsShortcuts) == true)
+        TileToolbar(
+            tile = selected,
+            visible = dragState.tileId == null,
+            canChooseShortcuts = toolbarShortcuts.isNotEmpty(),
+            actions = actions,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+        )
     }
 
     renamingTileId?.let { id -> RenameDialog(viewModel, state, id, onDone = { renamingTileId = null }) }
@@ -388,10 +415,7 @@ private fun GridTile(
         viewModel.faces(tile.tile)
     }.collectAsStateWithLifecycle(emptyList())
     val emphasis = presentation.emphasis
-    val showsShortcuts = presentation.showShortcuts
-    val allShortcuts by remember(viewModel, tile.tile.kind, showsShortcuts) {
-        if (showsShortcuts) viewModel.shortcuts(tile.tile) else flowOf(emptyList())
-    }.collectAsStateWithLifecycle(emptyList())
+    val allShortcuts = rememberShortcuts(viewModel, tile, presentation.showShortcuts)
     val shortcuts = remember(allShortcuts, tile.tile) { shownShortcuts(allShortcuts, tile.tile) }
     val anchor = rememberLaunchAnchor()
     val enterLayer: GraphicsLayerScope.() -> Unit = remember(motion, area) { { with(motion) { applyTo(area) } } }
@@ -570,6 +594,19 @@ private data class GridTilePresentation(
     val recordPicture: Boolean,
 )
 
+/** Every shortcut of [tile]'s app while it is [shown] on the tile, else none. */
+@Composable
+private fun rememberShortcuts(viewModel: StartViewModel, tile: StartTileUi?, shown: Boolean): List<AppShortcut> {
+    val shortcuts by remember(viewModel, tile?.tile?.kind, shown) {
+        if (tile != null && shown) viewModel.shortcuts(tile.tile) else flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    return shortcuts
+}
+
+/** Whether [tile] shows its app's shortcuts as buttons: a large app tile on the grid, while the setting is on. */
+private fun StartUiState.showsShortcuts(tile: StartTileUi): Boolean =
+    tile.parentFolderId == null && tileShowsShortcuts(tile.tile, largeTileShortcuts)
+
 /** Derives the drawing options for [tile] from the current launcher settings and edit state. */
 private fun StartUiState.presentationOf(tile: StartTileUi, dragState: TileDragState): GridTilePresentation =
     GridTilePresentation(
@@ -580,7 +617,7 @@ private fun StartUiState.presentationOf(tile: StartTileUi, dragState: TileDragSt
             else -> TileEmphasis.Normal
         },
         showLabel = showTileLabels,
-        showShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, largeTileShortcuts),
+        showShortcuts = showsShortcuts(tile),
         badgeCorner = badgeCorner,
         themeShortcuts = themeTileShortcuts,
         glass = isGlass(tile),
@@ -905,7 +942,7 @@ private fun StartButtons(
         Column(
             modifier = modifier.padding(end = StartDimens.OuterPadding).width(StartDimens.SIDE_BUTTON_SIZE),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(StartDimens.BUTTON_SPACING),
+            verticalArrangement = Arrangement.spacedBy(StartDimens.ButtonSpacing),
         ) {
             if (state.showAllAppsButton) {
                 StartIconButton(colors, R.drawable.ic_tile_arrow_forward, R.string.start_all_apps, onAllApps)
@@ -916,7 +953,7 @@ private fun StartButtons(
     } else {
         Row(
             modifier = modifier.padding(horizontal = StartDimens.OuterPadding),
-            horizontalArrangement = Arrangement.spacedBy(StartDimens.BUTTON_SPACING),
+            horizontalArrangement = Arrangement.spacedBy(StartDimens.ButtonSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             settingsButton()

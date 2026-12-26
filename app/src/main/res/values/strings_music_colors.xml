@@ -2,6 +2,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- User-visible text of colors from music: the switches on the Colors page that let Tessera follow the cover of what plays. -->
 <resources>
+    <string name="music_colors_off">Off</string>
+    <string name="music_colors_on">On</string>
     <string name="music_colors">Colors from music</string>
     <string name="music_colors_summary">While music plays, Tessera takes its colors from the cover. Afterwards your usual look comes back.</string>
     <string name="music_tile_colors">Tile colors</string>

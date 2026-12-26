@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlin.math.abs
+
 /**
  * Reading order of tiles in a manually arranged grid, also the order they are stored in, so the
  * default packing of that order ([packTiles]) comes close to the arrangement once gaps are off.
@@ -54,7 +56,8 @@ internal fun List<TilePlacement>.lastDropRow(draggedId: String): Int = filterNot
  * The arranged grid with the tile [id] dropped at [target] (kept inside the grid). A tile already
  * there takes the cell just vacated if it is alone and fits there; a lone tile of the same size that
  * the drop only partly covers trades places with the dropped tile instead, so nudging a tile toward
- * its neighbor swaps the two. Otherwise the tiles in the way move to just below the dropped tile,
+ * its neighbor swaps the two. A medium or bigger tile first lines up with the ones it lands on
+ * ([linedUp]). Otherwise the tiles in the way move to just below the dropped tile,
  * together and in their order, pushing whatever they land on further down, as on Windows Phone. Empty
  * rows are then removed. Returns [placements] itself when nothing moves.
  */
@@ -65,8 +68,9 @@ internal fun moveStartTile(
     columns: Int = START_GRID_COLUMNS,
 ): List<TilePlacement> {
     val current = placements.firstOrNull { it.tile.id == id } ?: return placements
-    val cell = current.clampDropCell(target, placements.lastDropRow(id), columns)
-    val moved = current.copy(column = cell.column, row = cell.row)
+    val lastRow = placements.lastDropRow(id)
+    val dropped = current.at(current.clampDropCell(target, lastRow, columns))
+    val moved = dropped.linedUp(current, placements.filterNot { it.tile.id == id }, lastRow, columns)
     return placeStartTileAt(placements, current, moved, columns)
 }
 
@@ -111,6 +115,39 @@ internal fun List<Tile>.withVisibleOrder(order: List<String>): List<Tile> {
     val reordered = map { if (it.id in named && next.hasNext()) byId.getValue(next.next()) else it }
     return if (reordered.map { it.id } == map { it.id }) this else reordered.withoutStartCells()
 }
+
+/** This tile starting on [cell]. */
+private fun TilePlacement.at(cell: TileCell): TilePlacement = copy(column = cell.column, row = cell.row)
+
+/**
+ * This dropped tile, moved by at most one cell each way so it lines up with the medium and bigger tiles of
+ * [others] it lands on. The grid is 1x1 so small tiles fit anywhere, but a medium tile dropped half onto its
+ * neighbors would push all of them aside and shuffle most of the screen. The nearest spot wins, then one that
+ * moves fewer tiles, then the one further from [origin], so a nudge toward a neighbor reaches it. Drops on
+ * free space or small tiles, and small tiles themselves, stay exactly where they are.
+ *
+ * @param lastRow the last row the tile may start on.
+ */
+private fun TilePlacement.linedUp(origin: TilePlacement, others: List<TilePlacement>, lastRow: Int, columns: Int): TilePlacement {
+    if (cell == origin.cell || others.none { isOffsetFrom(it) }) return this
+    val nearby = (-1..1).flatMap { dy -> (-1..1).map { dx -> TileCell(column + dx, row + dy) } }
+        .filter { it.row in 0..lastRow && it.column in 0..lastColumn(tile, columns) && it != origin.cell }
+        .map { at(it) }
+    return nearby.minWith(
+        compareBy<TilePlacement> { spot -> others.count { spot.isOffsetFrom(it) } }
+            .thenBy { it.distanceTo(this) }
+            .thenBy { spot -> others.count { it.overlaps(spot) } }
+            .thenByDescending { it.distanceTo(origin) },
+    )
+}
+
+/** Whether this tile covers part of [other] half a medium tile off, both being medium or bigger. */
+private fun TilePlacement.isOffsetFrom(other: TilePlacement): Boolean =
+    minOf(columnSpan, rowSpan, other.columnSpan, other.rowSpan) >= TileSize.Medium.rows && overlaps(other) &&
+        ((column - other.column) % 2 != 0 || (row - other.row) % 2 != 0)
+
+/** Cells between the starts of this tile and [other], along the grid. */
+private fun TilePlacement.distanceTo(other: TilePlacement): Int = abs(column - other.column) + abs(row - other.row)
 
 /** [target] kept inside the grid, at most [lastRow] for its top. */
 private fun TilePlacement.clampDropCell(target: TileCell, lastRow: Int, columns: Int = START_GRID_COLUMNS): TileCell =

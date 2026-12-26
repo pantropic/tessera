@@ -113,7 +113,7 @@ internal fun TileBadge(
         val badge = measurables.firstOrNull()?.measure(Constraints(maxWidth = constraints.maxWidth))
         layout(constraints.maxWidth, constraints.maxHeight) {
             if (badge == null) return@layout
-            val overflow = StartDimens.ControlsOverflow.roundToPx()
+            val overflow = StartDimens.SlotOverflow.roundToPx()
             val center = badgeCenter(
                 anchor = anchor.value,
                 width = (constraints.maxWidth - 2 * overflow).toFloat(),

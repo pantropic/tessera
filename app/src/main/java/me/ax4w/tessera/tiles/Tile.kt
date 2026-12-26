@@ -5,10 +5,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.ShortcutKey
-import me.ax4w.tessera.settings.TileDensity
 
 /** Default number of unit columns on the start screen. A medium tile spans two, so three fit per row. */
-val START_GRID_COLUMNS = TileDensity.Medium.columns
+const val START_GRID_COLUMNS = 6
 
 /**
  * Tile footprint on the start grid, in grid units.

@@ -85,8 +85,7 @@ class SettingsRepository(context: Context) {
             wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
             startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
-            tileDensity = TileDensity.fromName(prefs[Keys.TILE_DENSITY]),
-            scaleLargeBadges = prefs[Keys.SCALE_LARGE_BADGES] ?: defaults.scaleLargeBadges,
+            tilesPerRow = TilesPerRow.fromName(prefs[Keys.TILES_PER_ROW], defaults.tilesPerRow),
             buttonsBesideTiles = prefs[Keys.BUTTONS_BESIDE_TILES] ?: defaults.buttonsBesideTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             expressiveMotion = ExpressiveMotion(
@@ -323,17 +322,12 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.WALLPAPER_DIM_PERCENT] = decodeWallpaperDimPercent(percent) }
     }
 
-    /** Sets how many tiles fit across the start screen. */
-    suspend fun setTileDensity(density: TileDensity) {
-        store.edit { it[Keys.TILE_DENSITY] = density.name }
+    /** Sets how many medium tiles fit side by side on the start screen. */
+    suspend fun setTilesPerRow(choice: TilesPerRow) {
+        store.edit { it[Keys.TILES_PER_ROW] = choice.name }
     }
 
-    /** Sets whether notification badges grow with tiles at Large density. */
-    suspend fun setScaleLargeBadges(enabled: Boolean) {
-        store.edit { it[Keys.SCALE_LARGE_BADGES] = enabled }
-    }
-
-    /** Sets whether the start buttons sit beside the tiles at Large density. */
+    /** Sets whether the start buttons sit beside the tiles, with two tiles per row. */
     suspend fun setButtonsBesideTiles(enabled: Boolean) {
         store.edit { it[Keys.BUTTONS_BESIDE_TILES] = enabled }
     }
@@ -451,8 +445,7 @@ class SettingsRepository(context: Context) {
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val START_BLUR = booleanPreferencesKey("start_blur")
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
-        val TILE_DENSITY = stringPreferencesKey("tile_density")
-        val SCALE_LARGE_BADGES = booleanPreferencesKey("scale_large_badges")
+        val TILES_PER_ROW = stringPreferencesKey("tiles_per_row")
         val BUTTONS_BESIDE_TILES = booleanPreferencesKey("buttons_beside_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")

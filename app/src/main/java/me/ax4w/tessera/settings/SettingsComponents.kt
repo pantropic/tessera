@@ -3,6 +3,7 @@ package me.ax4w.tessera.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -31,10 +34,13 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,9 +51,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import me.ax4w.tessera.R
+import me.ax4w.tessera.motion.animationDelay
 
 private val SECTION_CORNER_RADIUS = 24.dp
+
+/**
+ * The title of the setting a search result just opened, or null: its [SettingsItem] scrolls into view and
+ * lights up for a moment. A CompositionLocal because every row of every page may be the one, and passing it
+ * through all of them would only be noise.
+ */
+internal val LocalFoundSetting = compositionLocalOf<String?> { null }
+
+/** How long a found row waits before it scrolls into view, so its page has slid in. */
+private const val FOUND_DELAY_MILLIS = 250L
+
+/** How long a found row stays lit. */
+private const val FOUND_HOLD_MILLIS = 900L
 
 /** Gap between the items of a section; lets the screen background show through as a hairline. */
 private val ITEM_SPACING = 2.dp
@@ -123,8 +144,21 @@ fun SettingsItem(
     trailing: (@Composable () -> Unit)? = null,
     belowContent: (@Composable () -> Unit)? = null,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val highlight = remember { Animatable(0f) }
+    val place = remember { BringIntoViewRequester() }
+    if (LocalFoundSetting.current == title) {
+        LaunchedEffect(Unit) {
+            animationDelay(FOUND_DELAY_MILLIS)
+            place.bringIntoView()
+            highlight.animateTo(1f)
+            delay(FOUND_HOLD_MILLIS)
+            highlight.animateTo(0f)
+        }
+    }
+    val shownModifier = modifier.bringIntoViewRequester(place)
     ListItem(
-        modifier = if (onClick != null) modifier.clickable(role = Role.Button, onClick = onClick) else modifier,
+        modifier = if (onClick != null) shownModifier.clickable(role = Role.Button, onClick = onClick) else shownModifier,
         supportingContent = if (supportingText == null && belowContent == null) {
             null
         } else {
@@ -137,7 +171,11 @@ fun SettingsItem(
         },
         leadingContent = leading,
         trailingContent = trailing,
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = ListItemDefaults.colors(
+            containerColor = lerp(colors.surfaceContainer, colors.secondaryContainer, highlight.value),
+            contentColor = lerp(colors.onSurface, colors.onSecondaryContainer, highlight.value),
+            supportingContentColor = lerp(colors.onSurfaceVariant, colors.onSecondaryContainer, highlight.value),
+        ),
     ) {
         Text(title)
     }

@@ -38,8 +38,8 @@ data class WidgetLimits(
  * The start grid's cell metrics in dp: what turns a [TileSize] into the real size a widget gets.
  *
  * @property cell side of one grid cell.
- * @property columns number of cells across the grid.
  * @property gap space between neighboring cells.
+ * @property columns number of cells across the grid.
  */
 data class GridDp(val cell: Float, val gap: Float, val columns: Int = START_GRID_COLUMNS) {
 
@@ -70,12 +70,9 @@ private const val TOLERANCE_DP = 1f
 /** Area in cells, including the actual width of widgets that span the grid. */
 private fun TileSize.area(columns: Int): Int = columnsFor(columns) * rows
 
-/** The resize cycle on the original six-column grid. */
-val WIDGET_SIZES: List<TileSize> = TileSize.entries.sortedBy { it.area(START_GRID_COLUMNS) }
-
-/** The smallest footprint comes first, even when a full row is only four cells wide. */
+/** Every size a widget slot may take on this grid, smallest first; the order of the resize cycle. */
 internal fun GridDp.widgetSizes(): List<TileSize> =
-    if (columns == START_GRID_COLUMNS) WIDGET_SIZES else TileSize.entries.sortedBy { it.area(columns) }
+    TileSize.entries.sortedBy { it.area(columns) }
 
 /**
  * The size a widget gets by default: the smallest grid size that is at least as big as what the

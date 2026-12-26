@@ -248,12 +248,14 @@ private fun StaticFace(
                 metrics, tileSize,
                 inset = StartDimens.BadgeInset.toPx(),
                 gap = StartDimens.BadgeLabelGap.toPx(),
-                overflow = StartDimens.ControlsOverflow.roundToPx().toFloat(),
+                overflow = StartDimens.SlotOverflow.roundToPx().toFloat(),
             )
         }
         val labelPlaceable = measurables.firstOrNull { it.layoutId == TileFacePart.Label }?.measure(
             Constraints(maxWidth = tileLabelMaxWidth(tileSize, currentFrame, faceMetrics).roundToInt()),
-        )
+        )?.takeIf {
+            labelFits(tileSize, currentFrame, faceMetrics, Size(it.width.toFloat(), it.height.toFloat()), mayCrowdIcon = labelLines > 1)
+        }
         val labelSize = labelPlaceable?.let { Size(it.width.toFloat(), it.height.toFloat()) }
         val placement = placeTileFace(tileSize, currentFrame, faceMetrics, labelSize)
         val side = placement.icon.width.roundToInt()

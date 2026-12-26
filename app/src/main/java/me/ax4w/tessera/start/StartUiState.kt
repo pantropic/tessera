@@ -11,8 +11,8 @@ import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.LauncherSettings
-import me.ax4w.tessera.settings.TileDensity
 import me.ax4w.tessera.settings.TileSpacing
+import me.ax4w.tessera.settings.TilesPerRow
 import me.ax4w.tessera.tiles.FolderableKind
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
@@ -269,7 +269,7 @@ internal fun buildStartUiState(
     photos: PhotoTileState = PhotoTileState(),
     grid: GridDp = GridDp.Typical,
     widgets: (TileKind.Widget) -> WidgetFacts? = { null },
-    columns: Int = settings.tileDensity.columns,
+    columns: Int = settings.tilesPerRow.columns,
     openFolderId: String? = null,
     shortcuts: Map<ShortcutKey, String>? = null,
     clockApps: HandlerInfo = HandlerInfo(),
@@ -279,7 +279,7 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
-    val buttonsBesideTiles = settings.buttonsBesideTiles && settings.tileDensity == TileDensity.Large &&
+    val buttonsBesideTiles = settings.buttonsBesideTiles && settings.tilesPerRow == TilesPerRow.Two &&
         (settings.showSettingsButton || settings.showSearchButton || settings.showAllAppsButton)
     val measuredGrid = grid.copy(columns = columns)
     val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
@@ -300,7 +300,7 @@ internal fun buildStartUiState(
         val widget = placement.tile.kind as? TileKind.Widget
         val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
         return StartTileUi(
-            badgeScale = if (settings.scaleLargeBadges) measuredGrid.badgeScale(placement.tile.size, buttonsBesideTiles) else 1f,
+            badgeScale = measuredGrid.badgeScale(placement.tile.size, buttonsBesideTiles),
             placement = placement,
             colorRole = colorRole,
             appLabel = when (val kind = placement.tile.kind) {
@@ -375,11 +375,14 @@ internal fun buildStartUiState(
     )
 }
 
-/** Compares tile heights at the same screen width and spacing, including the gaps inside a tile. */
+/**
+ * How much bigger a badge is with two tiles per row, so it keeps its proportion to the tile: the height of a
+ * tile of [size] compared with the default grid at the same screen width and spacing.
+ */
 private fun GridDp.badgeScale(size: TileSize, buttonsBesideTiles: Boolean): Float {
-    if (columns != TileDensity.Large.columns) return 1f
+    if (columns != TilesPerRow.Two.columns) return 1f
     val fullWidth = extent(columns) + if (buttonsBesideTiles) SIDE_BUTTON_SPACE_DP else 0f
-    val medium = GridMetrics.forWidth(fullWidth, gap, TileDensity.Medium.columns)
+    val medium = GridMetrics.forWidth(fullWidth, gap, TilesPerRow.Three.columns)
     val reference = medium.spanExtent(size.rows)
     return if (reference > 0f) heightOf(size) / reference else 1f
 }

@@ -8,9 +8,8 @@ import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileColorMode
-import me.ax4w.tessera.settings.TileDensity
+import me.ax4w.tessera.settings.TilesPerRow
 import me.ax4w.tessera.tiles.FolderApp
-import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
@@ -28,9 +27,9 @@ import me.ax4w.tessera.tiles.withStartTileMoved
 import me.ax4w.tessera.tiles.withVisibleOrder
 import me.ax4w.tessera.weather.WeatherState
 import me.ax4w.tessera.widgets.GridDp
-import me.ax4w.tessera.widgets.WIDGET_SIZES
 import me.ax4w.tessera.widgets.WidgetFacts
 import me.ax4w.tessera.widgets.WidgetLimits
+import me.ax4w.tessera.widgets.widgetSizes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,14 +47,11 @@ class StartUiStateTest {
     private fun StartUiState.ids() = tiles.map { it.tile.id }
 
     @Test
-    fun densityDefaultsToThreeMediumTilesAcross() {
-        assertEquals(LauncherSettings().tileDensity.columns, START_GRID_COLUMNS)
-        assertEquals(TileDensity.Medium, LauncherSettings().tileDensity)
-        assertEquals(TileDensity.Medium, TileDensity.fromName(null))
-        assertEquals(TileDensity.Medium, TileDensity.fromName("unknown"))
+    fun threeMediumTilesFitByDefaultAndTheChoiceSetsTheGrid() {
         val apps = List(8) { tile(it.toString()) }
-        for ((density, count) in listOf(TileDensity.Large to 2, TileDensity.Medium to 3, TileDensity.Dense to 4)) {
-            val settings = LauncherSettings(tileDensity = TileDensity.fromName(density.name))
+        for (choice in TilesPerRow.entries) {
+            val count = choice.count
+            val settings = LauncherSettings(tilesPerRow = choice)
             val state = buildStartUiState(apps, emptyMap(), EditState(), settings)
             assertEquals(count, state.tiles.count { it.placement.row == 0 })
             assertEquals(count * 2, state.grid.columns)
@@ -64,8 +60,8 @@ class StartUiStateTest {
     }
 
     @Test
-    fun sideButtonsNeedLargeDensityAndAtLeastOneVisibleButton() {
-        val large = LauncherSettings(tileDensity = TileDensity.Large)
+    fun sideButtonsNeedTwoTilesPerRowAndAtLeastOneVisibleButton() {
+        val large = LauncherSettings(tilesPerRow = TilesPerRow.Two)
         fun beside(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).buttonsBesideTiles
         assertFalse(beside(large))
         val enabled = large.copy(buttonsBesideTiles = true)
@@ -73,15 +69,15 @@ class StartUiStateTest {
         assertTrue(beside(enabled.copy(showSettingsButton = false)))
         assertTrue(beside(enabled.copy(showAllAppsButton = false)))
         assertFalse(beside(enabled.copy(showSettingsButton = false, showAllAppsButton = false)))
-        assertFalse(beside(enabled.copy(tileDensity = TileDensity.Medium)))
-        assertFalse(beside(enabled.copy(tileDensity = TileDensity.Dense)))
+        assertFalse(beside(enabled.copy(tilesPerRow = TilesPerRow.Three)))
+        assertFalse(beside(enabled.copy(tilesPerRow = TilesPerRow.Four)))
     }
 
     @Test
-    fun searchCanBeTheOnlyButtonAtAnyDensity() {
-        for (density in TileDensity.entries) {
+    fun searchCanBeTheOnlyButtonWithAnyTilesPerRow() {
+        for (choice in TilesPerRow.entries) {
             val settings = LauncherSettings(
-                tileDensity = density,
+                tilesPerRow = choice,
                 buttonsBesideTiles = true,
                 showSettingsButton = false,
                 showSearchButton = true,
@@ -89,13 +85,13 @@ class StartUiStateTest {
             )
             val state = buildStartUiState(stored, labels, EditState(), settings)
             assertTrue(state.showSearchButton)
-            assertEquals(density == TileDensity.Large, state.buttonsBesideTiles)
+            assertEquals(choice == TilesPerRow.Two, state.buttonsBesideTiles)
         }
     }
 
     @Test
     fun sideButtonsKeepTwoMediumTilesAcrossAndScaleBadgesAgainstTheFullScreen() {
-        val settings = LauncherSettings(tileDensity = TileDensity.Large, buttonsBesideTiles = true, scaleLargeBadges = true)
+        val settings = LauncherSettings(tilesPerRow = TilesPerRow.Two, buttonsBesideTiles = true)
         val width = 360f - SIDE_BUTTON_SPACE_DP
         val large = GridMetrics.forWidth(width, 8f, 4)
         val grid = GridDp(large.cellSize, large.gap, large.columns)
@@ -107,19 +103,16 @@ class StartUiStateTest {
     }
 
     @Test
-    fun badgeScalingIsOptInAndOnlyAppliesToLargeDensity() {
-        val apps = listOf(tile("a"))
-        for (density in TileDensity.entries) {
-            val settings = LauncherSettings(tileDensity = density, scaleLargeBadges = density != TileDensity.Large)
-            val state = buildStartUiState(apps, emptyMap(), EditState(), settings)
+    fun badgesGrowOnlyWithTwoTilesPerRow() {
+        for (choice in TilesPerRow.entries - TilesPerRow.Two) {
+            val state = buildStartUiState(listOf(tile("a")), emptyMap(), EditState(), LauncherSettings(tilesPerRow = choice))
             assertEquals(1f, state.tiles.single().badgeScale)
         }
-        assertFalse(LauncherSettings().scaleLargeBadges)
     }
 
     @Test
-    fun largeBadgesKeepTheMediumRatioIncludingTileSpacing() {
-        val settings = LauncherSettings(tileDensity = TileDensity.Large, scaleLargeBadges = true)
+    fun badgesOfBigTilesKeepTheMediumRatioIncludingTileSpacing() {
+        val settings = LauncherSettings(tilesPerRow = TilesPerRow.Two)
         for (gap in listOf(4f, 8f, 14f)) {
             val large = GridMetrics.forWidth(360f, gap, 4)
             val medium = GridMetrics.forWidth(360f, gap, 6)
@@ -133,8 +126,8 @@ class StartUiStateTest {
     }
 
     @Test
-    fun largeDensityOffersEachWidgetFootprintOnce() {
-        val settings = LauncherSettings(tileDensity = TileDensity.Large)
+    fun twoTilesPerRowOfferEachWidgetFootprintOnce() {
+        val settings = LauncherSettings(tilesPerRow = TilesPerRow.Two)
         for (size in listOf(TileSize.Wide, TileSize.FullWidth)) {
             val widget = Tile("widget", TileKind.Widget("widget"), size)
             val state = buildStartUiState(listOf(widget), emptyMap(), EditState(), settings)
@@ -145,16 +138,16 @@ class StartUiStateTest {
     }
 
     @Test
-    fun savedTilesAndFullWidthWidgetsFitAfterChangingDensity() {
+    fun savedTilesAndFullWidthWidgetsFitAfterChangingTilesPerRow() {
         val apps = listOf(tile("a"), tile("b"))
         val moved = apps.withStartTileMoved("b", TileCell(6, 0), setOf("a", "b"), columns = 8)
         val tiles = moved + Tile("widget", TileKind.Widget("widget"), TileSize.FullWidthTall)
-        for (density in TileDensity.entries) {
-            val settings = LauncherSettings(tileDensity = density, tileGaps = true)
+        for (choice in TilesPerRow.entries) {
+            val settings = LauncherSettings(tilesPerRow = choice, tileGaps = true)
             val state = buildStartUiState(tiles, emptyMap(), EditState(), settings)
             val slots = state.tiles.map { it.placement }
-            assertEquals(density.columns - 2, slots.single { it.tile.id == "b" }.column)
-            assertEquals(density.columns, slots.single { it.tile.id == "widget" }.columnSpan)
+            assertEquals(choice.columns - 2, slots.single { it.tile.id == "b" }.column)
+            assertEquals(choice.columns, slots.single { it.tile.id == "widget" }.columnSpan)
             assertEquals(2, slots.single { it.tile.id == "widget" }.row)
         }
     }
@@ -323,7 +316,7 @@ class StartUiStateTest {
         val state = buildStartUiState(listOf(emptySlot), emptyMap(), EditState())
         val ui = state.tiles.single()
         assertEquals(TilePrompt.ChooseWidget, ui.prompt)
-        assertEquals(WIDGET_SIZES, ui.allowedSizes)
+        assertEquals(GridDp.Typical.widgetSizes(), ui.allowedSizes)
         assertTrue(ui.canResize)
         assertNull(ui.widgetLabel)
     }

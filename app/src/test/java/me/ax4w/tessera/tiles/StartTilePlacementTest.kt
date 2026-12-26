@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlin.math.abs
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Tests the saved Start grid and the placement rules shared by preview and commit. */
@@ -302,5 +305,98 @@ class StartTilePlacementTest {
         assertEquals(widget, filled.single { it.id == "slot" }.kind)
         // Without gaps the size just changes in place.
         assertEquals(TileSize.Wide, tiles.withWidgetFilled("slot", widget, TileSize.Wide, null).single { it.id == "slot" }.size)
+    }
+
+    /** [placements] as text, one letter per cell, so a failing arrangement can be read. */
+    private fun picture(placements: List<TilePlacement>, columns: Int): String =
+        (0 until placements.rowCount()).joinToString("\n") { row ->
+            (0 until columns).joinToString("") { column ->
+                placements.firstOrNull { column in it.column until it.endColumn && row in it.row until it.endRow }?.tile?.id ?: "."
+            }
+        }
+
+    /** The packed grid of [tiles] after a drop of [id] on [cell]. */
+    private fun packedAfterDrop(tiles: List<Tile>, id: String, cell: TileCell, columns: Int): List<TilePlacement> {
+        val byId = tiles.associateBy { it.id }
+        return packTiles(packedOrderAfterDrop(packTiles(tiles, columns), id, cell, columns).map(byId::getValue), columns)
+    }
+
+    /**
+     * A medium tile dropped half onto its neighbors lines up with them and swaps with one. Without that, a drop
+     * one cell off moved every tile of the screen.
+     */
+    @Test
+    fun aDropHalfOntoSameSizeTilesOnlySwapsTwo() {
+        for (columns in listOf(4, 6, 8)) {
+            val tiles = ('a'..'x').map { tile(it.toString()) }
+            val before = packTiles(tiles, columns).associate { it.tile.id to it.cell }
+            for (row in 0..5) {
+                for (column in 0..columns - 2) {
+                    val target = TileCell(column, row)
+                    val packed = packedAfterDrop(tiles, "f", target, columns)
+                    val gaps = moveStartTile(placeStartTiles(tiles, columns), "f", target, columns)
+                    for (after in listOf(packed, gaps)) {
+                        val moved = after.filter { before.getValue(it.tile.id) != it.cell }.map { it.tile.id }
+                        assertTrue("f to $target on $columns columns moved $moved:\n${picture(after, columns)}", moved.size <= 2)
+                        val cell = after.single { it.tile.id == "f" }.cell
+                        assertTrue(abs(cell.column - column) <= 1 && abs(cell.row - row) <= 1)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Between tiles there is no neighbor to line up with: with gaps, a drop on free space stays on its cell. */
+    @Test
+    fun aDropOnFreeSpaceOrSmallTilesIsNotMoved() {
+        val tiles = listOf(
+            tile("a").copy(startCell = TileCell(0, 0)),
+            tile("s", TileSize.Small).copy(startCell = TileCell(4, 0)),
+            tile("m").copy(startCell = TileCell(0, 2)),
+        )
+        val placed = placeStartTiles(tiles)
+        assertEquals(TileCell(3, 1), moveStartTile(placed, "m", TileCell(3, 1)).single { it.tile.id == "m" }.cell)
+        assertEquals(TileCell(3, 0), moveStartTile(placed, "m", TileCell(3, 0)).single { it.tile.id == "m" }.cell)
+    }
+
+    /** Whatever is dropped wherever: no tile is lost, none overlap and none leave the grid. */
+    @Test
+    fun everyDropAndResizeLeavesAValidGrid() {
+        val random = Random(SEED)
+        for (columns in listOf(4, 6, 8)) {
+            repeat(ROUNDS) {
+                var tiles = List(random.nextInt(2, 14)) { Tile("t$it", TileKind.Widget("t$it"), TileSize.entries.random(random)) }
+                val ids = tiles.mapTo(HashSet()) { it.id }
+                repeat(6) {
+                    val id = ids.random(random)
+                    val cell = TileCell(random.nextInt(-2, columns + 2), random.nextInt(-2, 20))
+                    assertValid(packedAfterDrop(tiles.withoutStartCells(), id, cell, columns), ids, columns)
+                    tiles = when (random.nextInt(3)) {
+                        0 -> tiles.withStartTileResized(id, TileSize.entries.random(random), ids, columns)
+                        1 -> tiles.withStartTileMovedBy(id, random.nextInt(-2, 3), ids, columns)
+                        else -> tiles.withStartTileMoved(id, cell, ids, columns)
+                    }
+                    assertValid(placeStartTiles(tiles, columns), ids, columns)
+                }
+            }
+        }
+    }
+
+    /** Fails unless [placements] hold every one of [ids] once, inside [columns], without overlaps. */
+    private fun assertValid(placements: List<TilePlacement>, ids: Set<String>, columns: Int) {
+        assertEquals(ids.sorted(), placements.map { it.tile.id }.sorted())
+        val cells = placements.flatMap { slot ->
+            (slot.row until slot.endRow).flatMap { row -> (slot.column until slot.endColumn).map { TileCell(it, row) } }
+        }
+        assertEquals("tiles overlap", cells.size, cells.toSet().size)
+        assertTrue(cells.all { it.column in 0 until columns && it.row >= 0 })
+    }
+
+    private companion object {
+        /** Fixed, so a failure can be repeated. */
+        const val SEED = 5
+
+        /** Layouts tried per grid width. */
+        const val ROUNDS = 300
     }
 }

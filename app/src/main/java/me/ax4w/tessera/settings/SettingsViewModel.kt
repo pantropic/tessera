@@ -124,17 +124,12 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setWallpaperDimPercent(percent) }
     }
 
-    /** Sets how many tiles fit across the start screen. */
-    fun setTileDensity(density: TileDensity) {
-        viewModelScope.launch { repository.setTileDensity(density) }
+    /** Sets how many medium tiles fit side by side on the start screen. */
+    fun setTilesPerRow(choice: TilesPerRow) {
+        viewModelScope.launch { repository.setTilesPerRow(choice) }
     }
 
-    /** Sets whether notification badges grow with tiles at Large density. */
-    fun setScaleLargeBadges(enabled: Boolean) {
-        viewModelScope.launch { repository.setScaleLargeBadges(enabled) }
-    }
-
-    /** Sets whether the start buttons sit beside the tiles at Large density. */
+    /** Sets whether the start buttons sit beside the tiles, with two tiles per row. */
     fun setButtonsBesideTiles(enabled: Boolean) {
         viewModelScope.launch { repository.setButtonsBesideTiles(enabled) }
     }
