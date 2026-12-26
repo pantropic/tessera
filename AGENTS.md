@@ -188,7 +188,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 ## Product decisions to respect
 
 - Settings main list (`SettingsPage.topics`): Colors (theme, wallpaper colors or color theme, tile color, colors from music), Start
-  screen (groups "Behind the tiles", "Layout", "Below the tiles"), Icons (theming, icon pack, shortcuts on large
+  screen (groups "Behind the tiles", "Layout", "Buttons"), Icons (theming, icon pack, shortcuts on large
   tiles), Expressive motion, App list, Live tiles, Weather, Backup, Experimental, About. Sorted by what users think
   of, not by code area; a long page gets group headings (`SettingsSection` titles) rather than a new topic.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
@@ -380,7 +380,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   reordered once by `StartViewModel` after the app list loads, into the reading order of their old placement
   of the *shown* tiles (`tiles/GridMigration.kt`; hidden tiles keep their list place), and are not shown
   before that; the result looks the same on the 1x1 grid wherever the old rows had no gaps.
-- The start screen's settings button and "All apps" button can each be hidden (Start screen → "Below the tiles", both shown
+- Start screen → Layout → Tile density fits two (Large), three (Medium, default) or four (Dense) medium tiles per row.
+  Large alone offers proportional notification badges and "Buttons beside tiles" (under Buttons), both off by default.
+  The side column scrolls with the grid and takes no space when both buttons are hidden.
+- The start screen's settings button and "All apps" button can each be hidden (Start screen → "Buttons", both shown
   by default). Settings stays reachable by touching and holding empty space; the app list by swiping.
 - App launches pass a clip-reveal from the tile (`ui/LaunchAnchor.kt`) for systems that honor it. Android 17
   (checked on the API 37 emulator) drops a non-system launcher's launch animation for new tasks (AOSP

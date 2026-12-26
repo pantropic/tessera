@@ -25,15 +25,15 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   [useWallpaperColors] off. An id that no longer exists shows the default theme
  *   ([me.ax4w.tessera.colorthemes.resolveColorTheme]).
  * @property customColorThemes the color themes the user made, in the order they were created.
- * @property tileColorMode how the palette colors are applied to tiles and the buttons below them.
+ * @property tileColorMode how the palette colors are applied to tiles and the start buttons.
  * @property musicColors whether the launcher follows the music while something plays ("Colors from music"):
  *   the parts below, from the cover. Off by default. Needs notification access.
  * @property musicTileColors whether, with [musicColors] on, the launcher takes the cover's colors instead of
  *   the wallpaper colors or the color theme.
  * @property showTileLabels whether tiles show their name. Screen readers announce tiles either way.
- * @property showSettingsButton whether the start screen shows the round settings button below the tiles.
+ * @property showSettingsButton whether the start screen shows the round settings button.
  *   Without it, settings open by touching and holding an empty spot.
- * @property showAllAppsButton whether the start screen shows the "All apps" button below the tiles.
+ * @property showAllAppsButton whether the start screen shows the "All apps" button.
  *   Without it, the app list is a swipe away.
  * @property tileGaps whether tiles stay on the cell they are dropped on, leaving empty spots beside them
  *   ([me.ax4w.tessera.tiles.placeStartTiles]); off packs them in order with no gaps.
@@ -78,6 +78,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   when [startBlur] is on too); only used with [BackgroundMode.Wallpaper].
  * @property tileDensity how many tiles fit across the start screen.
  * @property scaleLargeBadges whether badges grow with tiles at Large density.
+ * @property buttonsBesideTiles whether the start buttons sit beside the tiles at Large density.
  * @property tileSpacing the gap between tiles on the start screen.
  * @property expressiveMotion whether animations are springier and bouncier than the standard
  *   Material motion, how much so, and where (see [ExpressiveMotion]). On by default, every effect on; a
@@ -131,6 +132,7 @@ data class LauncherSettings(
     val glassTiles: Boolean = false,
     val tileDensity: TileDensity = TileDensity.Medium,
     val scaleLargeBadges: Boolean = false,
+    val buttonsBesideTiles: Boolean = false,
     val tileSpacing: TileSpacing = TileSpacing.Normal,
     val expressiveMotion: ExpressiveMotion = ExpressiveMotion(enabled = true),
     val closeAppsIntoTiles: Boolean = false,

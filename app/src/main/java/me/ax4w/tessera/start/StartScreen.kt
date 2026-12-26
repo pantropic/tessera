@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -113,7 +114,7 @@ import me.ax4w.tessera.widgets.WidgetHost
 import me.ax4w.tessera.widgets.WidgetRequest
 
 /**
- * The start screen: the scrolling grid of tiles, with "Settings" and "All apps" buttons below it.
+ * The start screen: the scrolling grid of tiles, with "Settings" and "All apps" buttons beside or below it.
  *
  * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
  * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
@@ -197,10 +198,11 @@ fun StartScreen(
         modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
     ) {
         val density = LocalDensity.current
-        val metrics = remember(maxWidth, density, state.tileSpacing, state.grid.columns) {
+        val gridWidth = maxWidth - if (state.buttonsBesideTiles) SIDE_BUTTON_SPACE_DP.dp else 0.dp
+        val metrics = remember(gridWidth, density, state.tileSpacing, state.grid.columns) {
             with(density) {
                 GridMetrics.forWidth(
-                    width = (maxWidth - StartDimens.OuterPadding * 2).toPx(),
+                    width = (gridWidth - StartDimens.OuterPadding * 2).toPx(),
                     columns = state.grid.columns,
                     gap = state.tileSpacing.gapDp.dp.toPx(),
                 )
@@ -283,50 +285,46 @@ fun StartScreen(
                 .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, viewModel::closeFolder, openSettingsByLongPress)
                 .verticalScroll(scrollState),
         ) {
-            TileGrid(
-                tiles = state.tiles,
-                rowCount = state.rowCount,
-                metrics = metrics,
-                selectedTileId = state.selectedTileId,
-                dragState = dragState,
-                contentPadding = gridPadding,
-                slotOverflow = StartDimens.ControlsOverflow,
-                footer = {
-                    Row(
-                        modifier = Modifier.padding(horizontal = StartDimens.OuterPadding),
-                        horizontalArrangement = Arrangement.spacedBy(StartDimens.BottomButtonSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val colors = state.bottomButtonColorRole.colors()
-                        if (state.showSettingsButton) SettingsButton(colors, onClick = openSettings)
-                        if (state.showAllAppsButton) {
-                            AllAppsButton(
-                                colors,
-                                onClick = {
-                                    viewModel.exitEditMode()
-                                    onOpenAppList()
-                                },
-                            )
-                        }
-                    }
-                },
-                panel = panelPlan?.let { plan ->
-                    state.openFolder?.let { open ->
-                        PanelSlot(plan) {
-                            FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
-                                GridTile(
-                                    viewModel, child, child.placement.area(plan.insertionRow), state.presentationOf(child, dragState),
-                                    actions, gridDp, slot, tileAnchors, motion,
-                                )
+            val openApps = {
+                viewModel.exitEditMode()
+                onOpenAppList()
+            }
+            Row {
+                TileGrid(
+                    tiles = state.tiles,
+                    rowCount = state.rowCount,
+                    metrics = metrics,
+                    selectedTileId = state.selectedTileId,
+                    dragState = dragState,
+                    contentPadding = gridPadding,
+                    slotOverflow = StartDimens.ControlsOverflow,
+                    modifier = Modifier.weight(1f),
+                    footer = if (state.buttonsBesideTiles) {
+                        null
+                    } else {
+                        { StartButtons(state, openSettings, openApps) }
+                    },
+                    panel = panelPlan?.let { plan ->
+                        state.openFolder?.let { open ->
+                            PanelSlot(plan) {
+                                FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
+                                    GridTile(
+                                        viewModel, child, child.placement.area(plan.insertionRow), state.presentationOf(child, dragState),
+                                        actions, gridDp, slot, tileAnchors, motion,
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-            ) { tile, slot ->
-                GridTile(
-                    viewModel, tile, tile.placement.area(), state.presentationOf(tile, dragState),
-                    actions, gridDp, slot, tileAnchors, motion,
-                )
+                    },
+                ) { tile, slot ->
+                    GridTile(
+                        viewModel, tile, tile.placement.area(), state.presentationOf(tile, dragState),
+                        actions, gridDp, slot, tileAnchors, motion,
+                    )
+                }
+                if (state.buttonsBesideTiles) {
+                    StartButtons(state, openSettings, openApps, Modifier.padding(top = gridPadding.calculateTopPadding()))
+                }
             }
             Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing))
         }
@@ -880,17 +878,45 @@ private class StartScreenActions(
     }
 }
 
-/** The round settings button next to "All apps". */
+/** Start actions share the grid's scroll position in both layouts. */
 @Composable
-private fun SettingsButton(colors: TileColors, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun StartButtons(state: StartUiState, openSettings: () -> Unit, openApps: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = state.buttonColorRole.colors()
+    if (state.buttonsBesideTiles) {
+        Column(
+            modifier = modifier.padding(end = StartDimens.OuterPadding).width(StartDimens.SIDE_BUTTON_SIZE),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(StartDimens.BUTTON_SPACING),
+        ) {
+            if (state.showAllAppsButton) {
+                StartIconButton(colors, R.drawable.ic_tile_arrow_forward, R.string.start_all_apps, openApps)
+            }
+            if (state.showSettingsButton) {
+                StartIconButton(colors, R.drawable.ic_tile_settings, R.string.start_settings, openSettings)
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier.padding(horizontal = StartDimens.OuterPadding),
+            horizontalArrangement = Arrangement.spacedBy(StartDimens.BUTTON_SPACING),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.showSettingsButton) StartIconButton(colors, R.drawable.ic_tile_settings, R.string.start_settings, openSettings)
+            if (state.showAllAppsButton) AllAppsButton(colors, onClick = openApps)
+        }
+    }
+}
+
+/** A round start button with a spoken name. */
+@Composable
+private fun StartIconButton(colors: TileColors, icon: Int, label: Int, onClick: () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
-        modifier = modifier,
         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = colors.container, contentColor = colors.content),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_tile_settings),
-            contentDescription = stringResource(R.string.start_settings),
+            painter = painterResource(icon),
+            contentDescription = stringResource(label),
         )
     }
 }

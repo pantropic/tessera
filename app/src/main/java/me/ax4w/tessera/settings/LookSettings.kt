@@ -50,7 +50,7 @@ internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> U
 /**
  * The Start screen page, in three groups: what is behind the tiles (the wallpaper's dim and blur and
  * glass tiles only show with the wallpaper background, as a solid one hides the wallpaper), how the
- * tiles are laid out, and the buttons below them.
+ * tiles are laid out, and where the start buttons appear.
  *
  * @param onBack called when the back arrow is tapped.
  */
@@ -128,7 +128,15 @@ internal fun StartScreenSettingsScreen(onBack: () -> Unit) {
                 onCheckedChange = viewModel::setShowTileLabels,
             )
         }
-        SettingsSection(title = stringResource(R.string.settings_group_below_tiles)) {
+        SettingsSection(title = stringResource(R.string.settings_group_start_buttons)) {
+            if (settings.tileDensity == TileDensity.Large) {
+                SwitchSettingItem(
+                    title = stringResource(R.string.settings_buttons_beside_tiles),
+                    supportingText = stringResource(R.string.settings_buttons_beside_tiles_summary),
+                    checked = settings.buttonsBesideTiles,
+                    onCheckedChange = viewModel::setButtonsBesideTiles,
+                )
+            }
             SwitchSettingItem(
                 title = stringResource(R.string.settings_show_settings_button),
                 supportingText = stringResource(R.string.settings_show_settings_button_summary),

@@ -119,9 +119,10 @@ data class OpenFolderUi(
  * @property isPickingWidget whether the widget picker is open for the selected widget slot.
  * @property grid the grid's cell size in dp; the picker derives each widget's default size from it.
  * @property showTileLabels whether tiles show their names (a user setting).
- * @property bottomButtonColorRole palette role for both buttons below the grid.
- * @property showSettingsButton whether the round settings button shows below the tiles (a user setting).
- * @property showAllAppsButton whether the "All apps" button shows below the tiles (a user setting).
+ * @property buttonColorRole palette role for both start buttons.
+ * @property buttonsBesideTiles whether to reserve a column for the visible start buttons.
+ * @property showSettingsButton whether the round settings button shows (a user setting).
+ * @property showAllAppsButton whether the "All apps" button shows (a user setting).
  * @property largeTileShortcuts whether large app tiles show their app's shortcuts (a user setting).
  * @property badgeCorner which corner holds the notification count.
  * @property themeTileShortcuts whether those shortcut buttons' icons follow the icon theme (a user setting).
@@ -145,7 +146,8 @@ data class StartUiState(
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
-    val bottomButtonColorRole: TileColorRole = TileColorRole.Secondary,
+    val buttonColorRole: TileColorRole = TileColorRole.Secondary,
+    val buttonsBesideTiles: Boolean = false,
     val showSettingsButton: Boolean = true,
     val showAllAppsButton: Boolean = true,
     val largeTileShortcuts: Boolean = true,
@@ -275,6 +277,8 @@ internal fun buildStartUiState(
     val childTiles = openFolderTile?.folderChildTiles().orEmpty()
     val selectedId = edit.selectedTileId?.takeIf { id -> visible.any { it.id == id } || childTiles.any { it.id == id } }
     val sharedColor = settings.tileColorMode.sharedRole
+    val buttonsBesideTiles = settings.buttonsBesideTiles && settings.tileDensity == TileDensity.Large &&
+        (settings.showSettingsButton || settings.showAllAppsButton)
     val measuredGrid = grid.copy(columns = columns)
     val committed = if (settings.tileGaps) placeStartTiles(visible, columns) else packTiles(visible, columns)
     val roles = assignColorRoles(committed, columns, sharedColor)
@@ -294,7 +298,7 @@ internal fun buildStartUiState(
         val widget = placement.tile.kind as? TileKind.Widget
         val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
         return StartTileUi(
-            badgeScale = if (settings.scaleLargeBadges) measuredGrid.badgeScale(placement.tile.size) else 1f,
+            badgeScale = if (settings.scaleLargeBadges) measuredGrid.badgeScale(placement.tile.size, buttonsBesideTiles) else 1f,
             placement = placement,
             colorRole = colorRole,
             appLabel = when (val kind = placement.tile.kind) {
@@ -352,7 +356,8 @@ internal fun buildStartUiState(
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = measuredGrid,
         showTileLabels = settings.showTileLabels,
-        bottomButtonColorRole = sharedColor ?: TileColorRole.Secondary,
+        buttonColorRole = sharedColor ?: TileColorRole.Secondary,
+        buttonsBesideTiles = buttonsBesideTiles,
         showSettingsButton = settings.showSettingsButton,
         showAllAppsButton = settings.showAllAppsButton,
         largeTileShortcuts = settings.largeTileShortcuts,
@@ -368,9 +373,10 @@ internal fun buildStartUiState(
 }
 
 /** Compares tile heights at the same screen width and spacing, including the gaps inside a tile. */
-private fun GridDp.badgeScale(size: TileSize): Float {
+private fun GridDp.badgeScale(size: TileSize, buttonsBesideTiles: Boolean): Float {
     if (columns != TileDensity.Large.columns) return 1f
-    val medium = GridMetrics.forWidth(extent(columns), gap, TileDensity.Medium.columns)
+    val fullWidth = extent(columns) + if (buttonsBesideTiles) SIDE_BUTTON_SPACE_DP else 0f
+    val medium = GridMetrics.forWidth(fullWidth, gap, TileDensity.Medium.columns)
     val reference = medium.spanExtent(size.rows)
     return if (reference > 0f) heightOf(size) / reference else 1f
 }

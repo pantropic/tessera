@@ -134,6 +134,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setScaleLargeBadges(enabled) }
     }
 
+    /** Sets whether the start buttons sit beside the tiles at Large density. */
+    fun setButtonsBesideTiles(enabled: Boolean) {
+        viewModelScope.launch { repository.setButtonsBesideTiles(enabled) }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     fun setTileSpacing(spacing: TileSpacing) {
         viewModelScope.launch { repository.setTileSpacing(spacing) }

@@ -86,6 +86,7 @@ class SettingsRepository(context: Context) {
             glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
             tileDensity = TileDensity.fromName(prefs[Keys.TILE_DENSITY]),
             scaleLargeBadges = prefs[Keys.SCALE_LARGE_BADGES] ?: defaults.scaleLargeBadges,
+            buttonsBesideTiles = prefs[Keys.BUTTONS_BESIDE_TILES] ?: defaults.buttonsBesideTiles,
             tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
             expressiveMotion = ExpressiveMotion(
                 enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
@@ -154,7 +155,7 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    /** Chooses how tiles and the buttons below the grid use the active palette. */
+    /** Chooses how tiles and the start buttons use the active palette. */
     suspend fun setTileColorMode(mode: TileColorMode) {
         store.edit { it[Keys.TILE_COLOR_MODE] = mode.name }
     }
@@ -326,6 +327,11 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.SCALE_LARGE_BADGES] = enabled }
     }
 
+    /** Sets whether the start buttons sit beside the tiles at Large density. */
+    suspend fun setButtonsBesideTiles(enabled: Boolean) {
+        store.edit { it[Keys.BUTTONS_BESIDE_TILES] = enabled }
+    }
+
     /** Sets the gap between tiles on the start screen. */
     suspend fun setTileSpacing(spacing: TileSpacing) {
         store.edit { it[Keys.TILE_SPACING] = spacing.name }
@@ -440,6 +446,7 @@ class SettingsRepository(context: Context) {
         val GLASS_TILES = booleanPreferencesKey("glass_tiles")
         val TILE_DENSITY = stringPreferencesKey("tile_density")
         val SCALE_LARGE_BADGES = booleanPreferencesKey("scale_large_badges")
+        val BUTTONS_BESIDE_TILES = booleanPreferencesKey("buttons_beside_tiles")
         val TILE_SPACING = stringPreferencesKey("tile_spacing")
         val EXPRESSIVE_MOTION = booleanPreferencesKey("expressive_motion")
         val EXPRESSIVE_MOTION_INTENSITY = stringPreferencesKey("expressive_motion_intensity")

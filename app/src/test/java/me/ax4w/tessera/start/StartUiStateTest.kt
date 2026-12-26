@@ -62,6 +62,33 @@ class StartUiStateTest {
     }
 
     @Test
+    fun sideButtonsNeedLargeDensityAndAtLeastOneVisibleButton() {
+        val large = LauncherSettings(tileDensity = TileDensity.Large)
+        fun beside(settings: LauncherSettings) = buildStartUiState(stored, labels, EditState(), settings).buttonsBesideTiles
+        assertFalse(beside(large))
+        val enabled = large.copy(buttonsBesideTiles = true)
+        assertTrue(beside(enabled))
+        assertTrue(beside(enabled.copy(showSettingsButton = false)))
+        assertTrue(beside(enabled.copy(showAllAppsButton = false)))
+        assertFalse(beside(enabled.copy(showSettingsButton = false, showAllAppsButton = false)))
+        assertFalse(beside(enabled.copy(tileDensity = TileDensity.Medium)))
+        assertFalse(beside(enabled.copy(tileDensity = TileDensity.Dense)))
+    }
+
+    @Test
+    fun sideButtonsKeepTwoMediumTilesAcrossAndScaleBadgesAgainstTheFullScreen() {
+        val settings = LauncherSettings(tileDensity = TileDensity.Large, buttonsBesideTiles = true, scaleLargeBadges = true)
+        val width = 360f - SIDE_BUTTON_SPACE_DP
+        val large = GridMetrics.forWidth(width, 8f, 4)
+        val grid = GridDp(large.cellSize, large.gap, large.columns)
+        val state = buildStartUiState(List(3) { tile(it.toString()) }, emptyMap(), EditState(), settings, grid = grid)
+        assertEquals(2, state.tiles.count { it.placement.row == 0 })
+        assertEquals(width, state.grid.widthOf(TileSize.FullWidth), 0.001f)
+        val reference = GridMetrics.forWidth(360f, 8f, 6).spanExtent(2)
+        assertEquals(large.spanExtent(2), reference * state.tiles.first().badgeScale, 0.001f)
+    }
+
+    @Test
     fun badgeScalingIsOptInAndOnlyAppliesToLargeDensity() {
         val apps = listOf(tile("a"))
         for (density in TileDensity.entries) {
@@ -184,7 +211,7 @@ class StartUiStateTest {
         assertFalse(buildStartUiState(stored, labels, EditState(), LauncherSettings(showTileLabels = false)).showTileLabels)
     }
 
-    /** The buttons below the tiles show by default and hide one at a time. */
+    /** Settings and All apps show by default and can be hidden independently. */
     @Test
     fun buttonSettingsArePassedThrough() {
         val shown = buildStartUiState(stored, labels, EditState())
@@ -385,14 +412,14 @@ class StartUiStateTest {
     }
 
     @Test
-    fun fixedColorAppliesToGridFolderTilesAndButtonsBelowTheGrid() {
+    fun fixedColorAppliesToGridFolderTilesAndStartButtons() {
         val folder = Tile("f", TileKind.Folder("f", "Games", listOf(FolderApp(appKey("a")), FolderApp(appKey("b")))))
         val tiles = listOf(folder, weather)
         val defaults = buildStartUiState(tiles, labels, EditState(), openFolderId = "f")
         assertTrue(defaults.tiles.map { it.colorRole }.toSet().size > 1)
         assertTrue(defaults.openFolder!!.children.map { it.colorRole }.toSet().size > 1)
 
-        assertEquals(TileColorRole.Secondary, defaults.bottomButtonColorRole)
+        assertEquals(TileColorRole.Secondary, defaults.buttonColorRole)
 
         for (mode in TileColorMode.entries.filter { it != TileColorMode.Mixed }) {
             val role = mode.sharedRole!!
@@ -400,7 +427,7 @@ class StartUiStateTest {
             val uniform = buildStartUiState(tiles, labels, EditState(), settings, openFolderId = "f")
             assertEquals(listOf(role, role), uniform.tiles.map { it.colorRole })
             assertEquals(listOf(role, role), uniform.openFolder!!.children.map { it.colorRole })
-            assertEquals(role, uniform.bottomButtonColorRole)
+            assertEquals(role, uniform.buttonColorRole)
         }
     }
 
