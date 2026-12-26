@@ -4,7 +4,6 @@ package me.ax4w.tessera.start
 import androidx.annotation.StringRes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -36,13 +35,12 @@ import me.ax4w.tessera.tiles.TileSize
  *
  * @property polygon the outline, for morphing.
  * @property faceFrame where the tile face may draw on this shape.
- * @property badgeAnchor where the notification badge sits on the outline, in unit-square
- *   coordinates (see [topEndOutlinePoint]).
+ * @property badgeAnchors positions for all four badge corners on the outline.
  */
 internal class TileShapeGeometry private constructor(
     val polygon: RoundedPolygon,
     val faceFrame: TileFaceFrame,
-    val badgeAnchor: Offset,
+    val badgeAnchors: BadgeAnchors,
 ) {
 
     /** [polygon] as a Compose [Shape]. */
@@ -55,11 +53,12 @@ internal class TileShapeGeometry private constructor(
         /** The geometry of [shape] on a tile of [size]; built once, then cached. */
         fun of(shape: TileShape, size: TileSize): TileShapeGeometry = cache.getOrPut(shape to size) {
             val polygon = shape.polygon(size)
+            val points = tileOutlinePoints(polygon.cubics)
             val centered = if (shape == TileShape.Squircle) 0f else 1f
             TileShapeGeometry(
                 polygon,
-                TileFaceFrame(centered, centeredSafeScale(polygon.cubics)),
-                topEndOutlinePoint(polygon.cubics),
+                TileFaceFrame(centered, centeredSafeScale(points)),
+                BadgeAnchors(points),
             )
         }
     }

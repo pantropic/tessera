@@ -250,6 +250,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setExpressiveEffect(effect, enabled) }
     }
 
+    /** Sets the corner for notification counts on tiles. */
+    fun setBadgeCorner(corner: BadgeCorner) {
+        viewModelScope.launch { repository.setBadgeCorner(corner) }
+    }
+
     /** Sets what app tiles show of their notifications. */
     fun setNotificationDisplay(display: NotificationDisplay) {
         viewModelScope.launch { repository.setNotificationDisplay(display) }

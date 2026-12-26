@@ -90,6 +90,7 @@ import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
+import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.FolderableKind
@@ -412,7 +413,7 @@ private fun GridTile(
         themedShortcuts = presentation.themeShortcuts,
         enterLayer = enterLayer,
     )
-    TileBadge(tile, emphasis, faces, slot.overlay.graphicsLayer(enterLayer), hidden = hidden)
+    TileBadge(tile, emphasis, faces, presentation.badgeCorner, slot.overlay.graphicsLayer(enterLayer), hidden = hidden)
 }
 
 /**
@@ -549,6 +550,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * @property emphasis whether the tile is dragged, selected, dimmed or normal.
  * @property showLabel whether to draw the app's name.
  * @property showShortcuts whether the tile can show app shortcuts.
+ * @property badgeCorner which corner holds the notification count.
  * @property themeShortcuts whether to use themed shortcut icons.
  * @property glass whether to show the wallpaper through this tile.
  * @property recordPicture whether to record for the close-into-tile animation.
@@ -558,6 +560,7 @@ private data class GridTilePresentation(
     val emphasis: TileEmphasis,
     val showLabel: Boolean,
     val showShortcuts: Boolean,
+    val badgeCorner: BadgeCorner,
     val themeShortcuts: Boolean,
     val glass: Boolean,
     val recordPicture: Boolean,
@@ -574,6 +577,7 @@ private fun StartUiState.presentationOf(tile: StartTileUi, dragState: TileDragSt
         },
         showLabel = showTileLabels,
         showShortcuts = tile.parentFolderId == null && tileShowsShortcuts(tile.tile, largeTileShortcuts),
+        badgeCorner = badgeCorner,
         themeShortcuts = themeTileShortcuts,
         glass = isGlass(tile),
         recordPicture = closeAppsIntoTiles,

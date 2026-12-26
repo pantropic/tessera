@@ -58,6 +58,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   [me.ax4w.tessera.iconpacks.ChosenIcons]).
  * @property notificationDisplay what app tiles show of their notifications: previews, only a count,
  *   or nothing. Needs notification access.
+ * @property badgeCorner where notification counts sit on app and folder tiles.
  * @property livePhotos whether gallery app tiles cycle through the device's photos; off keeps
  *   them static. Overrides the per-tile slideshow switches.
  * @property photoSource where the slideshow takes its photos from.
@@ -114,6 +115,7 @@ data class LauncherSettings(
     val letterSlider: Boolean = true,
     val iconPack: String? = null,
     val appIcons: Map<AppKey, PackIcon> = emptyMap(),
+    val badgeCorner: BadgeCorner = BadgeCorner.TopEnd,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,
     val photoSource: PhotoSource = PhotoSource.Recent,
