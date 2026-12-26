@@ -80,7 +80,8 @@ internal fun moveStartTile(
  * swaps or the tiles in the way move down). The tiles it did not move keep their order; each tile it
  * moved goes right before the first unmoved one that now reads after it, so packing again only closes
  * the gaps the drop left. Dropping a wide tile above a row of small tiles keeps that row below it, where
- * an order picked by position alone would pack the small tiles beside it.
+ * an order picked by position alone would pack the small tiles beside it. If packing then pulls the dropped
+ * tile into a hole away from where it was dropped, the order that keeps it nearest is used ([nearestOrder]).
  */
 internal fun packedOrderAfterDrop(
     placements: List<TilePlacement>,
@@ -100,7 +101,42 @@ internal fun packedOrderAfterDrop(
         val index = order.indexOfFirst { it in unmovedIds && reads.compare(cells.getValue(it), slot.cell) > 0 }
         if (index < 0) order += slot.tile.id else order.add(index, slot.tile.id)
     }
-    return order
+    return nearestOrder(order, placements, id, cells.getValue(id), columns)
+}
+
+/** How many cells packing may move a dropped tile away before another order is tried: as far as lining up does. */
+private const val MAX_PACKING_SHIFT = 1
+
+/**
+ * [order], or if packing it puts the tile [id] clearly away from [target], the order with [id] at the list
+ * position that packs it nearest to there, and among those the one that moves the fewest other tiles.
+ */
+private fun nearestOrder(
+    order: List<String>,
+    placements: List<TilePlacement>,
+    id: String,
+    target: TileCell,
+    columns: Int,
+): List<String> {
+    val tiles = placements.associate { it.tile.id to it.tile }
+    val before = placements.associate { it.tile.id to it.cell }
+
+    fun packed(ids: List<String>) = packTiles(ids.map(tiles::getValue), columns)
+
+    fun shift(packed: List<TilePlacement>): Int {
+        val cell = packed.first { it.tile.id == id }.cell
+        return abs(cell.column - target.column) + abs(cell.row - target.row)
+    }
+
+    if (shift(packed(order)) <= MAX_PACKING_SHIFT) return order
+    val others = order - id
+    val candidates = listOf(order) + (0..others.size).map { others.take(it) + id + others.drop(it) }
+    return candidates.minWith(
+        compareBy(
+            { shift(packed(it)) },
+            { ids -> packed(ids).count { before[it.tile.id] != it.cell } },
+        ),
+    )
 }
 
 /**

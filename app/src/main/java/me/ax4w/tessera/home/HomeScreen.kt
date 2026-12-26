@@ -2,6 +2,7 @@
 package me.ax4w.tessera.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -145,6 +147,8 @@ fun HomeScreen(
                         blurBehind = blur.appList,
                         webSearch = settings.webSearch,
                         letterSlider = settings.letterSlider,
+                        // With a keyboard, focus must not slip into the page beside the screen: the pager would follow it.
+                        modifier = Modifier.focusProperties { onEnter = { if (!onAppList) cancelFocusChange() } }.focusGroup(),
                     )
                 }
             }

@@ -84,7 +84,8 @@ private fun wordScore(query: String, word: String, loose: Boolean): Int? {
         word.startsWith(query) -> PREFIX_SCORE
         // A single letter is inside almost every word.
         query.length > 1 && query in word -> INSIDE_SCORE
-        !loose -> null
+        // Longer than the word by more than the typos allowed: never close enough, and pasted text can be long.
+        !loose || query.length > word.length + typos -> null
         else -> typosToPrefix(query, word).takeIf { it <= typos }?.let { TYPO_SCORE + it - 1 }
             ?: SKIPPED_LETTERS_SCORE.takeIf { query.length >= SKIPPED_LETTERS_LENGTH && skipsLettersOf(query, word) }
     }

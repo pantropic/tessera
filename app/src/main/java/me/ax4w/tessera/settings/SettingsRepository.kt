@@ -4,10 +4,13 @@ package me.ax4w.tessera.settings
 import android.app.UiModeManager
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -35,7 +38,11 @@ import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
 
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    // A damaged file would otherwise stop the home screen at every start; the defaults are the lesser harm.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Reads and writes [LauncherSettings].
@@ -49,61 +56,7 @@ class SettingsRepository(context: Context) {
     private val uiModeManager = context.getSystemService(UiModeManager::class.java)
 
     /** The current settings; emits again after every change. */
-    val settings: Flow<LauncherSettings> = store.data.map { prefs ->
-        val defaults = LauncherSettings()
-        LauncherSettings(
-            themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
-            useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: defaults.useWallpaperColors,
-            colorTheme = prefs[Keys.COLOR_THEME] ?: defaults.colorTheme,
-            customColorThemes = CustomColorThemes.decode(prefs[Keys.CUSTOM_COLOR_THEMES]),
-            tileColorMode = TileColorMode.fromStored(prefs[Keys.TILE_COLOR_MODE]),
-            musicColors = prefs[Keys.MUSIC_COLORS] ?: defaults.musicColors,
-            musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
-            showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
-            showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
-            showSearchButton = prefs[Keys.SHOW_SEARCH_BUTTON] ?: defaults.showSearchButton,
-            showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
-            tileGaps = prefs[Keys.TILE_GAPS] ?: defaults.tileGaps,
-            largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
-            themeTileShortcuts = prefs[Keys.THEME_TILE_SHORTCUTS] ?: defaults.themeTileShortcuts,
-            themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
-            iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
-            appIcons = ChosenIcons.decode(prefs[Keys.APP_ICONS]),
-            searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
-            appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
-            webSearch = prefs[Keys.WEB_SEARCH] ?: defaults.webSearch,
-            letterSlider = prefs[Keys.LETTER_SLIDER] ?: defaults.letterSlider,
-            badgeCorner = BadgeCorner.fromName(prefs[Keys.BADGE_CORNER], defaults.badgeCorner),
-            notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
-            livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
-            photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
-            liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
-            liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
-            weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
-            temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
-            backgroundMode = BackgroundMode.fromName(prefs[Keys.BACKGROUND_MODE], defaults.backgroundMode),
-            wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
-            startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
-            glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
-            tilesPerRow = TilesPerRow.fromName(prefs[Keys.TILES_PER_ROW], defaults.tilesPerRow),
-            buttonsBesideTiles = prefs[Keys.BUTTONS_BESIDE_TILES] ?: defaults.buttonsBesideTiles,
-            tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
-            expressiveMotion = ExpressiveMotion(
-                enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
-                intensity = MotionIntensity.fromName(prefs[Keys.EXPRESSIVE_MOTION_INTENSITY]),
-                turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
-                turnedOn = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_ON].orEmpty()),
-                openAppsDelayMillis = openAppsDelayMillis(prefs[Keys.OPEN_APPS_DELAY]),
-            ),
-            closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
-            lockScreenCover = CoverScreens.fromName(prefs[Keys.LOCK_SCREEN_COVER]),
-            lockScreenCoverHeight = (prefs[Keys.LOCK_SCREEN_COVER_HEIGHT] ?: defaults.lockScreenCoverHeight)
-                .coerceIn(PictureFit.COVER_HEIGHTS),
-            hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
-            appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
-        )
-    }
+    val settings: Flow<LauncherSettings> = store.data.map(::readSettings)
 
     /**
      * Sets light, dark or follow-device and applies it to the whole app at once. The system
@@ -399,15 +352,87 @@ class SettingsRepository(context: Context) {
     /**
      * Replaces all settings with [entries] from a backup: everything is cleared first, so settings the
      * backup lacks fall back to their defaults. Onboarding stays done, since restoring is only possible
-     * from inside a set-up launcher. The theme is re-applied to the app at once.
+     * from inside a set-up launcher. Entries that can't be read are left out ([readable]). The theme is re-applied to the app at once.
      */
     suspend fun restoreSettings(entries: List<BackupSetting>) {
         store.edit { prefs ->
             prefs.clear()
-            entries.applyTo(prefs)
+            readable(entries).applyTo(prefs)
             prefs[Keys.ONBOARDING_COMPLETED] = true
         }
         applyStoredThemeMode()
+    }
+
+    internal companion object {
+        /** The settings stored in [prefs], with the default for each one that is missing. */
+        fun readSettings(prefs: Preferences): LauncherSettings {
+            val defaults = LauncherSettings()
+            return LauncherSettings(
+                themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE], defaults.themeMode),
+                useWallpaperColors = prefs[Keys.USE_WALLPAPER_COLORS] ?: defaults.useWallpaperColors,
+                colorTheme = prefs[Keys.COLOR_THEME] ?: defaults.colorTheme,
+                customColorThemes = CustomColorThemes.decode(prefs[Keys.CUSTOM_COLOR_THEMES]),
+                tileColorMode = TileColorMode.fromStored(prefs[Keys.TILE_COLOR_MODE]),
+                musicColors = prefs[Keys.MUSIC_COLORS] ?: defaults.musicColors,
+                musicTileColors = prefs[Keys.MUSIC_TILE_COLORS] ?: defaults.musicTileColors,
+                showTileLabels = prefs[Keys.SHOW_TILE_LABELS] ?: defaults.showTileLabels,
+                showSettingsButton = prefs[Keys.SHOW_SETTINGS_BUTTON] ?: defaults.showSettingsButton,
+                showSearchButton = prefs[Keys.SHOW_SEARCH_BUTTON] ?: defaults.showSearchButton,
+                showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: defaults.showAllAppsButton,
+                tileGaps = prefs[Keys.TILE_GAPS] ?: defaults.tileGaps,
+                largeTileShortcuts = prefs[Keys.LARGE_TILE_SHORTCUTS] ?: defaults.largeTileShortcuts,
+                themeTileShortcuts = prefs[Keys.THEME_TILE_SHORTCUTS] ?: defaults.themeTileShortcuts,
+                themeAllAppIcons = prefs[Keys.THEME_ALL_APP_ICONS] ?: defaults.themeAllAppIcons,
+                iconPack = IconPackInfo.decodeSelection(prefs[Keys.ICON_PACK]),
+                appIcons = ChosenIcons.decode(prefs[Keys.APP_ICONS]),
+                searchOnOpen = prefs[Keys.SEARCH_ON_OPEN] ?: defaults.searchOnOpen,
+                appListBlur = prefs[Keys.APP_LIST_BLUR] ?: defaults.appListBlur,
+                webSearch = prefs[Keys.WEB_SEARCH] ?: defaults.webSearch,
+                letterSlider = prefs[Keys.LETTER_SLIDER] ?: defaults.letterSlider,
+                badgeCorner = BadgeCorner.fromName(prefs[Keys.BADGE_CORNER], defaults.badgeCorner),
+                notificationDisplay = NotificationDisplay.fromName(prefs[Keys.NOTIFICATION_DISPLAY], defaults.notificationDisplay),
+                livePhotos = prefs[Keys.LIVE_PHOTOS] ?: defaults.livePhotos,
+                photoSource = PhotoSource.decode(prefs[Keys.PHOTO_SOURCE]),
+                liveMedia = prefs[Keys.LIVE_MEDIA] ?: defaults.liveMedia,
+                liveWeather = prefs[Keys.LIVE_WEATHER] ?: defaults.liveWeather,
+                weatherLocation = WeatherLocation.decode(prefs[Keys.WEATHER_LOCATION]),
+                temperatureUnit = TemperatureScale.fromName(prefs[Keys.TEMPERATURE_UNIT], defaults.temperatureUnit),
+                backgroundMode = BackgroundMode.fromName(prefs[Keys.BACKGROUND_MODE], defaults.backgroundMode),
+                wallpaperDimPercent = decodeWallpaperDimPercent(prefs[Keys.WALLPAPER_DIM_PERCENT], defaults.wallpaperDimPercent),
+                startBlur = prefs[Keys.START_BLUR] ?: defaults.startBlur,
+                glassTiles = prefs[Keys.GLASS_TILES] ?: defaults.glassTiles,
+                tilesPerRow = TilesPerRow.fromName(prefs[Keys.TILES_PER_ROW], defaults.tilesPerRow),
+                buttonsBesideTiles = prefs[Keys.BUTTONS_BESIDE_TILES] ?: defaults.buttonsBesideTiles,
+                tileSpacing = TileSpacing.fromName(prefs[Keys.TILE_SPACING], defaults.tileSpacing),
+                expressiveMotion = ExpressiveMotion(
+                    enabled = prefs[Keys.EXPRESSIVE_MOTION] ?: defaults.expressiveMotion.enabled,
+                    intensity = MotionIntensity.fromName(prefs[Keys.EXPRESSIVE_MOTION_INTENSITY]),
+                    turnedOff = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_OFF].orEmpty()),
+                    turnedOn = ExpressiveEffect.decodeAll(prefs[Keys.EXPRESSIVE_MOTION_ON].orEmpty()),
+                    openAppsDelayMillis = openAppsDelayMillis(prefs[Keys.OPEN_APPS_DELAY]),
+                ),
+                closeAppsIntoTiles = prefs[Keys.CLOSE_APPS_INTO_TILES] ?: defaults.closeAppsIntoTiles,
+                lockScreenCover = CoverScreens.fromName(prefs[Keys.LOCK_SCREEN_COVER]),
+                lockScreenCoverHeight = (prefs[Keys.LOCK_SCREEN_COVER_HEIGHT] ?: defaults.lockScreenCoverHeight)
+                    .coerceIn(PictureFit.COVER_HEIGHTS),
+                hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
+                appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
+                onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
+            )
+        }
+
+        /**
+         * The [entries] whose value has the type their setting is read as, and those this build doesn't know. A
+         * backup is a file anyone can edit: one switch stored as text would stop the home screen at every start.
+         */
+        fun readable(entries: List<BackupSetting>): List<BackupSetting> = entries.filter { entry ->
+            try {
+                readSettings(mutablePreferencesOf().also { listOf(entry).applyTo(it) })
+                true
+            } catch (_: ClassCastException) {
+                false
+            }
+        }
     }
 
     /** DataStore keys. Their names are persisted, so never rename them. */

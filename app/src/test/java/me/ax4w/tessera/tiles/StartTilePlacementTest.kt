@@ -346,6 +346,16 @@ class StartTilePlacementTest {
         }
     }
 
+    /** Packing must not pull the dropped tile into a hole elsewhere: the tile after it fills that one instead. */
+    @Test
+    fun aDroppedTileStaysNearTheFingerWhenThereIsAHoleAbove() {
+        val sizes = listOf("Small", "Small", "Medium", "Medium", "Small", "Wide", "Large", "Medium", "Medium", "Medium", "FullWidth")
+        val tiles = sizes.mapIndexed { index, size -> tile(('a' + index).toString(), TileSize.valueOf(size)) }
+        val after = packedAfterDrop(tiles, "h", TileCell(4, 3), columns = 8)
+        val cell = after.single { it.tile.id == "h" }.cell
+        assertTrue(picture(after, columns = 8), abs(cell.column - 4) + abs(cell.row - 3) <= 1)
+    }
+
     /** Between tiles there is no neighbor to line up with: with gaps, a drop on free space stays on its cell. */
     @Test
     fun aDropOnFreeSpaceOrSmallTilesIsNotMoved() {
