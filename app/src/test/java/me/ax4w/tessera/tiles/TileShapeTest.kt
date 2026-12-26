@@ -60,13 +60,38 @@ class TileShapeTest {
     }
 
     @Test
-    fun wideTilesOnlyAllowRoundedRectanglesAndPills() {
-        assertEquals(listOf(TileShape.Squircle, TileShape.Pill), allowedShapes(Wide))
+    fun wideTilesAllowOnlyAspectAwareShapes() {
+        val expected = listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill, TileShape.ClamShell, TileShape.Bun)
+        for (size in TileSize.entries.filterNot { it.isSquare }) assertEquals(expected, allowedShapes(size))
     }
 
     @Test
-    fun squareTilesAllowEveryShapeButThePill() {
-        for (size in squareSizes) assertEquals(TileShape.entries - TileShape.Pill, allowedShapes(size))
+    fun bunIsLastInEveryPickerAndSurvivesResizing() {
+        val tile = Tile("t", app, Small, TileShape.Bun)
+        for (size in TileSize.entries) {
+            assertEquals(size.name, TileShape.Bun, allowedShapes(size).last())
+            assertEquals(size.name, TileShape.Bun, effectiveShape(tile.copy(size = size)))
+        }
+    }
+
+    @Test
+    fun slantedSurvivesResizingBetweenSquareAndWideTiles() {
+        val tile = Tile("t", app, Small, TileShape.Slanted)
+        for (size in TileSize.entries) assertEquals(TileShape.Slanted, effectiveShape(tile.copy(size = size)))
+    }
+
+    @Test
+    fun squareTilesExcludeWideOnlyShapes() {
+        val expected = TileShape.entries - setOf(TileShape.Pill, TileShape.ClamShell)
+        for (size in squareSizes) assertEquals(expected, allowedShapes(size))
+    }
+
+    @Test
+    fun clamShellReturnsAfterResizingThroughASquareSize() {
+        val tile = Tile("t", app, Wide, TileShape.ClamShell)
+        val square = tile.copy(size = Medium)
+        assertEquals(TileShape.Squircle, effectiveShape(square))
+        assertEquals(TileShape.ClamShell, effectiveShape(square.copy(size = Wide)))
     }
 
     @Test
@@ -113,9 +138,9 @@ class TileShapeTest {
     @Test
     fun serialNamesAreStable() {
         val expected = listOf(
-            "squircle", "circle", "flower", "clover_4_leaf", "clover_8_leaf", "cookie_4", "cookie_6",
+            "squircle", "slanted", "circle", "flower", "clover_4_leaf", "clover_8_leaf", "cookie_4", "cookie_6", "cookie_7",
             "cookie_9", "cookie_12", "sunny", "very_sunny", "puffy", "puffy_diamond", "soft_burst", "gem",
-            "pentagon", "arch", "pill",
+            "pentagon", "arch", "ghostish", "pill", "clam_shell", "bun",
         )
         val encoded = Json.encodeToString(ListSerializer(TileShape.serializer()), TileShape.entries)
         assertEquals(expected.joinToString(",", "[", "]") { "\"$it\"" }, encoded)
