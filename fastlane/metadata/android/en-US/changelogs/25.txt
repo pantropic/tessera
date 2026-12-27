@@ -1,0 +1,7 @@
+- New: 2, 3 or 4 tiles per row (Settings > Tiles) (!5)
+- New: a toolbar at the bottom for editing tiles
+- New: search in the settings
+- New: five tile shapes, a corner for notification badges and an optional Search button (!3, !4, !5). Big thanks to CmdCtrlDevic3!
+- Pick icons for web apps too, and search the "App icons" list (#10)
+- Tiles slide over when you drag one along its row, also between small tiles
+- Tiles of web apps update when the browser renames or removes them
