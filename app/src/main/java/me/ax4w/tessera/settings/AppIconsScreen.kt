@@ -18,7 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -27,7 +26,7 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.tiles.TileRepository
-import me.ax4w.tessera.tiles.pinnedShortcuts
+import me.ax4w.tessera.tiles.lookUpShortcuts
 import me.ax4w.tessera.ui.components.AppIcon
 import me.ax4w.tessera.ui.tesseraViewModel
 
@@ -35,10 +34,7 @@ import me.ax4w.tessera.ui.tesseraViewModel
 class AppIconsViewModel(private val repository: AppRepository, tiles: TileRepository) : ViewModel() {
 
     /** The pinned shortcuts that can be launched, with their current names. */
-    private val shortcuts = combine(
-        tiles.tiles.map { it.pinnedShortcuts() }.distinctUntilChanged(),
-        repository.shortcutRevision,
-    ) { pinned, _ -> repository.shortcuts.resolve(pinned) }
+    private val shortcuts = tiles.tiles.lookUpShortcuts(repository.shortcutRevision) { repository.shortcuts.resolve(it) }
 
     /**
      * Every app of the app list, hidden ones included, and every pinned shortcut (web apps are often such

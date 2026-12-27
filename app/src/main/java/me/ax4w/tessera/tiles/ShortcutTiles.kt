@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.tiles
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import me.ax4w.tessera.apps.ShortcutKey
 
 /**
@@ -59,6 +65,15 @@ fun List<Tile>.pinnedShortcuts(): Set<TileKind.Shortcut> = flatMapTo(linkedSetOf
         else -> emptyList()
     }
 }
+
+/**
+ * What [lookUp] answers for the pinned shortcuts among these tiles, asked again when those shortcuts
+ * change and on every new [revision], as an app can rename or remove a shortcut while its tile stays the
+ * same. Other changes to the tiles ask nothing.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun <T> Flow<List<Tile>>.lookUpShortcuts(revision: Flow<Int>, lookUp: suspend (Set<TileKind.Shortcut>) -> T): Flow<T> =
+    combine(map { it.pinnedShortcuts() }.distinctUntilChanged(), revision) { shortcuts, _ -> shortcuts }.mapLatest(lookUp)
 
 /**
  * Whether a tile for [shortcut] is shown. [launchable] is null while it is not known yet (startup,

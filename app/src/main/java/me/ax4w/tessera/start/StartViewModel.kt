@@ -49,6 +49,7 @@ import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.folderChildTiles
+import me.ax4w.tessera.tiles.lookUpShortcuts
 import me.ax4w.tessera.tiles.nextSize
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.packedOrderAfterDrop
@@ -114,13 +115,8 @@ class StartViewModel(
      * The launchable pinned shortcuts and their current labels; null until first looked up. It is
      * looked up again when the shortcut tiles or the installed packages and shortcuts change.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val launchableShortcuts: StateFlow<Map<ShortcutKey, String>?> = combine(
-        storedTiles.filterNotNull().map { it.pinnedShortcuts() },
-        appRepository.shortcutRevision,
-    ) { shortcutTiles, _ -> shortcutTiles }
-        .distinctUntilChanged()
-        .mapLatest { shortcutTiles -> appRepository.shortcuts.resolve(shortcutTiles) }
+    private val launchableShortcuts: StateFlow<Map<ShortcutKey, String>?> = storedTiles.filterNotNull()
+        .lookUpShortcuts(appRepository.shortcutRevision) { appRepository.shortcuts.resolve(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Selection and drag state; see [EditState]. */

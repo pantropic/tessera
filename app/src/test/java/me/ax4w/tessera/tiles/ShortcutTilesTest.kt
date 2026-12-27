@@ -2,6 +2,10 @@
 package me.ax4w.tessera.tiles
 
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import me.ax4w.tessera.apps.ShortcutKey
 import org.junit.Assert.assertEquals
@@ -11,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Tests for the shortcut tile kind: building it from a pin request, its visibility and its storage. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ShortcutTilesTest {
 
     private val key = ShortcutKey("com.example.browser", "site-1", userSerial = 0)
@@ -55,6 +60,30 @@ class ShortcutTilesTest {
     fun missingOrDisabledShortcutIsNotLaunchable() {
         assertTrue(launchableShortcuts(listOf(kind), emptyList()).isEmpty())
         assertTrue(launchableShortcuts(listOf(kind), listOf(ShortcutFacts(key, "x", enabled = false))).isEmpty())
+    }
+
+    /** A browser can remove or rename a web app while its tile stays the same; the tile has to notice. */
+    @Test
+    fun shortcutsAreLookedUpAgainWhenTheirAppChangesThem() = runTest {
+        val tiles = MutableStateFlow(listOf(Tile("s", kind, TileSize.Small)))
+        val revision = MutableStateFlow(0)
+        val lookUps = mutableListOf<Set<TileKind.Shortcut>>()
+        backgroundScope.launch { tiles.lookUpShortcuts(revision) { it }.collect(lookUps::add) }
+        runCurrent()
+        revision.value++
+        runCurrent()
+        assertEquals(listOf(setOf(kind), setOf(kind)), lookUps)
+    }
+
+    @Test
+    fun otherTileChangesDoNotLookShortcutsUpAgain() = runTest {
+        val tiles = MutableStateFlow(listOf(Tile("s", kind, TileSize.Small)))
+        val lookUps = mutableListOf<Set<TileKind.Shortcut>>()
+        backgroundScope.launch { tiles.lookUpShortcuts(MutableStateFlow(0)) { it }.collect(lookUps::add) }
+        runCurrent()
+        tiles.value += tile("a")
+        runCurrent()
+        assertEquals(listOf(setOf(kind)), lookUps)
     }
 
     @Test
