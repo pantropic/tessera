@@ -43,12 +43,12 @@ fi
 
 git -c user.name="Tessera CI" -c user.email="noreply@gitlab.com" tag -a "$tag" -m "Tessera $version_name"
 
-# Git asks this helper for the password, so the token never shows up in the URL or the process arguments. The
-# runner's own credentials are left out: a tag pushed with the job token would start no pipeline.
-askpass=$(mktemp)
-trap 'rm -f "$askpass"' EXIT
-printf '#!/bin/sh\nprintf "%%s" "$RELEASE_TAG_TOKEN"\n' > "$askpass"
-chmod 700 "$askpass"
-export RELEASE_TAG_TOKEN GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
-git -c credential.helper= push "https://oauth2@$CI_SERVER_HOST/$CI_PROJECT_PATH.git" "refs/tags/$tag"
+# Git gets the token from this helper, so it never shows up in the URL or the process arguments. The empty one
+# before it drops the runner's own: a tag pushed with the job token would start no pipeline. Not GIT_ASKPASS, as
+# the runner sets credential.interactive=never, which makes git skip that.
+export RELEASE_TAG_TOKEN
+# shellcheck disable=SC2016 # Expanded by the helper's shell, not here.
+helper='!f() { [ "$1" != get ] || printf "password=%s\n" "$RELEASE_TAG_TOKEN"; }; f'
+git -c credential.helper= -c credential.helper="$helper" \
+  push "https://oauth2@$CI_SERVER_HOST/$CI_PROJECT_PATH.git" "refs/tags/$tag"
 echo "Pushed $tag. Its pipeline builds and publishes the release."
