@@ -160,6 +160,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Weekly release: the owner merges `dev` into `main` by hand; a schedule on `main` (Sundays 16:00) runs
   `scripts/weekly-release.sh`, which tags and so releases `main` if the app changed since the last tag (owner's decision,
   2026-12-27). So only merge into `main` what may ship, with the version raised and its changelog written.
+  Merge requests go into `dev` Monday to Friday only; the weekend is for testing (owner's decision, 2026-12-27).
 - Commit locally after each verified step, with a descriptive message (what and why). End
   commit messages with the attribution lines the harness asks for.
 - **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag

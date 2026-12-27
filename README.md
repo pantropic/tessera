@@ -16,9 +16,12 @@ Android's own design.
 
 ## In active development
 
-Tessera is young and changes quickly. Updates come often, sometimes several in a week, and features,
-settings and the way things look or behave can still change between them. Your start screen and settings
-carry over when you update. For extra safety, save a backup now and then under **Settings → Backup**.
+Tessera is young and changes quickly. A new version comes out most Sundays, and features, settings and
+the way things look or behave can still change between them. Your start screen and settings carry over
+when you update. For extra safety, save a backup now and then under **Settings → Backup**.
+
+Merge requests are welcome, into the branch `dev`. They are merged Monday to Friday; the weekend is for
+testing before the Sunday release.
 
 ## Testers wanted
 
