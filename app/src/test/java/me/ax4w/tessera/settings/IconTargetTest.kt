@@ -16,15 +16,25 @@ class IconTargetTest {
     /** A web app is found under its own name, like any other app. */
     @Test
     fun `shortcuts are sorted in among the apps`() {
-        val apps = mapOf(browser to "Browser", notes to "notes")
+        val apps = listOf(IconTarget(browser, "Browser"), IconTarget(notes, "notes"))
         val targets = IconTarget.listOf(apps, mapOf(webApp to "Mastodon"), String.CASE_INSENSITIVE_ORDER)
         assertEquals(listOf(browser, webApp, notes), targets.map { it.key })
+    }
+
+    /** A renamed app is found by both names, as in the app list; a blank search hides nothing. */
+    @Test
+    fun `search finds shown and own names`() {
+        val targets =
+            listOf(IconTarget(browser, "Web", searchAlias = "Browser"), IconTarget(notes, "Notes"), IconTarget(webApp, "Mastodon"))
+        assertEquals(listOf(browser), IconTarget.search(targets, "brow").map { it.key })
+        assertEquals(listOf(webApp), IconTarget.search(targets, "masto").map { it.key })
+        assertEquals(targets, IconTarget.search(targets, " "))
     }
 
     /** Two rows with the same id would crash the list. */
     @Test
     fun `an app and a shortcut never share an id`() {
-        val targets = IconTarget.listOf(mapOf(browser to "Browser"), mapOf(webApp to "Browser"), String.CASE_INSENSITIVE_ORDER)
+        val targets = IconTarget.listOf(listOf(IconTarget(browser, "Browser")), mapOf(webApp to "Browser"), String.CASE_INSENSITIVE_ORDER)
         assertEquals(2, targets.distinctBy { it.id }.size)
     }
 }

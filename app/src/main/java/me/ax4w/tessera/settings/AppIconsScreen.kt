@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -23,6 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import me.ax4w.tessera.R
+import me.ax4w.tessera.applist.AppSearchField
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.iconpacks.IconPackInfo
 import me.ax4w.tessera.tiles.TileRepository
@@ -41,7 +48,8 @@ class AppIconsViewModel(private val repository: AppRepository, tiles: TileReposi
      * shortcuts, which the app list doesn't have), sorted together by name.
      */
     val targets: StateFlow<List<IconTarget>> = combine(repository.apps, shortcuts) { apps, shortcuts ->
-        IconTarget.listOf(apps.associate { it.key to it.label }, shortcuts, Collator.getInstance())
+        val appTargets = apps.map { app -> IconTarget(app.key, app.label, app.originalLabel.takeIf { app.isRenamed }) }
+        IconTarget.listOf(appTargets, shortcuts, Collator.getInstance())
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
@@ -64,7 +72,7 @@ class AppIconsViewModel(private val repository: AppRepository, tiles: TileReposi
 /**
  * The page for giving single apps another icon: every app and pinned shortcut with the icon it shows now. Tapping one opens
  * [AppIconPicker] with the icons of the installed packs. Without any pack there is nothing to pick from, and
- * the page says so.
+ * the page says so. A search field on top finds apps the way the app list does.
  *
  * @param onBack returns to the Icon pack page.
  */
@@ -76,21 +84,45 @@ internal fun AppIconsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val installedPacks by viewModel.packs.collectAsStateWithLifecycle()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = query.isNotBlank()) { query = "" }
     val packs = installedPacks.orEmpty()
+    val found = remember(targets, query) { IconTarget.search(targets, query) }
+    val focusManager = LocalFocusManager.current
 
-    LazySettingsScaffold(title = stringResource(R.string.settings_app_icons), onBack = onBack, modifier = modifier) {
+    /** Opens the icon picker for [target]; the keyboard must not come back once the picker closes. */
+    fun pickFor(target: IconTarget) {
+        focusManager.clearFocus()
+        picking = target.id
+    }
+
+    LazySettingsScaffold(title = stringResource(R.string.settings_app_icons), onBack = onBack, modifier = modifier.imePadding()) {
         when {
             installedPacks == null -> item { CenteredMessage { CircularProgressIndicator() } }
             packs.isEmpty() -> item { CenteredMessage { MessageText(R.string.iconpack_empty) } }
-            else -> settingsRows(targets, key = { it.id }) { target ->
-                val picked = settings.appIcons[target.key]?.packPackage
-                SettingsItem(
-                    title = target.label,
-                    // An icon from a pack that is gone isn't shown, so it isn't called picked either.
-                    supportingText = if (packs.any { it.packageName == picked }) stringResource(R.string.app_icons_picked) else null,
-                    onClick = { picking = target.id },
-                    leading = { AppIcon(target.key, tint = MaterialTheme.colorScheme.primary) },
-                )
+            else -> {
+                item(key = "search") {
+                    AppSearchField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        onClear = { query = "" },
+                        onGo = { if (query.isNotBlank()) found.firstOrNull()?.let(::pickFor) },
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                if (found.isEmpty() && query.isNotBlank()) {
+                    item(key = "empty") { CenteredMessage { MessageText(R.string.applist_no_results) } }
+                }
+                settingsRows(found, key = { it.id }) { target ->
+                    val picked = settings.appIcons[target.key]?.packPackage
+                    SettingsItem(
+                        title = target.label,
+                        // An icon from a pack that is gone isn't shown, so it isn't called picked either.
+                        supportingText = if (packs.any { it.packageName == picked }) stringResource(R.string.app_icons_picked) else null,
+                        onClick = { pickFor(target) },
+                        leading = { AppIcon(target.key, tint = MaterialTheme.colorScheme.primary) },
+                    )
+                }
             }
         }
     }

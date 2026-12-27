@@ -232,7 +232,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   icons are not supported. A pack that gets uninstalled resets the choice to none.
 - Icons for single apps (Icons → Icon pack → "App icons", below the packs, issue #10, key `app_icons`, `iconpacks/ChosenIcons`): a list of
   every app and pinned shortcut (web apps are often such shortcuts; `IconTarget`), sorted together, with the
-  icon it shows; tapping one opens a sheet with all icons of an installed pack (its
+  icon it shows and a search on top that works like the app list's; tapping one opens a sheet with all icons of an installed pack (its
   `drawable.xml`, then what only its `appfilter.xml` names; never look all names up as resources: each lookup
   searches the whole pack, which took ages with the 15,000 icons of Arcticons), a search over their drawable names and, with several
   packs, a chip per pack. Any installed pack will do, also with "Icon pack" on None. One icon per `LaunchKey` (app or shortcut), stored
