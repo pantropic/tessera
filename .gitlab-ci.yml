@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# Checks the code style, builds, lints and tests every merge request and every push to the default
-# branch. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
+# Checks the code style, builds, lints and tests every merge request and every push to dev (where the
+# work happens) and main (what is released). On Sundays a schedule on dev also opens the merge request
+# for the week's release. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
 # GitLab release.
 
 # Pinned to the exact image the 0.12.0 release was built with, so the image can't change under a
@@ -23,7 +24,7 @@ cache:
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"
     - if: $CI_COMMIT_TAG
 
 stages:
@@ -41,6 +42,22 @@ stages:
     - mkdir -p "$ANDROID_HOME/licenses"
     - printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
     - chmod +x ./gradlew
+
+# main only takes what dev already has, or an urgent fix from a hotfix/ branch of this project. GitLab
+# can suggest dev as the target but not forbid main, so this fails such a merge request with the way out.
+target-branch:
+  stage: check
+  rules:
+    - if: >-
+        $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" &&
+        ($CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID ||
+        $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME !~ /^(dev|hotfix\/.+)$/)
+  variables:
+    GIT_STRATEGY: none
+  cache: []
+  script:
+    - echo "Please target the branch dev instead of main (Edit, at the top of the merge request)."
+    - exit 1
 
 # ktlint (with the Compose rules) and the license header on every Kotlin file, plus whitespace in
 # the other text files; the rules are in CODE_STYLE.md. "./gradlew spotlessApply" fixes what it can.
@@ -71,6 +88,24 @@ assemble-debug:
     paths:
       - app/build/outputs/apk/debug/*.apk
     expire_in: 2 weeks
+
+# Runs on the weekly schedule, after all checks passed: opens the merge request from dev to main if the app
+# changed since the last release. It never merges, tags or publishes; that stays with the maintainer.
+# RELEASE_MR_TOKEN is a project access token (Developer, api) scoped to the environment "weekly-release",
+# so no job that runs contributed code sees it. Without it the job prints a link that opens the form instead.
+weekly-release:
+  stage: release
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == "dev"
+  environment:
+    name: weekly-release
+  variables:
+    GIT_DEPTH: 0
+  cache: []
+  script:
+    # The JDK image ships without either.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl ca-certificates > /dev/null
+    - bash scripts/weekly-release.sh
 
 # Only version tags release. The signing variables are protected, so the tag pattern v* must be a
 # protected tag (Settings > Repository > Protected tags), otherwise this job can't see them.

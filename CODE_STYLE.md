@@ -6,7 +6,7 @@ testing on a device and git.
 
 Rules marked **(checked)** are enforced: `./gradlew spotlessCheck` runs ktlint with the Compose rules
 and checks license headers and whitespace, `./gradlew lintDebug` runs Android Lint, and GitLab CI
-runs both on every merge request and every push to `main`. A release can't be built while either
+runs both on every merge request and every push to `dev` and `main`. A release can't be built while either
 fails. `./gradlew spotlessApply` fixes everything ktlint can fix by itself. The rest is for review.
 
 ## Principles

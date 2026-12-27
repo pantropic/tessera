@@ -153,6 +153,12 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 ## Git, commits and releases
 
+- Branches: `dev` is where all work goes and what the owner tests daily; `main` holds what is released and is
+  the default branch. Merge requests target `dev` (a CI job fails others). Only `dev` and `hotfix/…` branches (urgent
+  fixes, merged back into `dev` right after) go to `main`. A change users notice adds its line to the next
+  changelog in the same commit; the first one after a release bumps the version.
+- Weekly release: a schedule on `dev` (Sundays 16:00) runs `scripts/weekly-release.sh`, which opens the merge request to
+  `main` if the app changed since the last tag. CI never merges or tags on its own (owner's decision, 2026-12-27).
 - Commit locally after each verified step, with a descriptive message (what and why). End
   commit messages with the attribution lines the harness asks for.
 - **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag
@@ -181,7 +187,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 
 - Larger milestones may be delegated to subagents in isolated git worktrees. Worktrees can be
   created from a stale `origin/main`: the first step in every worktree must be
-  `git reset --hard main` and a check of the expected commit hash.
+  `git reset --hard dev` and a check of the expected commit hash.
 - Subagents never touch the emulator or a device; the lead verifies on the emulator after
   merging (`git merge --no-ff`), then removes the worktree and branch.
 - Report caveats honestly: what was verified on a device, what only compiles.
