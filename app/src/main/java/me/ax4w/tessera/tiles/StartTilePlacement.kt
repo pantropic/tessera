@@ -2,6 +2,7 @@
 package me.ax4w.tessera.tiles
 
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * Reading order of tiles in a manually arranged grid, also the order they are stored in, so the
@@ -57,7 +58,8 @@ internal fun List<TilePlacement>.lastDropRow(draggedId: String): Int = filterNot
  * there takes the cell just vacated if it is alone and fits there; a lone tile of the same size that
  * the drop only partly covers trades places with the dropped tile instead, so nudging a tile toward
  * its neighbor swaps the two. A medium or bigger tile first lines up with the ones it lands on
- * ([linedUp]). Otherwise the tiles in the way move to just below the dropped tile,
+ * ([linedUp]). Several tiles in the way of a move along the row change sides with the dropped tile if they
+ * fit there ([sidestep]). Otherwise the tiles in the way move to just below the dropped tile,
  * together and in their order, pushing whatever they land on further down, as on Windows Phone. Empty
  * rows are then removed. Returns [placements] itself when nothing moves.
  */
@@ -86,7 +88,7 @@ private fun List<TilePlacement>.landing(current: TilePlacement, target: TileCell
  * the gaps the drop left. Dropping a wide tile above a row of small tiles keeps that row below it, where
  * an order picked by position alone would pack the small tiles beside it. If packing then pulls the dropped
  * tile into a hole away from where it was dropped, the order that keeps it nearest is used ([nearestOrder]).
- * A drop within the tile's own row slides the tiles between along instead of swapping ([slidOrder]).
+ * A drop within the tile's own row slides the tiles between along instead of swapping ([slidBlockOrder], [slidOrder]).
  */
 internal fun packedOrderAfterDrop(
     placements: List<TilePlacement>,
@@ -94,7 +96,8 @@ internal fun packedOrderAfterDrop(
     target: TileCell,
     columns: Int = START_GRID_COLUMNS,
 ): List<String> {
-    slidOrder(placements, id, target, columns)?.let { return it }
+    val slid = slidBlockOrder(placements, id, target, columns) ?: slidOrder(placements, id, target, columns)
+    if (slid != null) return slid
     val after = moveStartTile(placements, id, target, columns)
     if (after === placements) return placements.map { it.tile.id }
     val before = placements.associate { it.tile.id to it.cell }
@@ -109,6 +112,31 @@ internal fun packedOrderAfterDrop(
     }
     return nearestOrder(order, placements, id, cells.getValue(id), columns)
 }
+
+/**
+ * The order after a drop of [id] along its own rows, onto tiles that lie completely in its way: everything it
+ * passes moves over by its width, whatever row of it that is in. So a medium tile beside a block of four small
+ * ones can go between their columns, or to the block's other side, and the block's rows stay rows. Null if a
+ * tile sticks out of the way (a larger one, or half of a neighbor), or if packing wouldn't keep the result.
+ */
+private fun slidBlockOrder(placements: List<TilePlacement>, id: String, target: TileCell, columns: Int): List<String>? {
+    val current = placements.firstOrNull { it.tile.id == id } ?: return null
+    val landing = current.at(current.clampDropCell(target, placements.lastDropRow(id), columns))
+    if (landing.row != current.row || landing.column == current.column) return null
+    val towardStart = landing.column < current.column
+    val way = if (towardStart) landing.column until current.column else current.endColumn until landing.endColumn
+    val shift = if (towardStart) current.columnSpan else -current.columnSpan
+    val (passed, others) = placements.filterNot { it.tile.id == id }.partition { slot ->
+        slot.column <= way.last && slot.endColumn > way.first && slot.row < current.endRow && slot.endRow > current.row
+    }
+    val fits = passed.all { it.column >= way.first && it.endColumn - 1 <= way.last && it.isInRowsOf(current) }
+    if (!fits || passed.none { it.overlaps(landing) }) return null
+    val slid = (others + landing + passed.map { it.copy(column = it.column + shift) }).sortedWith(START_READING_ORDER)
+    return if (packTiles(slid.map { it.tile }, columns) == slid) slid.map { it.tile.id } else null
+}
+
+/** Whether every row this tile covers is one [other] covers too. */
+private fun TilePlacement.isInRowsOf(other: TilePlacement): Boolean = row >= other.row && endRow <= other.endRow
 
 /**
  * The order after a drop of [id] on tiles of its own row: it goes before them when it came from their end side and
@@ -237,11 +265,27 @@ private fun placeStartTileAt(
     }
     val traded = lone?.takeIf { it.tile.size == moved.tile.size }?.let { tradePlaces(stationary, current, moved, it) }
     if (traded != null) return traded.withoutEmptyRows()
+    val aside = sidestep(blocked, current, moved)
+    if (aside != null) return (stationary + moved + aside).withoutEmptyRows()
     if (blocked.isNotEmpty()) {
         val offset = moved.endRow - blocked.minOf { it.row }
         for (slot in blocked.sortedWith(START_READING_ORDER)) result.pushDown(slot, slot.row + offset)
     }
     return result.withoutEmptyRows()
+}
+
+/**
+ * The [blocked] tiles moved into the space a tile leaves when it goes along its row from [current] to [moved]:
+ * past its other side when it only moved partly away, else to where it was. Null for any other move or a resize, or if a
+ * blocked tile sticks out from under [moved] and so wouldn't fit there.
+ */
+private fun sidestep(blocked: List<TilePlacement>, current: TilePlacement, moved: TilePlacement): List<TilePlacement>? {
+    val distance = current.column - moved.column
+    val isMove = moved.tile.size == current.tile.size && moved.row == current.row && distance != 0
+    if (!isMove || blocked.isEmpty()) return null
+    if (blocked.any { it.column < moved.column || it.endColumn > moved.endColumn || !it.isInRowsOf(moved) }) return null
+    val shift = max(abs(distance), current.columnSpan)
+    return blocked.map { it.copy(column = it.column + if (distance > 0) shift else -shift) }
 }
 
 /**

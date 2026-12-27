@@ -283,7 +283,7 @@ class StartTilePlacementTest {
         val tiles = listOf(
             tile("y", TileSize.Small).copy(startCell = TileCell(0, 0)),
             tile("z", TileSize.Small).copy(startCell = TileCell(0, 1)),
-            tile("m").copy(startCell = TileCell(2, 0)),
+            tile("m").copy(startCell = TileCell(2, 1)),
         )
         val cells = placeStartTiles(tiles.withStartTileMoved("m", TileCell(0, 0), setOf("y", "z", "m"))).associate { it.tile.id to it.cell }
         assertEquals(mapOf("m" to TileCell(0, 0), "y" to TileCell(0, 2), "z" to TileCell(0, 3)), cells)
@@ -361,6 +361,27 @@ class StartTilePlacementTest {
         // With gaps, tiles stay where they were put: the two swap.
         val gaps = moveStartTile(placeStartTiles(tiles), "b", TileCell(0, 0))
         assertEquals("bbsaa.\nbb.aa.\nccccdd\nccccdd", picture(gaps, 6))
+    }
+
+    /** A medium tile beside a block of four small ones: it goes between their columns or past them, from either side. */
+    @Test
+    fun aDropIntoABlockOfSmallTilesSplitsItsColumns() {
+        val small = TileSize.Small
+        val after = listOf(tile("a", small), tile("b", small), tile("m"), tile("n"), tile("c", small), tile("d", small), tile("o"))
+        assertEquals("abmmnn\ncdmmnn\noo....\noo....", picture(packTiles(after), 6))
+        val before = listOf(tile("m"), tile("a", small), tile("b", small), tile("n"), tile("c", small), tile("d", small), tile("o"))
+        assertEquals("mmabnn\nmmcdnn\noo....\noo....", picture(packTiles(before), 6))
+        val far = listOf(tile("a", small), tile("b", small), tile("n"), tile("m"), tile("c", small), tile("d", small), tile("o"))
+        val split = "ammbnn\ncmmdnn\noo....\noo...."
+        for (tiles in listOf(after, before)) {
+            assertEquals(split, picture(packedAfterDrop(tiles, "m", TileCell(1, 0), 6), 6))
+            assertEquals(split, picture(moveStartTile(placeStartTiles(tiles), "m", TileCell(1, 0)), 6))
+        }
+        assertEquals(split, picture(packedAfterDrop(far, "m", TileCell(1, 0), 6), 6))
+        // Dropped on the whole block, the two change places.
+        val swapped = "mmabnn\nmmcdnn\noo....\noo...."
+        assertEquals(swapped, picture(packedAfterDrop(after, "m", TileCell(0, 0), 6), 6))
+        assertEquals(swapped, picture(moveStartTile(placeStartTiles(after), "m", TileCell(0, 0)), 6))
     }
 
     /** Packing must not pull the dropped tile into a hole elsewhere: the tile after it fills that one instead. */

@@ -376,7 +376,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   never above a full-width tile); on, each tile keeps the cell it was dropped on (`Tile.startCell`,
   `tiles/StartTilePlacement.kt`). Both modes drop a tile on a cell (`DragTarget.Cell`): a lone tile in the
   way swaps into the dropped tile's old spot if it fits, or trades places with it if it has the same size
-  (a nudge toward a neighbor swaps them); otherwise the tiles in the way move down together, in their order,
+  (a nudge toward a neighbor swaps them); several tiles in the way of a move along the row change sides with it
+  (a medium tile goes between the columns of a block of four small ones, `slidBlockOrder`, with gaps `sidestep`); otherwise the tiles in the way move down together, in their order,
   below the dropped tile and push what they land on further down. Fully empty rows go, and a drop lands at
   most one row below the other tiles. Without gaps the result's reading order is packed again
   (`packedOrderAfterDrop`), so a wide tile dropped on a row of small tiles goes above the row. Only apps in
