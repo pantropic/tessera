@@ -14,6 +14,8 @@
     <string name="applist_letter_slider">Letter slider</string>
     <!-- What screen readers say for the briefcase on a work profile app's icon. -->
     <string name="app_work">Work app</string>
+    <!-- The same for the two sheets on a cloned app, a second copy for another account. -->
+    <string name="app_clone">Cloned app</string>
     <string name="applist_show_options">Show options</string>
     <string name="applist_pin_to_start">Pin to start</string>
     <string name="applist_unpin_from_start">Unpin from start</string>

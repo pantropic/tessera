@@ -108,7 +108,7 @@ internal fun TileShortcutsDialog(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(ICON_SIZE),
                             followTheme = themed,
-                            markWork = false,
+                            showMark = false,
                         )
                         Text(shortcut.label, style = MaterialTheme.typography.bodyLarge)
                     }

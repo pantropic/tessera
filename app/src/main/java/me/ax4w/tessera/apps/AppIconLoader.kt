@@ -191,8 +191,8 @@ class AppIconLoader internal constructor(
         val packIcon = chosen?.let(iconPacks::drawable) ?: style.packPackage?.let { iconPacks.drawable(it, key.component) }
         val source = IconSource.resolve(packIcon != null, hasMonochrome = monochrome != null, themed = style.themed)
         return styled(source, icon, monochrome, packIcon, sizePx) {
-            // Work apps get Tessera's own briefcase, like their themed icons; other profiles keep the system's mark.
-            if (launcherApps.isWorkProfile(user)) icon else info.getBadgedIcon(density)
+            // Tessera draws its own mark over every icon style; profiles it has none for keep the system's.
+            if (launcherApps.profileMark(user) != null) icon else info.getBadgedIcon(density)
         }
     }
 

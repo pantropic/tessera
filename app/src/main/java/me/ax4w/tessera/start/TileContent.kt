@@ -36,7 +36,8 @@ import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.ownTileInfo
 import me.ax4w.tessera.ui.components.FittedAppIcon
 import me.ax4w.tessera.ui.components.FittedShortcutIcon
-import me.ax4w.tessera.ui.components.isWorkApp
+import me.ax4w.tessera.ui.components.label
+import me.ax4w.tessera.ui.components.profileMarkOf
 import me.ax4w.tessera.weather.formatTemperature
 
 /** The name of [tile]: the app's or shortcut's label, or the own tile's name. Empty while apps load. */
@@ -49,7 +50,7 @@ internal fun tileLabel(tile: StartTileUi): String =
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
  * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", or the time
  * and date of a clock face, e.g. "Clock, 5:47 PM, Sat, Dec 5", and, if it
- * has notifications, their number, e.g. "WhatsApp, 3 notifications". A work app says so after its name. A folder adds its number of apps
+ * has notifications, their number, e.g. "WhatsApp, 3 notifications". A work or cloned app says so after its name. A folder adds its number of apps
  * and the sum of its apps' notifications: "Games, 3 apps, 5 notifications". A widget slot is "Widget
  * slot, empty" or "Widget, <its name>".
  *
@@ -83,10 +84,10 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
         is TileKind.Shortcut -> kind.shortcut
         else -> null
     }
-    val work = if (launchKey != null && isWorkApp(launchKey)) stringResource(R.string.app_work) else null
+    val profile = launchKey?.let { profileMarkOf(it) }?.let { stringResource(it.label) }
     val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count
         ?.let { pluralStringResource(R.plurals.notification_count, it, it) }
-    return listOfNotNull(tileLabel(tile), work, detail, notifications).joinToString(", ")
+    return listOfNotNull(tileLabel(tile), profile, detail, notifications).joinToString(", ")
 }
 
 /**

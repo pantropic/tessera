@@ -1,1 +1,1 @@
-- Work apps have a briefcase on their icon, so you can tell them from your personal ones (#13)
+- Work and cloned apps have a small symbol on their icon, so you can tell them from your personal ones (#13)

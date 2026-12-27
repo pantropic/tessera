@@ -21,11 +21,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppIcons
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.IconSubject
 import me.ax4w.tessera.apps.LaunchKey
+import me.ax4w.tessera.apps.ProfileMark
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.apps.SolidTint
 import me.ax4w.tessera.iconpacks.PackIcon
@@ -64,7 +64,7 @@ fun rememberIcons(subject: IconSubject, size: Dp): AppIcons? {
 
 /**
  * The icon of an app or pinned shortcut, drawn the way the user's icon settings say: a glyph tinted with [tint] or the
- * full-color icon, with a briefcase if it is a work app. Shows nothing (but keeps its size) while loading.
+ * full-color icon, with a [ProfileMark] if it is a work or cloned app. Shows nothing (but keeps its size) while loading.
  *
  * @param key the app or shortcut.
  * @param size rendered width and height.
@@ -77,28 +77,28 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
 ) {
-    IconImage(IconSubject.of(key), size, tint, modifier.size(size), markWork = isWorkApp(key))
+    IconImage(IconSubject.of(key), size, tint, modifier.size(size), mark = profileMarkOf(key))
 }
 
 /**
  * An app icon that fills the fixed size its parent gives it (a tile icon, whose size depends on
  * the tile), rendered at that size. See [AppIcon] for [tint].
  *
- * @param markWork whether a work app gets its briefcase.
+ * @param showMark whether a work or cloned app gets its [ProfileMark].
  */
 @Composable
 fun FittedAppIcon(
     key: AppKey,
     tint: Color,
     modifier: Modifier = Modifier,
-    markWork: Boolean = true,
+    showMark: Boolean = true,
 ) {
-    FittedIcon(IconSubject.App(key), tint, modifier, markWork = markWork && isWorkApp(key))
+    FittedIcon(IconSubject.App(key), tint, modifier, mark = if (showMark) profileMarkOf(key) else null)
 }
 
 /**
  * Like [FittedAppIcon], for the icon of the shortcut [key]; with [followTheme] off it keeps its own
- * colors even while icons are themed. [markWork] is off where the app itself is marked already.
+ * colors even while icons are themed. [showMark] is off where the app itself is marked already.
  */
 @Composable
 fun FittedShortcutIcon(
@@ -106,9 +106,9 @@ fun FittedShortcutIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     followTheme: Boolean = true,
-    markWork: Boolean = true,
+    showMark: Boolean = true,
 ) {
-    FittedIcon(IconSubject.Shortcut(key, followTheme), tint, modifier, markWork = markWork && isWorkApp(key))
+    FittedIcon(IconSubject.Shortcut(key, followTheme), tint, modifier, mark = if (showMark) profileMarkOf(key) else null)
 }
 
 /** The icon pack's [icon], drawn like an app's icon it is picked for (see [AppIcon]). */
@@ -117,30 +117,30 @@ fun FittedPackIcon(icon: PackIcon, tint: Color, modifier: Modifier = Modifier) {
     FittedIcon(IconSubject.FromPack(icon), tint, modifier)
 }
 
-/** The [FittedAppIcon] or [FittedShortcutIcon] of the folder child [child]; [markWork] as there. */
+/** The [FittedAppIcon] or [FittedShortcutIcon] of the folder child [child]; [showMark] as there. */
 @Composable
-fun FolderAppIcon(child: FolderApp, tint: Color, modifier: Modifier = Modifier, markWork: Boolean = true) {
+fun FolderAppIcon(child: FolderApp, tint: Color, modifier: Modifier = Modifier, showMark: Boolean = true) {
     when (val kind = child.kind) {
-        is TileKind.App -> FittedAppIcon(kind.app, tint, modifier, markWork)
-        is TileKind.Shortcut -> FittedShortcutIcon(kind.shortcut, tint, modifier, markWork = markWork)
+        is TileKind.App -> FittedAppIcon(kind.app, tint, modifier, showMark)
+        is TileKind.Shortcut -> FittedShortcutIcon(kind.shortcut, tint, modifier, showMark = showMark)
     }
 }
 
 /** An icon of [subject] that fills the size its parent gives it, rendered at that size. */
 @Composable
-private fun FittedIcon(subject: IconSubject, tint: Color, modifier: Modifier = Modifier, markWork: Boolean = false) {
+private fun FittedIcon(subject: IconSubject, tint: Color, modifier: Modifier = Modifier, mark: ProfileMark? = null) {
     BoxWithConstraints(modifier) {
-        IconImage(subject, maxWidth, tint, Modifier.fillMaxSize(), markWork)
+        IconImage(subject, maxWidth, tint, Modifier.fillMaxSize(), mark)
     }
 }
 
 /**
  * Draws [subject]'s icon at [size] into [modifier]'s bounds, with filtering. A glyph is tinted with
- * [tint], solid over the [LocalGlassBackdrop] on a glass tile. With [markWork] it gets a briefcase in
- * [tint] ([workBadge]), which screen readers announce.
+ * [tint], solid over the [LocalGlassBackdrop] on a glass tile. A [mark] goes over it in
+ * [tint] ([profileBadge]), which screen readers announce.
  */
 @Composable
-private fun IconImage(subject: IconSubject, size: Dp, tint: Color, modifier: Modifier = Modifier, markWork: Boolean = false) {
+private fun IconImage(subject: IconSubject, size: Dp, tint: Color, modifier: Modifier = Modifier, mark: ProfileMark? = null) {
     val icons = rememberIcons(subject, size)
     val backdrop = LocalGlassBackdrop.current
     val glyphFilter = remember(tint, backdrop) {
@@ -155,8 +155,8 @@ private fun IconImage(subject: IconSubject, size: Dp, tint: Color, modifier: Mod
     } else {
         Image(
             bitmap = icons.image,
-            contentDescription = if (markWork) stringResource(R.string.app_work) else null,
-            modifier = if (markWork) modifier.workBadge(tint) else modifier,
+            contentDescription = mark?.let { stringResource(it.label) },
+            modifier = if (mark != null) modifier.profileBadge(mark, tint) else modifier,
             colorFilter = if (icons.tintable) glyphFilter else null,
             filterQuality = FilterQuality.Medium,
         )

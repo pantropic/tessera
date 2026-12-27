@@ -60,10 +60,10 @@ class AppRepository(
     /** Loads and caches app and shortcut icons; evicted automatically when a package changes. */
     val icons = AppIconLoader(context, launcherApps, userManager, iconPacks, shortcuts)
 
-    private val _workProfiles = MutableStateFlow<Set<Long>>(emptySet())
+    private val _profileMarks = MutableStateFlow<Map<Long, ProfileMark>>(emptyMap())
 
-    /** Serial numbers of the work profiles, whose apps and shortcuts are marked with a briefcase. Kept current with [apps]. */
-    val workProfiles: StateFlow<Set<Long>> = _workProfiles
+    /** The marks for the apps and shortcuts of work and clone profiles, by the profile's serial number. Kept current with [apps]. */
+    val profileMarks: StateFlow<Map<Long, ProfileMark>> = _profileMarks
 
     private val _shortcutRevision = MutableStateFlow(0)
 
@@ -141,7 +141,9 @@ class AppRepository(
     private fun loadApps(): List<AppEntry> {
         val mainUser = Process.myUserHandle()
         val profiles = userManager.userProfiles
-        _workProfiles.value = profiles.filter(launcherApps::isWorkProfile).map(userManager::getSerialNumberForUser).toSet()
+        _profileMarks.value = buildMap {
+            profiles.forEach { user -> launcherApps.profileMark(user)?.let { put(userManager.getSerialNumberForUser(user), it) } }
+        }
         return profiles
             .flatMap { user -> launcherApps.getActivityList(null, user) }
             .filterNot { it.componentName.packageName == context.packageName }

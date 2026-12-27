@@ -125,7 +125,7 @@ private fun ShortcutButton(
             tint = tint,
             modifier = Modifier.size(if (themed) StartDimens.ShortcutIconSize else StartDimens.ShortcutColorIconSize),
             followTheme = themed,
-            markWork = false,
+            showMark = false,
         )
     }
 }
