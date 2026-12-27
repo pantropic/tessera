@@ -33,6 +33,7 @@ import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.launchKey
 import me.ax4w.tessera.tiles.ownTileInfo
 import me.ax4w.tessera.ui.components.FittedAppIcon
 import me.ax4w.tessera.ui.components.FittedShortcutIcon
@@ -50,9 +51,10 @@ internal fun tileLabel(tile: StartTileUi): String =
  * What a tile's screen reader announces: its name, then its prompt or, if it has weather, the
  * current conditions, e.g. "Weather, 12°, partly cloudy", or "Photos, photo slideshow", or the time
  * and date of a clock face, e.g. "Clock, 5:47 PM, Sat, Dec 5", and, if it
- * has notifications, their number, e.g. "WhatsApp, 3 notifications". A work or cloned app says so after its name. A folder adds its number of apps
- * and the sum of its apps' notifications: "Games, 3 apps, 5 notifications". A widget slot is "Widget
- * slot, empty" or "Widget, <its name>".
+ * has notifications, their number, e.g. "WhatsApp, 3 notifications". A work or cloned app says so
+ * after its name: "WhatsApp, Work app, 3 notifications". A folder adds its number of apps and the sum
+ * of its apps' notifications: "Games, 3 apps, 5 notifications". A widget slot is "Widget slot, empty"
+ * or "Widget, <its name>".
  *
  * @param faces the tile's live faces.
  */
@@ -79,12 +81,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
         }
         ?: faces.firstNotNullOfOrNull { it as? ClockFace }?.let { spokenClock(it) }
         ?: tile.folder?.apps?.size?.let { pluralStringResource(R.plurals.folder_app_count, it, it) }
-    val launchKey = when (val kind = tile.tile.kind) {
-        is TileKind.App -> kind.app
-        is TileKind.Shortcut -> kind.shortcut
-        else -> null
-    }
-    val profile = launchKey?.let { profileMarkOf(it) }?.let { stringResource(it.label) }
+    val profile = tile.tile.kind.launchKey?.let { profileMarkOf(it) }?.let { stringResource(it.label) }
     val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count
         ?.let { pluralStringResource(R.plurals.notification_count, it, it) }
     return listOfNotNull(tileLabel(tile), profile, detail, notifications).joinToString(", ")

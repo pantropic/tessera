@@ -137,7 +137,10 @@ class AppRepository(
             .isSuccess
     }
 
-    /** Queries every profile for launcher activities, sorted by their own names. Runs on an IO thread. */
+    /**
+     * Queries every profile for launcher activities, sorted by their own names, and brings [profileMarks] up to
+     * date with the profiles there are. Runs on an IO thread.
+     */
     private fun loadApps(): List<AppEntry> {
         val mainUser = Process.myUserHandle()
         val profiles = userManager.userProfiles

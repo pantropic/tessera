@@ -4,6 +4,7 @@ package me.ax4w.tessera.tiles
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.apps.ShortcutKey
 
 /** Default number of unit columns on the start screen. A medium tile spans two, so three fit per row. */
@@ -239,3 +240,11 @@ data class TileLayout(
     val seeded: Boolean = false,
     val gridVersion: Int = ONE_BY_ONE_GRID_VERSION,
 )
+
+/** The app or shortcut a tile of this kind opens; null for folders and Tessera's own tiles, which stand for no single app. */
+val TileKind.launchKey: LaunchKey?
+    get() = when (this) {
+        is TileKind.App -> app
+        is TileKind.Shortcut -> shortcut
+        else -> null
+    }
