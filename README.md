@@ -14,6 +14,12 @@ Android's own design.
 
 <p align="center"><a href="assets/tessera-keynote.mp4">Watch the 27-second tour (video)</a></p>
 
+## In active development
+
+Tessera is young and changes quickly. Updates come often, sometimes several in a week, and features,
+settings and the way things look or behave can still change between them. Your start screen and settings
+carry over when you update. For extra safety, save a backup now and then under **Settings → Backup**.
+
 ## Testers wanted
 
 Tessera is built and tested on a Pixel and the Android emulator. If you have another phone (Samsung,
@@ -29,7 +35,7 @@ with your phone's model and Android version.
   tile, and a weather tile
 - **Weather screen:** tap the weather tile for the next 24 hours and 7 days, what it feels like,
   the chance of rain, wind, humidity, UV, sunrise and sunset; pull to refresh
-- **Your layout:** four tile sizes, Material You shapes (squircle, circle, flower, cookie and more;
+- **Your layout:** four tile sizes, two to four medium tiles per row, Material You shapes (squircle, circle, flower, cookie and more;
   new tiles get a random one), and Android widgets right between the tiles. Tiles
   move up to fill empty spots, or stay where you drop them if you prefer gaps
 - **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent
@@ -37,7 +43,7 @@ with your phone's model and Android version.
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
   notifications of its apps. Web apps and other shortcuts you add to the start screen go in too
 - **Icons that match:** themed icons for every app, any installed icon pack, or every app in its own
-  colors. Pick a different icon from your packs for any single app
+  colors. Pick a different icon from your packs for any single app or web app
 - **A–Z app list** with search, a letter slider along the edge, letter jump and app shortcuts. Pull
   the list down at the top to start typing. Give any app a name of your own; it shows in the list
   and on its tiles.
