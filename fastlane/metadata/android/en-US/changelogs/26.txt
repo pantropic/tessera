@@ -1,0 +1,1 @@
+- Work apps have a briefcase on their icon, so you can tell them from your personal ones (#13)

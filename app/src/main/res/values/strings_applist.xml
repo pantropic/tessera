@@ -12,6 +12,8 @@
     <string name="applist_jump_to">Jump to %1$s</string>
     <!-- Screen reader name of the strip of letters beside the app list. -->
     <string name="applist_letter_slider">Letter slider</string>
+    <!-- What screen readers say for the briefcase on a work profile app's icon. -->
+    <string name="app_work">Work app</string>
     <string name="applist_show_options">Show options</string>
     <string name="applist_pin_to_start">Pin to start</string>
     <string name="applist_unpin_from_start">Unpin from start</string>

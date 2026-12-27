@@ -38,7 +38,8 @@ internal fun List<FolderApp>.shownOnFace(size: TileSize): List<FolderApp> =
 /**
  * The folder tile's glyph: a square mini grid of its apps' icons, drawn by the same icon composables
  * as the app tiles (so themed, duotone, pack and colored icons follow the user's settings). A small
- * tile shows its first app's icon with the number of apps in the corner instead.
+ * tile shows its first app's icon with the number of apps in the corner instead, without a work app's
+ * briefcase: it would be under the number, and the folder may hold personal apps too.
  *
  * Placed like any tile glyph by the tile's face layout, which hands it a square [modifier].
  *
@@ -50,7 +51,7 @@ internal fun FolderGlyph(apps: List<FolderApp>, size: TileSize, modifier: Modifi
     val tint = LocalContentColor.current
     if (size == TileSize.Small) {
         Box(modifier) {
-            apps.firstOrNull()?.let { FolderAppIcon(it, tint, Modifier.fillMaxSize()) }
+            apps.firstOrNull()?.let { FolderAppIcon(it, tint, Modifier.fillMaxSize(), markWork = false) }
             Text(
                 text = apps.size.toString(),
                 modifier = Modifier.align(Alignment.BottomEnd),

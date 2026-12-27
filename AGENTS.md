@@ -238,6 +238,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   own colors otherwise; uncovered apps follow the order pack, own glyph, duotone (themed) or colored
   icon (unthemed) in `iconpacks/IconSource`. Pack iconback/iconmask/iconupon and dynamic calendar
   icons are not supported. A pack that gets uninstalled resets the choice to none.
+- Work apps (issue #13): apps and pinned shortcuts of a work profile get a briefcase in their icon's bottom end corner
+  (`ui/components/WorkBadge.kt`), drawn by Tessera over every icon style (themed, pack, colored), in the list, on tiles, in
+  folders and in the settings lists. Not on a small folder tile (its count is there) nor on shortcut buttons (the app
+  is marked already). Private space and cloned apps aren't work: Android 15+ tells the profile's type
+  (`apps/WorkProfiles.kt`); before, any second profile counts as work. No setting.
 - Icons for single apps (Icons → Icon pack → "App icons", below the packs, issue #10, key `app_icons`, `iconpacks/ChosenIcons`): a list of
   every app and pinned shortcut (web apps are often such shortcuts; `IconTarget`), sorted together, with the
   icon it shows and a search on top that works like the app list's; tapping one opens a sheet with all icons of an installed pack (its

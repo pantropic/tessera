@@ -190,12 +190,15 @@ class AppIconLoader internal constructor(
         }
         val packIcon = chosen?.let(iconPacks::drawable) ?: style.packPackage?.let { iconPacks.drawable(it, key.component) }
         val source = IconSource.resolve(packIcon != null, hasMonochrome = monochrome != null, themed = style.themed)
-        return styled(source, icon, monochrome, packIcon, sizePx) { info.getBadgedIcon(density) }
+        return styled(source, icon, monochrome, packIcon, sizePx) {
+            // Work apps get Tessera's own briefcase, like their themed icons; other profiles keep the system's mark.
+            if (launcherApps.isWorkProfile(user)) icon else info.getBadgedIcon(density)
+        }
     }
 
     /**
      * Renders the shortcut [key]'s icon: the [chosen] one while its pack has it, else the one the app
-     * published; as a duotone mask while [themed], in its own colors otherwise (the platform already badges work profile shortcuts).
+     * published; as a duotone mask while [themed], in its own colors otherwise.
      */
     private fun renderShortcut(key: ShortcutKey, sizePx: Int, themed: Boolean, chosen: PackIcon?): AppIcons? {
         val packIcon = chosen?.let(iconPacks::drawable)
