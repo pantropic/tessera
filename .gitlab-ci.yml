@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Checks the code style, builds, lints and tests every merge request and every push to dev (where the
-# work happens) and main (what is released). On Sundays a schedule on main also pushes the version tag if
-# the app changed since the last release. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
-# GitLab release.
+# work happens) and main (what is released). On Sundays a schedule on main pushes the version tag if the
+# app changed since the last release and the checks on main passed. A version tag (vX.Y.Z) builds the
+# signed release APK and publishes it as a GitLab release. Schedule and tag don't repeat the checks.
 
 # Pinned to the exact image the 0.12.0 release was built with, so the image can't change under a
 # release unnoticed. Moving to another digest changes the build setup: rerun the reproducibility
@@ -24,6 +24,9 @@ cache:
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # While dev has an open merge request, that one runs the same checks.
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "dev" && $CI_OPEN_MERGE_REQUESTS
+      when: never
     - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"
     - if: $CI_COMMIT_TAG
 
@@ -42,6 +45,14 @@ stages:
     - mkdir -p "$ANDROID_HOME/licenses"
     - printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee' > "$ANDROID_HOME/licenses/android-sdk-license"
     - chmod +x ./gradlew
+
+# The checks run for merge requests and pushes. A schedule or a tag only comes after they passed.
+.check:
+  extends: .android
+  rules:
+    - if: $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
 
 # main only takes what dev already has, or an urgent fix from a hotfix/ branch of this project. GitLab
 # can suggest dev as the target but not forbid main, so this fails such a merge request with the way out.
@@ -62,13 +73,13 @@ target-branch:
 # ktlint (with the Compose rules) and the license header on every Kotlin file, plus whitespace in
 # the other text files; the rules are in CODE_STYLE.md. "./gradlew spotlessApply" fixes what it can.
 code-style:
-  extends: .android
+  extends: .check
   stage: check
   script:
     - ./gradlew spotlessCheck
 
 lint-and-test:
-  extends: .android
+  extends: .check
   stage: check
   script:
     - ./gradlew lintDebug testDebugUnitTest
@@ -80,7 +91,7 @@ lint-and-test:
       junit: app/build/test-results/testDebugUnitTest/*.xml
 
 assemble-debug:
-  extends: .android
+  extends: .check
   stage: build
   script:
     - ./gradlew assembleDebug
@@ -89,8 +100,8 @@ assemble-debug:
       - app/build/outputs/apk/debug/*.apk
     expire_in: 2 weeks
 
-# Runs on the weekly schedule, after all checks passed: pushes the version tag if the app on main changed since
-# the last release, which starts the release below. What is on main is meant to be released; dev is merged by hand.
+# Runs on the weekly schedule: pushes the version tag if the app on main changed since the last release and the
+# checks of that commit passed, which starts the release below. What is on main is meant to be released; dev is merged by hand.
 # RELEASE_TAG_TOKEN is a project access token (Maintainer, as v* is protected, with only the scope
 # write_repository, so it can't read the signing variables). It is protected and scoped to the environment
 # "weekly-release", so no job that runs contributed code sees it.
@@ -126,11 +137,10 @@ weekly-release:
 # ORG_GRADLE_PROJECT_TESSERA_STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD, which Gradle reads as the
 # same properties a local build takes from ~/.gradle/gradle.properties.
 # Those variables are scoped to the environment "release", so this is the only job that gets them:
-# the other jobs on a tag run every unit test, contributed ones too, and must never see the key.
+# the check jobs run every unit test, contributed ones too, and must never see the key.
 release-apk:
   extends: [.android, .version-tag, .release-certificate]
   stage: build
-  needs: [code-style, lint-and-test]
   environment:
     name: release
   script:

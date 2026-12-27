@@ -41,6 +41,25 @@ if [ -z "${RELEASE_TAG_TOKEN:-}" ]; then
   exit 1
 fi
 
+# The checks ran when this commit was pushed to main. Right after a merge they may still be running, so wait.
+pipelines="$CI_API_V4_URL/projects/$CI_PROJECT_ID/pipelines?ref=main&source=push&sha=$(git rev-parse HEAD)"
+for ((minute = 0; ; minute++)); do
+  status=$(curl --fail --silent --show-error "$pipelines" | grep -o '"status":"[a-z_]*"' | head -n 1 | cut -d '"' -f 4 || true)
+  case "$status" in
+    success) break ;;
+    failed | canceled | skipped)
+      echo "The checks of this commit on main: $status. Nothing was released."
+      exit 1
+      ;;
+  esac
+  if [ "$minute" -ge "${WAIT_MINUTES:-30}" ]; then
+    echo "The checks of this commit on main did not finish (${status:-no pipeline found}). Nothing was released."
+    exit 1
+  fi
+  echo "Waiting for the checks on main (${status:-no pipeline found})."
+  sleep 60
+done
+
 git -c user.name="Tessera CI" -c user.email="noreply@gitlab.com" tag -a "$tag" -m "Tessera $version_name"
 
 # Git gets the token from this helper, so it never shows up in the URL or the process arguments. The empty one
