@@ -57,11 +57,19 @@ sealed interface IconSubject {
     data class FromPack(val icon: PackIcon) : IconSubject {
         override val packageName: String get() = icon.packPackage
     }
+
+    companion object {
+        /** The icon of the app or shortcut [key]. */
+        fun of(key: LaunchKey): IconSubject = when (key) {
+            is AppKey -> App(key)
+            is ShortcutKey -> Shortcut(key)
+        }
+    }
 }
 
 /**
  * Cache identity of a rendering: the subject, the [IconSizeBucket] (in dp), how icons are styled and the
- * icon the user picked for the app ([chosen]), if any.
+ * icon the user picked for the app or shortcut ([chosen]), if any.
  */
 private data class IconCacheKey(
     val subject: IconSubject,
@@ -80,10 +88,10 @@ private data class IconCacheKey(
  *
  * What an icon looks like follows [style] (see [IconSource] for the order: pack icon, the app's own
  * glyph, duotone or colored icon); changing it empties the cache and makes watching composables
- * reload. An icon the user picked for an app ([chosenIcons]) comes before the selected pack's.
+ * reload. An icon the user picked for an app or shortcut ([chosenIcons]) comes before the selected pack's.
  *
- * Pinned shortcuts go through the same rules: a pack never covers them and they have no own glyph,
- * so they are a duotone mask while themed and in full color otherwise.
+ * Pinned shortcuts go through the same rules: the selected pack never covers them and they have no own
+ * glyph, so without a picked icon they are a duotone mask while themed and in full color otherwise.
  */
 class AppIconLoader internal constructor(
     context: Context,
@@ -100,10 +108,10 @@ class AppIconLoader internal constructor(
     /** How icons are currently rendered; observe it to reload icons when it changes. */
     val style: StateFlow<IconStyleConfig> = _style
 
-    private val _chosenIcons = MutableStateFlow<Map<AppKey, PackIcon>>(emptyMap())
+    private val _chosenIcons = MutableStateFlow<Map<LaunchKey, PackIcon>>(emptyMap())
 
-    /** The icons the user picked for single apps; observe it to reload an app's icon when its choice ([chosenFor]) changes. */
-    val chosenIcons: StateFlow<Map<AppKey, PackIcon>> = _chosenIcons
+    /** The icons the user picked for single apps and shortcuts; observe it to reload an icon when its choice ([chosenFor]) changes. */
+    val chosenIcons: StateFlow<Map<LaunchKey, PackIcon>> = _chosenIcons
 
     private val cache = object : LruCache<IconCacheKey, AppIcons>(CACHE_BYTES) {
         override fun sizeOf(key: IconCacheKey, value: AppIcons): Int = value.image.byteCount()
@@ -115,14 +123,18 @@ class AppIconLoader internal constructor(
     /** Selects the icon pack to take icons from (its package name), or none; a change empties the cache. */
     fun setPack(packPackage: String?) = updateStyle { it.copy(packPackage = packPackage) }
 
-    /** Sets the icons picked for single apps. Only those apps' icons load again. */
-    fun setChosenIcons(icons: Map<AppKey, PackIcon>) {
+    /** Sets the icons picked for single apps and shortcuts. Only their icons load again. */
+    fun setChosenIcons(icons: Map<LaunchKey, PackIcon>) {
         _chosenIcons.value = icons
     }
 
-    /** The icon the user picked for [subject], by default as set now; null for none and for anything but an app. */
-    fun chosenFor(subject: IconSubject, icons: Map<AppKey, PackIcon> = _chosenIcons.value): PackIcon? =
-        (subject as? IconSubject.App)?.let { icons[it.key] }
+    /** The icon the user picked for [subject], by default as set now; null for none and for a pack's icon. */
+    fun chosenFor(subject: IconSubject, icons: Map<LaunchKey, PackIcon> = _chosenIcons.value): PackIcon? =
+        when (subject) {
+            is IconSubject.App -> icons[subject.key]
+            is IconSubject.Shortcut -> icons[subject.key]
+            is IconSubject.FromPack -> null
+        }
 
     private fun updateStyle(change: (IconStyleConfig) -> IconStyleConfig) {
         val updated = change(_style.value)
@@ -144,7 +156,9 @@ class AppIconLoader internal constructor(
             val sizePx = (cacheKey.bucketDp * scale).toInt()
             when (subject) {
                 is IconSubject.App -> renderApp(subject.key, sizePx, cacheKey.style, cacheKey.chosen)
-                is IconSubject.Shortcut -> renderShortcut(subject.key, sizePx, themed = cacheKey.style.themed && subject.followTheme)
+                is IconSubject.Shortcut -> {
+                    renderShortcut(subject.key, sizePx, themed = cacheKey.style.themed && subject.followTheme, cacheKey.chosen)
+                }
                 is IconSubject.FromPack -> renderPackIcon(subject.icon, sizePx, cacheKey.style.themed)
             }?.also { cache.put(cacheKey, it) }
         }
@@ -180,13 +194,14 @@ class AppIconLoader internal constructor(
     }
 
     /**
-     * Renders the shortcut [key]'s icon: the duotone mask of its artwork while [themed], else the icon
-     * as the app published it (the platform already badges work profile shortcuts).
+     * Renders the shortcut [key]'s icon: the [chosen] one while its pack has it, else the one the app
+     * published; as a duotone mask while [themed], in its own colors otherwise (the platform already badges work profile shortcuts).
      */
-    private fun renderShortcut(key: ShortcutKey, sizePx: Int, themed: Boolean): AppIcons? {
-        val icon = shortcuts.iconDrawable(key, density) ?: return null
-        val source = IconSource.resolve(hasPackIcon = false, hasMonochrome = false, themed = themed)
-        return styled(source, icon, monochrome = null, packIcon = null, sizePx) { icon }
+    private fun renderShortcut(key: ShortcutKey, sizePx: Int, themed: Boolean, chosen: PackIcon?): AppIcons? {
+        val packIcon = chosen?.let(iconPacks::drawable)
+        val icon = packIcon ?: shortcuts.iconDrawable(key, density) ?: return null
+        val source = IconSource.resolve(hasPackIcon = packIcon != null, hasMonochrome = false, themed = themed)
+        return styled(source, icon, monochrome = null, packIcon, sizePx) { icon }
     }
 
     /** Renders [icon] the way an app it is picked for would show it; null if the pack doesn't have it. */

@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
@@ -321,8 +322,8 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setTemperatureUnit(unit) }
     }
 
-    /** Shows [icon] for the app [key]; null gives it back the icon it has without a choice. */
-    fun setAppIcon(key: AppKey, icon: PackIcon?) {
+    /** Shows [icon] for the app or pinned shortcut [key]; null gives it back the icon it has without a choice. */
+    fun setAppIcon(key: LaunchKey, icon: PackIcon?) {
         viewModelScope.launch { repository.setAppIcon(key, icon) }
     }
 

@@ -6,7 +6,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -14,34 +13,42 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import java.text.Collator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import me.ax4w.tessera.R
-import me.ax4w.tessera.apps.AppEntry
-import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.iconpacks.IconPackInfo
+import me.ax4w.tessera.tiles.TileRepository
+import me.ax4w.tessera.tiles.pinnedShortcuts
 import me.ax4w.tessera.ui.components.AppIcon
 import me.ax4w.tessera.ui.tesseraViewModel
 
-/** Keeps the app whose icon is being picked across a rotation. */
-private val AppKeySaver = listSaver<AppKey?, Any>(
-    save = { key -> key?.let { listOf(it.packageName, it.className, it.userSerial) }.orEmpty() },
-    restore = { saved ->
-        saved.takeIf { it.size == 3 }?.let { (app, activity, user) -> AppKey(app as String, activity as String, user as Long) }
-    },
-)
+/** State holder of the "App icons" page: what can get an icon, the installed icon packs, and what icons a pack has. */
+class AppIconsViewModel(private val repository: AppRepository, tiles: TileRepository) : ViewModel() {
 
-/** State holder of the "App icons" page: the installed apps and icon packs, and what icons a pack has. */
-class AppIconsViewModel(private val repository: AppRepository) : ViewModel() {
+    /** The pinned shortcuts that can be launched, with their current names. */
+    private val shortcuts = combine(
+        tiles.tiles.map { it.pinnedShortcuts() }.distinctUntilChanged(),
+        repository.shortcutRevision,
+    ) { pinned, _ -> repository.shortcuts.resolve(pinned) }
 
-    /** Every app of the app list, hidden ones included. */
-    val apps: StateFlow<List<AppEntry>> = repository.apps
+    /**
+     * Every app of the app list, hidden ones included, and every pinned shortcut (web apps are often such
+     * shortcuts, which the app list doesn't have), sorted together by name.
+     */
+    val targets: StateFlow<List<IconTarget>> = combine(repository.apps, shortcuts) { apps, shortcuts ->
+        IconTarget.listOf(apps.associate { it.key to it.label }, shortcuts, Collator.getInstance())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     /** The installed icon packs, read again whenever an app is installed or removed; null while they are being read. */
     val packs: StateFlow<List<IconPackInfo>?> = repository.apps
@@ -59,7 +66,7 @@ class AppIconsViewModel(private val repository: AppRepository) : ViewModel() {
 }
 
 /**
- * The page for giving single apps another icon: every app with the icon it shows now. Tapping one opens
+ * The page for giving single apps another icon: every app and pinned shortcut with the icon it shows now. Tapping one opens
  * [AppIconPicker] with the icons of the installed packs. Without any pack there is nothing to pick from, and
  * the page says so.
  *
@@ -67,40 +74,40 @@ class AppIconsViewModel(private val repository: AppRepository) : ViewModel() {
  */
 @Composable
 internal fun AppIconsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val viewModel = tesseraViewModel { AppIconsViewModel(it.appRepository) }
+    val viewModel = tesseraViewModel { AppIconsViewModel(it.appRepository, it.tileRepository) }
     val settingsViewModel = settingsViewModel()
-    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    val targets by viewModel.targets.collectAsStateWithLifecycle()
     val installedPacks by viewModel.packs.collectAsStateWithLifecycle()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-    var picking by rememberSaveable(stateSaver = AppKeySaver) { mutableStateOf(null) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
     val packs = installedPacks.orEmpty()
 
     LazySettingsScaffold(title = stringResource(R.string.settings_app_icons), onBack = onBack, modifier = modifier) {
         when {
             installedPacks == null -> item { CenteredMessage { CircularProgressIndicator() } }
             packs.isEmpty() -> item { CenteredMessage { MessageText(R.string.iconpack_empty) } }
-            else -> settingsRows(apps, key = { "${it.key.packageName}/${it.key.className}/${it.key.userSerial}" }) { app ->
-                val picked = settings.appIcons[app.key]?.packPackage
+            else -> settingsRows(targets, key = { it.id }) { target ->
+                val picked = settings.appIcons[target.key]?.packPackage
                 SettingsItem(
-                    title = app.label,
+                    title = target.label,
                     // An icon from a pack that is gone isn't shown, so it isn't called picked either.
                     supportingText = if (packs.any { it.packageName == picked }) stringResource(R.string.app_icons_picked) else null,
-                    onClick = { picking = app.key },
-                    leading = { AppIcon(app.key, tint = MaterialTheme.colorScheme.primary) },
+                    onClick = { picking = target.id },
+                    leading = { AppIcon(target.key, tint = MaterialTheme.colorScheme.primary) },
                 )
             }
         }
     }
 
-    val app = apps.firstOrNull { it.key == picking }
-    if (app != null && packs.isNotEmpty()) {
+    val target = targets.firstOrNull { it.id == picking }
+    if (target != null && packs.isNotEmpty()) {
         AppIconPicker(
-            appName = app.label,
+            appName = target.label,
             packs = packs,
             selectedPack = settings.iconPack,
-            chosen = settings.appIcons[app.key],
+            chosen = settings.appIcons[target.key],
             loadNames = viewModel::iconNames,
-            onPick = { settingsViewModel.setAppIcon(app.key, it) },
+            onPick = { settingsViewModel.setAppIcon(target.key, it) },
             onDismiss = { picking = null },
         )
     }

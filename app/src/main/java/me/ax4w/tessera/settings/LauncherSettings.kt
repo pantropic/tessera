@@ -2,6 +2,7 @@
 package me.ax4w.tessera.settings
 
 import me.ax4w.tessera.apps.AppKey
+import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.colorthemes.BuiltInColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.iconpacks.PackIcon
@@ -55,7 +56,7 @@ import me.ax4w.tessera.weather.WeatherLocation
  *   old name; the setting is called "Theme app icons".
  * @property iconPack package of the chosen icon pack, or null for none. A pack that is no longer
  *   installed is reset to null by [me.ax4w.tessera.iconpacks.IconStyleSync].
- * @property appIcons the icons the user picked for single apps, which win over [iconPack] (see
+ * @property appIcons the icons the user picked for single apps and pinned shortcuts, which win over [iconPack] (see
  *   [me.ax4w.tessera.iconpacks.ChosenIcons]).
  * @property notificationDisplay what app tiles show of their notifications: previews, only a count,
  *   or nothing. Needs notification access.
@@ -119,7 +120,7 @@ data class LauncherSettings(
     val webSearch: Boolean = false,
     val letterSlider: Boolean = true,
     val iconPack: String? = null,
-    val appIcons: Map<AppKey, PackIcon> = emptyMap(),
+    val appIcons: Map<LaunchKey, PackIcon> = emptyMap(),
     val badgeCorner: BadgeCorner = BadgeCorner.TopEnd,
     val notificationDisplay: NotificationDisplay = NotificationDisplay.Previews,
     val livePhotos: Boolean = true,

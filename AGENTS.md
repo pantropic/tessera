@@ -231,10 +231,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   icon (unthemed) in `iconpacks/IconSource`. Pack iconback/iconmask/iconupon and dynamic calendar
   icons are not supported. A pack that gets uninstalled resets the choice to none.
 - Icons for single apps (Icons → Icon pack → "App icons", below the packs, issue #10, key `app_icons`, `iconpacks/ChosenIcons`): a list of
-  every app with the icon it shows; tapping one opens a sheet with all icons of an installed pack (its
+  every app and pinned shortcut (web apps are often such shortcuts; `IconTarget`), sorted together, with the
+  icon it shows; tapping one opens a sheet with all icons of an installed pack (its
   `drawable.xml`, then what only its `appfilter.xml` names; never look all names up as resources: each lookup
   searches the whole pack, which took ages with the 15,000 icons of Arcticons), a search over their drawable names and, with several
-  packs, a chip per pack. Any installed pack will do, also with "Icon pack" on None. One icon per `AppKey`, stored
+  packs, a chip per pack. Any installed pack will do, also with "Icon pack" on None. One icon per `LaunchKey` (app or shortcut), stored
   as pack and drawable name; it wins over the selected pack and is themed the same way, and the sheet shows it
   like that. While its pack is gone the app shows its usual icon, and the choice stays stored.
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
@@ -267,7 +268,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   shortcut becomes a `TileKind.Shortcut` (serial name `"shortcut"`: package, shortcut id, user serial,
   label at pin time) appended like a pinned app; it has no live faces, and is
   hidden (not deleted) while the platform no longer reports it enabled (`launchableShortcuts`). Its icon
-  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed). It goes into
+  follows the "Theme app icons" rules through `IconSubject.Shortcut` (duotone while themed); an icon pack never covers
+  it on its own, but the user can pick an icon for it like for an app. It goes into
   folders like an app (issue #9: web apps are often such shortcuts; `FolderApp.kind`), only from its tile, as it
   isn't in the app list. Taken out again it always returns to the grid, as nothing else lists it. A pinned
   widget fills a new widget slot, bound to an id from Tessera's own host.

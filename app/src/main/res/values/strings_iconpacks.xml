@@ -11,7 +11,7 @@
     <string name="iconpack_empty">No icon packs installed. Install one, such as Arcticons, and it shows up here.</string>
 
     <string name="settings_app_icons">App icons</string>
-    <string name="settings_app_icons_summary">Pick an icon for any app from your icon packs</string>
+    <string name="settings_app_icons_summary">Pick an icon for any app or web app from your icon packs</string>
 
     <!-- Under an app's name in the list, when the user picked its icon. -->
     <string name="app_icons_picked">Picked by you</string>

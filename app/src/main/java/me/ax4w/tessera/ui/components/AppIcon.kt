@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.apps.AppIcons
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.IconSubject
+import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.apps.SolidTint
 import me.ax4w.tessera.iconpacks.PackIcon
@@ -50,7 +51,7 @@ fun rememberIcons(subject: IconSubject, size: Dp): AppIcons? {
     val loader = appContainer().appRepository.icons
     // A change of icon settings (theme, pack) reloads every visible icon.
     val style by loader.style.collectAsState()
-    // Picking an icon for an app reloads that app's only.
+    // Picking an icon for an app or shortcut reloads that one only.
     val chosenIcons by loader.chosenIcons.collectAsState()
     val chosen = loader.chosenFor(subject, chosenIcons)
     val icons by produceState(initialValue = loader.cached(subject, size.value), subject, size, style, chosen) {
@@ -60,21 +61,21 @@ fun rememberIcons(subject: IconSubject, size: Dp): AppIcons? {
 }
 
 /**
- * An app icon, drawn the way the user's icon settings say: a glyph tinted with [tint] or the
+ * The icon of an app or pinned shortcut, drawn the way the user's icon settings say: a glyph tinted with [tint] or the
  * full-color icon. Shows nothing (but keeps its size) while loading.
  *
- * @param key the app.
+ * @param key the app or shortcut.
  * @param size rendered width and height.
  * @param tint the color glyphs are drawn in; full-color icons ignore it.
  */
 @Composable
 fun AppIcon(
-    key: AppKey,
+    key: LaunchKey,
     tint: Color,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
 ) {
-    IconImage(IconSubject.App(key), size, tint, modifier.size(size))
+    IconImage(IconSubject.of(key), size, tint, modifier.size(size))
 }
 
 /**

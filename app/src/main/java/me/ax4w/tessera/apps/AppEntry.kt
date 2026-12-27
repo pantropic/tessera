@@ -5,6 +5,16 @@ import android.content.ComponentName
 import android.os.UserHandle
 import kotlinx.serialization.Serializable
 
+/** What a tile can open and the user can pick an icon for: an app ([AppKey]) or a pinned shortcut ([ShortcutKey]). */
+sealed interface LaunchKey {
+
+    /** The package of the app, or of the app that published the shortcut. */
+    val packageName: String
+
+    /** Serial number of the user profile, from `UserManager.getSerialNumberForUser`. */
+    val userSerial: Long
+}
+
 /**
  * Stable identity of a launchable app activity, safe to persist.
  *
@@ -17,10 +27,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class AppKey(
-    val packageName: String,
+    override val packageName: String,
     val className: String,
-    val userSerial: Long,
-) {
+    override val userSerial: Long,
+) : LaunchKey {
     /** The activity this key points to. */
     val component: ComponentName get() = ComponentName(packageName, className)
 }
@@ -35,10 +45,10 @@ data class AppKey(
  */
 @Serializable
 data class ShortcutKey(
-    val packageName: String,
+    override val packageName: String,
     val shortcutId: String,
-    val userSerial: Long,
-)
+    override val userSerial: Long,
+) : LaunchKey
 
 /**
  * A launchable app as shown in the app list.

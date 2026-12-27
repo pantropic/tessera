@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppNames
 import me.ax4w.tessera.apps.HiddenApps
+import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.backup.BackupSetting
 import me.ax4w.tessera.backup.applyTo
 import me.ax4w.tessera.backup.toBackupSettings
@@ -173,8 +174,8 @@ class SettingsRepository(context: Context) {
         store.edit { if (packPackage == null) it.remove(Keys.ICON_PACK) else it[Keys.ICON_PACK] = packPackage }
     }
 
-    /** Shows [icon] for the app [key]; null gives it back the icon it has without a choice. Edited in one transaction. */
-    suspend fun setAppIcon(key: AppKey, icon: PackIcon?) {
+    /** Shows [icon] for the app or pinned shortcut [key]; null gives it back the icon it has without a choice. Edited in one transaction. */
+    suspend fun setAppIcon(key: LaunchKey, icon: PackIcon?) {
         store.edit {
             val current = ChosenIcons.decode(it[Keys.APP_ICONS])
             val icons = if (icon == null) current - key else current + (key to icon)
