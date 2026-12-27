@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Checks the code style, builds, lints and tests every merge request and every push to dev (where the
-# work happens) and main (what is released). On Sundays a schedule on dev also opens the merge request
-# for the week's release. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
+# work happens) and main (what is released). On Sundays a schedule on main also pushes the version tag if
+# the app changed since the last release. A version tag (vX.Y.Z) additionally builds the signed release APK and publishes it as a
 # GitLab release.
 
 # Pinned to the exact image the 0.12.0 release was built with, so the image can't change under a
@@ -89,14 +89,15 @@ assemble-debug:
       - app/build/outputs/apk/debug/*.apk
     expire_in: 2 weeks
 
-# Runs on the weekly schedule, after all checks passed: opens the merge request from dev to main if the app
-# changed since the last release. It never merges, tags or publishes; that stays with the maintainer.
-# RELEASE_MR_TOKEN is a project access token (Developer, api) scoped to the environment "weekly-release",
-# so no job that runs contributed code sees it. Without it the job prints a link that opens the form instead.
+# Runs on the weekly schedule, after all checks passed: pushes the version tag if the app on main changed since
+# the last release, which starts the release below. What is on main is meant to be released; dev is merged by hand.
+# RELEASE_TAG_TOKEN is a project access token (Maintainer, as v* is protected, with only the scope
+# write_repository, so it can't read the signing variables). It is protected and scoped to the environment
+# "weekly-release", so no job that runs contributed code sees it.
 weekly-release:
   stage: release
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == "main"
   environment:
     name: weekly-release
   variables:
