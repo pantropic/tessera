@@ -13,6 +13,13 @@ if git diff --quiet "$last_tag" HEAD -- app gradle ':(exclude)app/src/test'; the
   exit 0
 fi
 
+# Between the merge and the tag, main already has everything and GitLab has nothing to merge.
+git fetch --quiet origin main
+if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+  echo "main already has everything from dev; only the version tag is missing."
+  exit 0
+fi
+
 version_name=$(sed -nE 's/^ *versionName = "(.*)"$/\1/p' app/build.gradle.kts)
 version_code=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
 changelog="fastlane/metadata/android/en-US/changelogs/$version_code.txt"
