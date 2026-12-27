@@ -157,8 +157,9 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   the default branch. Merge requests target `dev` (a CI job fails others). Only `dev` and `hotfix/…` branches (urgent
   fixes, merged back into `dev` right after) go to `main`. A change users notice adds its line to the next
   changelog in the same commit; the first one after a release bumps the version.
-- Weekly release: a schedule on `dev` (Sundays 16:00) runs `scripts/weekly-release.sh`, which opens the merge request to
-  `main` if the app changed since the last tag. CI never merges or tags on its own (owner's decision, 2026-12-27).
+- Weekly release: the owner merges `dev` into `main` by hand; a schedule on `main` (Sundays 16:00) runs
+  `scripts/weekly-release.sh`, which tags and so releases `main` if the app changed since the last tag (owner's decision,
+  2026-12-27). So only merge into `main` what may ship, with the version raised and its changelog written.
 - Commit locally after each verified step, with a descriptive message (what and why). End
   commit messages with the attribution lines the harness asks for.
 - **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag

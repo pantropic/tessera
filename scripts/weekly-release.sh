@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Opens the merge request from dev to main for the week's release, if the app changed since the last
-# version tag. Run by the job "weekly-release" in .gitlab-ci.yml; needs the full history with tags.
-# With DRY_RUN=1 it only prints the merge request.
+# Releases main if the app changed since the last version tag, by pushing the tag for the version in
+# app/build.gradle.kts; the tag's own pipeline builds and publishes. Run by the job "weekly-release" in
+# .gitlab-ci.yml; needs the full history with tags. With DRY_RUN=1 it only says what it would do.
 set -euo pipefail
 
 last_tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
@@ -13,61 +13,42 @@ if git diff --quiet "$last_tag" HEAD -- app gradle ':(exclude)app/src/test'; the
   exit 0
 fi
 
-# Between the merge and the tag, main already has everything and GitLab has nothing to merge.
-git fetch --quiet origin main
-if git merge-base --is-ancestor HEAD FETCH_HEAD; then
-  echo "main already has everything from dev; only the version tag is missing."
-  exit 0
-fi
-
 version_name=$(sed -nE 's/^ *versionName = "(.*)"$/\1/p' app/build.gradle.kts)
 version_code=$(sed -nE 's/^ *versionCode = ([0-9]+)$/\1/p' app/build.gradle.kts)
 changelog="fastlane/metadata/android/en-US/changelogs/$version_code.txt"
+tag="v$version_name"
 
-if [ "v$version_name" = "$last_tag" ]; then
-  title="Weekly release"
-  notes="**Still to do:** raise the version and write its changelog; \`dev\` still says $version_name."
-elif [ ! -f "$changelog" ]; then
-  title="Release $version_name"
-  notes="**Still to do:** write \`$changelog\`."
-else
-  title="Release $version_name"
-  notes=$(cat "$changelog")
+# A tag can't be taken back, so anything unfinished stops here and fails the pipeline, which sends a mail.
+if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "\"$version_name\" is not a version like 1.2.3."
+  exit 1
 fi
-
-description="$notes
-
-Commits since $last_tag:
-
-$(git log --no-merges --format='- %h %s' "$last_tag..HEAD")
-
-Merging this publishes nothing: the release starts with the version tag on \`main\`."
+if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+  echo "The app changed since $last_tag, but the version is still $version_name. Raise it and write its changelog."
+  exit 1
+fi
+if [ ! -f "$changelog" ]; then
+  echo "$changelog is missing."
+  exit 1
+fi
 
 if [ "${DRY_RUN:-}" = 1 ]; then
-  printf '%s\n\n%s\n' "$title" "$description"
+  echo "Would release $tag from $(git rev-parse --short HEAD)."
   exit 0
 fi
-
-if [ -z "${RELEASE_MR_TOKEN:-}" ]; then
-  echo "RELEASE_MR_TOKEN is not set. Open the merge request by hand:"
-  echo "$CI_PROJECT_URL/-/merge_requests/new?merge_request%5Bsource_branch%5D=dev&merge_request%5Btarget_branch%5D=main"
-  exit 0
+if [ -z "${RELEASE_TAG_TOKEN:-}" ]; then
+  echo "RELEASE_TAG_TOKEN is not set (see .gitlab-ci.yml), so $tag can't be pushed."
+  exit 1
 fi
 
-api="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests"
-# Passed through a file descriptor, so the token never shows up among the process arguments.
-request() { curl --fail --silent --show-error --header @<(printf 'PRIVATE-TOKEN: %s' "$RELEASE_MR_TOKEN") "$@"; }
+git -c user.name="Tessera CI" -c user.email="noreply@gitlab.com" tag -a "$tag" -m "Tessera $version_name"
 
-if [ "$(request "$api?state=opened&source_branch=dev&target_branch=main")" != "[]" ]; then
-  echo "The merge request from dev to main is already open."
-  exit 0
-fi
-
-request --output /dev/null \
-  --data-urlencode "source_branch=dev" \
-  --data-urlencode "target_branch=main" \
-  --data-urlencode "title=$title" \
-  --data-urlencode "description=$description" \
-  --data-urlencode "remove_source_branch=false" \
-  "$api"
-echo "Opened the merge request \"$title\"."
+# Git asks this helper for the password, so the token never shows up in the URL or the process arguments. The
+# runner's own credentials are left out: a tag pushed with the job token would start no pipeline.
+askpass=$(mktemp)
+trap 'rm -f "$askpass"' EXIT
+printf '#!/bin/sh\nprintf "%%s" "$RELEASE_TAG_TOKEN"\n' > "$askpass"
+chmod 700 "$askpass"
+export RELEASE_TAG_TOKEN GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
+git -c credential.helper= push "https://oauth2@$CI_SERVER_HOST/$CI_PROJECT_PATH.git" "refs/tags/$tag"
+echo "Pushed $tag. Its pipeline builds and publishes the release."
