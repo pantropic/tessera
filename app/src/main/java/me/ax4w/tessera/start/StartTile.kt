@@ -76,7 +76,6 @@ import me.ax4w.tessera.motion.springOr
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
-import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.components.LocalGlassBackdrop
 import me.ax4w.tessera.ui.launchAnchor
@@ -212,7 +211,7 @@ internal fun StartTile(
     val widget = tile.widgetSlot?.takeIf { !it.isEmpty }
     val widgetShape = RoundedCornerShape(dimensionResource(android.R.dimen.system_app_widget_background_radius))
     val motion = MaterialTheme.motionScheme
-    val colors = tile.colorRole.colors()
+    val colors = tileColors(tile)
     val containerColor by animateColorAsState(
         targetValue = if (glass) colors.container.copy(alpha = StartDimens.GLASS_TILE_ALPHA) else colors.container,
         animationSpec = motion.defaultEffectsSpec(),

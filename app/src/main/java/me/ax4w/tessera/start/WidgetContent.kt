@@ -72,8 +72,8 @@ internal fun WidgetContent(
             }
         }
     }
-    val widthDp = grid.widthOf(tile.tile.size)
-    val heightDp = grid.heightOf(tile.tile.size)
+    val widthDp = grid.extent(tile.tile.columnsFor(grid.columns))
+    val heightDp = grid.extent(tile.tile.rows)
     Box(modifier.fillMaxSize()) {
         // A new id is a new widget: build a fresh view for it.
         key(appWidgetId) {

@@ -16,10 +16,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import me.ax4w.tessera.colorthemes.SeedColors
 import me.ax4w.tessera.iconpacks.IconPackRepository
 import me.ax4w.tessera.iconpacks.IconSource
 import me.ax4w.tessera.iconpacks.IconStyleConfig
@@ -41,7 +43,7 @@ sealed interface IconSubject {
     val packageName: String
 
     /** The icon of an installed app. */
-    data class App(val key: AppKey) : IconSubject {
+    data class App(val key: AppKey, val glyph: Boolean = false) : IconSubject {
         override val packageName: String get() = key.packageName
     }
 
@@ -155,7 +157,11 @@ class AppIconLoader internal constructor(
         return cache.get(cacheKey) ?: withContext(Dispatchers.IO) {
             val sizePx = (cacheKey.bucketDp * scale).toInt()
             when (subject) {
-                is IconSubject.App -> renderApp(subject.key, sizePx, cacheKey.style, cacheKey.chosen)
+                is IconSubject.App -> {
+                    // A glyph is wanted on app-colored tiles even while icons are not themed.
+                    val style = if (subject.glyph) cacheKey.style.copy(themed = true) else cacheKey.style
+                    renderApp(subject.key, sizePx, style, cacheKey.chosen)
+                }
                 is IconSubject.Shortcut -> {
                     renderShortcut(subject.key, sizePx, themed = cacheKey.style.themed && subject.followTheme, cacheKey.chosen)
                 }
@@ -164,9 +170,23 @@ class AppIconLoader internal constructor(
         }
     }
 
+    private val brandColors = ConcurrentHashMap<AppKey, Int>()
+
+    /** The main color of the app [key]'s own icon, or null if it can't be read. */
+    suspend fun brandColor(key: AppKey): Int? = brandColors[key] ?: withContext(Dispatchers.IO) {
+        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext null
+        val intent = Intent(Intent.ACTION_MAIN).setComponent(key.component)
+        val icon = runCatching { launcherApps.resolveActivity(intent, user)?.getIcon(density) }.getOrNull()
+            ?: return@withContext null
+        val bitmap = icon.toBitmap(BRAND_SAMPLE_PX, BRAND_SAMPLE_PX, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(BRAND_SAMPLE_PX * BRAND_SAMPLE_PX).also { bitmap.readPixels(it) }
+        SeedColors.fromPixels(pixels).firstOrNull()?.also { brandColors[key] = it }
+    }
+
     /** Drops every cached icon belonging to [packageName] (called on install/update/removal). */
     fun evict(packageName: String) {
         iconPacks.invalidate(packageName)
+        brandColors.keys.removeAll { it.packageName == packageName }
         // An updated or removed icon pack changes other apps' icons, not just its own package's.
         val inUse = packageName == _style.value.packPackage || _chosenIcons.value.values.any { it.packPackage == packageName }
         if (inUse) updateStyle { it.copy(revision = it.revision + 1) }
@@ -315,5 +335,8 @@ class AppIconLoader internal constructor(
     private companion object {
         /** Memory budget of the cache: a few large tile renderings plus a screenful of list rows. */
         const val CACHE_BYTES = 32 * 1024 * 1024
+
+        /** Side of the small rendering the brand color is read from. */
+        const val BRAND_SAMPLE_PX = 48
     }
 }

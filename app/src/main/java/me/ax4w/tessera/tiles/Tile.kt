@@ -50,7 +50,7 @@ enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = f
 }
 
 /** The tallest a freely sized tile can be, in grid rows. */
-const val MAX_SPAN_ROWS = 4
+const val MAX_SPAN_ROWS = 8
 
 /** A footprint the user chose freely, in grid units, in place of one of the standard [TileSize]s. */
 @Serializable

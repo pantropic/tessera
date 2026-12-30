@@ -38,4 +38,10 @@
     <string name="grid_info">App info</string>
     <string name="grid_hide">Hide</string>
     <string name="grid_uninstall">Uninstall</string>
+    <string name="drawer_folder_new">New folder</string>
+    <string name="drawer_folder_edit">Edit folder</string>
+    <string name="drawer_folder_delete">Delete folder</string>
+    <string name="drawer_folder_close">Close</string>
+    <string name="drawer_folders_title">App folders</string>
+    <string name="drawer_folders_summary">Folders at the top of the app list</string>
 </resources>

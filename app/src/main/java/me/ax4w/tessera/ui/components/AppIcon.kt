@@ -92,8 +92,9 @@ fun FittedAppIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     showMark: Boolean = true,
+    glyph: Boolean = false,
 ) {
-    FittedIcon(IconSubject.App(key), tint, modifier, mark = if (showMark) profileMarkOf(key) else null)
+    FittedIcon(IconSubject.App(key, glyph), tint, modifier, mark = if (showMark) profileMarkOf(key) else null)
 }
 
 /**

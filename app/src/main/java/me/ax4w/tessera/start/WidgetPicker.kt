@@ -53,7 +53,7 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.widgets.GridDp
 import me.ax4w.tessera.widgets.WidgetAppGroup
 import me.ax4w.tessera.widgets.WidgetProviderEntry
-import me.ax4w.tessera.widgets.defaultWidgetSize
+import me.ax4w.tessera.widgets.defaultWidgetSpan
 
 /** Size of the box a widget preview is drawn in. */
 private val PREVIEW_WIDTH = 112.dp
@@ -145,7 +145,7 @@ private fun GroupHeader(group: WidgetAppGroup) {
 /** One widget: preview on the left, name and default size beside it. */
 @Composable
 private fun WidgetEntryRow(entry: WidgetProviderEntry, appIcon: ImageBitmap?, grid: GridDp, onClick: () -> Unit) {
-    val size = defaultWidgetSize(entry.limits, grid)
+    val span = defaultWidgetSpan(entry.limits, grid)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -158,7 +158,7 @@ private fun WidgetEntryRow(entry: WidgetProviderEntry, appIcon: ImageBitmap?, gr
         Column {
             Text(text = entry.label, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                text = stringResource(R.string.widget_default_size, size.columnsFor(grid.columns), size.rows),
+                text = stringResource(R.string.widget_default_size, span.columns, span.rows),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

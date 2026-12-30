@@ -129,12 +129,21 @@
     <string name="settings_hide_folder_names_summary">No folder names on the start screen or in the app list</string>
     <string name="settings_top_spacing">Top spacing</string>
     <string name="settings_top_spacing_value">%1$d dp</string>
-    <string name="settings_adaptive_tiles">Adaptable tiles (manual)</string>
-    <string name="settings_adaptive_tiles_summary">Resize lets you pick any width and height. Turning this off restores standard sizes.</string>
     <string name="settings_drawer_grid">App drawer grid</string>
     <string name="settings_drawer_grid_summary">Show apps as a grid of icons instead of the A–Z list</string>
     <string name="settings_drawer_columns">Columns</string>
     <string name="settings_drawer_columns_value">%1$d</string>
     <string name="settings_drawer_icon_size">Icon size</string>
     <string name="settings_drawer_labels">App names</string>
+    <string name="settings_blur_strength">Blur strength</string>
+    <string name="settings_color_source">Color the tiles with</string>
+    <string name="settings_color_source_summary">Only one is used at a time</string>
+    <string name="settings_color_source_theme">Theme</string>
+    <string name="settings_color_source_custom">My colors</string>
+    <string name="settings_color_source_apps">App colors</string>
+    <string name="settings_custom_colors">My tile colors</string>
+    <!-- %1$d is the position of the color, 1 to 5 -->
+    <string name="settings_custom_color_number">Color %1$d</string>
+    <string name="settings_custom_color_add">Add color</string>
+    <string name="settings_custom_color_remove">Remove last</string>
 </resources>

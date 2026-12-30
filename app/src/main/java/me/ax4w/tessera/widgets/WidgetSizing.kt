@@ -2,8 +2,10 @@
 package me.ax4w.tessera.widgets
 
 import kotlin.math.abs
+import me.ax4w.tessera.tiles.MAX_SPAN_ROWS
 import me.ax4w.tessera.tiles.START_GRID_COLUMNS
 import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.TileSpan
 
 /**
  * The size limits a widget provider declares, in dp (0 means "not set"). A plain copy of the
@@ -86,6 +88,19 @@ fun defaultWidgetSize(limits: WidgetLimits, grid: GridDp): TileSize {
     return sizes.firstOrNull { size ->
         grid.widthOf(size) + TOLERANCE_DP >= wantedWidth && grid.heightOf(size) + TOLERANCE_DP >= wantedHeight
     } ?: sizes.last()
+}
+
+/** Widgets start at least this many grid cells each way: a single cell is too small for a label under an icon. */
+private const val MIN_DEFAULT_WIDGET_CELLS = 2
+
+/** The footprint a widget gets when it is added: enough grid cells for what its provider asks for. */
+fun defaultWidgetSpan(limits: WidgetLimits, grid: GridDp): TileSpan {
+    fun cells(wanted: Float, most: Int): Int =
+        ((MIN_DEFAULT_WIDGET_CELLS..most).firstOrNull { grid.extent(it) + TOLERANCE_DP >= wanted } ?: most)
+    return TileSpan(
+        columns = cells(cellsToDp(limits.targetCellWidth, limits.minWidth), grid.columns),
+        rows = cells(cellsToDp(limits.targetCellHeight, limits.minHeight), MAX_SPAN_ROWS),
+    )
 }
 
 /** [cells] launcher cells in dp, or [fallback] when the provider gave no cell count. */

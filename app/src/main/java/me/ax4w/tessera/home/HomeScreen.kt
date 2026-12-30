@@ -40,6 +40,7 @@ import me.ax4w.tessera.ui.PageSwipeRelay
 import me.ax4w.tessera.ui.StatusBarScrim
 import me.ax4w.tessera.ui.SystemBarIconsEffect
 import me.ax4w.tessera.ui.WindowBlurBehindEffect
+import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.rememberCrossWindowBlurEnabled
 import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
 
@@ -65,6 +66,7 @@ fun HomeScreen(
 ) {
     val pagerState = rememberPagerState { HomePage.entries.size }
     val scope = rememberCoroutineScope()
+    val settingsRepository = appContainer().settingsRepository
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
     val listSettled = pagerState.settledPage == HomePage.AppList.ordinal
     var searchRequested by remember { mutableStateOf(false) }
@@ -96,7 +98,7 @@ fun HomeScreen(
         backgroundMode = backgroundMode,
         crossWindowBlurEnabled = rememberCrossWindowBlurEnabled(),
     )
-    val blurMaxRadiusPx = with(LocalDensity.current) { HOME_BLUR_RADIUS.toPx().roundToInt() }
+    val blurMaxRadiusPx = with(LocalDensity.current) { (HOME_BLUR_RADIUS * (settings.blurStrengthPercent / 100f)).toPx().roundToInt() }
     WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
 
     HomeSignalEffect(homeSignal) { animate ->
@@ -151,6 +153,8 @@ fun HomeScreen(
                         grid = DrawerGrid(settings.drawerColumns, settings.drawerIconSizeDp, settings.drawerLabels)
                             .takeIf { settings.appDrawerGrid },
                         hideFolderNames = settings.hideFolderNames,
+                        drawerFolders = settings.drawerFolders,
+                        onDrawerFoldersChange = { folders -> scope.launch { settingsRepository.setDrawerFolders(folders) } },
                         // With a keyboard, focus must not slip into the page beside the screen: the pager would follow it.
                         modifier = Modifier.focusProperties { onEnter = { if (!onAppList) cancelFocusChange() } }.focusGroup(),
                     )

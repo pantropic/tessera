@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import me.ax4w.tessera.applist.DrawerFolder
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.colorthemes.ColorTheme
@@ -221,6 +222,26 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setSearchOnOpen(enabled) }
     }
 
+    /** Picks where tile colors come from. */
+    fun setTileColorSource(source: TileColorSource) {
+        viewModelScope.launch { repository.setTileColorSource(source) }
+    }
+
+    /** Stores the user's own tile colors. */
+    fun setCustomTileColors(colors: List<Int>) {
+        viewModelScope.launch { repository.setCustomTileColors(colors) }
+    }
+
+    /** Stores the app list's folders. */
+    fun setDrawerFolders(folders: List<DrawerFolder>) {
+        viewModelScope.launch { repository.setDrawerFolders(folders) }
+    }
+
+    /** Sets how strong both wallpaper blurs are. */
+    fun setBlurStrength(value: Int) {
+        viewModelScope.launch { repository.setBlurStrength(value) }
+    }
+
     /** Turns blurring the wallpaper behind the start screen on or off. */
     fun setStartBlur(enabled: Boolean) {
         viewModelScope.launch { repository.setStartBlur(enabled) }
@@ -294,14 +315,6 @@ class SettingsViewModel(
     /** Shows or hides names in the app drawer grid. */
     fun setDrawerLabels(value: Boolean) {
         viewModelScope.launch { repository.setDrawerLabels(value) }
-    }
-
-    /** Turns free tile sizing on or off; off gives every tile back a standard size. */
-    fun setAdaptiveTiles(value: Boolean) {
-        viewModelScope.launch {
-            if (!value) tiles.forgetSpans()
-            repository.setAdaptiveTiles(value)
-        }
     }
 
     /** Sets the corner for notification counts on tiles. */

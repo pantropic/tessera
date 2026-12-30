@@ -81,7 +81,7 @@ import me.ax4w.tessera.widgets.WidgetHost
 import me.ax4w.tessera.widgets.WidgetProviderEntry
 import me.ax4w.tessera.widgets.WidgetRequest
 import me.ax4w.tessera.widgets.allowedWidgetSizes
-import me.ax4w.tessera.widgets.closestAllowedSize
+import me.ax4w.tessera.widgets.defaultWidgetSpan
 import me.ax4w.tessera.widgets.nextWidgetSize
 
 /**
@@ -360,6 +360,9 @@ class StartViewModel(
     /** The widget slot added from the home menu, removed again if its picker is dismissed. */
     private var slotFromMenu: String? = null
 
+    /** The same slot while its picked widget is being allowed and set up. */
+    private var pendingMenuSlot: String? = null
+
     /** Adds a widget slot and opens the widget picker on it. */
     fun addWidgetFromMenu() {
         viewModelScope.launch {
@@ -410,6 +413,7 @@ class StartViewModel(
     /** The user picked [entry] in the widget picker: binds it and puts it into the selected slot. */
     fun pickWidget(entry: WidgetProviderEntry) {
         val slot = edit.value.selectedTileId ?: return
+        pendingMenuSlot = slotFromMenu?.takeIf { it == slot }
         slotFromMenu = null
         closeWidgetPicker()
         handle(binder.begin(slot, entry))
@@ -423,7 +427,8 @@ class StartViewModel(
         when (step) {
             is BindStep.Needs -> _widgetRequests.trySend(step.request)
             is BindStep.Done -> fillSlot(step)
-            BindStep.Cancelled -> Unit
+            // A slot the home menu added only for this widget goes away again.
+            BindStep.Cancelled -> pendingMenuSlot?.let(::unpin)
         }
     }
 
@@ -441,15 +446,16 @@ class StartViewModel(
         }
         val kind = TileKind.Widget(slot.slotId, done.appWidgetId, done.provider)
         val measured = uiState.value.grid
-        val size = closestAllowedSize(tile.size, allowedWidgetSizes(facts.limits, measured), measured.columns)
+        val span = defaultWidgetSpan(facts.limits, measured)
+        val size = span.contentSize()
         unsavedWidgetIds += done.appWidgetId
         // With gaps, the new size moves the tiles in its way, as a resize does.
         val visibleIds = uiState.value.takeIf {
             it.tileGaps
         }?.let { visibleSiblings(storedTiles.value.orEmpty(), tile.id).mapTo(HashSet()) { it.id } }
         val columns = measured.columns
-        editTiles({ it.withWidgetFilled(tile.id, kind, size, visibleIds, columns) }) {
-            tileRepository.fillWidgetSlot(tile.id, kind, size, visibleIds, columns)
+        editTiles({ it.withWidgetFilled(tile.id, kind, size, visibleIds, columns, span) }) {
+            tileRepository.fillWidgetSlot(tile.id, kind, size, visibleIds, columns, span)
             unsavedWidgetIds -= done.appWidgetId
             slot.appWidgetId?.let(widgetHost::deleteId)
         }

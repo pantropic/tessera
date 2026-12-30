@@ -411,11 +411,12 @@ internal fun List<Tile>.withWidgetFilled(
     size: TileSize,
     visibleIds: Set<String>?,
     columns: Int = START_GRID_COLUMNS,
+    span: TileSpan? = null,
 ): List<Tile> {
     val filled = withTileUpdated(id) { it.copy(kind = widget) }
     return when (visibleIds) {
-        null -> filled.withTileUpdated(id) { it.copy(size = size) }
-        else -> filled.withStartTileResized(id, size, visibleIds, columns)
+        null -> filled.withTileUpdated(id) { it.copy(size = size, span = span) }
+        else -> filled.withStartTileResized(id, size, visibleIds, columns, span)
     }
 }
 
