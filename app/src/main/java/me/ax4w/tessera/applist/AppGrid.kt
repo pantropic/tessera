@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,18 +73,21 @@ internal fun AppGrid(
     }
     val gridState = rememberLazyGridState()
     LaunchedEffect(state.query) { gridState.scrollToItem(0) }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(grid.columns),
-        state = gridState,
-        modifier = modifier,
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(entries, key = { it.key }) { entry ->
-            GridEntry(entry, grid, pinned = state.isPinned(entry), actions = actions)
-        }
-        if (state.isSearching && onSearchWeb != null) {
-            item(span = { GridItemSpan(maxLineSpan) }) { WebSearchRow(state.query, onSearchWeb) }
+    BoxWithConstraints(modifier) {
+        // Big icons shrink to what a column can hold.
+        val fitted = grid.copy(iconSizeDp = minOf(grid.iconSizeDp, (maxWidth / grid.columns - 8.dp).value.toInt()))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(grid.columns),
+            state = gridState,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(entries, key = { it.key }) { entry ->
+                GridEntry(entry, fitted, pinned = state.isPinned(entry), actions = actions)
+            }
+            if (state.isSearching && onSearchWeb != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) { WebSearchRow(state.query, onSearchWeb) }
+            }
         }
     }
 }

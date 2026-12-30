@@ -16,7 +16,8 @@ private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
 /** Granularity of the top spacing and drawer icon size sliders, in dp. */
 private const val TOP_SPACING_STEP_DP = 4
-private const val DRAWER_ICON_STEP_DP = 4
+private const val DRAWER_ICON_STEP_DP = 8
+private const val BLUR_STRENGTH_STEP = 25
 
 /**
  * The Colors page: light or dark theme, wallpaper colors or a color theme, the tiles' color, and colors
@@ -40,14 +41,27 @@ internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> U
         )
         ColorThemeSettingItems(settings, onChooseTheme = onChooseColorTheme)
         SingleChoiceSettingItem(
-            title = stringResource(R.string.settings_tile_color),
-            options = TileColorMode.entries,
-            selected = settings.tileColorMode,
-            onSelect = viewModel::setTileColorMode,
+            title = stringResource(R.string.settings_color_source),
+            supportingText = stringResource(R.string.settings_color_source_summary),
+            options = TileColorSource.entries,
+            selected = settings.tileColorSource,
+            onSelect = viewModel::setTileColorSource,
             label = { stringResource(it.labelRes()) },
-            supportingText = settings.tileColorMode.summary(),
-            glyph = { TileColorSwatch(it) },
         )
+        if (settings.tileColorSource == TileColorSource.Custom) {
+            CustomTileColorsItem(settings.customTileColors, viewModel::setCustomTileColors)
+        }
+        if (settings.tileColorSource == TileColorSource.Theme) {
+            SingleChoiceSettingItem(
+                title = stringResource(R.string.settings_tile_color),
+                options = TileColorMode.entries,
+                selected = settings.tileColorMode,
+                onSelect = viewModel::setTileColorMode,
+                label = { stringResource(it.labelRes()) },
+                supportingText = settings.tileColorMode.summary(),
+                glyph = { TileColorSwatch(it) },
+            )
+        }
         NavigationSettingItem(
             title = stringResource(R.string.music_colors),
             supportingText = stringResource(if (settings.musicColors) R.string.music_colors_on else R.string.music_colors_off),
@@ -73,6 +87,14 @@ internal fun BackgroundSettingsScreen(onBack: () -> Unit) {
             selected = settings.backgroundMode,
             onSelect = viewModel::setBackgroundMode,
             label = { stringResource(it.labelRes()) },
+        )
+        SliderSettingItem(
+            title = stringResource(R.string.settings_blur_strength),
+            value = settings.blurStrengthPercent,
+            valueRange = BLUR_STRENGTH_RANGE,
+            step = BLUR_STRENGTH_STEP,
+            valueLabel = { stringResource(R.string.settings_percent, it) },
+            onValueChangeFinished = viewModel::setBlurStrength,
         )
         if (settings.backgroundMode == BackgroundMode.Wallpaper) {
             SliderSettingItem(
@@ -152,12 +174,6 @@ internal fun TileSettingsScreen(onBack: () -> Unit) {
             step = TOP_SPACING_STEP_DP,
             valueLabel = { stringResource(R.string.settings_top_spacing_value, it) },
             onValueChangeFinished = viewModel::setTopSpacingDp,
-        )
-        SwitchSettingItem(
-            title = stringResource(R.string.settings_adaptive_tiles),
-            supportingText = stringResource(R.string.settings_adaptive_tiles_summary),
-            checked = settings.adaptiveTiles,
-            onCheckedChange = viewModel::setAdaptiveTiles,
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_large_tile_shortcuts),
@@ -306,6 +322,7 @@ internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> U
             checked = settings.appListBlur,
             onCheckedChange = viewModel::setAppListBlur,
         )
+        DrawerFolderSettings(settings.drawerFolders, viewModel::setDrawerFolders)
         val hiddenCount = remember(settings.hiddenApps) { HiddenApps.decodeAll(settings.hiddenApps).size }
         NavigationSettingItem(
             title = stringResource(R.string.settings_hidden_apps),

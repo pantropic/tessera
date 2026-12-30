@@ -105,6 +105,7 @@ import me.ax4w.tessera.tiles.FolderableKind
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TileSpan
 import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.AppNameDialog
@@ -173,9 +174,9 @@ fun StartScreen(
     var renamingTileId by rememberSaveable { mutableStateOf<String?>(null) }
     var addingToFolderId by remember { mutableStateOf<String?>(null) }
     var choosingShortcutsId by rememberSaveable { mutableStateOf<String?>(null) }
-    var sizingTileId by rememberSaveable { mutableStateOf<String?>(null) }
-    var menuAt by remember { mutableStateOf<Offset?>(null) }
-    HomeSignalEffect(homeSignal) { _ -> menuAt = null }
+    var menuOpen by remember { mutableStateOf(false) }
+    var resizingId by remember { mutableStateOf<String?>(null) }
+    HomeSignalEffect(homeSignal) { _ -> menuOpen = false }
     WidgetRequestsEffect(viewModel)
 
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
@@ -256,11 +257,6 @@ fun StartScreen(
             onRename = { tile -> renamingTileId = tile.tile.id },
             onAddToFolder = { tile -> addingToFolderId = tile.tile.id },
             onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
-            onResizeFreely = { tile ->
-                val free = viewModel.uiState.value.adaptiveTiles && tile.widgetSlot == null && tile.parentFolderId == null
-                if (free) sizingTileId = tile.tile.id
-                free
-            },
         )
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
@@ -270,9 +266,9 @@ fun StartScreen(
             }
         }
         val openMenu: (Offset) -> Unit = remember(haptics) {
-            { at ->
+            {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                menuAt = at
+                menuOpen = true
             }
         }
 
@@ -292,7 +288,7 @@ fun StartScreen(
         )
 
         val selected = state.selectedTile
-        val selectedBounds = selected?.takeIf { dragState.tileId == null }?.let { tile ->
+        val selectedBounds = selected?.takeIf { dragState.tileId == null && resizingId == null }?.let { tile ->
             val bounds = metrics.boundsOf(tile.placement)
             val top = if (tile.parentFolderId != null) panelAppsTop else gridTop + (panelPlan?.shiftOf(tile.placement) ?: 0f)
             top + bounds.top..top + bounds.bottom
@@ -355,6 +351,17 @@ fun StartScreen(
                         viewModel, tile, tile.placement.area(), state.presentationOf(tile, dragState),
                         actions, gridDp, slot, tileAnchors, motion,
                     )
+                    if (tile.tile.id == state.selectedTileId && dragState.tileId == null) {
+                        ResizeFrame(
+                            span = TileSpan(tile.tile.columnsFor(metrics.columns), tile.tile.rows),
+                            gridColumns = metrics.columns,
+                            cellStep = metrics.cellSize + metrics.gap,
+                            overflow = StartDimens.SlotOverflow,
+                            onResize = { viewModel.setSpan(tile.tile.id, it) },
+                            onActiveChange = { active -> resizingId = tile.tile.id.takeIf { active } },
+                            modifier = slot.overlay,
+                        )
+                    }
                 }
                 if (state.buttonsBesideTiles) {
                     StartButtons(state, openSettings, openApps, Modifier.padding(top = gridPadding.calculateTopPadding()))
@@ -365,33 +372,22 @@ fun StartScreen(
         val toolbarShortcuts = rememberShortcuts(viewModel, selected, shown = selected?.let(state::showsShortcuts) == true)
         TileToolbar(
             tile = selected,
-            visible = dragState.tileId == null,
+            visible = dragState.tileId == null && resizingId == null,
             canChooseShortcuts = toolbarShortcuts.isNotEmpty(),
             actions = actions,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         )
-        HomeMenu(
-            at = menuAt,
-            onDismiss = { menuAt = null },
-            onWallpaper = {
-                val pick = Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null)
-                context.startActivitySafely(pick)
-            },
-            onWidgets = viewModel::addWidgetFromMenu,
-            onSettings = openSettings,
-        )
-    }
-
-    state.tiles.firstOrNull { it.tile.id == sizingTileId }?.let { tile ->
-        TileSizeDialog(
-            tile = tile.tile,
-            gridColumns = state.grid.columns,
-            onConfirm = { span ->
-                viewModel.setSpan(tile.tile.id, span)
-                sizingTileId = null
-            },
-            onDismiss = { sizingTileId = null },
-        )
+        if (menuOpen) {
+            HomeMenu(
+                onDismiss = { menuOpen = false },
+                onWallpaper = {
+                    val pick = Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null)
+                    context.startActivitySafely(pick)
+                },
+                onWidgets = viewModel::addWidgetFromMenu,
+                onSettings = openSettings,
+            )
+        }
     }
 
     renamingTileId?.let { id -> RenameDialog(viewModel, state, id, onDone = { renamingTileId = null }) }
@@ -777,7 +773,6 @@ private fun rememberStartTileActions(
     onRename: (StartTileUi) -> Unit,
     onAddToFolder: (StartTileUi) -> Unit,
     onChooseShortcuts: (StartTileUi) -> Unit,
-    onResizeFreely: (StartTileUi) -> Boolean,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
@@ -787,12 +782,12 @@ private fun rememberStartTileActions(
     return remember(
         viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
         requestPhotoAccess, motion,
-        panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts, onResizeFreely,
+        panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts,
     ) {
         StartScreenActions(
             viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
             requestPhotoAccess, motion,
-            panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts, onResizeFreely,
+            panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts,
         )
     }
 }
@@ -830,7 +825,6 @@ private class StartScreenActions(
     private val onRename: (StartTileUi) -> Unit,
     private val onAddToFolder: (StartTileUi) -> Unit,
     private val onChooseShortcuts: (StartTileUi) -> Unit,
-    private val onResizeFreely: (StartTileUi) -> Boolean,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
@@ -875,9 +869,7 @@ private class StartScreenActions(
 
     override fun onUnpin(tile: StartTileUi) = viewModel.unpin(tile.tile.id)
 
-    override fun onResize(tile: StartTileUi) {
-        if (!onResizeFreely(tile)) viewModel.cycleSize(tile.tile.id)
-    }
+    override fun onResize(tile: StartTileUi) = viewModel.cycleSize(tile.tile.id)
 
     override fun onChangeShape(tile: StartTileUi) = viewModel.openShapePicker(tile.tile.id)
 

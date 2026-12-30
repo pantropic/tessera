@@ -90,7 +90,11 @@ private fun ToolbarContent(tile: StartTileUi, canChooseShortcuts: Boolean, actio
                     ToolbarButton(R.drawable.ic_tile_folder_remove, R.string.folder_action_remove) { actions.onRemoveFromFolder(tile) }
                 else -> ToolbarButton(R.drawable.ic_tile_shape, R.string.start_action_change_shape) { actions.onChangeShape(tile) }
             }
-            ToolbarButton(R.drawable.ic_applist_pin_off, R.string.start_action_unpin) { actions.onUnpin(tile) }
+            if (tile.widgetSlot != null) {
+                ToolbarButton(R.drawable.ic_applist_close, R.string.widget_action_remove) { actions.onUnpin(tile) }
+            } else {
+                ToolbarButton(R.drawable.ic_applist_pin_off, R.string.start_action_unpin) { actions.onUnpin(tile) }
+            }
             val items = tileMenuItems(tile, canChooseShortcuts, actions)
             if (items.isNotEmpty()) TileMenuButton(tile, items)
         }

@@ -32,6 +32,7 @@ import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TilePaint
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.tiles.launchKey
 import me.ax4w.tessera.tiles.ownTileInfo
@@ -167,6 +168,7 @@ private fun FrontFace(
                 key = kind.app,
                 tint = LocalContentColor.current,
                 modifier = iconModifier,
+                glyph = tile.paint == TilePaint.AppColor,
             )
         }
         is TileKind.Shortcut -> StaticFace(size, label, labelLines, frame, badgeRoom) { iconModifier ->

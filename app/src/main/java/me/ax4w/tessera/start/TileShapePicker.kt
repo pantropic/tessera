@@ -39,7 +39,6 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.allowedShapes
-import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.tiles.isSquare
 
 /**
@@ -59,7 +58,7 @@ internal fun TileShapePicker(tile: StartTileUi, onPick: (TileShape) -> Unit, onD
     )
     val scope = rememberCoroutineScope()
     val size = tile.tile.size
-    val colors = tile.colorRole.colors()
+    val colors = tileColors(tile)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Text(
             text = stringResource(R.string.start_shape_picker_title),

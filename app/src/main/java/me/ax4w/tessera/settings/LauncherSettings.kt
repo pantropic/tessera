@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import me.ax4w.tessera.applist.DrawerFolder
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.LaunchKey
 import me.ax4w.tessera.colorthemes.BuiltInColorTheme
@@ -145,7 +146,10 @@ data class LauncherSettings(
     val onboardingCompleted: Boolean = false,
     val hideFolderNames: Boolean = false,
     val topSpacingDp: Int = DEFAULT_TOP_SPACING_DP,
-    val adaptiveTiles: Boolean = false,
+    val tileColorSource: TileColorSource = TileColorSource.Theme,
+    val customTileColors: List<Int> = DEFAULT_CUSTOM_TILE_COLORS,
+    val drawerFolders: List<DrawerFolder> = emptyList(),
+    val blurStrengthPercent: Int = DEFAULT_BLUR_STRENGTH,
     val appDrawerGrid: Boolean = false,
     val drawerColumns: Int = DEFAULT_DRAWER_COLUMNS,
     val drawerIconSizeDp: Int = DEFAULT_DRAWER_ICON_DP,
@@ -165,4 +169,10 @@ val DRAWER_COLUMNS_RANGE = 3..6
 
 /** Icon size in the app drawer grid, in dp. */
 const val DEFAULT_DRAWER_ICON_DP = 56
-val DRAWER_ICON_RANGE = 40..72
+val DRAWER_ICON_RANGE = 40..88
+
+/** Strength of the wallpaper blur behind the start screen and the app list, in percent of the standard radius. */
+const val DEFAULT_BLUR_STRENGTH = 100
+
+/** What the blur strength slider offers. */
+val BLUR_STRENGTH_RANGE = 25..200

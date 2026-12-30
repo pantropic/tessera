@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
+import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.home.APP_LIST_BLUR_SURFACE_ALPHA
 import me.ax4w.tessera.home.HomeSignal
 import me.ax4w.tessera.motion.ExpressiveEffect
@@ -116,6 +117,8 @@ fun AppListScreen(
     letterSlider: Boolean = true,
     grid: DrawerGrid? = null,
     hideFolderNames: Boolean = false,
+    drawerFolders: List<DrawerFolder> = emptyList(),
+    onDrawerFoldersChange: (List<DrawerFolder>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
@@ -124,6 +127,8 @@ fun AppListScreen(
     }
     val resources = LocalResources.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Apps in a folder leave the list; search still finds them.
+    val listed = remember(state, drawerFolders) { state.withoutApps(drawerFolders.flatMapTo(HashSet()) { it.apps }) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -255,13 +260,21 @@ fun AppListScreen(
                     // Stretches down with a pull, into the room the list leaves as it moves away.
                     stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
                 )
+                val allApps = remember(state.sections) {
+                    state.sections.flatMap { it.items }.filterIsInstance<ListEntry.App>().map { it.app }
+                }
+                if (!state.isSearching && !state.isSelecting) {
+                    DrawerFolderBar(drawerFolders, allApps, onDrawerFoldersChange, onLaunch = { app, source ->
+                        actions.onLaunch(app, source)
+                    })
+                }
                 // Room below the list's end for the navigation bar and the round folder button.
                 val bottomClearance = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
                     SELECTION_BOTTOM_CLEARANCE
                 Row(Modifier.weight(1f)) {
                     if (grid != null) {
                         AppGrid(
-                            state = state,
+                            state = listed,
                             grid = grid,
                             actions = actions,
                             onSearchWeb = searchWeb.takeIf { webSearch },
@@ -270,7 +283,7 @@ fun AppListScreen(
                         )
                     } else {
                         AppListContent(
-                            state = if (hideFolderNames) state.withoutFolderNames() else state,
+                            state = if (hideFolderNames) listed.withoutFolderNames() else listed,
                             listState = listState,
                             actions = actions,
                             onHeaderClick = {
@@ -291,13 +304,13 @@ fun AppListScreen(
                         exit = fadeOut() + shrinkHorizontally(clip = false),
                     ) {
                         val sliderSections = remember(state.availableSections) { sliderSections(state.availableSections) }
-                        val currentSection by remember(state.sections) {
-                            derivedStateOf { sectionAtIndex(state.sections, listState.firstVisibleItemIndex) }
+                        val currentSection by remember(listed.sections) {
+                            derivedStateOf { sectionAtIndex(listed.sections, listState.firstVisibleItemIndex) }
                         }
                         LetterSlider(
                             sections = sliderSections,
                             current = currentSection,
-                            onSection = { id -> headerIndexOf(state.sections, id)?.let { listState.requestScrollToItem(it) } },
+                            onSection = { id -> headerIndexOf(listed.sections, id)?.let { listState.requestScrollToItem(it) } },
                             onSlideStart = {
                                 viewModel.collapse()
                                 dismissKeyboard(focusManager, keyboard)
@@ -337,7 +350,7 @@ fun AppListScreen(
                 availableSections = state.availableSections,
                 onSection = { id ->
                     overlayOpen = false
-                    headerIndexOf(state.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
+                    headerIndexOf(listed.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
                 },
                 onDismiss = { overlayOpen = false },
             )
@@ -374,6 +387,19 @@ fun AppListScreen(
         )
     }
 }
+
+/** This state without the [apps] in its sections. */
+private fun AppListUiState.withoutApps(apps: Set<AppKey>): AppListUiState =
+    if (apps.isEmpty()) {
+        this
+    } else {
+        copy(
+            sections = sections.map { section ->
+                section.copy(items = section.items.filterNot { it is ListEntry.App && it.app.key in apps })
+            }
+                .filter { it.items.isNotEmpty() },
+        )
+    }
 
 /** This state with folders left nameless, so the list names none. */
 private fun AppListUiState.withoutFolderNames(): AppListUiState =

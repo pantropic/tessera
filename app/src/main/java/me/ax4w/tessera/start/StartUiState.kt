@@ -12,6 +12,7 @@ import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.BadgeCorner
 import me.ax4w.tessera.settings.DEFAULT_TOP_SPACING_DP
 import me.ax4w.tessera.settings.LauncherSettings
+import me.ax4w.tessera.settings.TileColorSource
 import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.settings.TilesPerRow
 import me.ax4w.tessera.tiles.FolderableKind
@@ -19,6 +20,7 @@ import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
 import me.ax4w.tessera.tiles.TileColorRole
 import me.ax4w.tessera.tiles.TileKind
+import me.ax4w.tessera.tiles.TilePaint
 import me.ax4w.tessera.tiles.TilePlacement
 import me.ax4w.tessera.tiles.TileShape
 import me.ax4w.tessera.tiles.TileSize
@@ -43,6 +45,7 @@ import me.ax4w.tessera.widgets.widgetSizes
  *
  * @property placement the tile and its grid position.
  * @property colorRole which tonal palette the tile uses.
+ * @property paint what the tile is colored with; [colorRole] applies only to the theme.
  * @property appLabel the app's name for app tiles and the current label of a pinned shortcut, or
  *   null for Tessera's own tiles and while the app list is still loading.
  * @property prompt what the tile asks the user to do instead of showing its name, or null.
@@ -63,6 +66,7 @@ import me.ax4w.tessera.widgets.widgetSizes
 data class StartTileUi(
     val placement: TilePlacement,
     val colorRole: TileColorRole,
+    val paint: TilePaint = TilePaint.Theme,
     val appLabel: String?,
     val prompt: TilePrompt? = null,
     val slideshowChoice: Boolean? = null,
@@ -152,7 +156,6 @@ data class StartUiState(
     val showTileLabels: Boolean = true,
     val hideFolderNames: Boolean = false,
     val topSpacingDp: Int = DEFAULT_TOP_SPACING_DP,
-    val adaptiveTiles: Boolean = false,
     val buttonColorRole: TileColorRole = TileColorRole.Secondary,
     val buttonsBesideTiles: Boolean = false,
     val showSettingsButton: Boolean = true,
@@ -301,8 +304,18 @@ internal fun buildStartUiState(
         else -> committed
     }
 
+    fun paintsOf(placed: List<TilePlacement>): Map<String, TilePaint> =
+        placed.sortedWith(compareBy({ it.row }, { it.column })).withIndex().associate { (index, placement) ->
+            placement.tile.id to when (settings.tileColorSource) {
+                TileColorSource.Theme -> TilePaint.Theme
+                TileColorSource.Custom -> TilePaint.Custom(settings.customTileColors[index % settings.customTileColors.size])
+                TileColorSource.Apps -> TilePaint.AppColor
+            }
+        }
+    val paints = paintsOf(committed)
+
     /** The tile as the screen draws it, whether it sits on the grid or in the open panel. */
-    fun uiOf(placement: TilePlacement, colorRole: TileColorRole, parentFolderId: String? = null): StartTileUi {
+    fun uiOf(placement: TilePlacement, colorRole: TileColorRole, paint: TilePaint?, parentFolderId: String? = null): StartTileUi {
         val widget = placement.tile.kind as? TileKind.Widget
         val facts = widget?.takeIf { !it.isEmpty }?.let(widgets)
         return StartTileUi(
@@ -317,6 +330,7 @@ internal fun buildStartUiState(
             badgeScale = measuredGrid.badgeScale(placement.tile.size, buttonsBesideTiles),
             placement = placement,
             colorRole = colorRole,
+            paint = paint ?: TilePaint.Theme,
             appLabel = when (val kind = placement.tile.kind) {
                 is TileKind.App -> appLabels[kind.app]
                 is TileKind.Shortcut -> shortcuts?.get(kind.shortcut) ?: kind.label
@@ -356,14 +370,17 @@ internal fun buildStartUiState(
         columns,
     )
     val childRoles = assignColorRoles(packTiles(childTiles, columns), columns, sharedColor)
+    val childPaints = paintsOf(packTiles(childTiles, columns))
     return StartUiState(
-        tiles = placements.map { uiOf(it, roles.getValue(it.tile.id)) },
+        tiles = placements.map { uiOf(it, roles.getValue(it.tile.id), paints[it.tile.id]) },
         rowCount = placements.rowCount(),
         openFolder = (openFolderTile?.kind as? TileKind.Folder)?.let { folder ->
             OpenFolderUi(
                 tileId = openFolderTile.id,
                 name = folder.name,
-                children = childPlacements.map { uiOf(it, childRoles.getValue(it.tile.id), parentFolderId = openFolderTile.id) },
+                children = childPlacements.map {
+                    uiOf(it, childRoles.getValue(it.tile.id), childPaints[it.tile.id], parentFolderId = openFolderTile.id)
+                },
                 rowCount = childPlacements.rowCount(),
             )
         },
@@ -374,7 +391,6 @@ internal fun buildStartUiState(
         showTileLabels = settings.showTileLabels,
         hideFolderNames = settings.hideFolderNames,
         topSpacingDp = settings.topSpacingDp,
-        adaptiveTiles = settings.adaptiveTiles,
         buttonColorRole = sharedColor ?: TileColorRole.Secondary,
         buttonsBesideTiles = buttonsBesideTiles,
         showSettingsButton = settings.showSettingsButton,

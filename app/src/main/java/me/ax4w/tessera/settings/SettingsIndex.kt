@@ -87,7 +87,6 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         SettingsPage.Tiles,
         setting(R.string.settings_hide_folder_names, R.string.settings_hide_folder_names_summary),
         setting(R.string.settings_top_spacing),
-        setting(R.string.settings_adaptive_tiles, R.string.settings_adaptive_tiles_summary),
     )
     on(
         SettingsPage.AppList,
@@ -109,6 +108,7 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         SettingsPage.Background,
         setting(R.string.settings_background, keywords = R.string.settings_keywords_background),
         setting(R.string.settings_wallpaper_dim, keywords = R.string.settings_keywords_dim, dependsOn = WallpaperBehindTiles),
+        setting(R.string.settings_blur_strength),
         setting(R.string.settings_start_blur, R.string.settings_start_blur_summary, dependsOn = WallpaperBehindTiles),
         setting(
             R.string.settings_glass_tiles,

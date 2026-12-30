@@ -17,6 +17,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import me.ax4w.tessera.applist.DrawerFolder
+import me.ax4w.tessera.applist.decodeDrawerFolders
+import me.ax4w.tessera.applist.encodeDrawerFolders
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.AppNames
 import me.ax4w.tessera.apps.HiddenApps
@@ -188,6 +191,26 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.SEARCH_ON_OPEN] = enabled }
     }
 
+    /** Picks where tile colors come from. */
+    suspend fun setTileColorSource(source: TileColorSource) {
+        store.edit { it[Keys.TILE_COLOR_SOURCE] = source.name }
+    }
+
+    /** Stores the user's own tile colors. */
+    suspend fun setCustomTileColors(colors: List<Int>) {
+        store.edit { it[Keys.CUSTOM_TILE_COLORS] = colors.take(MAX_CUSTOM_TILE_COLORS).joinToString(",") }
+    }
+
+    /** Stores the app list's folders. */
+    suspend fun setDrawerFolders(folders: List<DrawerFolder>) {
+        store.edit { it[Keys.DRAWER_FOLDERS] = encodeDrawerFolders(folders) }
+    }
+
+    /** Sets how strong both wallpaper blurs are. */
+    suspend fun setBlurStrength(value: Int) {
+        store.edit { it[Keys.BLUR_STRENGTH] = value.coerceIn(BLUR_STRENGTH_RANGE) }
+    }
+
     /** Turns blurring the wallpaper behind the start screen on or off. */
     suspend fun setStartBlur(enabled: Boolean) {
         store.edit { it[Keys.START_BLUR] = enabled }
@@ -221,11 +244,6 @@ class SettingsRepository(context: Context) {
     /** Sets the space above the first row of tiles. */
     suspend fun setTopSpacingDp(value: Int) {
         store.edit { it[Keys.TOP_SPACING] = value.coerceIn(TOP_SPACING_RANGE) }
-    }
-
-    /** Turns free tile sizing on or off. */
-    suspend fun setAdaptiveTiles(value: Boolean) {
-        store.edit { it[Keys.ADAPTIVE_TILES] = value }
     }
 
     /** Shows the app list as an icon grid. */
@@ -455,8 +473,13 @@ class SettingsRepository(context: Context) {
                 appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
                 hideFolderNames = prefs[Keys.HIDE_FOLDER_NAMES] ?: defaults.hideFolderNames,
+                blurStrengthPercent = (prefs[Keys.BLUR_STRENGTH] ?: defaults.blurStrengthPercent).coerceIn(BLUR_STRENGTH_RANGE),
+                tileColorSource = TileColorSource.entries.firstOrNull { it.name == prefs[Keys.TILE_COLOR_SOURCE] }
+                    ?: defaults.tileColorSource,
+                customTileColors = prefs[Keys.CUSTOM_TILE_COLORS]?.split(',')?.mapNotNull { it.toIntOrNull() }
+                    ?.take(MAX_CUSTOM_TILE_COLORS)?.takeIf { it.isNotEmpty() } ?: defaults.customTileColors,
+                drawerFolders = decodeDrawerFolders(prefs[Keys.DRAWER_FOLDERS]),
                 topSpacingDp = (prefs[Keys.TOP_SPACING] ?: defaults.topSpacingDp).coerceIn(TOP_SPACING_RANGE),
-                adaptiveTiles = prefs[Keys.ADAPTIVE_TILES] ?: defaults.adaptiveTiles,
                 appDrawerGrid = prefs[Keys.APP_DRAWER_GRID] ?: defaults.appDrawerGrid,
                 drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: defaults.drawerColumns).coerceIn(DRAWER_COLUMNS_RANGE),
                 drawerIconSizeDp = (prefs[Keys.DRAWER_ICON_SIZE] ?: defaults.drawerIconSizeDp).coerceIn(DRAWER_ICON_RANGE),
@@ -529,7 +552,10 @@ class SettingsRepository(context: Context) {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val HIDE_FOLDER_NAMES = booleanPreferencesKey("hide_folder_names")
         val TOP_SPACING = intPreferencesKey("top_spacing")
-        val ADAPTIVE_TILES = booleanPreferencesKey("adaptive_tiles")
+        val TILE_COLOR_SOURCE = stringPreferencesKey("tile_color_source")
+        val CUSTOM_TILE_COLORS = stringPreferencesKey("custom_tile_colors")
+        val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")
+        val BLUR_STRENGTH = intPreferencesKey("blur_strength")
         val APP_DRAWER_GRID = booleanPreferencesKey("app_drawer_grid")
         val DRAWER_COLUMNS = intPreferencesKey("drawer_columns")
         val DRAWER_ICON_SIZE = intPreferencesKey("drawer_icon_size")

@@ -77,8 +77,9 @@ class TileRepository(context: Context) {
         size: TileSize,
         visibleIds: Set<String>? = null,
         columns: Int = START_GRID_COLUMNS,
+        span: TileSpan? = null,
     ) =
-        edit { it.withWidgetFilled(id, widget, size, visibleIds, columns) }
+        edit { it.withWidgetFilled(id, widget, size, visibleIds, columns, span) }
 
     /**
      * Reorders a layout from before the 1×1 grid so it looks as it did ([inOneByOneGridOrder]), once:
@@ -93,9 +94,6 @@ class TileRepository(context: Context) {
 
     /** Forgets every saved cell, so the grid with gaps starts from the packing next time. */
     suspend fun forgetStartCells() = edit { it.withoutStartCells() }
-
-    /** Drops every freely chosen size, so tiles take their standard size again. */
-    suspend fun forgetSpans() = edit { tiles -> tiles.map { if (it.span == null) it else it.copy(span = null) } }
 
     /**
      * Repairs the layout after apps came or went (see [cleanUpWidgets]): slots whose provider is
