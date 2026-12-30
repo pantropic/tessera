@@ -59,7 +59,7 @@ app/src/main/java/me/ax4w/tessera/
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
   calendar/    the next event for calendar tiles
-  stats/       battery, storage, app usage and steps for tiles
+  stats/       battery, storage and app usage for tiles
   photos/      MediaStore slideshow, photo source setting, permission handling
   widgets/     AppWidgetHost, widget slots, sizing, binding, cleanup, touch-stealing host view
   pinning/     "Add to home screen" requests (pin shortcut / pin widget): confirmation activity, handler
@@ -206,19 +206,20 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   short words) over titles, summaries and keywords (`strings_settings_search.xml`, never shown). **A new setting needs an entry
   in `SETTINGS_INDEX`**, with `dependsOn` if another one has to be set for it to show: the result then points at that one.
   A result opens its page, scrolls to the row and lights it up (`LocalFoundSetting`); back returns to the results.
-- Edit mode's toolbar (`start/TileToolbar.kt`): one floating toolbar for every tile, right below the selected tile, or above it
-  where there is no room (`start/ToolbarPlacement.kt`), with Resize, Shape ("Choose widget" on a widget slot, "Remove from
+- Edit mode's toolbar (`start/TileToolbar.kt`): one floating toolbar for every tile, right below the selected tile, else upright
+  beside it, else above it, and never in the top quarter of the screen while below, for the thumb on tall phones
+  (`start/ToolbarSpot.kt`), with Resize, Shape ("Choose widget" on a widget slot, "Remove from
   folder" on a folder's app), Unpin, "Tile color" (not on widgets) and "Tile options". No buttons on the tile itself. It hides
   during a drag. Tapping the selected tile, empty space or back leaves edit mode.
 - A single tile's color (`Tile.color`, `TileColorChoice`, `start/TileColorMenu.kt`; kept on `FolderApp`): the theme's, one of the
   user's own colors by its number, or the app's. It wins over the color settings; null, or a color that was removed, follows them.
 - Richer live tiles, each a switch, all off by default. Notifications (with Previews): sender photos, several messages on wide and
   large tiles, pictures. The listener reads photos, pictures and progress only while a setting wants them (`NotificationExtras`).
-  Live tiles: music buttons (a cover paused while the launcher is visible keeps its play button, `MediaSessionRepository.paused`;
+  Live tiles: music buttons, as many as the tile has room for and none on small tiles (a cover paused while the launcher is visible keeps its play button, `MediaSessionRepository.paused`;
   colors and wallpaper from music still see only what plays) and the calendar (date and next event, `calendar/`).
   Experimental, as they depend on what other apps and the phone hand out: live progress (ongoing notifications), people tiles (a pinned chat's
-  tile shows the notifications with its shortcut id), battery and storage on the Settings app, screen time (usage access) and steps
-  (Health Connect, Android 14+), all in `stats/`. Everything is read only while the launcher is visible.
+  tile shows the notifications with its shortcut id), battery and storage on the Settings app and screen time (usage access),
+  both in `stats/`. No steps (owner of this fork, 2026-12-30). Everything is read only while the launcher is visible.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):

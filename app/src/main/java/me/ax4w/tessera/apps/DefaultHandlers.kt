@@ -65,10 +65,6 @@ class DefaultHandlers(private val packageManager: PackageManager) {
         /** Intent for the system settings. */
         fun settingsIntent(): Intent = Intent(Settings.ACTION_SETTINGS)
 
-        /** Intent that apps reading or writing health data must handle. */
-        fun healthIntent(): Intent =
-            Intent("android.intent.action.VIEW_PERMISSION_USAGE").addCategory("android.intent.category.HEALTH_PERMISSIONS")
-
         /** Intent for viewing an image, whose default handler is the gallery app. */
         fun imageViewIntent(): Intent =
             Intent(Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")

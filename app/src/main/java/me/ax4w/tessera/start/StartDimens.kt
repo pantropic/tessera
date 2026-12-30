@@ -54,9 +54,6 @@ internal object StartDimens {
     /** Side of the (themed) icon inside a shortcut button. */
     val ShortcutIconSize = 28.dp
 
-    /** Side of a media button on a medium tile. */
-    val MediaButtonSmall = 40.dp
-
     /** Side of a full-color icon inside a shortcut button; it brings its own round background. */
     val ShortcutColorIconSize = 44.dp
 

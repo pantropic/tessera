@@ -264,8 +264,11 @@ internal fun StartTile(
         label = "faceFrame",
     )
     val controls = faces.firstNotNullOfOrNull { (it as? MediaFace)?.controls }
+    val mediaCommands = remember(controls, tile.tile, grid, geometry) {
+        if (controls == null) emptyList() else mediaCommands(faceRoom(tile.tile, grid, geometry.faceFrame))
+    }
     val mediaActions = controls?.let { player ->
-        mediaCommands(tile.tile.size).map { command ->
+        mediaCommands.map { command ->
             accessibilityAction(stringResource(command.labelRes(player.playing))) { actions.onMedia(player, command) }
         }
     }.orEmpty()
@@ -363,8 +366,8 @@ internal fun StartTile(
                         modifier = Modifier.clearAndSetSemantics {},
                         bottomReserve = if (app != null) StartDimens.ShortcutReserve else 0.dp,
                     )
-                    if (controls != null && emphasis == TileEmphasis.Normal) {
-                        MediaButtonRow(controls, tile.tile.size, { faceFrame.value }, { actions.onMedia(controls, it) })
+                    if (controls != null && mediaCommands.isNotEmpty() && emphasis == TileEmphasis.Normal) {
+                        MediaButtonRow(mediaCommands, controls.playing, { faceFrame.value }, { actions.onMedia(controls, it) })
                     } else if (app != null) {
                         TileShortcutRow(
                             app = app,

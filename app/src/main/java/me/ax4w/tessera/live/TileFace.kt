@@ -78,11 +78,6 @@ data class ScreenTimeFace(val minutes: Long) : TileFace {
     override val key: String get() = "screen-time"
 }
 
-/** Today's step [count], on a fitness app's tile. */
-data class StepsFace(val count: Long) : TileFace {
-    override val key: String get() = "steps"
-}
-
 /**
  * How many notifications an app tile has, drawn as a badge on its front face. Not a face of its
  * own: [FaceStack] takes it out of the faces that cycle.

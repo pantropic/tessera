@@ -157,11 +157,6 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setScreenTime(value) }
     }
 
-    /** Stores steps. */
-    fun setSteps(value: Boolean) {
-        viewModelScope.launch { repository.setSteps(value) }
-    }
-
     /** Pins the chat [shortcut] called [label] as a tile. */
     fun addChat(shortcut: ShortcutKey, label: String) {
         viewModelScope.launch { tiles.pin(TileKind.Shortcut(shortcut, label)) }

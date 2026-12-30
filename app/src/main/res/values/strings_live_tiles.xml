@@ -28,9 +28,6 @@
     <string name="screen_time_minutes">%1$d min</string>
     <string name="screen_time_hours">%1$d h %2$d min</string>
     <string name="screen_time_today">today</string>
-    <string name="steps">Steps</string>
-    <string name="steps_summary">Today’s steps on fitness apps’ tiles, from Health Connect</string>
-    <string name="steps_today">steps today</string>
     <string name="usage_access">Allow usage access</string>
     <string name="usage_access_summary">Needed for screen time. It never leaves your phone</string>
     <string name="media_previous">Previous</string>

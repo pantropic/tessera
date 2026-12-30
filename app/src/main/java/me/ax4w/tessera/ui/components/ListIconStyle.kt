@@ -70,8 +70,8 @@ fun ListAppIcon(key: AppKey, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Black or white, whichever reads on [background]. */
-internal fun readableOn(background: Color): Color = if (background.luminance() > HALF) Color.Black else Color.White
+/** Black or white, whichever has more contrast on [background]. */
+internal fun readableOn(background: Color): Color = if (background.luminance() > EQUAL_CONTRAST) Color.Black else Color.White
 
 /** [color], lightened on a [dark] surface or darkened on a light one until it can be seen there. */
 internal fun standingOut(color: Color, dark: Boolean): Color {
@@ -83,6 +83,9 @@ internal fun standingOut(color: Color, dark: Boolean): Color {
 }
 
 private const val HALF = 0.5f
+
+/** The luminance on which black and white have the same contrast. */
+private const val EQUAL_CONTRAST = 0.179f
 private const val DARKEST_GLYPH = 0.25f
 private const val LIGHTEST_GLYPH = 0.45f
 private const val STEP = 0.15f

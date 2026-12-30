@@ -48,7 +48,8 @@ class ChangelogTest {
         // Unit tests run in the app module's directory.
         val changelogs = File("../fastlane/metadata/android/en-US/changelogs")
         val texts = changelogs.listFiles().orEmpty()
-            .mapNotNull { file -> changelogVersionCode(file.name)?.let { it to file.readText() } }
+            // Windows checkouts have longer line ends than the stores count.
+            .mapNotNull { file -> changelogVersionCode(file.name)?.let { it to file.readText().replace("\r\n", "\n") } }
             .toMap()
         val names = parseVersionNames(File("../fastlane/changelog-versions.properties").readText())
         assertEquals(texts.keys, names.keys)

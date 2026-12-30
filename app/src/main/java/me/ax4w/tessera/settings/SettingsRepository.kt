@@ -281,11 +281,6 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.SCREEN_TIME] = value }
     }
 
-    /** Stores steps. */
-    suspend fun setSteps(value: Boolean) {
-        store.edit { it[Keys.STEPS] = value }
-    }
-
     /** Stores the app list's folders. */
     suspend fun setDrawerFolders(folders: List<DrawerFolder>) {
         store.edit { it[Keys.DRAWER_FOLDERS] = encodeDrawerFolders(folders) }
@@ -583,7 +578,6 @@ class SettingsRepository(context: Context) {
                 peopleTiles = prefs[Keys.PEOPLE_TILES] ?: defaults.peopleTiles,
                 deviceStats = prefs[Keys.DEVICE_STATS] ?: defaults.deviceStats,
                 screenTime = prefs[Keys.SCREEN_TIME] ?: defaults.screenTime,
-                steps = prefs[Keys.STEPS] ?: defaults.steps,
                 topSpacingDp = (prefs[Keys.TOP_SPACING] ?: defaults.topSpacingDp).coerceIn(TOP_SPACING_RANGE),
                 appDrawerGrid = prefs[Keys.APP_DRAWER_GRID] ?: defaults.appDrawerGrid,
                 drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: defaults.drawerColumns).coerceIn(DRAWER_COLUMNS_RANGE),
@@ -673,7 +667,6 @@ class SettingsRepository(context: Context) {
         val PEOPLE_TILES = booleanPreferencesKey("people_tiles")
         val DEVICE_STATS = booleanPreferencesKey("device_stats")
         val SCREEN_TIME = booleanPreferencesKey("screen_time")
-        val STEPS = booleanPreferencesKey("steps")
         val TILE_COLOR_SOURCE = stringPreferencesKey("tile_color_source")
         val CUSTOM_TILE_COLORS = stringPreferencesKey("custom_tile_colors")
         val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")

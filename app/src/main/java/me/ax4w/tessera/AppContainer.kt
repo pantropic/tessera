@@ -25,7 +25,6 @@ import me.ax4w.tessera.live.MediaLiveSource
 import me.ax4w.tessera.live.NotificationLiveSource
 import me.ax4w.tessera.live.PhotoLiveSource
 import me.ax4w.tessera.live.ScreenTimeLiveSource
-import me.ax4w.tessera.live.StepsFace
 import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.lockscreen.LockScreenPicture
 import me.ax4w.tessera.media.MediaSessionRepository
@@ -121,13 +120,10 @@ class AppContainer(private val context: Context) {
     /** The system settings, whose tile can show battery and storage. */
     val settingsApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.settingsIntent()) }
 
-    /** Fitness apps, whose tiles can show today's steps. */
-    val healthApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.healthIntent()) }
-
     /** The next event for calendar tiles. */
     val calendarRepository: CalendarRepository by lazy { CalendarRepository(context, clockRepository.reading) }
 
-    /** Battery, storage, app usage and steps for tiles. */
+    /** Battery, storage and app usage for tiles. */
     val statsRepository: StatsRepository by lazy { StatsRepository(context, clockRepository.reading, applicationScope) }
 
     /** The time and next alarm for clock faces; read only while a clock tile is on screen. */
@@ -160,10 +156,6 @@ class AppContainer(private val context: Context) {
                 PhotoLiveSource(photoRepository, galleryApps, settings),
                 HandlerLiveSource(settingsApps, settings, { it.deviceStats }) { tile ->
                     statsRepository.device.map { listOf(it) }.takeUnless { tile.size == TileSize.Small } ?: flowOf(emptyList())
-                },
-                HandlerLiveSource(healthApps, settings, { it.steps }) { tile ->
-                    statsRepository.steps.map { listOfNotNull(it?.let(::StepsFace)) }.takeUnless { tile.size == TileSize.Small }
-                        ?: flowOf(emptyList())
                 },
                 ScreenTimeLiveSource(statsRepository.usage, settings),
             ),

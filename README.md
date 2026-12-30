@@ -117,7 +117,6 @@ Every permission is optional. A tile that's missing its permission says so and l
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Calendar | The next event on your calendar app's tile |
 | Usage access | Screen time on tiles (experimental) |
-| Steps (Health Connect) | Today's steps on fitness apps' tiles (experimental) |
 | Internet | Fetching the weather. Nothing else is sent anywhere. |
 
 ## Building

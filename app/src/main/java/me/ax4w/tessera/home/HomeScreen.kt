@@ -188,8 +188,8 @@ fun HomeScreen(
                     colors = barColors,
                     onClick = {
                         scope.launch {
-                            searchFromBar = true
                             pagerState.animateScrollToPage(HomePage.AppList.ordinal)
+                            searchFromBar = true
                             searchRequested = true
                         }
                     },

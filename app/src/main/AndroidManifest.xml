@@ -31,9 +31,6 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- Optional (Experimental): today's steps on fitness apps' tiles, from Health Connect. -->
-    <uses-permission android:name="android.permission.health.READ_STEPS" />
-
     <!-- Lets the app list open the system uninstall dialog. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
@@ -74,10 +71,6 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="time/epoch" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-            <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
         </intent>
         <!-- Icon packs: the actions other launchers' packs declare, so they can be listed. -->
         <intent>
@@ -170,18 +163,6 @@
             android:label="@string/weather_screen_title"
             android:taskAffinity=""
             android:theme="@style/Theme.Tessera.Settings" />
-
-        <!-- Health Connect only gives data to apps that can explain their use of it; the settings do. -->
-        <activity-alias
-            android:name=".settings.HealthPermissionUsage"
-            android:exported="true"
-            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
-            android:targetActivity=".settings.SettingsActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
-            </intent-filter>
-        </activity-alias>
 
         <!--
             "Add to home screen" requests from other apps (a browser's page shortcut, a widget's

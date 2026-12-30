@@ -168,7 +168,7 @@ fun StartScreen(
             liveSource = it.liveSource,
             galleryApps = it.galleryApps,
             clockApps = it.clockApps,
-            otherLiveApps = listOf(it.calendarApps, it.settingsApps, it.healthApps),
+            otherLiveApps = listOf(it.calendarApps, it.settingsApps),
             mediaSessions = it.mediaSessionRepository,
             photoRepository = it.photoRepository,
             starterLayout = StarterLayout(DefaultHandlers(packageManager)),

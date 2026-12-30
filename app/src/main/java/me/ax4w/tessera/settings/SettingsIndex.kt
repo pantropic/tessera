@@ -6,7 +6,6 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.LockScreenWallpaper
 import me.ax4w.tessera.motion.ExpressiveEffect
-import me.ax4w.tessera.stats.stepsSupported
 
 /**
  * One result the settings search can show.
@@ -234,7 +233,6 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         setting(R.string.message_lists, R.string.message_lists_summary, dependsOn = previewsOn),
         setting(R.string.notification_pictures, R.string.notification_pictures_summary, dependsOn = previewsOn),
     )
-    if (stepsSupported) on(SettingsPage.Experimental, setting(R.string.steps, R.string.steps_summary))
     on(
         SettingsPage.Experimental,
         setting(R.string.experimental_close_into_tiles, R.string.experimental_close_into_tiles_summary),

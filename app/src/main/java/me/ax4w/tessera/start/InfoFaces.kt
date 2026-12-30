@@ -3,8 +3,7 @@ package me.ax4w.tessera.start
 
 import android.graphics.drawable.Icon
 import android.icu.text.DateFormat
-import android.icu.text.NumberFormat
-import android.icu.text.SimpleDateFormat
+import android.icu.util.TimeZone
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
@@ -111,8 +110,8 @@ internal fun eventTime(event: CalendarEvent, reading: ClockReading, locale: Loca
 }
 
 private fun formatTime(skeleton: String, millis: Long, reading: ClockReading, locale: Locale): String =
-    SimpleDateFormat(DateFormat.getPatternInstance(skeleton, locale).let { (it as SimpleDateFormat).toPattern() }, locale)
-        .apply { timeZone = android.icu.util.TimeZone.getTimeZone(reading.zoneId) }
+    DateFormat.getInstanceForSkeleton(skeleton, locale)
+        .apply { timeZone = TimeZone.getTimeZone(reading.zoneId) }
         .format(Date(millis))
 
 /** Battery level, and the free storage below it. */
@@ -133,14 +132,6 @@ internal fun ScreenTimeFaceContent(minutes: Long, modifier: Modifier = Modifier)
         stringResource(R.string.screen_time_hours, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
     }
     ValueFaceContent(value, listOf(stringResource(R.string.screen_time_today)), modifier)
-}
-
-/** Steps walked today. */
-@Composable
-internal fun StepsFaceContent(count: Long, modifier: Modifier = Modifier) {
-    val locale = LocalConfiguration.current.locales[0]
-    val value = remember(count, locale) { NumberFormat.getIntegerInstance(locale).format(count) }
-    ValueFaceContent(value, listOf(stringResource(R.string.steps_today)), modifier)
 }
 
 /** What is going on in the app: its title, text or running timer, and a bar if it says how far it is. */

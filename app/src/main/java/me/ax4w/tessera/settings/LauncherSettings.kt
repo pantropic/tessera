@@ -171,7 +171,6 @@ data class LauncherSettings(
     val peopleTiles: Boolean = false,
     val deviceStats: Boolean = false,
     val screenTime: Boolean = false,
-    val steps: Boolean = false,
 ) {
     /** What the notification listener has to read beyond titles and texts. */
     val notificationExtras: NotificationExtras

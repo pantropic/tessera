@@ -15,23 +15,39 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 import me.ax4w.tessera.media.MediaCommand
-import me.ax4w.tessera.media.MediaControls
-import me.ax4w.tessera.tiles.TileSize
+import me.ax4w.tessera.tiles.Tile
+import me.ax4w.tessera.widgets.GridDp
 
-/** The media buttons a tile of [size] has room for. */
-internal fun mediaCommands(size: TileSize): List<MediaCommand> = when (size) {
-    TileSize.Small -> emptyList()
-    TileSize.Medium -> listOf(MediaCommand.PlayPause, MediaCommand.Next)
-    else -> MediaCommand.entries
+/**
+ * The media buttons that fit a tile with [room] dp for its face: play and pause alone, with skip beside it,
+ * or all three. None if the tile is barely bigger than an icon, where they would cover the picture.
+ */
+internal fun mediaCommands(room: Size): List<MediaCommand> {
+    val fitting = ((room.width + BUTTON_GAP) / (BUTTON_SIDE + BUTTON_GAP)).toInt()
+    return when {
+        room.minDimension < MIN_ROOM || fitting < 1 -> emptyList()
+        fitting == 1 -> listOf(MediaCommand.PlayPause)
+        fitting == 2 -> listOf(MediaCommand.PlayPause, MediaCommand.Next)
+        else -> MediaCommand.entries
+    }
+}
+
+/** The room in dp for [tile]'s face on a [grid] with a shape framing it as [frame]. */
+internal fun faceRoom(tile: Tile, grid: GridDp, frame: TileFaceFrame): Size {
+    val size = Size(grid.extent(tile.columnsFor(grid.columns)), grid.extent(tile.rows))
+    return faceContentBounds(size, frame, StartDimens.FacePadding.value).size
 }
 
 /** What this command does to a player that is [playing] or not. */
@@ -55,8 +71,8 @@ private fun MediaCommand.iconRes(playing: Boolean): Int = when (this) {
  */
 @Composable
 internal fun MediaButtonRow(
-    controls: MediaControls,
-    size: TileSize,
+    commands: List<MediaCommand>,
+    playing: Boolean,
     frame: () -> TileFaceFrame,
     onCommand: (MediaCommand) -> Unit,
     modifier: Modifier = Modifier,
@@ -65,28 +81,38 @@ internal fun MediaButtonRow(
         modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding).clearAndSetSemantics {},
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(StartDimens.ShortcutGap)) {
-            for (command in mediaCommands(size)) {
-                val interactionSource = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .size(if (size == TileSize.Medium) StartDimens.MediaButtonSmall else StartDimens.ShortcutButtonSize)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = BUTTON_ALPHA))
-                        .indication(interactionSource, ripple())
-                        .quickTap(interactionSource) { onCommand(command) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(command.iconRes(controls.playing)),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(StartDimens.ShortcutIconSize),
-                    )
+        Row(horizontalArrangement = Arrangement.spacedBy(BUTTON_GAP.dp)) {
+            for (command in commands) {
+                // Keyed, as a resized tile has other buttons in the same places.
+                key(command) {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Box(
+                        Modifier
+                            .size(BUTTON_SIDE.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = BUTTON_ALPHA))
+                            .indication(interactionSource, ripple())
+                            .quickTap(interactionSource) { onCommand(command) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(command.iconRes(playing)),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(StartDimens.ShortcutIconSize),
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** Side of a button and the space between two, in dp. */
+private const val BUTTON_SIDE = 44f
+private const val BUTTON_GAP = 6f
+
+/** The least width and height of a face with buttons, in dp. */
+private const val MIN_ROOM = 64f
 
 private const val BUTTON_ALPHA = 0.55f

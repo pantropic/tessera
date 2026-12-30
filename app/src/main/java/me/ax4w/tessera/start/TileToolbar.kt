@@ -4,14 +4,14 @@ package me.ax4w.tessera.start
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -36,14 +36,14 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.round
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
 import me.ax4w.tessera.tiles.TileKind
 
 /**
- * The floating toolbar of edit mode, right below the selected [tile], or above it where there is no room
- * ([toolbarSpots]). Resize, Shape, Color and Unpin are buttons; the rest ([tileMenuItems]) is behind a "Tile
+ * The floating toolbar of edit mode, beside the selected [tile] where the thumb reaches it best
+ * ([toolbarSpot]). Resize, Shape, Color and Unpin are buttons; the rest ([tileMenuItems]) is behind a "Tile
  * options" button. A widget slot has "Choose widget" and no color, and an app in an open folder "Remove from
  * folder" in the Shape button's place, as neither has a shape of its own. The buttons keep their size however
  * small the tile is.
@@ -76,8 +76,7 @@ internal fun TileToolbar(
     if (tile != null && bounds != null) last[0] = tile to bounds
     val (shownTile, place) = last[0] ?: return
     val motion = MaterialTheme.motionScheme
-    var useBelow by remember { mutableStateOf(true) }
-    val belowShare by animateFloatAsState(if (useBelow) 1f else 0f, motion.defaultEffectsSpec(), label = "toolbarSide")
+    var upright by remember { mutableStateOf(false) }
     Layout(
         content = {
             AnimatedVisibility(
@@ -85,7 +84,7 @@ internal fun TileToolbar(
                 enter = fadeIn(motion.defaultEffectsSpec()) + scaleIn(motion.defaultEffectsSpec(), initialScale = 0.9f),
                 exit = fadeOut(motion.fastEffectsSpec()),
             ) {
-                ToolbarContent(shownTile, canChooseShortcuts, ownColors, actions)
+                ToolbarContent(shownTile, upright, canChooseShortcuts, ownColors, actions)
             }
         },
         modifier = modifier.fillMaxSize(),
@@ -94,25 +93,35 @@ internal fun TileToolbar(
         val toolbars = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             for (toolbar in toolbars) {
-                val spots = toolbarSpots(
-                    tileTop = place.top - scroll(),
-                    tileBottom = place.bottom - scroll(),
-                    height = toolbar.height.toFloat(),
+                val spot = toolbarSpot(
+                    tile = place.translate(0f, -scroll().toFloat()),
+                    length = maxOf(toolbar.width, toolbar.height).toFloat(),
+                    thickness = minOf(toolbar.width, toolbar.height).toFloat(),
                     gap = StartDimens.ToolbarGap.toPx(),
-                    safeTop = safeTop.toPx() + margin,
-                    safeBottom = constraints.maxHeight - safeBottom.toPx() - margin,
+                    safe = Rect(
+                        left = margin,
+                        top = safeTop.toPx() + margin,
+                        right = constraints.maxWidth - margin,
+                        bottom = constraints.maxHeight - safeBottom.toPx() - margin,
+                    ),
                 )
-                useBelow = spots.useBelow
-                val x = toolbarStart(place.center.x, toolbar.width.toFloat(), constraints.maxWidth.toFloat(), margin)
-                toolbar.placeRelative(x.roundToInt(), lerp(spots.above, spots.below, belowShare).roundToInt())
+                // Turning takes a recomposition; until then it would stick out, so it sits out that frame.
+                if (spot.upright == upright) toolbar.placeRelative(spot.topStart.round()) else upright = spot.upright
             }
         }
     }
 }
 
-/** The toolbar's surface and buttons for [tile]. */
+/** The toolbar's surface and buttons for [tile], in a column if [upright]. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ToolbarContent(tile: StartTileUi, canChooseShortcuts: Boolean, ownColors: List<Int>, actions: StartTileActions) {
+private fun ToolbarContent(
+    tile: StartTileUi,
+    upright: Boolean,
+    canChooseShortcuts: Boolean,
+    ownColors: List<Int>,
+    actions: StartTileActions,
+) {
     Surface(
         // A tap between the buttons must not reach the empty space behind, which would leave edit mode.
         modifier = Modifier.pointerInput(Unit) { detectTapGestures {} },
@@ -121,7 +130,7 @@ private fun ToolbarContent(tile: StartTileUi, canChooseShortcuts: Boolean, ownCo
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = StartDimens.SelectedElevation,
     ) {
-        Row(Modifier.padding(StartDimens.ToolbarPadding)) {
+        FlowRow(Modifier.padding(StartDimens.ToolbarPadding), maxItemsInEachRow = if (upright) 1 else Int.MAX_VALUE) {
             if (tile.canResize) ToolbarButton(R.drawable.ic_tile_resize, R.string.start_action_resize) { actions.onResize(tile) }
             when {
                 tile.widgetSlot != null ->

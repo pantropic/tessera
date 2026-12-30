@@ -41,7 +41,6 @@ import me.ax4w.tessera.live.NotificationListFace
 import me.ax4w.tessera.live.PhotoFace
 import me.ax4w.tessera.live.ProgressFace
 import me.ax4w.tessera.live.ScreenTimeFace
-import me.ax4w.tessera.live.StepsFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
@@ -207,7 +206,6 @@ internal fun LiveFaceContent(
         is CalendarFace -> CalendarFaceContent(face, size, inFrame)
         is DeviceFace -> DeviceFaceContent(face, inFrame)
         is ScreenTimeFace -> ScreenTimeFaceContent(face.minutes, inFrame)
-        is StepsFace -> StepsFaceContent(face.count, inFrame)
         is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }

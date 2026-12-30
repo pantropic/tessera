@@ -16,8 +16,8 @@ import me.ax4w.tessera.TesseraApp
  * once the user grants notification access, and calls it whether the launcher is visible or not.
  *
  * It keeps the notifications it was told about, as small [RawNotification]s by key, and updates them
- * from what each event hands over: the system's full list is read only on connecting and when the settings want more of it. Chatty
- * notifications (a download's progress, navigation, a player) post an update every second or so, and
+ * from what each event hands over: the system's full list is read only on connecting and when the
+ * settings want other parts of it. Chatty notifications (a download's progress, navigation, a player) post an update every second or so, and
  * re-reading every notification with its pictures each time cost battery for nothing. Filtering stays in
  * one place ([groupNotifications]); an update that changes nothing a tile shows emits nothing.
  */
