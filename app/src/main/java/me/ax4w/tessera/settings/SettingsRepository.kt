@@ -213,6 +213,41 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.LETTER_SLIDER] = enabled }
     }
 
+    /** Shows or hides folder names on the start screen and in the app list. */
+    suspend fun setHideFolderNames(value: Boolean) {
+        store.edit { it[Keys.HIDE_FOLDER_NAMES] = value }
+    }
+
+    /** Sets the space above the first row of tiles. */
+    suspend fun setTopSpacingDp(value: Int) {
+        store.edit { it[Keys.TOP_SPACING] = value.coerceIn(TOP_SPACING_RANGE) }
+    }
+
+    /** Turns free tile sizing on or off. */
+    suspend fun setAdaptiveTiles(value: Boolean) {
+        store.edit { it[Keys.ADAPTIVE_TILES] = value }
+    }
+
+    /** Shows the app list as an icon grid. */
+    suspend fun setAppDrawerGrid(value: Boolean) {
+        store.edit { it[Keys.APP_DRAWER_GRID] = value }
+    }
+
+    /** Sets the columns of the app drawer grid. */
+    suspend fun setDrawerColumns(value: Int) {
+        store.edit { it[Keys.DRAWER_COLUMNS] = value.coerceIn(DRAWER_COLUMNS_RANGE) }
+    }
+
+    /** Sets the icon size of the app drawer grid. */
+    suspend fun setDrawerIconSizeDp(value: Int) {
+        store.edit { it[Keys.DRAWER_ICON_SIZE] = value.coerceIn(DRAWER_ICON_RANGE) }
+    }
+
+    /** Shows or hides names in the app drawer grid. */
+    suspend fun setDrawerLabels(value: Boolean) {
+        store.edit { it[Keys.DRAWER_LABELS] = value }
+    }
+
     /** Sets the corner for notification counts on tiles. */
     suspend fun setBadgeCorner(corner: BadgeCorner) {
         store.edit { it[Keys.BADGE_CORNER] = corner.name }
@@ -419,6 +454,13 @@ class SettingsRepository(context: Context) {
                 hiddenApps = prefs[Keys.HIDDEN_APPS] ?: defaults.hiddenApps,
                 appNames = AppNames.decode(prefs[Keys.APP_NAMES]),
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
+                hideFolderNames = prefs[Keys.HIDE_FOLDER_NAMES] ?: defaults.hideFolderNames,
+                topSpacingDp = (prefs[Keys.TOP_SPACING] ?: defaults.topSpacingDp).coerceIn(TOP_SPACING_RANGE),
+                adaptiveTiles = prefs[Keys.ADAPTIVE_TILES] ?: defaults.adaptiveTiles,
+                appDrawerGrid = prefs[Keys.APP_DRAWER_GRID] ?: defaults.appDrawerGrid,
+                drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: defaults.drawerColumns).coerceIn(DRAWER_COLUMNS_RANGE),
+                drawerIconSizeDp = (prefs[Keys.DRAWER_ICON_SIZE] ?: defaults.drawerIconSizeDp).coerceIn(DRAWER_ICON_RANGE),
+                drawerLabels = prefs[Keys.DRAWER_LABELS] ?: defaults.drawerLabels,
             )
         }
 
@@ -485,5 +527,12 @@ class SettingsRepository(context: Context) {
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val APP_NAMES = stringPreferencesKey("app_names")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val HIDE_FOLDER_NAMES = booleanPreferencesKey("hide_folder_names")
+        val TOP_SPACING = intPreferencesKey("top_spacing")
+        val ADAPTIVE_TILES = booleanPreferencesKey("adaptive_tiles")
+        val APP_DRAWER_GRID = booleanPreferencesKey("app_drawer_grid")
+        val DRAWER_COLUMNS = intPreferencesKey("drawer_columns")
+        val DRAWER_ICON_SIZE = intPreferencesKey("drawer_icon_size")
+        val DRAWER_LABELS = booleanPreferencesKey("drawer_labels")
     }
 }

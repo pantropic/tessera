@@ -18,10 +18,10 @@ data class TilePlacement(
     private val gridColumns: Int = START_GRID_COLUMNS,
 ) {
     /** Number of columns the tile covers. */
-    val columnSpan: Int get() = tile.size.columnsFor(gridColumns)
+    val columnSpan: Int get() = tile.columnsFor(gridColumns)
 
     /** Number of rows the tile covers. */
-    val rowSpan: Int get() = tile.size.rows
+    val rowSpan: Int get() = tile.rows
 
     /** First column after the tile (exclusive end). */
     val endColumn: Int get() = column + columnSpan
@@ -51,8 +51,8 @@ fun packTiles(tiles: List<Tile>, columns: Int = START_GRID_COLUMNS): List<TilePl
     val grid = OccupancyGrid(columns)
     var origin = 0
     return tiles.map { tile ->
-        val span = tile.size.columnsFor(columns)
-        val height = tile.size.rows
+        val span = tile.columnsFor(columns)
+        val height = tile.rows
         val (column, row) = grid.firstFit(span, height, origin)
         grid.occupy(column, row, span, height)
         if (span == columns) origin = row + height

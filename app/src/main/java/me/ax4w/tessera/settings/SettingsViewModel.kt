@@ -266,6 +266,44 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setExpressiveEffect(effect, enabled) }
     }
 
+    /** Shows or hides folder names on the start screen and in the app list. */
+    fun setHideFolderNames(value: Boolean) {
+        viewModelScope.launch { repository.setHideFolderNames(value) }
+    }
+
+    /** Sets the space above the first row of tiles. */
+    fun setTopSpacingDp(value: Int) {
+        viewModelScope.launch { repository.setTopSpacingDp(value) }
+    }
+
+    /** Shows the app list as an icon grid. */
+    fun setAppDrawerGrid(value: Boolean) {
+        viewModelScope.launch { repository.setAppDrawerGrid(value) }
+    }
+
+    /** Sets the columns of the app drawer grid. */
+    fun setDrawerColumns(value: Int) {
+        viewModelScope.launch { repository.setDrawerColumns(value) }
+    }
+
+    /** Sets the icon size of the app drawer grid. */
+    fun setDrawerIconSizeDp(value: Int) {
+        viewModelScope.launch { repository.setDrawerIconSizeDp(value) }
+    }
+
+    /** Shows or hides names in the app drawer grid. */
+    fun setDrawerLabels(value: Boolean) {
+        viewModelScope.launch { repository.setDrawerLabels(value) }
+    }
+
+    /** Turns free tile sizing on or off; off gives every tile back a standard size. */
+    fun setAdaptiveTiles(value: Boolean) {
+        viewModelScope.launch {
+            if (!value) tiles.forgetSpans()
+            repository.setAdaptiveTiles(value)
+        }
+    }
+
     /** Sets the corner for notification counts on tiles. */
     fun setBadgeCorner(corner: BadgeCorner) {
         viewModelScope.launch { repository.setBadgeCorner(corner) }

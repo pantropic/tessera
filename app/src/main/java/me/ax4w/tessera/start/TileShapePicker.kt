@@ -70,18 +70,18 @@ internal fun TileShapePicker(tile: StartTileUi, onPick: (TileShape) -> Unit, onD
         )
         LazyVerticalGrid(
             columns = GridCells.Adaptive(
-                if (size.isSquare) StartDimens.ShapePreviewMinSize else StartDimens.WideShapePreviewMinSize,
+                if (tile.tile.isSquare) StartDimens.ShapePreviewMinSize else StartDimens.WideShapePreviewMinSize,
             ),
             modifier = Modifier.selectableGroup(),
             contentPadding = PaddingValues(StartDimens.ShapePreviewSpacing),
             horizontalArrangement = Arrangement.spacedBy(StartDimens.ShapePreviewSpacing),
             verticalArrangement = Arrangement.spacedBy(StartDimens.ShapePreviewSpacing),
         ) {
-            items(allowedShapes(size)) { shape ->
+            items(allowedShapes(tile.tile)) { shape ->
                 ShapeOption(
-                    geometry = TileShapeGeometry.of(shape, size),
+                    geometry = TileShapeGeometry.of(shape, size, tile.tile.aspectRatio),
                     label = stringResource(shape.labelRes),
-                    aspectRatio = size.aspectRatio,
+                    aspectRatio = tile.tile.aspectRatio,
                     colors = colors,
                     selected = shape == tile.shape,
                     onClick = {

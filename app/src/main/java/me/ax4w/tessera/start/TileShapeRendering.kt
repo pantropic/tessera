@@ -48,11 +48,15 @@ internal class TileShapeGeometry private constructor(
 
     companion object {
 
-        private val cache = ConcurrentHashMap<Pair<TileShape, TileSize>, TileShapeGeometry>()
+        private val cache = ConcurrentHashMap<Triple<TileShape, TileSize, Float>, TileShapeGeometry>()
 
         /** The geometry of [shape] on a tile of [size]; built once, then cached. */
-        fun of(shape: TileShape, size: TileSize): TileShapeGeometry = cache.getOrPut(shape to size) {
-            val polygon = shape.polygon(size)
+        fun of(
+            shape: TileShape,
+            size: TileSize,
+            aspect: Float = size.aspectRatio,
+        ): TileShapeGeometry = cache.getOrPut(Triple(shape, size, aspect)) {
+            val polygon = shape.polygon(size, aspect)
             val points = tileOutlinePoints(polygon.cubics)
             val centered = if (shape == TileShape.Squircle) 0f else 1f
             TileShapeGeometry(
@@ -69,12 +73,12 @@ internal val TileSize.aspectRatio: Float get() = columns.toFloat() / rows
 
 /** Wide-capable shapes are built at their native ratio. Square-only presets keep their original proportions. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun TileShape.polygon(size: TileSize): RoundedPolygon = when (this) {
-    TileShape.Squircle -> roundedRectangle(size.aspectRatio, size.tileCornerFraction)
-    TileShape.Bun -> bun(size.aspectRatio)
-    TileShape.ClamShell -> clamShell(size.aspectRatio)
-    TileShape.Slanted -> slantedRectangle(size.aspectRatio, size.tileCornerFraction)
-    TileShape.Pill -> squeezedToUnitSquare(size.aspectRatio) { width ->
+private fun TileShape.polygon(size: TileSize, aspect: Float): RoundedPolygon = when (this) {
+    TileShape.Squircle -> roundedRectangle(aspect, size.tileCornerFraction * minOf(1f, aspect))
+    TileShape.Bun -> bun(aspect)
+    TileShape.ClamShell -> clamShell(aspect)
+    TileShape.Slanted -> slantedRectangle(aspect, size.tileCornerFraction * minOf(1f, aspect))
+    TileShape.Pill -> squeezedToUnitSquare(aspect) { width ->
         RoundedPolygon.pill(width = width, height = 1f, centerX = width / 2, centerY = 0.5f)
     }
     TileShape.Circle -> MaterialShapes.Circle

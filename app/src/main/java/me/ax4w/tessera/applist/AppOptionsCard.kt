@@ -160,7 +160,7 @@ fun CardActions(
         contentColor = colors.onSurface,
     )
     Column(modifier.fillMaxWidth()) {
-        if (folderAction != null) {
+        if (folderAction != null && folderAction.folderName.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.folder_in_folder, folderAction.folderName),
                 modifier = Modifier.padding(horizontal = BUTTON_GAP + 8.dp, vertical = BUTTON_GAP),

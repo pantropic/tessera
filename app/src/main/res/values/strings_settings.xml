@@ -53,7 +53,7 @@
     <string name="settings_buttons_beside_tiles">Buttons beside tiles</string>
     <string name="settings_buttons_beside_tiles_summary">Tiles get a little smaller to make room beside the top row</string>
     <string name="settings_show_settings_button">Settings button</string>
-    <string name="settings_show_settings_button_summary">Without it, touch and hold an empty spot to open settings</string>
+    <string name="settings_show_settings_button_summary">Without it, touch and hold an empty spot and choose Launcher settings</string>
     <string name="settings_large_tile_shortcuts">Shortcuts on large tiles</string>
     <string name="settings_large_tile_shortcuts_summary">Large app tiles show the app\'s shortcuts, like New message, as buttons</string>
     <string name="settings_changelog">What\'s new</string>
@@ -125,4 +125,16 @@
     <string name="settings_open_meteo_summary">CC BY 4.0 license</string>
     <string name="settings_libraries">Open-source libraries</string>
     <string name="settings_libraries_summary">Libraries used by Tessera and their licenses</string>
+    <string name="settings_hide_folder_names">Hide folder names</string>
+    <string name="settings_hide_folder_names_summary">No folder names on the start screen or in the app list</string>
+    <string name="settings_top_spacing">Top spacing</string>
+    <string name="settings_top_spacing_value">%1$d dp</string>
+    <string name="settings_adaptive_tiles">Adaptable tiles (manual)</string>
+    <string name="settings_adaptive_tiles_summary">Resize lets you pick any width and height. Turning this off restores standard sizes.</string>
+    <string name="settings_drawer_grid">App drawer grid</string>
+    <string name="settings_drawer_grid_summary">Show apps as a grid of icons instead of the A–Z list</string>
+    <string name="settings_drawer_columns">Columns</string>
+    <string name="settings_drawer_columns_value">%1$d</string>
+    <string name="settings_drawer_icon_size">Icon size</string>
+    <string name="settings_drawer_labels">App names</string>
 </resources>

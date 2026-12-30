@@ -10,6 +10,7 @@ import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.photos.tileSlideshowChoice
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.BadgeCorner
+import me.ax4w.tessera.settings.DEFAULT_TOP_SPACING_DP
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.settings.TileSpacing
 import me.ax4w.tessera.settings.TilesPerRow
@@ -149,6 +150,9 @@ data class StartUiState(
     val isPickingWidget: Boolean = false,
     val grid: GridDp = GridDp.Typical,
     val showTileLabels: Boolean = true,
+    val hideFolderNames: Boolean = false,
+    val topSpacingDp: Int = DEFAULT_TOP_SPACING_DP,
+    val adaptiveTiles: Boolean = false,
     val buttonColorRole: TileColorRole = TileColorRole.Secondary,
     val buttonsBesideTiles: Boolean = false,
     val showSettingsButton: Boolean = true,
@@ -368,6 +372,9 @@ internal fun buildStartUiState(
         isPickingWidget = edit.pickingWidget && selectedId != null,
         grid = measuredGrid,
         showTileLabels = settings.showTileLabels,
+        hideFolderNames = settings.hideFolderNames,
+        topSpacingDp = settings.topSpacingDp,
+        adaptiveTiles = settings.adaptiveTiles,
         buttonColorRole = sharedColor ?: TileColorRole.Secondary,
         buttonsBesideTiles = buttonsBesideTiles,
         showSettingsButton = settings.showSettingsButton,

@@ -114,6 +114,8 @@ fun AppListScreen(
     blurBehind: Boolean = false,
     webSearch: Boolean = false,
     letterSlider: Boolean = true,
+    grid: DrawerGrid? = null,
+    hideFolderNames: Boolean = false,
 ) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
@@ -257,22 +259,33 @@ fun AppListScreen(
                 val bottomClearance = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
                     SELECTION_BOTTOM_CLEARANCE
                 Row(Modifier.weight(1f)) {
-                    AppListContent(
-                        state = state,
-                        listState = listState,
-                        actions = actions,
-                        onHeaderClick = {
-                            dismissKeyboard(focusManager, keyboard)
-                            overlayOpen = true
-                        },
-                        onSearchWeb = searchWeb.takeIf { webSearch },
-                        contentPadding = PaddingValues(bottom = bottomClearance),
-                        headerBand = if (blurBehind) Color.Transparent else surfaceColor,
-                        // Pulling down at the top of the list opens search, like the search field just above.
-                        modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
-                    )
+                    if (grid != null) {
+                        AppGrid(
+                            state = state,
+                            grid = grid,
+                            actions = actions,
+                            onSearchWeb = searchWeb.takeIf { webSearch },
+                            contentPadding = PaddingValues(bottom = bottomClearance),
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        AppListContent(
+                            state = if (hideFolderNames) state.withoutFolderNames() else state,
+                            listState = listState,
+                            actions = actions,
+                            onHeaderClick = {
+                                dismissKeyboard(focusManager, keyboard)
+                                overlayOpen = true
+                            },
+                            onSearchWeb = searchWeb.takeIf { webSearch },
+                            contentPadding = PaddingValues(bottom = bottomClearance),
+                            headerBand = if (blurBehind) Color.Transparent else surfaceColor,
+                            // Pulling down at the top of the list opens search, like the search field just above.
+                            modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
+                        )
+                    }
                     AnimatedVisibility(
-                        visible = letterSlider && !state.isSearching && !state.isSelecting,
+                        visible = grid == null && letterSlider && !state.isSearching && !state.isSelecting,
                         // Unclipped: the letter bubble is drawn beside the slider, over the list.
                         enter = fadeIn() + expandHorizontally(clip = false),
                         exit = fadeOut() + shrinkHorizontally(clip = false),
@@ -303,7 +316,7 @@ fun AppListScreen(
                     onAddToFolder = { addingToFolder = true },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
-            } else if (!isImeVisible()) {
+            } else if (grid == null && !isImeVisible()) {
                 CreateFolderButton(
                     onClick = viewModel::startSelection,
                     modifier = Modifier
@@ -361,6 +374,10 @@ fun AppListScreen(
         )
     }
 }
+
+/** This state with folders left nameless, so the list names none. */
+private fun AppListUiState.withoutFolderNames(): AppListUiState =
+    copy(appFolders = appFolders.mapValues { (_, folder) -> folder.copy(name = "") })
 
 /** Whether the on-screen keyboard is showing, so the create button can stay out of its way. */
 @Composable

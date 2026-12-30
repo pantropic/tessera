@@ -143,7 +143,26 @@ data class LauncherSettings(
     val hiddenApps: Set<String> = emptySet(),
     val appNames: Map<AppKey, String> = emptyMap(),
     val onboardingCompleted: Boolean = false,
+    val hideFolderNames: Boolean = false,
+    val topSpacingDp: Int = DEFAULT_TOP_SPACING_DP,
+    val adaptiveTiles: Boolean = false,
+    val appDrawerGrid: Boolean = false,
+    val drawerColumns: Int = DEFAULT_DRAWER_COLUMNS,
+    val drawerIconSizeDp: Int = DEFAULT_DRAWER_ICON_DP,
+    val drawerLabels: Boolean = true,
 ) {
     /** Whether the shortcut button theming switch means anything: buttons are on and icons themed. */
     val offersShortcutTheming: Boolean get() = largeTileShortcuts && themeAllAppIcons
 }
+
+/** Space between the status bar and the first row of tiles, in dp: the default and what the slider offers. */
+const val DEFAULT_TOP_SPACING_DP = 24
+val TOP_SPACING_RANGE = 0..64
+
+/** Columns of the app drawer grid. */
+const val DEFAULT_DRAWER_COLUMNS = 4
+val DRAWER_COLUMNS_RANGE = 3..6
+
+/** Icon size in the app drawer grid, in dp. */
+const val DEFAULT_DRAWER_ICON_DP = 56
+val DRAWER_ICON_RANGE = 40..72

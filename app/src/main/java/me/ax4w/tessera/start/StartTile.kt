@@ -244,7 +244,7 @@ internal fun StartTile(
         label = "alpha",
     )
     val elevation = animateDpAsState(emphasis.elevation, motion.defaultEffectsSpec(), label = "elevation")
-    val geometry = TileShapeGeometry.of(tile.shape, tile.tile.size)
+    val geometry = TileShapeGeometry.of(tile.shape, tile.tile.size, tile.tile.aspectRatio)
     val outline = rememberTileShapeMorph(geometry, tileBounce)
     // Widgets are never shaped: a plain rounded rectangle with the system widget radius.
     val surfaceShape: Shape = if (widget != null) widgetShape else outline.shape

@@ -62,6 +62,7 @@ internal fun FolderPanel(
     selectedTileId: String?,
     modifier: Modifier = Modifier,
     glass: Boolean = false,
+    showName: Boolean = true,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
 ) {
     val bounce = expressiveIntensity(ExpressiveEffect.Folders)
@@ -82,14 +83,16 @@ internal fun FolderPanel(
                 .padding(horizontal = StartDimens.OuterPadding + StartDimens.PanelNamePadding),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(
-                text = folder.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            if (showName) {
+                Text(
+                    text = folder.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
         }
         TileGrid(
             tiles = folder.children,

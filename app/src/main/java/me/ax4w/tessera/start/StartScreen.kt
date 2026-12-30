@@ -4,6 +4,7 @@ package me.ax4w.tessera.start
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -172,6 +173,9 @@ fun StartScreen(
     var renamingTileId by rememberSaveable { mutableStateOf<String?>(null) }
     var addingToFolderId by remember { mutableStateOf<String?>(null) }
     var choosingShortcutsId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sizingTileId by rememberSaveable { mutableStateOf<String?>(null) }
+    var menuAt by remember { mutableStateOf<Offset?>(null) }
+    HomeSignalEffect(homeSignal) { _ -> menuAt = null }
     WidgetRequestsEffect(viewModel)
 
     val currentOnEditModeChange by rememberUpdatedState(onEditModeChange)
@@ -222,7 +226,7 @@ fun StartScreen(
         val gridPadding = PaddingValues(
             start = StartDimens.OuterPadding,
             end = StartDimens.OuterPadding,
-            top = statusBarTop + StartDimens.TopSpacing,
+            top = statusBarTop + state.topSpacingDp.dp,
             bottom = StartDimens.SlotOverflow,
         )
         val chrome = with(density) { (StartDimens.PanelHeaderHeight + StartDimens.PanelBottomPadding).toPx() }
@@ -252,6 +256,11 @@ fun StartScreen(
             onRename = { tile -> renamingTileId = tile.tile.id },
             onAddToFolder = { tile -> addingToFolderId = tile.tile.id },
             onChooseShortcuts = { tile -> choosingShortcutsId = tile.tile.id },
+            onResizeFreely = { tile ->
+                val free = viewModel.uiState.value.adaptiveTiles && tile.widgetSlot == null && tile.parentFolderId == null
+                if (free) sizingTileId = tile.tile.id
+                free
+            },
         )
         val haptics = LocalHapticFeedback.current
         val openSettings: () -> Unit = remember(viewModel, context) {
@@ -260,10 +269,10 @@ fun StartScreen(
                 context.startActivitySafely(SettingsActivity.intent(context))
             }
         }
-        val openSettingsByLongPress: () -> Unit = remember(openSettings, haptics) {
-            {
+        val openMenu: (Offset) -> Unit = remember(haptics) {
+            { at ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                openSettings()
+                menuAt = at
             }
         }
 
@@ -304,7 +313,7 @@ fun StartScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, viewModel::closeFolder, openSettingsByLongPress)
+                .emptySpaceGestures(state.inEditMode, viewModel::exitEditMode, viewModel::closeFolder, openMenu)
                 .verticalScroll(scrollState),
         ) {
             val openApps = { focusSearch: Boolean ->
@@ -329,7 +338,10 @@ fun StartScreen(
                     panel = panelPlan?.let { plan ->
                         state.openFolder?.let { open ->
                             PanelSlot(plan) {
-                                FolderPanel(open, metrics, dragState, state.selectedTileId, glass = state.glassTiles) { child, slot ->
+                                FolderPanel(
+                                    open, metrics, dragState, state.selectedTileId,
+                                    glass = state.glassTiles, showName = !state.hideFolderNames,
+                                ) { child, slot ->
                                     GridTile(
                                         viewModel, child, child.placement.area(plan.insertionRow), state.presentationOf(child, dragState),
                                         actions, gridDp, slot, tileAnchors, motion,
@@ -357,6 +369,28 @@ fun StartScreen(
             canChooseShortcuts = toolbarShortcuts.isNotEmpty(),
             actions = actions,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+        )
+        HomeMenu(
+            at = menuAt,
+            onDismiss = { menuAt = null },
+            onWallpaper = {
+                val pick = Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null)
+                context.startActivitySafely(pick)
+            },
+            onWidgets = viewModel::addWidgetFromMenu,
+            onSettings = openSettings,
+        )
+    }
+
+    state.tiles.firstOrNull { it.tile.id == sizingTileId }?.let { tile ->
+        TileSizeDialog(
+            tile = tile.tile,
+            gridColumns = state.grid.columns,
+            onConfirm = { span ->
+                viewModel.setSpan(tile.tile.id, span)
+                sizingTileId = null
+            },
+            onDismiss = { sizingTileId = null },
         )
     }
 
@@ -386,7 +420,7 @@ fun StartScreen(
             groups = providers,
             grid = state.grid,
             onPick = viewModel::pickWidget,
-            onDismiss = viewModel::closeWidgetPicker,
+            onDismiss = viewModel::dismissWidgetPicker,
         )
     }
 }
@@ -616,7 +650,7 @@ private fun StartUiState.presentationOf(tile: StartTileUi, dragState: TileDragSt
             inEditMode -> TileEmphasis.Dimmed
             else -> TileEmphasis.Normal
         },
-        showLabel = showTileLabels,
+        showLabel = showTileLabels && !(hideFolderNames && tile.folder != null),
         showShortcuts = showsShortcuts(tile),
         badgeCorner = badgeCorner,
         themeShortcuts = themeTileShortcuts,
@@ -633,7 +667,7 @@ private fun Modifier.emptySpaceGestures(
     inEditMode: Boolean,
     onExitEditMode: () -> Unit,
     onTap: () -> Unit,
-    onLongPress: () -> Unit,
+    onLongPress: (Offset) -> Unit,
 ): Modifier = pointerInput(inEditMode, onExitEditMode, onTap, onLongPress) {
     if (inEditMode) {
         detectTapGestures {
@@ -641,7 +675,7 @@ private fun Modifier.emptySpaceGestures(
             onExitEditMode()
         }
     } else {
-        detectTapGestures(onTap = { onTap() }, onLongPress = { onLongPress() })
+        detectTapGestures(onTap = { onTap() }, onLongPress = onLongPress)
     }
 }
 
@@ -743,6 +777,7 @@ private fun rememberStartTileActions(
     onRename: (StartTileUi) -> Unit,
     onAddToFolder: (StartTileUi) -> Unit,
     onChooseShortcuts: (StartTileUi) -> Unit,
+    onResizeFreely: (StartTileUi) -> Boolean,
 ): StartTileActions {
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
@@ -752,12 +787,12 @@ private fun rememberStartTileActions(
     return remember(
         viewModel, dragState, metrics, scrollState, view, haptics, layoutDirection, scope, flingBehavior,
         requestPhotoAccess, motion,
-        panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts,
+        panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts, onResizeFreely,
     ) {
         StartScreenActions(
             viewModel, dragState, metrics, scrollState, scope, flingBehavior, view, haptics, layoutDirection,
             requestPhotoAccess, motion,
-            panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts,
+            panelShift, areaOf, onRename, onAddToFolder, onChooseShortcuts, onResizeFreely,
         )
     }
 }
@@ -795,6 +830,7 @@ private class StartScreenActions(
     private val onRename: (StartTileUi) -> Unit,
     private val onAddToFolder: (StartTileUi) -> Unit,
     private val onChooseShortcuts: (StartTileUi) -> Unit,
+    private val onResizeFreely: (StartTileUi) -> Boolean,
 ) : StartTileActions {
 
     override fun onTap(tile: StartTileUi, anchor: LaunchAnchor) {
@@ -839,7 +875,9 @@ private class StartScreenActions(
 
     override fun onUnpin(tile: StartTileUi) = viewModel.unpin(tile.tile.id)
 
-    override fun onResize(tile: StartTileUi) = viewModel.cycleSize(tile.tile.id)
+    override fun onResize(tile: StartTileUi) {
+        if (!onResizeFreely(tile)) viewModel.cycleSize(tile.tile.id)
+    }
 
     override fun onChangeShape(tile: StartTileUi) = viewModel.openShapePicker(tile.tile.id)
 

@@ -14,6 +14,10 @@ import me.ax4w.tessera.apps.HiddenApps
 /** Granularity of the wallpaper dim slider, in percent. */
 private const val WALLPAPER_DIM_STEP_PERCENT = 5
 
+/** Granularity of the top spacing and drawer icon size sliders, in dp. */
+private const val TOP_SPACING_STEP_DP = 4
+private const val DRAWER_ICON_STEP_DP = 4
+
 /**
  * The Colors page: light or dark theme, wallpaper colors or a color theme, the tiles' color, and colors
  * from music.
@@ -136,6 +140,26 @@ internal fun TileSettingsScreen(onBack: () -> Unit) {
             onCheckedChange = viewModel::setShowTileLabels,
         )
         SwitchSettingItem(
+            title = stringResource(R.string.settings_hide_folder_names),
+            supportingText = stringResource(R.string.settings_hide_folder_names_summary),
+            checked = settings.hideFolderNames,
+            onCheckedChange = viewModel::setHideFolderNames,
+        )
+        SliderSettingItem(
+            title = stringResource(R.string.settings_top_spacing),
+            value = settings.topSpacingDp,
+            valueRange = TOP_SPACING_RANGE,
+            step = TOP_SPACING_STEP_DP,
+            valueLabel = { stringResource(R.string.settings_top_spacing_value, it) },
+            onValueChangeFinished = viewModel::setTopSpacingDp,
+        )
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_adaptive_tiles),
+            supportingText = stringResource(R.string.settings_adaptive_tiles_summary),
+            checked = settings.adaptiveTiles,
+            onCheckedChange = viewModel::setAdaptiveTiles,
+        )
+        SwitchSettingItem(
             title = stringResource(R.string.settings_large_tile_shortcuts),
             supportingText = stringResource(R.string.settings_large_tile_shortcuts_summary),
             checked = settings.largeTileShortcuts,
@@ -241,11 +265,41 @@ internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> U
             onCheckedChange = viewModel::setWebSearch,
         )
         SwitchSettingItem(
-            title = stringResource(R.string.settings_letter_slider),
-            supportingText = stringResource(R.string.settings_letter_slider_summary),
-            checked = settings.letterSlider,
-            onCheckedChange = viewModel::setLetterSlider,
+            title = stringResource(R.string.settings_drawer_grid),
+            supportingText = stringResource(R.string.settings_drawer_grid_summary),
+            checked = settings.appDrawerGrid,
+            onCheckedChange = viewModel::setAppDrawerGrid,
         )
+        if (settings.appDrawerGrid) {
+            SliderSettingItem(
+                title = stringResource(R.string.settings_drawer_columns),
+                value = settings.drawerColumns,
+                valueRange = DRAWER_COLUMNS_RANGE,
+                step = 1,
+                valueLabel = { stringResource(R.string.settings_drawer_columns_value, it) },
+                onValueChangeFinished = viewModel::setDrawerColumns,
+            )
+            SliderSettingItem(
+                title = stringResource(R.string.settings_drawer_icon_size),
+                value = settings.drawerIconSizeDp,
+                valueRange = DRAWER_ICON_RANGE,
+                step = DRAWER_ICON_STEP_DP,
+                valueLabel = { stringResource(R.string.settings_top_spacing_value, it) },
+                onValueChangeFinished = viewModel::setDrawerIconSizeDp,
+            )
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_drawer_labels),
+                checked = settings.drawerLabels,
+                onCheckedChange = viewModel::setDrawerLabels,
+            )
+        } else {
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_letter_slider),
+                supportingText = stringResource(R.string.settings_letter_slider_summary),
+                checked = settings.letterSlider,
+                onCheckedChange = viewModel::setLetterSlider,
+            )
+        }
         SwitchSettingItem(
             title = stringResource(R.string.settings_app_list_blur),
             supportingText = stringResource(R.string.settings_app_list_blur_summary),

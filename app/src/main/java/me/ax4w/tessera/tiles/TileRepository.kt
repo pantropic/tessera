@@ -94,6 +94,9 @@ class TileRepository(context: Context) {
     /** Forgets every saved cell, so the grid with gaps starts from the packing next time. */
     suspend fun forgetStartCells() = edit { it.withoutStartCells() }
 
+    /** Drops every freely chosen size, so tiles take their standard size again. */
+    suspend fun forgetSpans() = edit { tiles -> tiles.map { if (it.span == null) it else it.copy(span = null) } }
+
     /**
      * Repairs the layout after apps came or went (see [cleanUpWidgets]): slots whose provider is
      * no longer installed become empty slots.
@@ -183,8 +186,8 @@ class TileRepository(context: Context) {
      * Changes the size of the tile with [id]. Its stored shape is kept even if the new size does
      * not allow it; [effectiveShape] falls back meanwhile, and the shape returns on a size that fits.
      */
-    suspend fun resize(id: String, size: TileSize) = edit { tiles ->
-        tiles.withTileUpdated(id) { it.copy(size = size) }
+    suspend fun resize(id: String, size: TileSize, span: TileSpan? = null) = edit { tiles ->
+        tiles.withTileUpdated(id) { it.copy(size = size, span = span) }
     }
 
     /** Like [resize] on the grid with gaps: neighbors in the new footprint's way move and keep their new cells. */
@@ -193,8 +196,9 @@ class TileRepository(context: Context) {
         size: TileSize,
         visibleIds: Set<String>,
         columns: Int = START_GRID_COLUMNS,
+        span: TileSpan? = null,
     ) =
-        edit { it.withStartTileResized(id, size, visibleIds, columns) }
+        edit { it.withStartTileResized(id, size, visibleIds, columns, span) }
 
     /** Stores [shape] for the tile with [id]; null restores the default shape. */
     suspend fun setShape(id: String, shape: TileShape?) = edit { tiles ->

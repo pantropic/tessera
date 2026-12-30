@@ -152,5 +152,25 @@ fun randomShape(size: TileSize, random: Random = Random.Default): TileShape = al
  * Resizing never rewrites the stored shape, so a flower tile that is made wide (and drawn as a
  * rounded rectangle meanwhile) becomes a flower again when it is resized back to a square.
  */
-fun effectiveShape(tile: Tile): TileShape =
-    tile.shape?.takeIf { it in allowedShapes(tile.size) } ?: defaultShape(tile.kind, tile.size)
+fun effectiveShape(tile: Tile): TileShape {
+    val allowed = allowedShapes(tile)
+    // The default of a standard size with the same squareness, for freely sized tiles.
+    val size = if (tile.span == null) {
+        tile.size
+    } else if (tile.isSquare) {
+        TileSize.Medium
+    } else {
+        TileSize.Wide
+    }
+    return tile.shape?.takeIf { it in allowed }
+        ?: defaultShape(tile.kind, size).takeIf { it in allowed }
+        ?: TileShape.Squircle
+}
+
+/** The shapes [tile] may use: those of its size, or those that survive any aspect ratio for tall free sizes. */
+fun allowedShapes(tile: Tile): List<TileShape> = when {
+    tile.span == null -> allowedShapes(tile.size)
+    tile.isSquare -> SQUARE_SHAPES
+    tile.aspectRatio > 1f -> WIDE_SHAPES
+    else -> listOf(TileShape.Squircle, TileShape.Slanted, TileShape.Pill)
+}

@@ -64,4 +64,12 @@
     <string name="start_shape_slanted">Slanted</string>
     <string name="start_shape_clam_shell">Clam shell</string>
     <string name="start_shape_bun">Bun</string>
+    <string name="home_menu_wallpaper">Change wallpaper</string>
+    <string name="home_menu_widgets">Widgets</string>
+    <string name="home_menu_settings">Launcher settings</string>
+    <string name="tile_size_title">Tile size</string>
+    <string name="tile_size_width">Width: %1$d</string>
+    <string name="tile_size_height">Height: %1$d</string>
+    <string name="tile_size_apply">Apply</string>
+    <string name="tile_size_cancel">Cancel</string>
 </resources>

@@ -49,6 +49,21 @@ enum class TileSize(val columns: Int, val rows: Int, val widgetOnly: Boolean = f
     }
 }
 
+/** The tallest a freely sized tile can be, in grid rows. */
+const val MAX_SPAN_ROWS = 4
+
+/** A footprint the user chose freely, in grid units, in place of one of the standard [TileSize]s. */
+@Serializable
+data class TileSpan(val columns: Int, val rows: Int) {
+    /** The standard size whose content layout fits this footprint best. */
+    fun contentSize(): TileSize = when {
+        columns <= 1 || rows <= 1 -> TileSize.Small
+        columns >= TileSize.Large.columns && rows >= TileSize.Large.rows -> TileSize.Large
+        columns >= TileSize.Wide.columns -> TileSize.Wide
+        else -> TileSize.Medium
+    }
+}
+
 /**
  * Identity of an installed widget provider, safe to persist: the receiver component plus the
  * profile it is installed in (the same two parts an app key has).
@@ -223,7 +238,20 @@ data class Tile(
     val hiddenShortcuts: Set<String> = emptySet(),
     val clockFace: Boolean? = null,
     val startCell: TileCell? = null,
-)
+    val span: TileSpan? = null,
+) {
+    /** How many columns the tile covers on a grid of [gridColumns]. */
+    fun columnsFor(gridColumns: Int): Int = span?.columns?.coerceIn(1, gridColumns) ?: size.columnsFor(gridColumns)
+
+    /** How many rows the tile covers. */
+    val rows: Int get() = span?.rows?.coerceIn(1, MAX_SPAN_ROWS) ?: size.rows
+
+    /** Whether the footprint is 1:1. */
+    val isSquare: Boolean get() = span?.let { it.columns == it.rows } ?: (size.columns == size.rows)
+
+    /** Width divided by height. */
+    val aspectRatio: Float get() = span?.let { it.columns.toFloat() / it.rows } ?: (size.columns.toFloat() / size.rows)
+}
 
 /**
  * The persisted start screen.

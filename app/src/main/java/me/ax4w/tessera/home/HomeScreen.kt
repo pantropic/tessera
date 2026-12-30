@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
+import me.ax4w.tessera.applist.DrawerGrid
 import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
@@ -147,6 +148,9 @@ fun HomeScreen(
                         blurBehind = blur.appList,
                         webSearch = settings.webSearch,
                         letterSlider = settings.letterSlider,
+                        grid = DrawerGrid(settings.drawerColumns, settings.drawerIconSizeDp, settings.drawerLabels)
+                            .takeIf { settings.appDrawerGrid },
+                        hideFolderNames = settings.hideFolderNames,
                         // With a keyboard, focus must not slip into the page beside the screen: the pager would follow it.
                         modifier = Modifier.focusProperties { onEnter = { if (!onAppList) cancelFocusChange() } }.focusGroup(),
                     )

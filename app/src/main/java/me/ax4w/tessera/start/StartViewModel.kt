@@ -46,6 +46,7 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileLayout
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.tiles.TileShape
+import me.ax4w.tessera.tiles.TileSpan
 import me.ax4w.tessera.tiles.cell
 import me.ax4w.tessera.tiles.findFolderChild
 import me.ax4w.tessera.tiles.folderChildTiles
@@ -338,8 +339,43 @@ class StartViewModel(
                 tileRepository.resizeOnStart(id, size, visibleIds, columns)
             }
         } else {
-            editTile(id, { it.copy(size = size) }) { tileRepository.resize(id, size) }
+            editTile(id, { it.copy(size = size, span = null) }) { tileRepository.resize(id, size) }
         }
+    }
+
+    /** Gives the grid tile [id] the freely chosen footprint [span]. */
+    fun setSpan(id: String, span: TileSpan) {
+        val size = span.contentSize()
+        if (uiState.value.tileGaps) {
+            val visibleIds = uiState.value.tiles.mapTo(HashSet()) { it.tile.id }
+            val columns = uiState.value.grid.columns
+            editTiles({ it.withStartTileResized(id, size, visibleIds, columns, span) }) {
+                tileRepository.resizeOnStart(id, size, visibleIds, columns, span)
+            }
+        } else {
+            editTile(id, { it.copy(size = size, span = span) }) { tileRepository.resize(id, size, span) }
+        }
+    }
+
+    /** The widget slot added from the home menu, removed again if its picker is dismissed. */
+    private var slotFromMenu: String? = null
+
+    /** Adds a widget slot and opens the widget picker on it. */
+    fun addWidgetFromMenu() {
+        viewModelScope.launch {
+            val id = tileRepository.pinWidgetSlot()
+            storedTiles.filterNotNull().first { tiles -> tiles.any { it.id == id } }
+            openWidgetPicker(id)
+            slotFromMenu = id
+        }
+    }
+
+    /** The user closed the widget picker without choosing. */
+    fun dismissWidgetPicker() {
+        val unused = slotFromMenu?.takeIf { it == edit.value.selectedTileId }
+        slotFromMenu = null
+        closeWidgetPicker()
+        unused?.let(::unpin)
     }
 
     /** Opens the shape picker for the tile [id], selecting it (and entering edit mode) if needed. */
@@ -374,6 +410,7 @@ class StartViewModel(
     /** The user picked [entry] in the widget picker: binds it and puts it into the selected slot. */
     fun pickWidget(entry: WidgetProviderEntry) {
         val slot = edit.value.selectedTileId ?: return
+        slotFromMenu = null
         closeWidgetPicker()
         handle(binder.begin(slot, entry))
     }

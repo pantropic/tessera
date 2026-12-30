@@ -368,13 +368,14 @@ internal fun List<Tile>.withStartTileResized(
     size: TileSize,
     visibleIds: Set<String>,
     columns: Int = START_GRID_COLUMNS,
+    span: TileSpan? = null,
 ): List<Tile> {
-    val resized = withTileUpdated(id) { it.copy(size = size) }
+    val resized = withTileUpdated(id) { it.copy(size = size, span = span) }
     val visible = filter { it.id in visibleIds }
     if (visible.none { it.startCell != null }) return resized
     val placements = placeStartTiles(visible, columns)
     val current = placements.firstOrNull { it.tile.id == id } ?: return resized
-    val tile = current.tile.copy(size = size)
+    val tile = current.tile.copy(size = size, span = span)
     val adjusted = current.copy(tile = tile, column = current.column.coerceAtMost(lastColumn(tile, columns)))
     return resized.withStartCells(placeStartTileAt(placements, current, adjusted, columns))
 }
@@ -423,7 +424,7 @@ internal fun List<Tile>.withoutStartCells(): List<Tile> =
     if (none { it.startCell != null }) this else map { if (it.startCell == null) it else it.copy(startCell = null) }
 
 /** The furthest start column that still fits the tile's width. */
-private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.size.columnsFor(columns)).coerceAtLeast(0)
+private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.columnsFor(columns)).coerceAtLeast(0)
 
 /** Whether two tiles share any cells. */
 private fun TilePlacement.overlaps(other: TilePlacement): Boolean =

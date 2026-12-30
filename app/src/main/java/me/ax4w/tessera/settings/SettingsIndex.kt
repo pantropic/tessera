@@ -82,6 +82,20 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         ),
         setting(R.string.settings_tile_color, keywords = R.string.settings_keywords_tile_color),
     )
+    val drawerOn = needs(SettingsPage.AppList, R.string.settings_drawer_grid) { it.appDrawerGrid }
+    on(
+        SettingsPage.Tiles,
+        setting(R.string.settings_hide_folder_names, R.string.settings_hide_folder_names_summary),
+        setting(R.string.settings_top_spacing),
+        setting(R.string.settings_adaptive_tiles, R.string.settings_adaptive_tiles_summary),
+    )
+    on(
+        SettingsPage.AppList,
+        setting(R.string.settings_drawer_grid, R.string.settings_drawer_grid_summary),
+        setting(R.string.settings_drawer_columns, dependsOn = drawerOn),
+        setting(R.string.settings_drawer_icon_size, dependsOn = drawerOn),
+        setting(R.string.settings_drawer_labels, dependsOn = drawerOn),
+    )
     on(
         SettingsPage.MusicColors,
         setting(R.string.music_colors, R.string.music_colors_summary, R.string.settings_keywords_music),

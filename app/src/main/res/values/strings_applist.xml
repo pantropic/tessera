@@ -33,4 +33,9 @@
     <string name="app_rename_field">App name</string>
     <!-- Below the name field; %1$s is the app's own name. -->
     <string name="app_rename_hint">Leave empty to use “%1$s”</string>
+    <string name="grid_pin">Add to start</string>
+    <string name="grid_unpin">Remove from start</string>
+    <string name="grid_info">App info</string>
+    <string name="grid_hide">Hide</string>
+    <string name="grid_uninstall">Uninstall</string>
 </resources>
