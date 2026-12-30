@@ -28,7 +28,7 @@ internal fun tileColors(tile: StartTileUi): TileColors = when (val paint = tile.
 private fun appColors(tile: StartTileUi): TileColors {
     val app = (tile.tile.kind as? TileKind.App)?.app ?: return tile.colorRole.colors()
     val loader = appContainer().appRepository.icons
-    val brand by produceState<Int?>(null, app) { value = loader.brandColor(app) }
+    val brand by produceState(loader.cachedBrandColor(app), app) { value = loader.brandColor(app) }
     val color = brand?.let { Color(it) } ?: return tile.colorRole.colors()
     val scheme = MaterialTheme.colorScheme
     return if (scheme.surface.luminance() < DARK_SURFACE) {

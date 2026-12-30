@@ -93,6 +93,8 @@ internal fun TileToolbar(
         val toolbars = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             for (toolbar in toolbars) {
+                // Nothing to place while it is hidden, so scrolling the tiles costs nothing here.
+                if (toolbar.width == 0) continue
                 val spot = toolbarSpot(
                     tile = place.translate(0f, -scroll().toFloat()),
                     length = maxOf(toolbar.width, toolbar.height).toFloat(),

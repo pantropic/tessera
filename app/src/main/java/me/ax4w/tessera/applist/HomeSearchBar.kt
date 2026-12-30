@@ -5,38 +5,31 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.settings.HomeSearch
 import me.ax4w.tessera.settings.SearchBarStyle
 import me.ax4w.tessera.ui.components.readableOn
 
@@ -59,56 +52,64 @@ fun searchBarColors(style: SearchBarStyle, own: Int?): SearchBarColors {
 /** Height of the search field and of the bar that stands in for it. */
 internal val SEARCH_BAR_HEIGHT = 56.dp
 
-/** Space above or below a search bar. */
+/** Space below a search bar, and beside it. */
 private val BAR_MARGIN = 8.dp
+private val SIDE_MARGIN = 16.dp
 
 /**
- * The search bar floating at the bottom of the start screen. Swiping to the app list carries it to where
- * the list's own search field is, which takes over on arrival.
+ * The search bar or button floating at the bottom of the start screen, as [kind] says. Swiping to the app list
+ * turns a button into a bar, which ends where the list's own search field is; that takes over on arrival.
  *
- * @param progress how far the pager is towards the app list, from 0 to 1.
+ * @param progress how far the pager is towards the app list, from 0 to 1; read during layout only.
  * @param hidden whether it has slid off the bottom, out of the tiles' way.
- * @param toBottom whether the app list's search field is at the bottom.
  * @param onClick opens app search.
  */
 @Composable
 fun HomeSearchBar(
+    kind: HomeSearch,
     progress: () -> Float,
     hidden: Boolean,
-    toBottom: Boolean,
     colors: SearchBarColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BAR_MARGIN
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val away by animateFloatAsState(if (hidden) 1f else 0f, label = "searchBarAway")
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + BAR_MARGIN
+    val away = animateFloatAsState(if (hidden) 1f else 0f, label = "searchBarAway")
     val shape = RoundedCornerShape(SEARCH_BAR_HEIGHT / 2)
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val heightPx = constraints.maxHeight.toFloat()
-        val topPx = with(density) { top.toPx() }
-        val bottomPx = heightPx - with(density) { (bottomInset + BAR_MARGIN + SEARCH_BAR_HEIGHT).toPx() }
-        Row(
-            Modifier
-                .offset {
-                    val start = lerp(bottomPx, heightPx, away)
-                    IntOffset(0, lerp(start, if (toBottom) bottomPx else topPx, progress()).roundToInt())
+    val isBar = kind == HomeSearch.Bar
+    Row(
+        modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val moved = progress()
+                val height = SEARCH_BAR_HEIGHT.roundToPx()
+                val margin = SIDE_MARGIN.roundToPx()
+                val full = (constraints.maxWidth - 2 * margin).coerceAtLeast(height)
+                val width = if (isBar) full else lerp(height, full, moved)
+                val bar = measurable.measure(Constraints.fixed(width, height))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    val rest = constraints.maxHeight - bottom.roundToPx() - height
+                    val x = if (kind == HomeSearch.ButtonRight) constraints.maxWidth - margin - width else margin
+                    // Left and right are the sides of the phone, whatever the reading direction.
+                    bar.place(x, lerp(rest, constraints.maxHeight, away.value * (1f - moved)))
                 }
-                .padding(horizontal = 16.dp)
-                .fillMaxWidth()
-                .height(SEARCH_BAR_HEIGHT)
-                .clip(shape)
-                .background(colors.container)
-                .border(1.dp, Color.White.copy(alpha = EDGE_ALPHA), shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.ic_applist_search), contentDescription = null, tint = colors.content)
-            Spacer(Modifier.width(16.dp))
-            Text(stringResource(R.string.applist_search_hint), style = MaterialTheme.typography.bodyLarge, color = colors.content)
-        }
+            }
+            .clip(shape)
+            .background(colors.container)
+            .border(1.dp, Color.White.copy(alpha = EDGE_ALPHA), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_applist_search), contentDescription = null, tint = colors.content)
+        Text(
+            text = stringResource(R.string.applist_search_hint),
+            modifier = Modifier.graphicsLayer { alpha = if (isBar) 1f else progress() }.padding(start = 16.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.content,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

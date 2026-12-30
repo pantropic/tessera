@@ -53,3 +53,21 @@ private fun SearchBarStyle.labelRes(): Int = when (this) {
     SearchBarStyle.Tinted -> R.string.settings_search_bar_tinted
     SearchBarStyle.Solid -> R.string.settings_search_bar_solid
 }
+
+/** The short name of this choice on its button. */
+@StringRes
+internal fun HomeSearch.labelRes(): Int = when (this) {
+    HomeSearch.Off -> R.string.settings_home_search_off
+    HomeSearch.Bar -> R.string.settings_home_search_bar
+    HomeSearch.ButtonLeft -> R.string.settings_home_search_left
+    HomeSearch.ButtonRight -> R.string.settings_home_search_right
+}
+
+/** What this choice shows on the home screen. */
+@StringRes
+internal fun HomeSearch.summaryRes(): Int = when (this) {
+    HomeSearch.Off -> R.string.settings_home_search_off_summary
+    HomeSearch.Bar -> R.string.settings_home_search_bar_summary
+    HomeSearch.ButtonLeft -> R.string.settings_home_search_left_summary
+    HomeSearch.ButtonRight -> R.string.settings_home_search_right_summary
+}

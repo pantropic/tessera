@@ -206,14 +206,9 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.SOLID_COLORS] = value }
     }
 
-    /** Stores appListSearchBottom. */
-    suspend fun setAppListSearchBottom(value: Boolean) {
-        store.edit { it[Keys.APP_LIST_SEARCH_BOTTOM] = value }
-    }
-
-    /** Stores homeSearchBar. */
-    suspend fun setHomeSearchBar(value: Boolean) {
-        store.edit { it[Keys.HOME_SEARCH_BAR] = value }
+    /** Sets what floats on the home screen to search apps. */
+    suspend fun setHomeSearch(value: HomeSearch) {
+        store.edit { it[Keys.HOME_SEARCH] = value.name }
     }
 
     /** Sets where the app list's icon colors come from. */
@@ -564,8 +559,10 @@ class SettingsRepository(context: Context) {
                     ?: defaults.listColorSource,
                 listColors = prefs[Keys.LIST_COLORS]?.split(',')?.mapNotNull { it.toIntOrNull() }
                     ?.take(MAX_CUSTOM_TILE_COLORS)?.takeIf { it.isNotEmpty() } ?: defaults.listColors,
-                appListSearchBottom = prefs[Keys.APP_LIST_SEARCH_BOTTOM] ?: defaults.appListSearchBottom,
-                homeSearchBar = prefs[Keys.HOME_SEARCH_BAR] ?: defaults.homeSearchBar,
+                homeSearch = HomeSearch.fromName(
+                    prefs[Keys.HOME_SEARCH],
+                    oldSwitch = prefs[Keys.HOME_SEARCH_BAR] == true || prefs[Keys.APP_LIST_SEARCH_BOTTOM] == true,
+                ),
                 searchBarStyle = SearchBarStyle.entries.firstOrNull { it.name == prefs[Keys.SEARCH_BAR_STYLE] }
                     ?: defaults.searchBarStyle,
                 searchBarColor = prefs[Keys.SEARCH_BAR_COLOR],
@@ -655,6 +652,7 @@ class SettingsRepository(context: Context) {
         val LIST_COLOR_SOURCE = stringPreferencesKey("list_color_source")
         val LIST_COLORS = stringPreferencesKey("list_colors")
         val APP_LIST_SEARCH_BOTTOM = booleanPreferencesKey("app_list_search_bottom")
+        val HOME_SEARCH = stringPreferencesKey("home_search")
         val HOME_SEARCH_BAR = booleanPreferencesKey("home_search_bar")
         val SEARCH_BAR_STYLE = stringPreferencesKey("search_bar_style")
         val SEARCH_BAR_COLOR = intPreferencesKey("search_bar_color")

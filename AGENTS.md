@@ -121,6 +121,8 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
 - Folder children are tiles with derived ids (`FolderApp.tileId`: folder tile id + app key). They
   appear only in the open panel's `StartUiState.openFolder`, never in `StartUiState.tiles`; the view
   model resolves such ids with `findFolderChild` before treating an id as a grid tile.
+- `SettingsRepository.settings` decodes every setting for each collector. Anything collected per tile takes the shared reading in
+  `AppContainer.liveSource`: with the cold one, every return to the home screen decoded them hundreds of times on the main thread.
 - An open panel is a pass after packing (`start/PanelLayout.kt`): every tile not entirely above the
   insertion row shifts by `PanelPlan.shift` in `TileGrid` (the panel height, plus `lift` when a taller
   neighbour starts above the row). Anything that maps pixels to grid tiles while a panel is
@@ -475,10 +477,10 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the
   system's per-app "App default" aspect ratio only letterboxes the launcher.
-- Search bar on the home screen (Start screen buttons, `homeSearchBar`, off by default): floats at the bottom, slides away
-  while scrolling down, and is carried to the app list's own field by the pager (`applist/HomeSearchBar.kt`), top or bottom
-  (App list, "Search bar at the bottom"). Opened from it, search offers apps only, no web search. Its look (Colors: grey,
-  frosted color, solid color) is translucency, not a real blur.
+- Floating search (Start screen buttons, `HomeSearch`, key `home_search`, off by default): a bar, or a round button on the left or
+  right, at the bottom of the home screen. It slides away while scrolling down and turns into the app list's own field during the
+  swipe (`applist/HomeSearchBar.kt`), which is at the bottom while anything floats and at the top otherwise. Opened from it, search
+  offers apps only, no web search. Its look (Colors: grey, frosted color, solid color) is translucency, not a real blur.
 - App list icon colors (App list): theme, up to five own colors down the list, or each app's color (`ListIconStyle`).
   "Solid colors" (Colors) makes tiles opaque despite glass and puts app list icons on filled circles.
 - Resizing by the handles on a selected tile is instant, without springs. "Add apps to home screen" (Tiles page and

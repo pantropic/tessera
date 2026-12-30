@@ -5,9 +5,11 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.apps.HandlerApps
@@ -143,7 +145,10 @@ class AppContainer(private val context: Context) {
      * notification faces wherever the faces are arranged (see [me.ax4w.tessera.live.FaceStack.of]).
      */
     val liveSource: LiveSource by lazy {
+        // One reading shared by all tiles: each of them asks several sources, and reading the settings means decoding them all.
         val settings = settingsRepository.settings
+            .distinctUntilChanged()
+            .shareIn(applicationScope, SharingStarted.WhileSubscribed(SETTINGS_KEEP_MILLIS), replay = 1)
         val tileSources = CompositeLiveSource(
             listOf(
                 WeatherLiveSource(weatherRepository, settings),
@@ -164,3 +169,6 @@ class AppContainer(private val context: Context) {
         CompositeLiveSource(listOf(tileSources, FolderLiveSource(tileSources)))
     }
 }
+
+/** How long the live tiles' settings stay read after the last tile left the screen. */
+private const val SETTINGS_KEEP_MILLIS = 5_000L

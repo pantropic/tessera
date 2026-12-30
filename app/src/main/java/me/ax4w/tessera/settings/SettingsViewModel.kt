@@ -77,14 +77,9 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setSolidColors(value) }
     }
 
-    /** Stores appListSearchBottom. */
-    fun setAppListSearchBottom(value: Boolean) {
-        viewModelScope.launch { repository.setAppListSearchBottom(value) }
-    }
-
-    /** Stores homeSearchBar. */
-    fun setHomeSearchBar(value: Boolean) {
-        viewModelScope.launch { repository.setHomeSearchBar(value) }
+    /** Sets what floats on the home screen to search apps. */
+    fun setHomeSearch(value: HomeSearch) {
+        viewModelScope.launch { repository.setHomeSearch(value) }
     }
 
     /** Stores listColorSource. */

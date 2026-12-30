@@ -72,7 +72,7 @@ internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> U
             checked = settings.solidColors,
             onCheckedChange = viewModel::setSolidColors,
         )
-        if (settings.homeSearchBar) SearchBarColorItems(settings, viewModel)
+        if (settings.homeSearch != HomeSearch.Off) SearchBarColorItems(settings, viewModel)
         NavigationSettingItem(
             title = stringResource(R.string.music_colors),
             supportingText = stringResource(if (settings.musicColors) R.string.music_colors_on else R.string.music_colors_off),
@@ -233,11 +233,13 @@ internal fun StartButtonSettingsScreen(onBack: () -> Unit) {
             checked = settings.showSearchButton,
             onCheckedChange = viewModel::setShowSearchButton,
         )
-        SwitchSettingItem(
-            title = stringResource(R.string.settings_home_search_bar),
-            supportingText = stringResource(R.string.settings_home_search_bar_summary),
-            checked = settings.homeSearchBar,
-            onCheckedChange = viewModel::setHomeSearchBar,
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_home_search),
+            supportingText = stringResource(settings.homeSearch.summaryRes()),
+            options = HomeSearch.entries,
+            selected = settings.homeSearch,
+            onSelect = viewModel::setHomeSearch,
+            label = { stringResource(it.labelRes()) },
         )
         SwitchSettingItem(
             title = stringResource(R.string.settings_show_all_apps_button),
@@ -303,11 +305,6 @@ internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> U
             supportingText = stringResource(R.string.settings_web_search_summary),
             checked = settings.webSearch,
             onCheckedChange = viewModel::setWebSearch,
-        )
-        SwitchSettingItem(
-            title = stringResource(R.string.settings_search_bottom),
-            checked = settings.appListSearchBottom,
-            onCheckedChange = viewModel::setAppListSearchBottom,
         )
         SingleChoiceSettingItem(
             title = stringResource(R.string.settings_list_colors),

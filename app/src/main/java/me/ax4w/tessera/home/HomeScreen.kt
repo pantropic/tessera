@@ -31,9 +31,11 @@ import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.applist.DrawerGrid
 import me.ax4w.tessera.applist.HomeSearchBar
+import me.ax4w.tessera.applist.SearchBarColors
 import me.ax4w.tessera.applist.searchBarColors
 import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.settings.BackgroundMode
+import me.ax4w.tessera.settings.HomeSearch
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
 import me.ax4w.tessera.start.StartScreen
@@ -126,9 +128,12 @@ fun HomeScreen(
 
     val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
 
-    val homeBar = settings.homeSearchBar && !startEditing
+    val floatingSearch = settings.homeSearch != HomeSearch.Off
+    val homeBar = floatingSearch && !startEditing
+    val iconStyle = remember(settings.listColorSource, settings.listColors, settings.solidColors) {
+        ListIconStyle(settings.listColorSource, settings.listColors, settings.solidColors)
+    }
     val barColors = searchBarColors(settings.searchBarStyle, settings.searchBarColor)
-    val barInFlight by remember(pagerState) { derivedStateOf { pagerProgress(pagerState) < 1f } }
 
     CompositionLocalProvider(
         LocalPageSwipeRelay provides pageSwipeRelay,
@@ -154,7 +159,7 @@ fun HomeScreen(
                             }
                         },
                         onEditModeChange = { startEditing = it },
-                        bottomBarRoom = if (settings.homeSearchBar) SEARCH_BAR_ROOM else 0.dp,
+                        bottomBarRoom = if (floatingSearch) SEARCH_BAR_ROOM else 0.dp,
                         onScrollDown = { searchBarHidden = it },
                     )
                     HomePage.AppList -> AppListScreen(
@@ -165,9 +170,9 @@ fun HomeScreen(
                         blurBehind = blur.appList,
                         // The home screen's bar searches apps and nothing else.
                         webSearch = settings.webSearch && !searchFromBar,
-                        iconStyle = ListIconStyle(settings.listColorSource, settings.listColors, settings.solidColors),
-                        searchAtBottom = settings.appListSearchBottom,
-                        searchColors = barColors.takeIf { settings.homeSearchBar },
+                        iconStyle = iconStyle,
+                        searchAtBottom = floatingSearch,
+                        searchColors = barColors.takeIf { floatingSearch },
                         searchAlpha = { if (homeBar && pagerProgress(pagerState) < 1f) 0f else 1f },
                         letterSlider = settings.letterSlider,
                         grid = DrawerGrid(settings.drawerColumns, settings.drawerIconSizeDp, settings.drawerLabels)
@@ -180,11 +185,11 @@ fun HomeScreen(
                     )
                 }
             }
-            if (homeBar && barInFlight) {
-                HomeSearchBar(
-                    progress = { pagerProgress(pagerState) },
-                    hidden = searchBarHidden,
-                    toBottom = settings.appListSearchBottom,
+            if (homeBar) {
+                FloatingSearch(
+                    kind = settings.homeSearch,
+                    pagerState = pagerState,
+                    hidden = { searchBarHidden },
                     colors = barColors,
                     onClick = {
                         scope.launch {
@@ -202,6 +207,23 @@ fun HomeScreen(
             }
         }
     }
+}
+
+/**
+ * The home screen's [HomeSearchBar], until the app list has arrived. On its own so that hiding it while scrolling
+ * and swiping between the pages never recomposes the pages.
+ */
+@Composable
+private fun FloatingSearch(
+    kind: HomeSearch,
+    pagerState: PagerState,
+    hidden: () -> Boolean,
+    colors: SearchBarColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val underway by remember(pagerState) { derivedStateOf { pagerProgress(pagerState) < 1f } }
+    if (underway) HomeSearchBar(kind, { pagerProgress(pagerState) }, hidden(), colors, onClick, modifier)
 }
 
 /** Room the start screen leaves below its tiles for the floating search bar. */

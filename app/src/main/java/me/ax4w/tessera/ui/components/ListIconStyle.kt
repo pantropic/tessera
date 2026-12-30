@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -30,6 +31,7 @@ import me.ax4w.tessera.ui.appContainer
  * @property solid whether icons sit on a filled circle of their color.
  * @property order each app's place in the list, which picks its own color.
  */
+@Immutable
 data class ListIconStyle(
     val source: TileColorSource = TileColorSource.Theme,
     val colors: List<Int> = DEFAULT_CUSTOM_TILE_COLORS,
@@ -56,7 +58,7 @@ fun ListAppIcon(key: AppKey, size: Dp, modifier: Modifier = Modifier) {
 
         TileColorSource.Apps -> {
             val loader = appContainer().appRepository.icons
-            val brand by produceState<Int?>(null, key) { value = loader.brandColor(key) }
+            val brand by produceState(loader.cachedBrandColor(key), key) { value = loader.brandColor(key) }
             brand?.let { Color(it) } ?: scheme.primary
         }
     }

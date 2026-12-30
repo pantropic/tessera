@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -217,8 +218,8 @@ class StartViewModel(
             .distinctUntilChanged()
     }
 
-    /** The live faces of [tile], in the order they follow its front face; see [LiveSource]. */
-    fun faces(tile: Tile): Flow<List<TileFace>> = liveSource.faces(tile)
+    /** The live faces of [tile], in the order they follow its front face; see [LiveSource]. Worked out off the main thread. */
+    fun faces(tile: Tile): Flow<List<TileFace>> = liveSource.faces(tile).flowOn(Dispatchers.Default)
 
     /** Called whenever the launcher becomes visible: brings the weather up to date. */
     fun onForeground() {

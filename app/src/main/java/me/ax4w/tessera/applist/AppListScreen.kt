@@ -138,6 +138,7 @@ fun AppListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Apps in a folder leave the list; search still finds them.
     val listed = remember(state, drawerFolders) { state.withoutApps(drawerFolders.flatMapTo(HashSet()) { it.apps }) }
+    val shownList = remember(listed, hideFolderNames) { if (hideFolderNames) listed.withoutFolderNames() else listed }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -304,7 +305,7 @@ fun AppListScreen(
                             )
                         } else {
                             AppListContent(
-                                state = if (hideFolderNames) listed.withoutFolderNames() else listed,
+                                state = shownList,
                                 listState = listState,
                                 actions = actions,
                                 onHeaderClick = {

@@ -1,0 +1,3 @@
+# Compiles Tessera's own code ahead of time. The recorded profile in generated/baselineProfiles adds the libraries.
+HSPLme/ax4w/tessera/**;->**(**)**
+Lme/ax4w/tessera/**;
