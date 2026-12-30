@@ -1,6 +1,6 @@
 # Working on Tessera
 
-Guide for AI coding agents (and humans) working in this repository. Read it before changing
+Guide for working in this repository. Read it before changing
 anything. User-facing docs are in [README.md](README.md); releasing is in [RELEASING.md](RELEASING.md).
 
 ## What Tessera is
@@ -165,8 +165,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   `scripts/weekly-release.sh`, which tags and so releases `main` if the app changed since the last tag (owner's decision,
   2026-12-27) and the checks of that commit on `main` passed; schedule and tag pipelines don't repeat them. So only merge into `main` what may ship, with the version raised and its changelog written.
   Merge requests go into `dev` Monday to Friday only; the weekend is for testing (owner's decision, 2026-12-27).
-- Commit locally after each verified step, with a descriptive message (what and why). End
-  commit messages with the attribution lines the harness asks for.
+- Commit locally after each verified step, with a descriptive message (what and why).
 - **Never push, tag or create releases** unless the owner explicitly asks. Pushing a `vX.Y.Z` tag
   publishes a release automatically, so tags need the owner's go too. The remote is
   `git@gitlab.com:tessera-foss/tessera.git`.
@@ -180,23 +179,13 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   with the version it ships in, and credit them in that release's changelog.
 - Distribution: Obtainium from GitLab releases. F-Droid main repo from 2027-02-21: the merge request
   was closed until Tessera has 3 months of public development (inclusion policy, quality point 6),
-  the recipe is ready (reproducible). IzzyOnDroid is out: its policy rejects apps written with
-  generative AI. See RELEASING.md (local, git-ignored) for the release routine and F-Droid details.
+  the recipe is ready (reproducible). See RELEASING.md (local, git-ignored) for the release routine and F-Droid details.
 - F-Droid ships our own signed APK only if its build of the tag is **identical apart from the
   signature** (reproducible build, verified for 0.10.1); otherwise that version never appears there.
   Never put build times, host names or absolute paths into the APK, never post-process it, keep
   dependency versions pinned, and never move or delete a `vX.Y.Z` tag; every tag needs a published
   release. After changing the build setup (Gradle, AGP, Kotlin, JDK, CI image), the owner reruns
   the reproducibility check in RELEASING.md.
-
-## Working with subagents
-
-- Larger milestones may be delegated to subagents in isolated git worktrees. Worktrees can be
-  created from a stale `origin/main`: the first step in every worktree must be
-  `git reset --hard dev` and a check of the expected commit hash.
-- Subagents never touch the emulator or a device; the lead verifies on the emulator after
-  merging (`git merge --no-ff`), then removes the worktree and branch.
-- Report caveats honestly: what was verified on a device, what only compiles.
 
 ## Product decisions to respect
 

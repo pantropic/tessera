@@ -16,8 +16,6 @@ local.properties
 !/.idea/codeStyles/
 !/.idea/inspectionProfiles/
 
-# Claude Code (agent worktrees, local settings)
-/.claude/
 
 # Local session handoff notes
 /HANDOFF.md

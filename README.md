@@ -97,11 +97,10 @@ with your phone's model and Android version.
 
 Tessera needs Android 12 or newer. Google Play services are not required.
 
-[![Get it on Obtainium](assets/badge_obtainium.png)](obtainium://app/%7B%22id%22%3A%22me.ax4w.tessera%22%2C%22url%22%3A%22https%3A%2F%2Fgitlab.com%2Ftessera-foss%2Ftessera%22%2C%22author%22%3A%22tessera-foss%22%2C%22name%22%3A%22Tessera%22%7D)
+[![Get it on Obtainium](assets/badge_obtainium.png)](obtainium://app/%7B%22id%22%3A%22me.ax4w.tessera%22%2C%22url%22%3A%22https%3A%2F%2Fgitlab.com%2Fpantropic%2Ftessera%22%2C%22author%22%3A%22pantropic%22%2C%22name%22%3A%22Tessera%22%7D)
 
-- **Obtainium:** tap the badge on your phone, or add `https://gitlab.com/tessera-foss/tessera` as a
+- **Obtainium:** tap the badge on your phone, or add `https://gitlab.com/pantropic/tessera` as a
   source. It installs and updates from the GitLab releases.
-- **F-Droid:** coming soon.
 
 When the app is installed from a file, Android may mark notification access as a restricted
 setting. Tessera shows you how to allow it.
@@ -138,9 +137,7 @@ checks the formatting and `./gradlew spotlessApply` fixes most of it.
 
 ## About this project
 
-Built with AI assistance (Claude Code), directed, reviewed and tested by the maintainer. Found a
-bug? [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new). The people who
-contributed are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Found a bug? [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new). The people who contributed are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## License
 

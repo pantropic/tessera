@@ -1,8 +1,8 @@
 # Design guidelines
 
-How Tessera should look, move and read. For people and AI agents designing a feature or reviewing one.
+How Tessera should look, move and read. For anyone designing a feature or reviewing one.
 The rules for writing the code are in [CODE_STYLE.md](CODE_STYLE.md); decisions about single features
-(folders, the clock face, the weather screen …) are under "Product decisions" in [AGENTS.md](AGENTS.md).
+(folders, the clock face, the weather screen …) are under "Product decisions" in [DEVELOPMENT.md](DEVELOPMENT.md).
 This file covers what holds for all of them.
 
 ## The idea
@@ -37,7 +37,7 @@ This file covers what holds for all of them.
 - **Surfaces are rounded.** Settings sections are cards with 24 dp corners. New surfaces use Material 3
   shapes, never sharp corners.
 - **Shadows** use `Modifier.dropShadow`. Never use `graphicsLayer { shadowElevation }` on a tile shape:
-  concave shapes hang the render thread (see "Known pitfalls" in AGENTS.md).
+  concave shapes hang the render thread (see "Known pitfalls" in DEVELOPMENT.md).
 
 ## Motion
 
@@ -115,7 +115,7 @@ asking for a review.
 - **Update everything that describes what you changed:**
   - the page summary on the main settings screen (the Tiles page summary didn't mention color);
   - supporting text;
-  - the feature's entry under "Product decisions" in AGENTS.md;
+  - the feature's entry under "Product decisions" in DEVELOPMENT.md;
   - at release, the changelog.
 
   The code side of this (comments a change makes stale, tests that only repeat existing ones) is in

@@ -1,7 +1,7 @@
 # Code style and quality rules
 
-How Tessera's code is written. These rules apply to every change, whether a person or an AI agent
-makes it. [AGENTS.md](AGENTS.md) covers the rest of the workflow: the project, its layout, building,
+How Tessera's code is written. These rules apply to every change, whoever
+makes it. [DEVELOPMENT.md](DEVELOPMENT.md) covers the rest of the workflow: the project, its layout, building,
 testing on a device and git.
 
 Rules marked **(checked)** are enforced: `./gradlew spotlessCheck` runs ktlint with the Compose rules
