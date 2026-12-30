@@ -23,6 +23,14 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- Optional: the next event on the calendar tile. Requested when the user turns that on. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
+    <!-- Optional (Experimental): screen time on tiles. The user grants it on a system screen. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Lets the app list open the system uninstall dialog. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
@@ -59,6 +67,10 @@
         </intent>
         <intent>
             <action android:name="android.settings.SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="time/epoch" />
         </intent>
         <!-- Icon packs: the actions other launchers' packs declare, so they can be listed. -->
         <intent>

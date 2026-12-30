@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
+import android.Manifest
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -11,12 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
+import me.ax4w.tessera.calendar.hasCalendarPermission
 import me.ax4w.tessera.photos.PhotoSource
 
 /**
@@ -51,7 +54,24 @@ internal fun LiveTileSettingsScreen(onBack: () -> Unit, onChoosePhotoFolder: () 
             checked = settings.liveMedia,
             onCheckedChange = viewModel::setLiveMedia,
         )
+        if (settings.liveMedia) {
+            SwitchSettingItem(
+                title = stringResource(R.string.media_buttons),
+                supportingText = stringResource(R.string.media_buttons_summary),
+                checked = settings.mediaButtons,
+                onCheckedChange = viewModel::setMediaButtons,
+            )
+        }
         NotificationAccessItems(needed = settings.liveMedia)
+        val context = LocalContext.current
+        PermissionSwitchItem(
+            title = stringResource(R.string.live_calendar),
+            supportingText = stringResource(R.string.live_calendar_summary),
+            permission = Manifest.permission.READ_CALENDAR,
+            isGranted = { context.hasCalendarPermission() },
+            checked = settings.liveCalendar,
+            onCheckedChange = viewModel::setLiveCalendar,
+        )
         SwitchSettingItem(
             title = stringResource(R.string.settings_live_weather),
             supportingText = stringResource(R.string.settings_live_weather_summary),
@@ -80,6 +100,26 @@ internal fun NotificationSettingsScreen(onBack: () -> Unit) {
             onSelect = viewModel::setNotificationDisplay,
             label = { stringResource(it.labelRes()) },
         )
+        if (settings.notificationDisplay == NotificationDisplay.Previews) {
+            SwitchSettingItem(
+                title = stringResource(R.string.sender_photos),
+                supportingText = stringResource(R.string.sender_photos_summary),
+                checked = settings.senderPhotos,
+                onCheckedChange = viewModel::setSenderPhotos,
+            )
+            SwitchSettingItem(
+                title = stringResource(R.string.message_lists),
+                supportingText = stringResource(R.string.message_lists_summary),
+                checked = settings.messageLists,
+                onCheckedChange = viewModel::setMessageLists,
+            )
+            SwitchSettingItem(
+                title = stringResource(R.string.notification_pictures),
+                supportingText = stringResource(R.string.notification_pictures_summary),
+                checked = settings.notificationPictures,
+                onCheckedChange = viewModel::setNotificationPictures,
+            )
+        }
         if (settings.notificationDisplay != NotificationDisplay.Off) {
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             SingleChoiceSettingItem(

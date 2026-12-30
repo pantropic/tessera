@@ -7,6 +7,7 @@ import android.content.pm.ResolveInfo
 import android.os.Build
 import android.provider.AlarmClock
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.core.net.toUri
 
 /**
@@ -54,6 +55,15 @@ class DefaultHandlers(private val packageManager: PackageManager) {
 
         /** Intent for showing the alarms, whose default handler is the clock app. */
         fun clockIntent(): Intent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+
+        /** Intents for opening the calendar; apps handle one or both. */
+        fun calendarIntents(): List<Intent> = listOf(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
+            Intent(Intent.ACTION_VIEW).setDataAndType("content://com.android.calendar/time/0".toUri(), "time/epoch"),
+        )
+
+        /** Intent for the system settings. */
+        fun settingsIntent(): Intent = Intent(Settings.ACTION_SETTINGS)
 
         /** Intent for viewing an image, whose default handler is the gallery app. */
         fun imageViewIntent(): Intent =

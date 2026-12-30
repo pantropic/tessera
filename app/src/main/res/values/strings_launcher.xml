@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_apps_title">Add apps to home screen</string>
+    <string name="add_apps_summary">Pick several apps at once; resize them later</string>
+    <string name="add_apps_confirm">Add (%1$d)</string>
+    <string name="settings_solid_colors">Solid colors</string>
+    <string name="settings_solid_colors_summary">Opaque tiles and filled app list icons</string>
+    <string name="settings_list_colors">App list icon colors</string>
+    <string name="settings_home_search">Floating search</string>
+    <string name="settings_home_search_off">Off</string>
+    <string name="settings_home_search_off_summary">Nothing floats on the home screen</string>
+    <string name="settings_home_search_bar">Bar</string>
+    <string name="settings_home_search_bar_summary">A search bar floats at the bottom</string>
+    <string name="settings_home_search_left">Left</string>
+    <string name="settings_home_search_left_summary">A search button floats at the bottom left</string>
+    <string name="settings_home_search_right">Right</string>
+    <string name="settings_home_search_right_summary">A search button floats at the bottom right</string>
+    <string name="settings_search_bar_style">Search bar look</string>
+    <string name="settings_search_bar_frosted">Grey</string>
+    <string name="settings_search_bar_tinted">Frosted</string>
+    <string name="settings_search_bar_solid">Solid</string>
+    <string name="settings_search_bar_own_color">My own search bar color</string>
+    <string name="settings_search_bar_color">Search bar color</string>
+</resources>

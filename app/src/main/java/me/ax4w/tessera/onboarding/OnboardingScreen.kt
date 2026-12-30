@@ -65,6 +65,7 @@ import me.ax4w.tessera.notifications.rememberMayHaveRestrictedSettings
 import me.ax4w.tessera.photos.PhotoAccess
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.settingsViewModel
+import me.ax4w.tessera.ui.AddAppsDialog
 import me.ax4w.tessera.ui.SystemBarIconsEffect
 import me.ax4w.tessera.ui.appContainer
 import me.ax4w.tessera.ui.startActivitySafely
@@ -209,6 +210,7 @@ private fun ExtrasStep(onDone: () -> Unit) {
         locationGranted = true
     }
     val requestPhotos = rememberPhotoAccessRequest()
+    var addingApps by rememberSaveable { mutableStateOf(false) }
     val mayHaveRestrictedSettings = rememberMayHaveRestrictedSettings()
 
     StepFrame(
@@ -260,8 +262,13 @@ private fun ExtrasStep(onDone: () -> Unit) {
                 onRequest = requestPhotos,
             )
         }
+        Spacer(Modifier.height(12.dp))
+        FilledTonalButton(onClick = { addingApps = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.add_apps_title), textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.height(16.dp))
     }
+    if (addingApps) AddAppsDialog(onAdd = settings::addApps, onDismiss = { addingApps = false })
 }
 
 /**

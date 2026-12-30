@@ -22,8 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -73,6 +75,7 @@ internal fun ResizeFrame(
     val resize by rememberUpdatedState(onResize)
     val active by rememberUpdatedState(onActiveChange)
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val haptics = LocalHapticFeedback.current
     Box(modifier.fillMaxSize().padding(overflow)) {
         Box(Modifier.fillMaxSize().border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)))
         for (edge in Edge.entries) {
@@ -97,6 +100,7 @@ internal fun ResizeFrame(
                                 val next = TileSpan(columns.coerceIn(1, gridColumns), rows.coerceIn(1, MAX_SPAN_ROWS))
                                 if (next != last) {
                                     last = next
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                     resize(next)
                                 }
                             }

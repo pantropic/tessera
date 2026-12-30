@@ -38,7 +38,7 @@ fun FolderApp.tileId(folderTileId: String): String = when (val kind = kind) {
 
 /** The child as the app or shortcut tile it is drawn and launched as. */
 fun FolderApp.toTile(folderTileId: String): Tile =
-    Tile(tileId(folderTileId), kind, size, photoSlideshow = photoSlideshow, clockFace = clockFace)
+    Tile(tileId(folderTileId), kind, size, photoSlideshow = photoSlideshow, clockFace = clockFace, color = color)
 
 /** Whether both tiles open the same thing. A shortcut's stored label does not matter: it may have changed since. */
 private fun TileKind.opensSameAs(other: TileKind): Boolean =
@@ -57,7 +57,7 @@ internal fun List<Tile>.hasPinned(kind: TileKind): Boolean =
 
 /**
  * The tile as a folder child, or null if its kind cannot go into folders: its size is clamped to small
- * or medium, its slideshow and clock choices kept, and its grid position, size and shape ([gridIndex]
+ * or medium, its slideshow, clock and color choices kept, and its grid position, size and shape ([gridIndex]
  * is its index in the list it was taken from)
  * remembered as the child's [FolderApp.origin].
  */
@@ -69,6 +69,7 @@ private fun Tile.asFolderApp(gridIndex: Int): FolderApp? {
         photoSlideshow = photoSlideshow,
         origin = GridOrigin(gridIndex, size, shape),
         clockFace = clockFace,
+        color = color,
     )
 }
 

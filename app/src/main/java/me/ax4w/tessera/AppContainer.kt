@@ -5,21 +5,28 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import me.ax4w.tessera.apps.AppRepository
 import me.ax4w.tessera.apps.DefaultHandlers
 import me.ax4w.tessera.apps.HandlerApps
 import me.ax4w.tessera.backup.BackupRepository
+import me.ax4w.tessera.calendar.CalendarRepository
 import me.ax4w.tessera.clock.ClockRepository
 import me.ax4w.tessera.iconpacks.IconStyleSync
+import me.ax4w.tessera.live.CalendarFace
 import me.ax4w.tessera.live.ClockLiveSource
 import me.ax4w.tessera.live.CompositeLiveSource
 import me.ax4w.tessera.live.FolderLiveSource
+import me.ax4w.tessera.live.HandlerLiveSource
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.MediaLiveSource
 import me.ax4w.tessera.live.NotificationLiveSource
 import me.ax4w.tessera.live.PhotoLiveSource
+import me.ax4w.tessera.live.ScreenTimeLiveSource
 import me.ax4w.tessera.live.WeatherLiveSource
 import me.ax4w.tessera.lockscreen.LockScreenPicture
 import me.ax4w.tessera.media.MediaSessionRepository
@@ -29,8 +36,10 @@ import me.ax4w.tessera.notifications.NotificationRepository
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.settings.SettingsRepository
+import me.ax4w.tessera.stats.StatsRepository
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
+import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.weather.WeatherRepository
 import me.ax4w.tessera.widgets.WidgetHost
 
@@ -104,6 +113,21 @@ class AppContainer(private val context: Context) {
     /** Default and installed clock apps, which decide the tiles that show the time. */
     val clockApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.clockIntent()) }
 
+    /** Calendar apps, whose tiles can show the date and the next event. */
+    val calendarApps: HandlerApps by lazy {
+        val (main, view) = DefaultHandlers.calendarIntents()
+        HandlerApps(DefaultHandlers(context.packageManager), main, view)
+    }
+
+    /** The system settings, whose tile can show battery and storage. */
+    val settingsApps: HandlerApps by lazy { HandlerApps(DefaultHandlers(context.packageManager), DefaultHandlers.settingsIntent()) }
+
+    /** The next event for calendar tiles. */
+    val calendarRepository: CalendarRepository by lazy { CalendarRepository(context, clockRepository.reading) }
+
+    /** Battery, storage and app usage for tiles. */
+    val statsRepository: StatsRepository by lazy { StatsRepository(context, clockRepository.reading, applicationScope) }
+
     /** The time and next alarm for clock faces; read only while a clock tile is on screen. */
     val clockRepository: ClockRepository by lazy { ClockRepository(context, applicationScope) }
 
@@ -121,17 +145,30 @@ class AppContainer(private val context: Context) {
      * notification faces wherever the faces are arranged (see [me.ax4w.tessera.live.FaceStack.of]).
      */
     val liveSource: LiveSource by lazy {
+        // One reading shared by all tiles: each of them asks several sources, and reading the settings means decoding them all.
         val settings = settingsRepository.settings
+            .distinctUntilChanged()
+            .shareIn(applicationScope, SharingStarted.WhileSubscribed(SETTINGS_KEEP_MILLIS), replay = 1)
         val tileSources = CompositeLiveSource(
             listOf(
                 WeatherLiveSource(weatherRepository, settings),
                 ClockLiveSource(clockApps, clockRepository.reading),
+                HandlerLiveSource(calendarApps, settings, { it.liveCalendar }) {
+                    calendarRepository.reading.map { (now, event) -> listOf(CalendarFace(now, event)) }
+                },
                 NotificationLiveSource(notificationRepository.notifications, settings),
-                MediaLiveSource(mediaSessionRepository.nowPlaying, settings),
+                MediaLiveSource(mediaSessionRepository.nowPlaying, settings, mediaSessionRepository.paused),
                 PhotoLiveSource(photoRepository, galleryApps, settings),
+                HandlerLiveSource(settingsApps, settings, { it.deviceStats }) { tile ->
+                    statsRepository.device.map { listOf(it) }.takeUnless { tile.size == TileSize.Small } ?: flowOf(emptyList())
+                },
+                ScreenTimeLiveSource(statsRepository.usage, settings),
             ),
         )
         // Folders summarize their apps, so they sit on top of the sources that serve single tiles.
         CompositeLiveSource(listOf(tileSources, FolderLiveSource(tileSources)))
     }
 }
+
+/** How long the live tiles' settings stay read after the last tile left the screen. */
+private const val SETTINGS_KEEP_MILLIS = 5_000L

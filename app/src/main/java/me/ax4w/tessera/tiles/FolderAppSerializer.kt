@@ -24,6 +24,7 @@ private data class StoredFolderApp(
     val origin: GridOrigin? = null,
     val clockFace: Boolean? = null,
     val shortcut: TileKind.Shortcut? = null,
+    val color: TileColorChoice? = null,
 )
 
 /**
@@ -38,12 +39,12 @@ internal object FolderAppSerializer : KSerializer<FolderApp> {
 
     override fun serialize(encoder: Encoder, value: FolderApp) = encoder.encodeSerializableValue(
         stored,
-        StoredFolderApp(value.app, value.size, value.photoSlideshow, value.origin, value.clockFace, value.shortcut),
+        StoredFolderApp(value.app, value.size, value.photoSlideshow, value.origin, value.clockFace, value.shortcut, value.color),
     )
 
     override fun deserialize(decoder: Decoder): FolderApp {
         val child = decoder.decodeSerializableValue(stored)
         val kind = child.shortcut ?: child.app?.let(TileKind::App) ?: throw SerializationException("Folder child without app or shortcut")
-        return FolderApp(kind, child.size, child.photoSlideshow, child.origin, child.clockFace)
+        return FolderApp(kind, child.size, child.photoSlideshow, child.origin, child.clockFace, child.color)
     }
 }

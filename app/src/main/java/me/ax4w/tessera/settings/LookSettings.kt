@@ -4,12 +4,16 @@ package me.ax4w.tessera.settings
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.HiddenApps
+import me.ax4w.tessera.ui.AddAppsDialog
 
 /** Granularity of the wallpaper dim slider, in percent. */
 private const val WALLPAPER_DIM_STEP_PERCENT = 5
@@ -62,6 +66,13 @@ internal fun ColorSettingsScreen(onBack: () -> Unit, onChooseColorTheme: () -> U
                 glyph = { TileColorSwatch(it) },
             )
         }
+        SwitchSettingItem(
+            title = stringResource(R.string.settings_solid_colors),
+            supportingText = stringResource(R.string.settings_solid_colors_summary),
+            checked = settings.solidColors,
+            onCheckedChange = viewModel::setSolidColors,
+        )
+        if (settings.homeSearch != HomeSearch.Off) SearchBarColorItems(settings, viewModel)
         NavigationSettingItem(
             title = stringResource(R.string.music_colors),
             supportingText = stringResource(if (settings.musicColors) R.string.music_colors_on else R.string.music_colors_off),
@@ -131,7 +142,14 @@ internal fun BackgroundSettingsScreen(onBack: () -> Unit) {
 internal fun TileSettingsScreen(onBack: () -> Unit) {
     val viewModel = settingsViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var addingApps by rememberSaveable { mutableStateOf(false) }
+    if (addingApps) AddAppsDialog(onAdd = viewModel::addApps, onDismiss = { addingApps = false })
     SettingsTopicScreen(SettingsPage.Tiles, onBack) {
+        NavigationSettingItem(
+            title = stringResource(R.string.add_apps_title),
+            supportingText = stringResource(R.string.add_apps_summary),
+            onClick = { addingApps = true },
+        )
         SingleChoiceSettingItem(
             title = stringResource(R.string.settings_tiles_per_row),
             supportingText = stringResource(R.string.settings_tiles_per_row_summary),
@@ -215,6 +233,14 @@ internal fun StartButtonSettingsScreen(onBack: () -> Unit) {
             checked = settings.showSearchButton,
             onCheckedChange = viewModel::setShowSearchButton,
         )
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_home_search),
+            supportingText = stringResource(settings.homeSearch.summaryRes()),
+            options = HomeSearch.entries,
+            selected = settings.homeSearch,
+            onSelect = viewModel::setHomeSearch,
+            label = { stringResource(it.labelRes()) },
+        )
         SwitchSettingItem(
             title = stringResource(R.string.settings_show_all_apps_button),
             supportingText = stringResource(R.string.settings_show_all_apps_button_summary),
@@ -280,6 +306,16 @@ internal fun AppListSettingsScreen(onBack: () -> Unit, onOpenHiddenApps: () -> U
             checked = settings.webSearch,
             onCheckedChange = viewModel::setWebSearch,
         )
+        SingleChoiceSettingItem(
+            title = stringResource(R.string.settings_list_colors),
+            options = TileColorSource.entries,
+            selected = settings.listColorSource,
+            onSelect = viewModel::setListColorSource,
+            label = { stringResource(it.labelRes()) },
+        )
+        if (settings.listColorSource == TileColorSource.Custom) {
+            CustomTileColorsItem(settings.listColors, viewModel::setListColors)
+        }
         SwitchSettingItem(
             title = stringResource(R.string.settings_drawer_grid),
             supportingText = stringResource(R.string.settings_drawer_grid_summary),

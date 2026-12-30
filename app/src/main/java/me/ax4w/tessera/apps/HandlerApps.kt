@@ -42,8 +42,9 @@ data class HandlerInfo(
  *
  * @param handlers resolves the apps that handle the intent.
  * @param intent the intent, such as [DefaultHandlers.imageViewIntent].
+ * @param alternatives further intents whose handlers count too.
  */
-class HandlerApps(private val handlers: DefaultHandlers, private val intent: Intent) {
+class HandlerApps(private val handlers: DefaultHandlers, private val intent: Intent, private vararg val alternatives: Intent) {
 
     private val _info = MutableStateFlow(HandlerInfo())
 
@@ -53,7 +54,7 @@ class HandlerApps(private val handlers: DefaultHandlers, private val intent: Int
     /** Looks the handling apps up again, off the main thread. */
     suspend fun refresh() {
         _info.value = withContext(Dispatchers.IO) {
-            HandlerInfo(handlers.defaultPackage(intent), handlers.handlerPackages(intent))
+            HandlerInfo(handlers.defaultPackage(intent), (alternatives.toList() + intent).flatMapTo(HashSet(), handlers::handlerPackages))
         }
     }
 }

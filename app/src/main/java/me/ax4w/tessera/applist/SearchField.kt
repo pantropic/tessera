@@ -24,6 +24,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 
+private const val HINT_ALPHA = 0.75f
+
 /**
  * Rounded Material 3 search field with a leading search icon and a clear button.
  *
@@ -45,8 +47,10 @@ fun AppSearchField(
     modifier: Modifier = Modifier,
     hint: String = stringResource(R.string.applist_search_hint),
     stretch: (barHeightPx: Float) -> Float = { 0f },
+    colors: SearchBarColors? = null,
 ) {
-    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val container = colors?.container ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = colors?.content ?: MaterialTheme.colorScheme.onSurface
     val shape = RoundedCornerShape(28.dp)
     // The pill is drawn here rather than by the TextField, so it can stretch beyond the field's
     // bounds while the field itself (and its text) only moves down to stay centered.
@@ -81,6 +85,15 @@ fun AppSearchField(
             unfocusedContainerColor = Color.Transparent,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
+            focusedTextColor = content,
+            unfocusedTextColor = content,
+            cursorColor = content,
+            focusedPlaceholderColor = content.copy(alpha = HINT_ALPHA),
+            unfocusedPlaceholderColor = content.copy(alpha = HINT_ALPHA),
+            focusedLeadingIconColor = content,
+            unfocusedLeadingIconColor = content,
+            focusedTrailingIconColor = content,
+            unfocusedTrailingIconColor = content,
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { onGo() }),

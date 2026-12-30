@@ -84,6 +84,22 @@ class MediaSessionRepository(
      */
     val nowPlaying: StateFlow<Map<String, NowPlaying>> = state.asStateFlow()
 
+    private val pausedState = MutableStateFlow<Map<String, NowPlaying>>(emptyMap())
+
+    /** The apps with a cover that were paused while someone watched, so a tile's play button stays in reach. */
+    val paused: StateFlow<Map<String, NowPlaying>> = pausedState.asStateFlow()
+
+    /** Asks the player of [packageName] to do [command]. Call on the main thread. */
+    fun control(packageName: String, command: MediaCommand) {
+        val session = sessions.firstOrNull { it.controller.packageName == packageName && (it.playing || it.paused) } ?: return
+        val controls = session.controller.transportControls
+        when (command) {
+            MediaCommand.Previous -> controls.skipToPrevious()
+            MediaCommand.Next -> controls.skipToNext()
+            MediaCommand.PlayPause -> if (session.playing) controls.pause() else controls.play()
+        }
+    }
+
     /**
      * Follows the media sessions while [access] is granted and something watches, until [scope] ends. Runs
      * on the main thread, where the system delivers session callbacks and where all state lives.
@@ -101,7 +117,10 @@ class MediaSessionRepository(
             combine(access.granted, watched) { granted, isWatched -> granted to isWatched }
                 .distinctUntilChanged()
                 .collectLatest { (granted, isWatched) ->
-                    if (!granted) state.value = emptyMap()
+                    if (!granted) {
+                        state.value = emptyMap()
+                        pausedState.value = emptyMap()
+                    }
                     if (granted && isWatched) {
                         try {
                             listen()
@@ -129,6 +148,7 @@ class MediaSessionRepository(
         manager.removeOnActiveSessionsChangedListener(sessionsListener)
         sessions.forEach { it.release() }
         sessions.clear()
+        pausedState.value = emptyMap()
     }
 
     /**
@@ -149,12 +169,17 @@ class MediaSessionRepository(
 
     /** Recomputes [nowPlaying] from what the followed sessions last reported; no calls to the apps. */
     private fun publish() {
-        state.value = sessions
-            .filter { it.playing }
+        state.value = coversOf { it.playing }
+        pausedState.value = coversOf { it.paused }
+    }
+
+    /** The covers of the followed sessions that match [included], by package. */
+    private fun coversOf(included: (FollowedSession) -> Boolean): Map<String, NowPlaying> =
+        sessions
+            .filter(included)
             .mapNotNull { session -> session.cover?.let { session.controller.packageName to it } }
             .distinctBy { it.first }
             .toMap()
-    }
 
     /**
      * One followed session: its playback state and cover as its callbacks last reported them, read once
@@ -163,6 +188,10 @@ class MediaSessionRepository(
     private inner class FollowedSession(val controller: MediaController) : MediaController.Callback() {
         /** Whether it plays, or is on the way to the next sound ([isNowPlayingState]). */
         var playing = isNowPlayingState(controller.playbackState?.state)
+            private set
+
+        /** Whether it was paused since it is followed. */
+        var paused = false
             private set
 
         /** Its item's cover, scaled down, or null if it has none. */
@@ -194,8 +223,10 @@ class MediaSessionRepository(
 
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             val now = isNowPlayingState(state?.state)
-            if (now == playing) return
+            val pausedNow = !now && state?.state == PlaybackState.STATE_PAUSED && (playing || paused)
+            if (now == playing && pausedNow == paused) return
             playing = now
+            paused = pausedNow
             publish()
         }
 

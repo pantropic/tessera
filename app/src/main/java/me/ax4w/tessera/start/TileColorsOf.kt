@@ -13,6 +13,7 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePaint
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.appContainer
+import me.ax4w.tessera.ui.components.readableOn
 
 /** The background and content colors [tile] is drawn with. */
 @Composable
@@ -27,7 +28,7 @@ internal fun tileColors(tile: StartTileUi): TileColors = when (val paint = tile.
 private fun appColors(tile: StartTileUi): TileColors {
     val app = (tile.tile.kind as? TileKind.App)?.app ?: return tile.colorRole.colors()
     val loader = appContainer().appRepository.icons
-    val brand by produceState<Int?>(null, app) { value = loader.brandColor(app) }
+    val brand by produceState(loader.cachedBrandColor(app), app) { value = loader.brandColor(app) }
     val color = brand?.let { Color(it) } ?: return tile.colorRole.colors()
     val scheme = MaterialTheme.colorScheme
     return if (scheme.surface.luminance() < DARK_SURFACE) {
@@ -39,8 +40,5 @@ private fun appColors(tile: StartTileUi): TileColors {
     }
 }
 
-private fun readableOn(background: Color): Color = if (background.luminance() > LIGHT_BACKGROUND) Color.Black else Color.White
-
-private const val LIGHT_BACKGROUND = 0.5f
 private const val DARK_SURFACE = 0.5f
 private const val MIN_GLYPH_LUMINANCE = 0.25f

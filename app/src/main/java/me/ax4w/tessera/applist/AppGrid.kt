@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
-import me.ax4w.tessera.ui.components.AppIcon
+import me.ax4w.tessera.ui.components.ListAppIcon
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 
@@ -114,8 +114,7 @@ private fun GridEntry(entry: ListEntry, grid: DrawerGrid, pinned: Boolean, actio
         ) {
             Box(Modifier.launchAnchor(anchor).size(grid.iconSizeDp.dp), contentAlignment = Alignment.Center) {
                 when (entry) {
-                    is ListEntry.App ->
-                        AppIcon(entry.app.key, tint = MaterialTheme.colorScheme.primary, size = grid.iconSizeDp.dp)
+                    is ListEntry.App -> ListAppIcon(entry.app.key, size = grid.iconSizeDp.dp)
                     is ListEntry.OwnTile -> Box(
                         Modifier
                             .size(grid.iconSizeDp.dp)

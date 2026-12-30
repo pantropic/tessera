@@ -55,6 +55,14 @@ class TileRepository(context: Context) {
         if (tiles.hasPinned(kind)) tiles else tiles + newTile(newId(), kind, size)
     }
 
+    /** Pins each of [apps] as a medium tile at the end, skipping those already on the home screen. */
+    suspend fun pinApps(apps: List<AppKey>) = edit { tiles ->
+        apps.distinct().fold(tiles) { all, app ->
+            val kind = TileKind.App(app)
+            if (all.hasPinned(kind)) all else all + newTile(newId(), kind, TileSize.Medium)
+        }
+    }
+
     /**
      * Adds an empty widget slot at the end of the start screen. Unlike [pin] this can be done any
      * number of times: every slot gets its own id.

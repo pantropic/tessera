@@ -2,6 +2,7 @@
 package me.ax4w.tessera.notifications
 
 import android.app.NotificationManager
+import android.graphics.drawable.Icon
 
 /*
  * Which notifications a tile may show, and what it shows of them. These are pure functions over
@@ -28,6 +29,11 @@ private const val BADGE_OVERFLOW = 100
  * @property lastMessage the text of the newest message of a messaging notification.
  * @property title the notification's title.
  * @property text the notification's text, the expanded one if it has both.
+ * @property messages the newest messages of a messaging notification, oldest first.
+ * @property photo the sender's or caller's picture.
+ * @property picture the big picture the notification shows.
+ * @property shortcutId the app shortcut of the chat it belongs to.
+ * @property progress set for something ongoing worth following.
  */
 data class RawNotification(
     val packageName: String,
@@ -42,7 +48,26 @@ data class RawNotification(
     val lastMessage: String? = null,
     val title: String? = null,
     val text: String? = null,
+    val messages: List<ChatLine> = emptyList(),
+    val photo: Icon? = null,
+    val picture: Icon? = null,
+    val shortcutId: String? = null,
+    val progress: LiveProgress? = null,
 )
+
+/** One message of a chat; [sender] is null for the user's own. */
+data class ChatLine(val sender: String?, val text: String)
+
+/**
+ * How far something ongoing is, such as a download, a ride or a timer.
+ *
+ * @property fraction from 0 to 1, or null if the app doesn't say.
+ * @property timeBase the moment a running timer counts from, or to if [countsDown]; null without one.
+ */
+data class LiveProgress(val fraction: Float?, val timeBase: Long? = null, val countsDown: Boolean = false)
+
+/** What to read of notifications beyond their titles and texts, as each costs memory or updates. */
+data class NotificationExtras(val photos: Boolean = false, val pictures: Boolean = false, val progress: Boolean = false)
 
 /**
  * A notification as a tile shows it.
@@ -51,14 +76,26 @@ data class RawNotification(
  * @property text the message or text; null if it has none or the system flagged it as sensitive.
  * @property postTime when it was posted, in epoch milliseconds.
  */
-data class AppNotification(val title: String?, val text: String?, val postTime: Long)
+data class AppNotification(
+    val title: String?,
+    val text: String?,
+    val postTime: Long,
+    val messages: List<ChatLine> = emptyList(),
+    val photo: Icon? = null,
+    val picture: Icon? = null,
+    val shortcutId: String? = null,
+)
+
+/** Something ongoing in an app, as its tile shows it. */
+data class OngoingNotification(val title: String?, val text: String?, val progress: LiveProgress)
 
 /**
  * The notifications of one app that a tile may show.
  *
  * @property items newest first.
+ * @property ongoing the newest ongoing notification with progress, which doesn't count; null without one.
  */
-data class AppNotifications(val items: List<AppNotification>) {
+data class AppNotifications(val items: List<AppNotification>, val ongoing: OngoingNotification? = null) {
 
     /** How many notifications the app has; each chat of a messaging app counts once. */
     val count: Int get() = items.size
@@ -77,15 +114,38 @@ fun RawNotification.toAppNotification(): AppNotification? {
     val shownTitle = firstNotBlank(conversationTitle, lastSender, title)
     val shownText = firstNotBlank(lastMessage, text).takeUnless { isSensitive }
     if (shownTitle == null && shownText == null) return null
-    return AppNotification(shownTitle, shownText, postTime)
+    return AppNotification(
+        title = shownTitle,
+        text = shownText,
+        postTime = postTime,
+        messages = if (isSensitive) emptyList() else messages,
+        photo = photo,
+        picture = picture.takeUnless { isSensitive },
+        shortcutId = shortcutId,
+    )
+}
+
+/** This notification as progress on a tile, or null if it isn't an ongoing one with something to follow. */
+fun RawNotification.toOngoing(): OngoingNotification? {
+    val shown = progress ?: return null
+    if (!isOngoing || isGroupSummary || isSecret || isSensitive || importance < NotificationManager.IMPORTANCE_LOW) return null
+    val shownTitle = firstNotBlank(title)
+    val shownText = firstNotBlank(text)
+    if (shownTitle == null && shownText == null) return null
+    return OngoingNotification(shownTitle, shownText, shown)
 }
 
 /** Groups [notifications] by package after filtering them with [toAppNotification], newest first. */
 fun groupNotifications(notifications: List<RawNotification>): Map<String, AppNotifications> =
     notifications
-        .mapNotNull { raw -> raw.toAppNotification()?.let { raw.packageName to it } }
-        .groupBy({ it.first }, { it.second })
-        .mapValues { (_, items) -> AppNotifications(items.sortedByDescending { it.postTime }) }
+        .groupBy { it.packageName }
+        .mapValues { (_, raws) ->
+            AppNotifications(
+                items = raws.mapNotNull { it.toAppNotification() }.sortedByDescending { it.postTime },
+                ongoing = raws.sortedByDescending { it.postTime }.firstNotNullOfOrNull { it.toOngoing() },
+            )
+        }
+        .filterValues { it.items.isNotEmpty() || it.ongoing != null }
 
 /** The text of a count badge: the number, or "99+" from 100 on. */
 fun formatBadgeCount(count: Int): String = if (count >= BADGE_OVERFLOW) "99+" else count.toString()

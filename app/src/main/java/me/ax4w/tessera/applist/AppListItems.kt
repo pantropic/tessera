@@ -73,7 +73,7 @@ import me.ax4w.tessera.apps.AppShortcut
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.ui.LaunchAnchor
 import me.ax4w.tessera.ui.LaunchSource
-import me.ax4w.tessera.ui.components.AppIcon
+import me.ax4w.tessera.ui.components.ListAppIcon
 import me.ax4w.tessera.ui.launchAnchor
 import me.ax4w.tessera.ui.rememberLaunchAnchor
 
@@ -414,7 +414,7 @@ internal fun RowScope.IconAndLabel(icon: @Composable () -> Unit, label: String, 
 @Composable
 internal fun EntryIcon(entry: ListEntry) {
     when (entry) {
-        is ListEntry.App -> AppIcon(entry.app.key, tint = MaterialTheme.colorScheme.primary, size = APP_ICON_SIZE)
+        is ListEntry.App -> ListAppIcon(entry.app.key, size = APP_ICON_SIZE)
         is ListEntry.OwnTile -> GlyphCircle(entry.tile.icon)
     }
 }

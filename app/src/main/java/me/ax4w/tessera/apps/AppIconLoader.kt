@@ -170,17 +170,27 @@ class AppIconLoader internal constructor(
         }
     }
 
+    /** The brand colors read so far; [NO_BRAND_COLOR] for icons without one, so they aren't read again. */
     private val brandColors = ConcurrentHashMap<AppKey, Int>()
 
-    /** The main color of the app [key]'s own icon, or null if it can't be read. */
-    suspend fun brandColor(key: AppKey): Int? = brandColors[key] ?: withContext(Dispatchers.IO) {
-        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext null
+    /** The [brandColor] of [key] if it was read before, else null. */
+    fun cachedBrandColor(key: AppKey): Int? = brandColors[key]?.takeIf { it != NO_BRAND_COLOR }
+
+    /** The main color of the app [key]'s own icon, or null if it has none. */
+    suspend fun brandColor(key: AppKey): Int? {
+        if (!brandColors.containsKey(key)) {
+            withContext(Dispatchers.IO) { brandColors[key] = readBrandColor(key) ?: NO_BRAND_COLOR }
+        }
+        return cachedBrandColor(key)
+    }
+
+    private fun readBrandColor(key: AppKey): Int? {
+        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return null
         val intent = Intent(Intent.ACTION_MAIN).setComponent(key.component)
-        val icon = runCatching { launcherApps.resolveActivity(intent, user)?.getIcon(density) }.getOrNull()
-            ?: return@withContext null
+        val icon = runCatching { launcherApps.resolveActivity(intent, user)?.getIcon(density) }.getOrNull() ?: return null
         val bitmap = icon.toBitmap(BRAND_SAMPLE_PX, BRAND_SAMPLE_PX, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(BRAND_SAMPLE_PX * BRAND_SAMPLE_PX).also { bitmap.readPixels(it) }
-        SeedColors.fromPixels(pixels).firstOrNull()?.also { brandColors[key] = it }
+        return SeedColors.fromPixels(pixels).firstOrNull()
     }
 
     /** Drops every cached icon belonging to [packageName] (called on install/update/removal). */
@@ -338,5 +348,8 @@ class AppIconLoader internal constructor(
 
         /** Side of the small rendering the brand color is read from. */
         const val BRAND_SAMPLE_PX = 48
+
+        /** Transparent, which no brand color is. */
+        const val NO_BRAND_COLOR = 0
     }
 }

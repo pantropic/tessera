@@ -4,6 +4,7 @@ package me.ax4w.tessera.start
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -169,6 +170,7 @@ internal fun TileGrid(
     contentPadding: PaddingValues,
     slotOverflow: Dp,
     modifier: Modifier = Modifier,
+    instant: Boolean = false,
     panel: PanelSlot? = null,
     footer: (@Composable () -> Unit)? = null,
     tileContent: @Composable (StartTileUi, SlotModifiers) -> Unit,
@@ -190,8 +192,8 @@ internal fun TileGrid(
     val draggedId = dragState.tileId
     val lastDrop = dragState.lastDrop
     val tileMoveSpec = tileBounce.springOr(scheme.defaultSpatialSpec<Offset>())
-    val moveSpec = folderBounce?.takeIf { opening }?.folderSpring() ?: tileMoveSpec
-    val sizeSpec = tileBounce.springOr(scheme.defaultSpatialSpec<Size>())
+    val moveSpec = if (instant) snap() else folderBounce?.takeIf { opening }?.folderSpring() ?: tileMoveSpec
+    val sizeSpec = if (instant) snap() else tileBounce.springOr(scheme.defaultSpatialSpec<Size>())
     LaunchedEffect(panel != null) {
         if (panel != null) {
             retainer.alive = true
@@ -208,7 +210,7 @@ internal fun TileGrid(
     // grid, a resize) instead of jumping with it.
     val animatedGridHeight = if (footer != null) {
         val footerMotion = remember { Animatable(gridHeight) }
-        val footerSpec = scheme.fastSpatialSpec<Float>()
+        val footerSpec = remember(instant, scheme) { if (instant) snap<Float>() else scheme.fastSpatialSpec() }
         LaunchedEffect(gridHeight, footerSpec) {
             // The first real layout (tiles loaded after an empty start) places the controls directly.
             if (footerMotion.value <= 0f) footerMotion.snapTo(gridHeight) else footerMotion.animateTo(gridHeight, footerSpec)

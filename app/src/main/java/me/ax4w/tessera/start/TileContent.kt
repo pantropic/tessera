@@ -24,10 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.ax4w.tessera.R
+import me.ax4w.tessera.live.CalendarFace
 import me.ax4w.tessera.live.ClockFace
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.PhotoFace
+import me.ax4w.tessera.live.ProgressFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.settings.BadgeCorner
@@ -81,6 +83,8 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
             )
         }
         ?: faces.firstNotNullOfOrNull { it as? ClockFace }?.let { spokenClock(it) }
+        ?: faces.firstNotNullOfOrNull { it as? CalendarFace }?.event?.title
+        ?: faces.firstNotNullOfOrNull { it as? ProgressFace }?.ongoing?.let { listOfNotNull(it.title, it.text).joinToString(", ") }
         ?: tile.folder?.apps?.size?.let { pluralStringResource(R.plurals.folder_app_count, it, it) }
     val profile = tile.tile.kind.launchKey?.let { profileMarkOf(it) }?.let { stringResource(it.label) }
     val notifications = faces.filterIsInstance<NotificationBadge>().firstOrNull()?.count

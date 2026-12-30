@@ -75,8 +75,8 @@ with your phone's model and Android version.
 - **Pin an app:** swipe left to the app list, long-press the app, then tap **Pin**.
 - **Search:** swipe left to the app list and type. When the list is at the top, pull it down to open
   the keyboard.
-- **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the bar at
-  the bottom to resize the selected tile, change its shape or unpin it. For an app, its **⋮** button
+- **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the bar
+  beside it to resize the selected tile, change its shape or color, or unpin it. For an app, its **⋮** button
   renames the app or adds it to a folder. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
@@ -115,6 +115,8 @@ Every permission is optional. A tile that's missing its permission says so and l
 | Notification access | Notification counts and previews on tiles, and the cover of what's playing |
 | Photos | The slideshow on your gallery's tile. You can allow just selected photos. |
 | Approximate location | Local weather. You can pick a city by hand instead. |
+| Calendar | The next event on your calendar app's tile |
+| Usage access | Screen time on tiles (experimental) |
 | Internet | Fetching the weather. Nothing else is sent anywhere. |
 
 ## Building

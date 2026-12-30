@@ -76,8 +76,10 @@ fun AppIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
+    glyph: Boolean = false,
 ) {
-    IconImage(IconSubject.of(key), size, tint, modifier.size(size), mark = profileMarkOf(key))
+    val subject = if (glyph && key is AppKey) IconSubject.App(key, glyph = true) else IconSubject.of(key)
+    IconImage(subject, size, tint, modifier.size(size), mark = profileMarkOf(key))
 }
 
 /**
