@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.applist.AppListScreen
 import me.ax4w.tessera.applist.DrawerGrid
+import me.ax4w.tessera.applist.HomeSearchBar
+import me.ax4w.tessera.applist.searchBarColors
 import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.settings.BackgroundMode
 import me.ax4w.tessera.settings.settingsViewModel
@@ -41,6 +44,7 @@ import me.ax4w.tessera.ui.StatusBarScrim
 import me.ax4w.tessera.ui.SystemBarIconsEffect
 import me.ax4w.tessera.ui.WindowBlurBehindEffect
 import me.ax4w.tessera.ui.appContainer
+import me.ax4w.tessera.ui.components.ListIconStyle
 import me.ax4w.tessera.ui.rememberCrossWindowBlurEnabled
 import me.ax4w.tessera.ui.rememberWallpaperSupportsDarkText
 
@@ -70,8 +74,13 @@ fun HomeScreen(
     val onAppList = pagerState.currentPage == HomePage.AppList.ordinal
     val listSettled = pagerState.settledPage == HomePage.AppList.ordinal
     var searchRequested by remember { mutableStateOf(false) }
+    var searchFromBar by remember { mutableStateOf(false) }
+    var searchBarHidden by remember { mutableStateOf(false) }
     LaunchedEffect(listSettled) {
-        if (!listSettled) searchRequested = false
+        if (!listSettled) {
+            searchRequested = false
+            searchFromBar = false
+        }
     }
     // While tiles are being edited (and possibly dragged), swiping must not flip the page.
     var startEditing by remember { mutableStateOf(false) }
@@ -117,6 +126,10 @@ fun HomeScreen(
 
     val pageSwipeRelay = rememberPageSwipeRelay(pagerState)
 
+    val homeBar = settings.homeSearchBar && !startEditing
+    val barColors = searchBarColors(settings.searchBarStyle, settings.searchBarColor)
+    val barInFlight by remember(pagerState) { derivedStateOf { pagerProgress(pagerState) < 1f } }
+
     CompositionLocalProvider(
         LocalPageSwipeRelay provides pageSwipeRelay,
         LocalExpressiveMotion provides settings.expressiveMotion,
@@ -141,6 +154,8 @@ fun HomeScreen(
                             }
                         },
                         onEditModeChange = { startEditing = it },
+                        bottomBarRoom = if (settings.homeSearchBar) SEARCH_BAR_ROOM else 0.dp,
+                        onScrollDown = { searchBarHidden = it },
                     )
                     HomePage.AppList -> AppListScreen(
                         homeSignal = homeSignal,
@@ -148,7 +163,12 @@ fun HomeScreen(
                         // Settled, so the keyboard doesn't push the list around mid-swipe.
                         focusSearch = listSettled && (settings.searchOnOpen || searchRequested),
                         blurBehind = blur.appList,
-                        webSearch = settings.webSearch,
+                        // The home screen's bar searches apps and nothing else.
+                        webSearch = settings.webSearch && !searchFromBar,
+                        iconStyle = ListIconStyle(settings.listColorSource, settings.listColors, settings.solidColors),
+                        searchAtBottom = settings.appListSearchBottom,
+                        searchColors = barColors.takeIf { settings.homeSearchBar },
+                        searchAlpha = { if (homeBar && pagerProgress(pagerState) < 1f) 0f else 1f },
                         letterSlider = settings.letterSlider,
                         grid = DrawerGrid(settings.drawerColumns, settings.drawerIconSizeDp, settings.drawerLabels)
                             .takeIf { settings.appDrawerGrid },
@@ -160,6 +180,21 @@ fun HomeScreen(
                     )
                 }
             }
+            if (homeBar && barInFlight) {
+                HomeSearchBar(
+                    progress = { pagerProgress(pagerState) },
+                    hidden = searchBarHidden,
+                    toBottom = settings.appListSearchBottom,
+                    colors = barColors,
+                    onClick = {
+                        scope.launch {
+                            searchFromBar = true
+                            pagerState.animateScrollToPage(HomePage.AppList.ordinal)
+                            searchRequested = true
+                        }
+                    },
+                )
+            }
             // White icons over the wallpaper get a soft shadow behind them; it fades out as the
             // opaque app list slides in. A solid background needs none: the icons follow the theme.
             if (backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
@@ -168,6 +203,9 @@ fun HomeScreen(
         }
     }
 }
+
+/** Room the start screen leaves below its tiles for the floating search bar. */
+private val SEARCH_BAR_ROOM = 72.dp
 
 /**
  * How far the pager has moved towards the app list, from 0 (start screen) to 1 (app list), kept

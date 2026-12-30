@@ -70,6 +70,46 @@ class SettingsViewModel(
     /** Whether notification access is granted. */
     val notificationAccessGranted: StateFlow<Boolean> = access.granted
 
+    /** Stores solidColors. */
+    fun setSolidColors(value: Boolean) {
+        viewModelScope.launch { repository.setSolidColors(value) }
+    }
+
+    /** Stores appListSearchBottom. */
+    fun setAppListSearchBottom(value: Boolean) {
+        viewModelScope.launch { repository.setAppListSearchBottom(value) }
+    }
+
+    /** Stores homeSearchBar. */
+    fun setHomeSearchBar(value: Boolean) {
+        viewModelScope.launch { repository.setHomeSearchBar(value) }
+    }
+
+    /** Stores listColorSource. */
+    fun setListColorSource(value: TileColorSource) {
+        viewModelScope.launch { repository.setListColorSource(value) }
+    }
+
+    /** Stores listColors. */
+    fun setListColors(value: List<Int>) {
+        viewModelScope.launch { repository.setListColors(value) }
+    }
+
+    /** Stores searchBarStyle. */
+    fun setSearchBarStyle(value: SearchBarStyle) {
+        viewModelScope.launch { repository.setSearchBarStyle(value) }
+    }
+
+    /** Stores searchBarColor. */
+    fun setSearchBarColor(value: Int?) {
+        viewModelScope.launch { repository.setSearchBarColor(value) }
+    }
+
+    /** Adds a tile to the home screen for each of [apps] that isn't there yet. */
+    fun addApps(apps: List<AppKey>) {
+        viewModelScope.launch { tiles.pinApps(apps) }
+    }
+
     /** Sets light, dark or follow-device. */
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { repository.setThemeMode(mode) }

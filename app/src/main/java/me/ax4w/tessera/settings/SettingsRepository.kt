@@ -201,6 +201,41 @@ class SettingsRepository(context: Context) {
         store.edit { it[Keys.CUSTOM_TILE_COLORS] = colors.take(MAX_CUSTOM_TILE_COLORS).joinToString(",") }
     }
 
+    /** Stores solidColors. */
+    suspend fun setSolidColors(value: Boolean) {
+        store.edit { it[Keys.SOLID_COLORS] = value }
+    }
+
+    /** Stores appListSearchBottom. */
+    suspend fun setAppListSearchBottom(value: Boolean) {
+        store.edit { it[Keys.APP_LIST_SEARCH_BOTTOM] = value }
+    }
+
+    /** Stores homeSearchBar. */
+    suspend fun setHomeSearchBar(value: Boolean) {
+        store.edit { it[Keys.HOME_SEARCH_BAR] = value }
+    }
+
+    /** Sets where the app list's icon colors come from. */
+    suspend fun setListColorSource(source: TileColorSource) {
+        store.edit { it[Keys.LIST_COLOR_SOURCE] = source.name }
+    }
+
+    /** Stores the user's own app list icon colors. */
+    suspend fun setListColors(colors: List<Int>) {
+        store.edit { it[Keys.LIST_COLORS] = colors.take(MAX_CUSTOM_TILE_COLORS).joinToString(",") }
+    }
+
+    /** Sets how the search bar is filled. */
+    suspend fun setSearchBarStyle(style: SearchBarStyle) {
+        store.edit { it[Keys.SEARCH_BAR_STYLE] = style.name }
+    }
+
+    /** Sets the search bar's own color; null goes back to the theme's. */
+    suspend fun setSearchBarColor(color: Int?) {
+        store.edit { if (color == null) it.remove(Keys.SEARCH_BAR_COLOR) else it[Keys.SEARCH_BAR_COLOR] = color }
+    }
+
     /** Stores the app list's folders. */
     suspend fun setDrawerFolders(folders: List<DrawerFolder>) {
         store.edit { it[Keys.DRAWER_FOLDERS] = encodeDrawerFolders(folders) }
@@ -479,6 +514,16 @@ class SettingsRepository(context: Context) {
                 customTileColors = prefs[Keys.CUSTOM_TILE_COLORS]?.split(',')?.mapNotNull { it.toIntOrNull() }
                     ?.take(MAX_CUSTOM_TILE_COLORS)?.takeIf { it.isNotEmpty() } ?: defaults.customTileColors,
                 drawerFolders = decodeDrawerFolders(prefs[Keys.DRAWER_FOLDERS]),
+                solidColors = prefs[Keys.SOLID_COLORS] ?: defaults.solidColors,
+                listColorSource = TileColorSource.entries.firstOrNull { it.name == prefs[Keys.LIST_COLOR_SOURCE] }
+                    ?: defaults.listColorSource,
+                listColors = prefs[Keys.LIST_COLORS]?.split(',')?.mapNotNull { it.toIntOrNull() }
+                    ?.take(MAX_CUSTOM_TILE_COLORS)?.takeIf { it.isNotEmpty() } ?: defaults.listColors,
+                appListSearchBottom = prefs[Keys.APP_LIST_SEARCH_BOTTOM] ?: defaults.appListSearchBottom,
+                homeSearchBar = prefs[Keys.HOME_SEARCH_BAR] ?: defaults.homeSearchBar,
+                searchBarStyle = SearchBarStyle.entries.firstOrNull { it.name == prefs[Keys.SEARCH_BAR_STYLE] }
+                    ?: defaults.searchBarStyle,
+                searchBarColor = prefs[Keys.SEARCH_BAR_COLOR],
                 topSpacingDp = (prefs[Keys.TOP_SPACING] ?: defaults.topSpacingDp).coerceIn(TOP_SPACING_RANGE),
                 appDrawerGrid = prefs[Keys.APP_DRAWER_GRID] ?: defaults.appDrawerGrid,
                 drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: defaults.drawerColumns).coerceIn(DRAWER_COLUMNS_RANGE),
@@ -552,6 +597,13 @@ class SettingsRepository(context: Context) {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val HIDE_FOLDER_NAMES = booleanPreferencesKey("hide_folder_names")
         val TOP_SPACING = intPreferencesKey("top_spacing")
+        val SOLID_COLORS = booleanPreferencesKey("solid_colors")
+        val LIST_COLOR_SOURCE = stringPreferencesKey("list_color_source")
+        val LIST_COLORS = stringPreferencesKey("list_colors")
+        val APP_LIST_SEARCH_BOTTOM = booleanPreferencesKey("app_list_search_bottom")
+        val HOME_SEARCH_BAR = booleanPreferencesKey("home_search_bar")
+        val SEARCH_BAR_STYLE = stringPreferencesKey("search_bar_style")
+        val SEARCH_BAR_COLOR = intPreferencesKey("search_bar_color")
         val TILE_COLOR_SOURCE = stringPreferencesKey("tile_color_source")
         val CUSTOM_TILE_COLORS = stringPreferencesKey("custom_tile_colors")
         val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")

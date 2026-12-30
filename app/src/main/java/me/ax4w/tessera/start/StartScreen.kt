@@ -75,11 +75,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -151,6 +153,8 @@ fun StartScreen(
     onOpenAppList: (focusSearch: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onEditModeChange: (Boolean) -> Unit = {},
+    bottomBarRoom: Dp = 0.dp,
+    onScrollDown: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
@@ -192,6 +196,16 @@ fun StartScreen(
         if (animate) scrollState.animateScrollTo(0) else scrollState.scrollTo(0)
     }
     val tileAnchors = remember { TileAnchors() }
+    val scrolledDown by rememberUpdatedState(onScrollDown)
+    LaunchedEffect(scrollState) {
+        var last = scrollState.value
+        snapshotFlow { scrollState.value }.collect { value ->
+            if (value == 0 || abs(value - last) > SCROLL_SLACK_PX) {
+                scrolledDown(value > last && value > 0)
+                last = value
+            }
+        }
+    }
     val motion = rememberHomeMotion(editing = state.inEditMode, enterAnimations = enterAnimations)
     CloseIntoTileHandler(
         closingApps = closingApps,
@@ -325,6 +339,7 @@ fun StartScreen(
                     dragState = dragState,
                     contentPadding = gridPadding,
                     slotOverflow = StartDimens.SlotOverflow,
+                    instant = resizingId != null,
                     modifier = Modifier.weight(1f),
                     footer = if (state.buttonsBesideTiles) {
                         null
@@ -367,7 +382,7 @@ fun StartScreen(
                     StartButtons(state, openSettings, openApps, Modifier.padding(top = gridPadding.calculateTopPadding()))
                 }
             }
-            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing + toolbarRoom))
+            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing + toolbarRoom + bottomBarRoom))
         }
         val toolbarShortcuts = rememberShortcuts(viewModel, selected, shown = selected?.let(state::showsShortcuts) == true)
         TileToolbar(
@@ -420,6 +435,9 @@ fun StartScreen(
         )
     }
 }
+
+/** Scroll distance below which the direction isn't taken to have changed. */
+private const val SCROLL_SLACK_PX = 8
 
 /**
  * One tile of the start grid or of an open folder's panel: its live faces, collected for as long as

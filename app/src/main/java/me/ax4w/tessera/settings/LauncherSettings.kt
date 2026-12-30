@@ -154,6 +154,13 @@ data class LauncherSettings(
     val drawerColumns: Int = DEFAULT_DRAWER_COLUMNS,
     val drawerIconSizeDp: Int = DEFAULT_DRAWER_ICON_DP,
     val drawerLabels: Boolean = true,
+    val solidColors: Boolean = false,
+    val listColorSource: TileColorSource = TileColorSource.Theme,
+    val listColors: List<Int> = DEFAULT_CUSTOM_TILE_COLORS,
+    val appListSearchBottom: Boolean = false,
+    val homeSearchBar: Boolean = false,
+    val searchBarStyle: SearchBarStyle = SearchBarStyle.Frosted,
+    val searchBarColor: Int? = null,
 ) {
     /** Whether the shortcut button theming switch means anything: buttons are on and icons themed. */
     val offersShortcutTheming: Boolean get() = largeTileShortcuts && themeAllAppIcons

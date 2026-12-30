@@ -13,6 +13,7 @@ import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TilePaint
 import me.ax4w.tessera.tiles.colors
 import me.ax4w.tessera.ui.appContainer
+import me.ax4w.tessera.ui.components.readableOn
 
 /** The background and content colors [tile] is drawn with. */
 @Composable
@@ -39,8 +40,5 @@ private fun appColors(tile: StartTileUi): TileColors {
     }
 }
 
-private fun readableOn(background: Color): Color = if (background.luminance() > LIGHT_BACKGROUND) Color.Black else Color.White
-
-private const val LIGHT_BACKGROUND = 0.5f
 private const val DARK_SURFACE = 0.5f
 private const val MIN_GLYPH_LUMINANCE = 0.25f

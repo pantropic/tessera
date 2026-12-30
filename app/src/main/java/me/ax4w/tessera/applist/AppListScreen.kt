@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -70,6 +73,8 @@ import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.ui.AppNameDialog
 import me.ax4w.tessera.ui.HomeSignalEffect
 import me.ax4w.tessera.ui.NameDialog
+import me.ax4w.tessera.ui.components.ListIconStyle
+import me.ax4w.tessera.ui.components.LocalListIconStyle
 import me.ax4w.tessera.ui.startActivitySafely
 import me.ax4w.tessera.ui.tesseraViewModel
 
@@ -119,6 +124,10 @@ fun AppListScreen(
     hideFolderNames: Boolean = false,
     drawerFolders: List<DrawerFolder> = emptyList(),
     onDrawerFoldersChange: (List<DrawerFolder>) -> Unit = {},
+    iconStyle: ListIconStyle = ListIconStyle(),
+    searchAtBottom: Boolean = false,
+    searchColors: SearchBarColors? = null,
+    searchAlpha: () -> Float = { 1f },
 ) {
     val context = LocalContext.current
     val viewModel = tesseraViewModel {
@@ -237,123 +246,142 @@ fun AppListScreen(
     // on-surface color instead of black. Over the blurred wallpaper it is a translucent tint,
     // dense enough to keep the list readable.
     val surfaceColor = MaterialTheme.colorScheme.surface
+    val orderedIcons = remember(state.sections, iconStyle) {
+        val apps = state.sections.flatMap { it.items }.filterIsInstance<ListEntry.App>()
+        iconStyle.copy(order = apps.withIndex().associate { (index, entry) -> entry.app.key to index })
+    }
     Surface(
         modifier.fillMaxSize(),
         color = if (blurBehind) surfaceColor.copy(alpha = APP_LIST_BLUR_SURFACE_ALPHA) else surfaceColor,
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
-                state.selection?.let { SelectionTopBar(count = it.size, onClose = viewModel::stopSelection) }
-                AppSearchField(
-                    query = state.query,
-                    onQueryChange = viewModel::onQueryChange,
-                    onClear = viewModel::clearQuery,
-                    // With nothing to open, "Go" searches the web instead, if that is on.
-                    onGo = { if (webSearch && state.results.isEmpty()) searchWeb() else viewModel.openTopResult() },
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .graphicsLayer {
-                            scaleX = searchPop.value
-                            scaleY = searchPop.value
-                        }
-                        .focusRequester(searchFocus),
-                    // Stretches down with a pull, into the room the list leaves as it moves away.
-                    stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
-                )
-                val allApps = remember(state.sections) {
-                    state.sections.flatMap { it.items }.filterIsInstance<ListEntry.App>().map { it.app }
-                }
-                if (!state.isSearching && !state.isSelecting) {
-                    DrawerFolderBar(drawerFolders, allApps, onDrawerFoldersChange, onLaunch = { app, source ->
-                        actions.onLaunch(app, source)
-                    })
-                }
-                // Room below the list's end for the navigation bar and the round folder button.
-                val bottomClearance = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding() +
-                    SELECTION_BOTTOM_CLEARANCE
-                Row(Modifier.weight(1f)) {
-                    if (grid != null) {
-                        AppGrid(
-                            state = listed,
-                            grid = grid,
-                            actions = actions,
-                            onSearchWeb = searchWeb.takeIf { webSearch },
-                            contentPadding = PaddingValues(bottom = bottomClearance),
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        AppListContent(
-                            state = if (hideFolderNames) listed.withoutFolderNames() else listed,
-                            listState = listState,
-                            actions = actions,
-                            onHeaderClick = {
-                                dismissKeyboard(focusManager, keyboard)
-                                overlayOpen = true
-                            },
-                            onSearchWeb = searchWeb.takeIf { webSearch },
-                            contentPadding = PaddingValues(bottom = bottomClearance),
-                            headerBand = if (blurBehind) Color.Transparent else surfaceColor,
-                            // Pulling down at the top of the list opens search, like the search field just above.
-                            modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
+        CompositionLocalProvider(LocalListIconStyle provides orderedIcons) {
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(TOP_AND_SIDES))) {
+                    state.selection?.let { SelectionTopBar(count = it.size, onClose = viewModel::stopSelection) }
+                    val searchField: @Composable (Modifier) -> Unit = { place ->
+                        AppSearchField(
+                            query = state.query,
+                            onQueryChange = viewModel::onQueryChange,
+                            onClear = viewModel::clearQuery,
+                            // With nothing to open, "Go" searches the web instead, if that is on.
+                            onGo = { if (webSearch && state.results.isEmpty()) searchWeb() else viewModel.openTopResult() },
+                            colors = searchColors,
+                            modifier = place
+                                .graphicsLayer { alpha = searchAlpha() }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .graphicsLayer {
+                                    scaleX = searchPop.value
+                                    scaleY = searchPop.value
+                                }
+                                .focusRequester(searchFocus),
+                            // Stretches down with a pull, into the room the list leaves as it moves away.
+                            stretch = { height -> if (pullBounce == null) 0f else searchBarStretch(pullStretch.offset, height) },
                         )
                     }
-                    AnimatedVisibility(
-                        visible = grid == null && letterSlider && !state.isSearching && !state.isSelecting,
-                        // Unclipped: the letter bubble is drawn beside the slider, over the list.
-                        enter = fadeIn() + expandHorizontally(clip = false),
-                        exit = fadeOut() + shrinkHorizontally(clip = false),
-                    ) {
-                        val sliderSections = remember(state.availableSections) { sliderSections(state.availableSections) }
-                        val currentSection by remember(listed.sections) {
-                            derivedStateOf { sectionAtIndex(listed.sections, listState.firstVisibleItemIndex) }
+                    if (!searchAtBottom) searchField(Modifier)
+                    val allApps = remember(state.sections) {
+                        state.sections.flatMap { it.items }.filterIsInstance<ListEntry.App>().map { it.app }
+                    }
+                    if (!state.isSearching && !state.isSelecting) {
+                        DrawerFolderBar(drawerFolders, allApps, onDrawerFoldersChange, onLaunch = { app, source ->
+                            actions.onLaunch(app, source)
+                        })
+                    }
+                    // Room below the list's end for the navigation bar and the round folder button.
+                    // With the search field below the list, the list ends above it and needs no room for the navigation bar.
+                    val navigationInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
+                    val navigationClearance = navigationInsets.calculateBottomPadding()
+                    val bottomClearance = SELECTION_BOTTOM_CLEARANCE + if (searchAtBottom) 0.dp else navigationClearance
+                    Row(Modifier.weight(1f)) {
+                        if (grid != null) {
+                            AppGrid(
+                                state = listed,
+                                grid = grid,
+                                actions = actions,
+                                onSearchWeb = searchWeb.takeIf { webSearch },
+                                contentPadding = PaddingValues(bottom = bottomClearance),
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            AppListContent(
+                                state = if (hideFolderNames) listed.withoutFolderNames() else listed,
+                                listState = listState,
+                                actions = actions,
+                                onHeaderClick = {
+                                    dismissKeyboard(focusManager, keyboard)
+                                    overlayOpen = true
+                                },
+                                onSearchWeb = searchWeb.takeIf { webSearch },
+                                contentPadding = PaddingValues(bottom = bottomClearance),
+                                headerBand = if (blurBehind) Color.Transparent else surfaceColor,
+                                // Pulling down at the top of the list opens search, like the search field just above.
+                                modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
+                            )
                         }
-                        LetterSlider(
-                            sections = sliderSections,
-                            current = currentSection,
-                            onSection = { id -> headerIndexOf(listed.sections, id)?.let { listState.requestScrollToItem(it) } },
-                            onSlideStart = {
-                                viewModel.collapse()
-                                dismissKeyboard(focusManager, keyboard)
-                            },
-                            // Ends above the round folder button in the bottom-end corner.
-                            modifier = Modifier.padding(bottom = bottomClearance),
-                        )
+                        AnimatedVisibility(
+                            visible = grid == null && letterSlider && !state.isSearching && !state.isSelecting,
+                            // Unclipped: the letter bubble is drawn beside the slider, over the list.
+                            enter = fadeIn() + expandHorizontally(clip = false),
+                            exit = fadeOut() + shrinkHorizontally(clip = false),
+                        ) {
+                            val sliderSections = remember(state.availableSections) { sliderSections(state.availableSections) }
+                            val currentSection by remember(listed.sections) {
+                                derivedStateOf { sectionAtIndex(listed.sections, listState.firstVisibleItemIndex) }
+                            }
+                            LetterSlider(
+                                sections = sliderSections,
+                                current = currentSection,
+                                onSection = { id -> headerIndexOf(listed.sections, id)?.let { listState.requestScrollToItem(it) } },
+                                onSlideStart = {
+                                    viewModel.collapse()
+                                    dismissKeyboard(focusManager, keyboard)
+                                },
+                                // Ends above the round folder button in the bottom-end corner.
+                                modifier = Modifier.padding(bottom = bottomClearance),
+                            )
+                        }
+                    }
+                    if (searchAtBottom && !state.isSelecting) {
+                        val field = WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)
+                        searchField(Modifier.windowInsetsPadding(field))
                     }
                 }
-            }
-            if (state.isSelecting) {
-                SelectionActionBar(
-                    count = state.selection.orEmpty().size,
-                    hasFolders = state.folders.isNotEmpty(),
-                    onNewFolder = { namingFolder = true },
-                    onAddToFolder = { addingToFolder = true },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            } else if (grid == null && !isImeVisible()) {
-                CreateFolderButton(
-                    onClick = viewModel::startSelection,
+                val aboveSearch = if (searchAtBottom) SEARCH_BAR_HEIGHT + 16.dp else 0.dp
+                if (state.isSelecting) {
+                    SelectionActionBar(
+                        count = state.selection.orEmpty().size,
+                        hasFolders = state.folders.isNotEmpty(),
+                        onNewFolder = { namingFolder = true },
+                        onAddToFolder = { addingToFolder = true },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                } else if (grid == null && !isImeVisible()) {
+                    CreateFolderButton(
+                        onClick = viewModel::startSelection,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
+                            .padding(16.dp)
+                            .padding(bottom = aboveSearch),
+                    )
+                }
+                SnackbarHost(
+                    hostState = snackbar,
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
-                        .padding(16.dp),
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                        .padding(bottom = SELECTION_BOTTOM_CLEARANCE - 8.dp + aboveSearch),
+                )
+                JumpGrid(
+                    visible = overlayOpen,
+                    availableSections = state.availableSections,
+                    onSection = { id ->
+                        overlayOpen = false
+                        headerIndexOf(listed.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
+                    },
+                    onDismiss = { overlayOpen = false },
                 )
             }
-            SnackbarHost(
-                hostState = snackbar,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(bottom = SELECTION_BOTTOM_CLEARANCE - 8.dp),
-            )
-            JumpGrid(
-                visible = overlayOpen,
-                availableSections = state.availableSections,
-                onSection = { id ->
-                    overlayOpen = false
-                    headerIndexOf(listed.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
-                },
-                onDismiss = { overlayOpen = false },
-            )
         }
     }
     if (namingFolder) {

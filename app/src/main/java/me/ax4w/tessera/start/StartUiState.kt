@@ -403,7 +403,7 @@ internal fun buildStartUiState(
         closeAppsIntoTiles = settings.closeAppsIntoTiles,
         backgroundMode = settings.backgroundMode,
         wallpaperDimPercent = settings.wallpaperDimPercent,
-        glassTiles = settings.glassTiles && settings.backgroundMode == BackgroundMode.Wallpaper,
+        glassTiles = settings.glassTiles && !settings.solidColors && settings.backgroundMode == BackgroundMode.Wallpaper,
         tileGaps = settings.tileGaps,
     )
 }

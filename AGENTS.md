@@ -464,3 +464,11 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   portrait. Android 16+ ignores that on large screens (tablets, a foldable's inner screen), which follow
   the system's auto-rotate switch. No in-app rotation setting: apps can't lock large screens, and the
   system's per-app "App default" aspect ratio only letterboxes the launcher.
+- Search bar on the home screen (Start screen buttons, `homeSearchBar`, off by default): floats at the bottom, slides away
+  while scrolling down, and is carried to the app list's own field by the pager (`applist/HomeSearchBar.kt`), top or bottom
+  (App list, "Search bar at the bottom"). Opened from it, search offers apps only, no web search. Its look (Colors: grey,
+  frosted color, solid color) is translucency, not a real blur.
+- App list icon colors (App list): theme, up to five own colors down the list, or each app's color (`ListIconStyle`).
+  "Solid colors" (Colors) makes tiles opaque despite glass and puts app list icons on filled circles.
+- Resizing by the handles on a selected tile is instant, without springs. "Add apps to home screen" (Tiles page and
+  first run) pins several apps at once.
