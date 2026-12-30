@@ -123,13 +123,13 @@ weekly-release:
 # protected tag (Settings > Repository > Protected tags), otherwise this job can't see them.
 .version-tag:
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-pt\d+)?$/
 
 # The SHA-256 of Tessera's signing certificate. A release signed with anything else would not
 # install as an update, so the job refuses to publish it.
 .release-certificate:
   variables:
-    RELEASE_CERT_SHA256: "adb4b222ec3b2f47fbee76298b925172127d73859a4fa6b69006af62077313df"
+    RELEASE_CERT_SHA256: "2cf8ebd671fecb33cec23cd4c77880164c93d8226072c90b23f974449729a489"
 
 # Builds and signs the release APK and uploads it to the package registry. The key comes from CI/CD
 # variables (see RELEASING.md): TESSERA_KEYSTORE_BASE64 (a masked and hidden variable, or a file

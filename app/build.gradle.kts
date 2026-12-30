@@ -18,7 +18,7 @@ android {
         minSdk = 31 // Android 12: first version with Material You dynamic color.
         targetSdk = 37
         versionCode = 26
-        versionName = "0.17.0"
+        versionName = "0.17.0-pt1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
