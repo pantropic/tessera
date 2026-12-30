@@ -136,7 +136,7 @@ private fun ShortcutButton(
  * touching and holding a shortcut button customizes and drags the tile like anywhere else on it. The
  * tapping release is consumed, which keeps the tile from opening the app as well.
  */
-private fun Modifier.quickTap(interactionSource: MutableInteractionSource, onTap: () -> Unit): Modifier =
+internal fun Modifier.quickTap(interactionSource: MutableInteractionSource, onTap: () -> Unit): Modifier =
     pointerInput(interactionSource) {
         awaitEachGesture {
             val down = awaitFirstDown()

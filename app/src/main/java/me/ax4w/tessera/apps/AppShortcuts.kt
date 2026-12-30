@@ -2,6 +2,7 @@
 package me.ax4w.tessera.apps
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
@@ -34,6 +35,9 @@ data class AppShortcut(
     val icon: ImageBitmap?,
 )
 
+/** A chat an app offers as a shortcut. */
+data class ChatShortcut(val key: ShortcutKey, val label: String)
+
 /**
  * Reads and launches the launcher shortcuts that apps publish (manifest and dynamic ones).
  *
@@ -64,6 +68,42 @@ class AppShortcuts internal constructor(
                 AppShortcut(candidate.id, label, if (withIcons) renderIcon(info) else null)
             }
         }
+
+    /**
+     * The chats apps offer as shortcuts: those of messaging apps, told by their app category or by
+     * [chatPackages], which are known to have chats. Runs on an IO thread.
+     */
+    suspend fun chats(chatPackages: Set<String>): List<ChatShortcut> = withContext(Dispatchers.IO) {
+        userManager.userProfiles.flatMap { user ->
+            val serial = userManager.getSerialNumberForUser(user)
+            val dynamic = ShortcutQuery.FLAG_MATCH_DYNAMIC
+            val found = queryShortcuts(ShortcutQuery().setQueryFlags(dynamic or ShortcutQuery.FLAG_MATCH_CACHED), user)
+                ?: queryShortcuts(ShortcutQuery().setQueryFlags(dynamic), user)
+            found.orEmpty()
+                .filter { it.isEnabled && (it.`package` in chatPackages || isSocial(it.`package`, user)) }
+                .mapNotNull { info ->
+                    val label = (info.shortLabel ?: info.longLabel)?.toString() ?: return@mapNotNull null
+                    ChatShortcut(ShortcutKey(info.`package`, info.id, serial), label)
+                }
+        }.sortedBy { it.label.lowercase() }
+    }
+
+    private fun isSocial(packageName: String, user: UserHandle): Boolean =
+        runCatching { launcherApps.getApplicationInfo(packageName, 0, user).category == ApplicationInfo.CATEGORY_SOCIAL }
+            .getOrDefault(false)
+
+    /** Pins [shortcut], so its app can't take it away; the ones pinned before stay. False if refused. */
+    fun pin(shortcut: ShortcutKey): Boolean {
+        val user = userManager.getUserForSerialNumber(shortcut.userSerial) ?: return false
+        val pinned = queryShortcuts(
+            ShortcutQuery().setPackage(shortcut.packageName).setQueryFlags(ShortcutQuery.FLAG_MATCH_PINNED),
+            user,
+        ) ?: return false
+        val ids = (pinned.map { it.id } + shortcut.shortcutId).distinct()
+        return runCatching { launcherApps.pinShortcuts(shortcut.packageName, ids, user) }
+            .onFailure { Log.w(TAG, "Could not pin shortcut ${shortcut.shortcutId}", it) }
+            .isSuccess
+    }
 
     /**
      * Starts the shortcut [shortcutId] of [key]'s app.

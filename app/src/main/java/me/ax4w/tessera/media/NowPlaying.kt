@@ -24,6 +24,12 @@ sealed interface Artwork<out B> {
  */
 data class NowPlaying(val artwork: Artwork<Bitmap>)
 
+/** The player of [packageName] as a tile's buttons need it. */
+data class MediaControls(val packageName: String, val playing: Boolean)
+
+/** What a tile's media buttons can ask of a player. */
+enum class MediaCommand { Previous, PlayPause, Next }
+
 /**
  * A cover a media session offers for one item, as far as choosing what to show needs it ([nextCoverStep]).
  *

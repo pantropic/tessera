@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="sender_photos">Sender photos</string>
+    <string name="sender_photos_summary">Show who wrote or called beside the message</string>
+    <string name="message_lists">Several messages on big tiles</string>
+    <string name="message_lists_summary">Wide and large tiles list the latest messages together</string>
+    <string name="notification_pictures">Pictures from notifications</string>
+    <string name="notification_pictures_summary">Show the picture an app sends, like a news photo</string>
+    <string name="media_buttons">Music buttons</string>
+    <string name="media_buttons_summary">Play, pause and skip on the cover. A paused cover stays while the home screen is open</string>
+    <string name="live_calendar">Calendar</string>
+    <string name="live_calendar_summary">Date and next event on your calendar app’s tile</string>
+    <string name="live_progress">Live progress</string>
+    <string name="live_progress_summary">Deliveries, rides, downloads and timers, if the app shows them in an ongoing notification</string>
+    <string name="people_tiles">People tiles</string>
+    <string name="people_tiles_summary">A pinned chat’s tile shows only its own messages</string>
+    <string name="people_add">Add a person or chat</string>
+    <string name="people_add_summary">From apps that share their chats with Android</string>
+    <string name="people_none">No app is sharing chats right now. Open a chat in your messaging app, then try again.</string>
+    <string name="device_stats">Battery and storage</string>
+    <string name="device_stats_summary">On the tile of your phone’s Settings app</string>
+    <string name="device_charging">Charging</string>
+    <string name="device_battery">Battery</string>
+    <string name="device_free">%1$s free</string>
+    <string name="screen_time">Screen time</string>
+    <string name="screen_time_summary">Time spent today on each app’s tile</string>
+    <string name="screen_time_minutes">%1$d min</string>
+    <string name="screen_time_hours">%1$d h %2$d min</string>
+    <string name="screen_time_today">today</string>
+    <string name="steps">Steps</string>
+    <string name="steps_summary">Today’s steps on fitness apps’ tiles, from Health Connect</string>
+    <string name="steps_today">steps today</string>
+    <string name="usage_access">Allow usage access</string>
+    <string name="usage_access_summary">Needed for screen time. It never leaves your phone</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next</string>
+    <string name="calendar_untitled">Untitled event</string>
+    <string name="tile_color_action">Tile color</string>
+    <string name="tile_color_automatic">Same as other tiles</string>
+    <string name="tile_color_app">App’s own color</string>
+</resources>

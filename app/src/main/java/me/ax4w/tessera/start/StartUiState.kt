@@ -31,6 +31,7 @@ import me.ax4w.tessera.tiles.isShortcutVisible
 import me.ax4w.tessera.tiles.moveStartTile
 import me.ax4w.tessera.tiles.packTiles
 import me.ax4w.tessera.tiles.packedOrderAfterDrop
+import me.ax4w.tessera.tiles.paint
 import me.ax4w.tessera.tiles.placeStartTiles
 import me.ax4w.tessera.tiles.rowCount
 import me.ax4w.tessera.tiles.withTileMoved
@@ -141,6 +142,7 @@ data class OpenFolderUi(
  * @property glassTiles whether grid tiles and an open folder's panel are see-through over the wallpaper
  *   (the "Glass tiles" setting). Only over the wallpaper: on a solid background they would merely
  *   look paler.
+ * @property ownTileColors the user's own colors, which a single tile can be given.
  * @property tileGaps whether grid tiles stay on the cells they were dropped on, gaps included (a user
  *   setting); otherwise the grid is packed in order.
  */
@@ -169,6 +171,7 @@ data class StartUiState(
     val backgroundMode: BackgroundMode = BackgroundMode.Wallpaper,
     val wallpaperDimPercent: Int = 0,
     val glassTiles: Boolean = false,
+    val ownTileColors: List<Int> = emptyList(),
     val tileGaps: Boolean = false,
 ) {
     /** Whether the grid is in edit mode. */
@@ -306,11 +309,13 @@ internal fun buildStartUiState(
 
     fun paintsOf(placed: List<TilePlacement>): Map<String, TilePaint> =
         placed.sortedWith(compareBy({ it.row }, { it.column })).withIndex().associate { (index, placement) ->
-            placement.tile.id to when (settings.tileColorSource) {
-                TileColorSource.Theme -> TilePaint.Theme
-                TileColorSource.Custom -> TilePaint.Custom(settings.customTileColors[index % settings.customTileColors.size])
-                TileColorSource.Apps -> TilePaint.AppColor
-            }
+            placement.tile.id to (
+                placement.tile.color.paint(settings.customTileColors) ?: when (settings.tileColorSource) {
+                    TileColorSource.Theme -> TilePaint.Theme
+                    TileColorSource.Custom -> TilePaint.Custom(settings.customTileColors[index % settings.customTileColors.size])
+                    TileColorSource.Apps -> TilePaint.AppColor
+                }
+                )
         }
     val paints = paintsOf(committed)
 
@@ -405,6 +410,7 @@ internal fun buildStartUiState(
         wallpaperDimPercent = settings.wallpaperDimPercent,
         glassTiles = settings.glassTiles && !settings.solidColors && settings.backgroundMode == BackgroundMode.Wallpaper,
         tileGaps = settings.tileGaps,
+        ownTileColors = settings.customTileColors,
     )
 }
 

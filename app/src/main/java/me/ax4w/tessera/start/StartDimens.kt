@@ -54,6 +54,9 @@ internal object StartDimens {
     /** Side of the (themed) icon inside a shortcut button. */
     val ShortcutIconSize = 28.dp
 
+    /** Side of a media button on a medium tile. */
+    val MediaButtonSmall = 40.dp
+
     /** Side of a full-color icon inside a shortcut button; it brings its own round background. */
     val ShortcutColorIconSize = 44.dp
 
@@ -93,14 +96,14 @@ internal object StartDimens {
      */
     val SlotOverflow = 16.dp
 
-    /** Distance of the edit toolbar from the navigation bar and the screen's sides. */
+    /** Least distance of the edit toolbar from the screen's sides and bars. */
     val ToolbarMargin = 16.dp
 
     /** Space around the edit toolbar's buttons. */
     val ToolbarPadding = 8.dp
 
-    /** Room the edit toolbar takes above the navigation bar: a 48dp button, its padding and its margins. */
-    val ToolbarSpace = 48.dp + ToolbarPadding * 2 + ToolbarMargin * 2
+    /** Space between the edit toolbar and its tile, which keeps the resize handles free. */
+    val ToolbarGap = 24.dp
 
     /** Height of the strip above an open folder's apps that holds its name. */
     val PanelHeaderHeight = 48.dp

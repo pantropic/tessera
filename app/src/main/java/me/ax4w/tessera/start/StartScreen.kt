@@ -11,8 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -98,6 +96,8 @@ import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.home.ClosingAppRelay
 import me.ax4w.tessera.home.EnterAnimationSignal
 import me.ax4w.tessera.home.HomeSignal
+import me.ax4w.tessera.media.MediaCommand
+import me.ax4w.tessera.media.MediaControls
 import me.ax4w.tessera.motion.GridArea
 import me.ax4w.tessera.photos.rememberPhotoAccessRequest
 import me.ax4w.tessera.settings.BadgeCorner
@@ -105,6 +105,7 @@ import me.ax4w.tessera.settings.SettingsActivity
 import me.ax4w.tessera.settings.SettingsTarget
 import me.ax4w.tessera.tiles.FolderableKind
 import me.ax4w.tessera.tiles.TileCell
+import me.ax4w.tessera.tiles.TileColorChoice
 import me.ax4w.tessera.tiles.TileColors
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSpan
@@ -129,7 +130,7 @@ import me.ax4w.tessera.widgets.WidgetRequest
  * Tap a tile to open it. Long-press a tile to enter edit mode with it selected, and keep the
  * finger down to drag it; the selected tile can also be dragged directly. In edit mode, tapping
  * another tile selects it instead, and tapping the selected tile, empty space, back or home
- * leaves edit mode. A toolbar at the bottom ([TileToolbar]) acts on the selected tile. Outside edit mode,
+ * leaves edit mode. A toolbar beside it ([TileToolbar]) acts on the selected tile. Outside edit mode,
  * long-pressing empty space opens the settings.
  *
  * Tapping a folder opens its panel inline, below the folder's row (see [FolderPanel]). The panel
@@ -167,6 +168,8 @@ fun StartScreen(
             liveSource = it.liveSource,
             galleryApps = it.galleryApps,
             clockApps = it.clockApps,
+            otherLiveApps = listOf(it.calendarApps, it.settingsApps, it.healthApps),
+            mediaSessions = it.mediaSessionRepository,
             photoRepository = it.photoRepository,
             starterLayout = StarterLayout(DefaultHandlers(packageManager)),
             widgetHost = it.widgetHost,
@@ -302,22 +305,16 @@ fun StartScreen(
         )
 
         val selected = state.selectedTile
-        val selectedBounds = selected?.takeIf { dragState.tileId == null && resizingId == null }?.let { tile ->
-            val bounds = metrics.boundsOf(tile.placement)
+        val gridStart = with(density) { StartDimens.OuterPadding.toPx() }
+        val selectedBounds = selected?.let { tile ->
             val top = if (tile.parentFolderId != null) panelAppsTop else gridTop + (panelPlan?.shiftOf(tile.placement) ?: 0f)
-            top + bounds.top..top + bounds.bottom
+            metrics.boundsOf(tile.placement).translate(gridStart, top)
         }
         RevealSelectedTileEffect(
-            bounds = selectedBounds,
+            bounds = selectedBounds?.takeIf { dragState.tileId == null && resizingId == null }?.let { it.top..it.bottom },
             scrollState = scrollState,
             safeTop = with(density) { statusBarTop.toPx() },
-            coveredBottom = with(density) { (navigationBarBottom + StartDimens.ToolbarSpace).toPx() },
-        )
-        // Room to scroll the last tiles above the toolbar. There at once, but gives way softly, as that may scroll the grid.
-        val toolbarRoom by animateDpAsState(
-            targetValue = if (state.inEditMode) StartDimens.ToolbarSpace else 0.dp,
-            animationSpec = if (state.inEditMode) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
-            label = "toolbarRoom",
+            coveredBottom = with(density) { (navigationBarBottom + StartDimens.SlotOverflow).toPx() },
         )
 
         Column(
@@ -382,15 +379,19 @@ fun StartScreen(
                     StartButtons(state, openSettings, openApps, Modifier.padding(top = gridPadding.calculateTopPadding()))
                 }
             }
-            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing + toolbarRoom + bottomBarRoom))
+            Spacer(Modifier.navigationBarsPadding().height(StartDimens.BottomSpacing + bottomBarRoom))
         }
         val toolbarShortcuts = rememberShortcuts(viewModel, selected, shown = selected?.let(state::showsShortcuts) == true)
         TileToolbar(
             tile = selected,
             visible = dragState.tileId == null && resizingId == null,
             canChooseShortcuts = toolbarShortcuts.isNotEmpty(),
+            ownColors = state.ownTileColors,
             actions = actions,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+            bounds = selectedBounds,
+            scroll = { scrollState.value },
+            safeTop = statusBarTop,
+            safeBottom = navigationBarBottom + bottomBarRoom,
         )
         if (menuOpen) {
             HomeMenu(
@@ -858,6 +859,10 @@ private class StartScreenActions(
             viewModel.launchShortcut(ShortcutKey(app.packageName, shortcut.id, app.userSerial), source.bounds, source.options)
         }
     }
+
+    override fun onChooseColor(tile: StartTileUi, color: TileColorChoice?) = viewModel.setTileColor(tile.tile.id, color)
+
+    override fun onMedia(controls: MediaControls, command: MediaCommand) = viewModel.controlMedia(controls.packageName, command)
 
     override fun onCustomize(tile: StartTileUi) = viewModel.select(tile.tile.id)
 

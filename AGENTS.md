@@ -58,6 +58,8 @@ app/src/main/java/me/ax4w/tessera/
   weather/     Open-Meteo client/parsing, WorkManager refresh, location, cache, weather screen
   notifications/ listener service, filtering, access, restricted-settings hint
   media/       media sessions → cover on the playing app's tile
+  calendar/    the next event for calendar tiles
+  stats/       battery, storage, app usage and steps for tiles
   photos/      MediaStore slideshow, photo source setting, permission handling
   widgets/     AppWidgetHost, widget slots, sizing, binding, cleanup, touch-stealing host view
   pinning/     "Add to home screen" requests (pin shortcut / pin widget): confirmation activity, handler
@@ -204,11 +206,19 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   short words) over titles, summaries and keywords (`strings_settings_search.xml`, never shown). **A new setting needs an entry
   in `SETTINGS_INDEX`**, with `dependsOn` if another one has to be set for it to show: the result then points at that one.
   A result opens its page, scrolls to the row and lights it up (`LocalFoundSetting`); back returns to the results.
-- Edit mode's toolbar (`start/TileToolbar.kt`): one floating toolbar at the bottom for every tile, size and grid, with Resize,
-  Shape ("Choose widget" on a widget slot, "Remove from folder" on a folder's app), Unpin and "Tile options". No buttons on
-  the tile itself (owner's decision, 2026-12-26: buttons on the corners covered small tiles, and a menu for only those tiles
-  felt wrong). It hides during a drag; the selected tile scrolls out from behind it. Tapping the selected tile, empty space or
-  back leaves edit mode.
+- Edit mode's toolbar (`start/TileToolbar.kt`): one floating toolbar for every tile, right below the selected tile, or above it
+  where there is no room (`start/ToolbarPlacement.kt`), with Resize, Shape ("Choose widget" on a widget slot, "Remove from
+  folder" on a folder's app), Unpin, "Tile color" (not on widgets) and "Tile options". No buttons on the tile itself. It hides
+  during a drag. Tapping the selected tile, empty space or back leaves edit mode.
+- A single tile's color (`Tile.color`, `TileColorChoice`, `start/TileColorMenu.kt`; kept on `FolderApp`): the theme's, one of the
+  user's own colors by its number, or the app's. It wins over the color settings; null, or a color that was removed, follows them.
+- Richer live tiles, each a switch, all off by default. Notifications (with Previews): sender photos, several messages on wide and
+  large tiles, pictures. The listener reads photos, pictures and progress only while a setting wants them (`NotificationExtras`).
+  Live tiles: music buttons (a cover paused while the launcher is visible keeps its play button, `MediaSessionRepository.paused`;
+  colors and wallpaper from music still see only what plays) and the calendar (date and next event, `calendar/`).
+  Experimental, as they depend on what other apps and the phone hand out: live progress (ongoing notifications), people tiles (a pinned chat's
+  tile shows the notifications with its shortcut id), battery and storage on the Settings app, screen time (usage access) and steps
+  (Health Connect, Android 14+), all in `stats/`. Everything is read only while the launcher is visible.
 - Weather is Tessera's only own tile; clock, music and photos are the user's own app tiles,
   which become live (cover while playing, photo slideshow on gallery apps, time on clock apps).
 - Tapping the Weather tile opens the weather screen (`weather/WeatherActivity`, own task like settings):
@@ -253,7 +263,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   as pack and drawable name; it wins over the selected pack and is themed the same way, and the sheet shows it
   like that. While its pack is gone the app shows its usual icon, and the choice stays stored.
 - Notification previews: Previews / Count only / Off; silent, ongoing and summary notifications
-  are skipped; sensitive ones show the sender only; message slides are text-only (no images).
+  are skipped; sensitive ones show the sender only; message slides are text-only unless sender photos or pictures are on.
 - Badge position (Notifications → "Notification badge position", `BadgeCorner`, key `badge_corner`, top end by default,
   hidden while notifications are off; outside contribution, !4): one corner for every tile. The badge sits on the
   shape's own outline in that corner (`BadgeAnchors`). In a bottom corner the tile's name moves beside the badge,

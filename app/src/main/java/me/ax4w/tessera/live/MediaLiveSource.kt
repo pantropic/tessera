@@ -4,6 +4,7 @@ package me.ax4w.tessera.live
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import me.ax4w.tessera.media.MediaControls
 import me.ax4w.tessera.media.NowPlaying
 import me.ax4w.tessera.settings.LauncherSettings
 import me.ax4w.tessera.tiles.Tile
@@ -16,17 +17,23 @@ import me.ax4w.tessera.tiles.TileKind
  * app plays.
  *
  * @param nowPlaying what plays, by package.
- * @param settings the launcher settings, for [LauncherSettings.liveMedia].
+ * @param settings the launcher settings, for [LauncherSettings.liveMedia] and [LauncherSettings.mediaButtons].
+ * @param paused what was just paused, by package; its cover stays only with the buttons on.
  */
 class MediaLiveSource(
     private val nowPlaying: Flow<Map<String, NowPlaying>>,
     private val settings: Flow<LauncherSettings>,
+    private val paused: Flow<Map<String, NowPlaying>> = flowOf(emptyMap()),
 ) : LiveSource {
 
     override fun faces(tile: Tile): Flow<List<TileFace>> {
         val kind = tile.kind as? TileKind.App ?: return flowOf(emptyList())
-        return combine(nowPlaying, settings) { playing, settings ->
-            playing[kind.app.packageName]?.takeIf { settings.liveMedia }?.let { listOf(MediaFace(it.artwork)) }.orEmpty()
+        val app = kind.app.packageName
+        return combine(nowPlaying, paused, settings) { playing, paused, settings ->
+            val now = playing[app]
+            val shown = now ?: paused[app].takeIf { settings.mediaButtons }
+            val controls = MediaControls(app, playing = now != null).takeIf { settings.mediaButtons }
+            listOfNotNull(shown?.takeIf { settings.liveMedia }?.let { MediaFace(it.artwork, controls) })
         }
     }
 }

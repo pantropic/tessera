@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import me.ax4w.tessera.applist.DrawerFolder
 import me.ax4w.tessera.apps.AppKey
 import me.ax4w.tessera.apps.LaunchKey
+import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.colorthemes.ColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorTheme
 import me.ax4w.tessera.colorthemes.CustomColorThemes
@@ -26,6 +27,7 @@ import me.ax4w.tessera.motion.MotionIntensity
 import me.ax4w.tessera.notifications.NotificationAccess
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoSource
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileRepository
 import me.ax4w.tessera.ui.tesseraViewModel
 import me.ax4w.tessera.weather.TemperatureScale
@@ -108,6 +110,61 @@ class SettingsViewModel(
     /** Adds a tile to the home screen for each of [apps] that isn't there yet. */
     fun addApps(apps: List<AppKey>) {
         viewModelScope.launch { tiles.pinApps(apps) }
+    }
+
+    /** Stores senderPhotos. */
+    fun setSenderPhotos(value: Boolean) {
+        viewModelScope.launch { repository.setSenderPhotos(value) }
+    }
+
+    /** Stores messageLists. */
+    fun setMessageLists(value: Boolean) {
+        viewModelScope.launch { repository.setMessageLists(value) }
+    }
+
+    /** Stores notificationPictures. */
+    fun setNotificationPictures(value: Boolean) {
+        viewModelScope.launch { repository.setNotificationPictures(value) }
+    }
+
+    /** Stores mediaButtons. */
+    fun setMediaButtons(value: Boolean) {
+        viewModelScope.launch { repository.setMediaButtons(value) }
+    }
+
+    /** Stores liveCalendar. */
+    fun setLiveCalendar(value: Boolean) {
+        viewModelScope.launch { repository.setLiveCalendar(value) }
+    }
+
+    /** Stores liveProgress. */
+    fun setLiveProgress(value: Boolean) {
+        viewModelScope.launch { repository.setLiveProgress(value) }
+    }
+
+    /** Stores peopleTiles. */
+    fun setPeopleTiles(value: Boolean) {
+        viewModelScope.launch { repository.setPeopleTiles(value) }
+    }
+
+    /** Stores deviceStats. */
+    fun setDeviceStats(value: Boolean) {
+        viewModelScope.launch { repository.setDeviceStats(value) }
+    }
+
+    /** Stores screenTime. */
+    fun setScreenTime(value: Boolean) {
+        viewModelScope.launch { repository.setScreenTime(value) }
+    }
+
+    /** Stores steps. */
+    fun setSteps(value: Boolean) {
+        viewModelScope.launch { repository.setSteps(value) }
+    }
+
+    /** Pins the chat [shortcut] called [label] as a tile. */
+    fun addChat(shortcut: ShortcutKey, label: String) {
+        viewModelScope.launch { tiles.pin(TileKind.Shortcut(shortcut, label)) }
     }
 
     /** Sets light, dark or follow-device. */

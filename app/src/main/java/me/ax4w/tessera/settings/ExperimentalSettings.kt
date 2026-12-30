@@ -26,5 +26,6 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit, onOpenLockScreenMusi
             onCheckedChange = viewModel::setCloseAppsIntoTiles,
         )
         LockScreenMusicItem(onOpen = onOpenLockScreenMusic)
+        ExperimentalTileItems(settings, viewModel)
     }
 }

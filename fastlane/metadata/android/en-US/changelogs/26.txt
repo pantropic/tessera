@@ -2,3 +2,4 @@
 - Home menu, app drawer grid, free tile sizes, top spacing and hiding folder names
 - Drag to resize tiles and widgets, app list folders, blur strength and tile colors
 - Home screen search bar, icon colors, solid colors, add many apps at once
+- Color for a single tile, music buttons, calendar, message lists and pictures on tiles

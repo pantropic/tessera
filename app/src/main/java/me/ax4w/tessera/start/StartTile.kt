@@ -67,13 +67,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppShortcut
+import me.ax4w.tessera.live.MediaFace
 import me.ax4w.tessera.live.TileFace
+import me.ax4w.tessera.media.MediaCommand
+import me.ax4w.tessera.media.MediaControls
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.liveTileScale
 import me.ax4w.tessera.motion.pressedTileScale
 import me.ax4w.tessera.motion.springOr
 import me.ax4w.tessera.settings.BadgeCorner
+import me.ax4w.tessera.tiles.TileColorChoice
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.ui.LaunchAnchor
@@ -106,6 +110,9 @@ internal interface StartTileActions {
     /** One of the app [tile]'s shortcut buttons was tapped; [anchor] locates it for the launch animation. */
     fun onShortcut(tile: StartTileUi, shortcut: AppShortcut, anchor: LaunchAnchor)
 
+    /** One of the media buttons on [tile] was tapped. */
+    fun onMedia(controls: MediaControls, command: MediaCommand)
+
     /** Enter edit mode with [tile] selected (the accessibility long-press action). */
     fun onCustomize(tile: StartTileUi)
 
@@ -126,6 +133,9 @@ internal interface StartTileActions {
 
     /** Open the shape picker for [tile]. */
     fun onChangeShape(tile: StartTileUi)
+
+    /** Give [tile] a [color] of its own, or none (null). */
+    fun onChooseColor(tile: StartTileUi, color: TileColorChoice?)
 
     /** Open the widget picker for the widget slot [tile]. */
     fun onChooseWidget(tile: StartTileUi)
@@ -253,6 +263,12 @@ internal fun StartTile(
         animationSpec = tileBounce.springOr(motion.defaultSpatialSpec()),
         label = "faceFrame",
     )
+    val controls = faces.firstNotNullOfOrNull { (it as? MediaFace)?.controls }
+    val mediaActions = controls?.let { player ->
+        mediaCommands(tile.tile.size).map { command ->
+            accessibilityAction(stringResource(command.labelRes(player.playing))) { actions.onMedia(player, command) }
+        }
+    }.orEmpty()
     // The gesture detector is installed once; these keep its callbacks pointing at current values.
     val currentTile by rememberUpdatedState(tile)
     val currentEmphasis by rememberUpdatedState(emphasis)
@@ -286,7 +302,9 @@ internal fun StartTile(
                         )
                     },
                 )
-                .tileSemantics(tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor, shortcuts, canChooseShortcuts)
+                .tileSemantics(
+                    tileSemanticsText(tile, emphasis, faces), tile, emphasis, actions, anchor, shortcuts, canChooseShortcuts, mediaActions,
+                )
                 .graphicsLayer {
                     val grown = liveBounce?.let {
                         val full = liveTileScale(it, size.minDimension, grid.gap.dp.toPx() / 2f)
@@ -345,7 +363,9 @@ internal fun StartTile(
                         modifier = Modifier.clearAndSetSemantics {},
                         bottomReserve = if (app != null) StartDimens.ShortcutReserve else 0.dp,
                     )
-                    if (app != null) {
+                    if (controls != null && emphasis == TileEmphasis.Normal) {
+                        MediaButtonRow(controls, tile.tile.size, { faceFrame.value }, { actions.onMedia(controls, it) })
+                    } else if (app != null) {
                         TileShortcutRow(
                             app = app,
                             shortcuts = shortcuts,
@@ -505,6 +525,7 @@ private fun Modifier.tileSemantics(
     anchor: LaunchAnchor,
     shortcuts: List<AppShortcut>,
     canChooseShortcuts: Boolean,
+    mediaActions: List<CustomAccessibilityAction>,
 ): Modifier {
     // A widget outside edit mode is not one big button: its own views must stay reachable.
     val liveWidget = tile.widgetSlot?.isEmpty == false && emphasis == TileEmphasis.Normal
@@ -529,7 +550,8 @@ private fun Modifier.tileSemantics(
             val shortcutActions = shortcuts.map { shortcut ->
                 accessibilityAction(shortcut.label) { actions.onShortcut(tile, shortcut, anchor) }
             }
-            if (folderActions.isNotEmpty() || shortcutActions.isNotEmpty()) customActions = folderActions + shortcutActions
+            val offered = folderActions + mediaActions + shortcutActions
+            if (offered.isNotEmpty()) customActions = offered
         }
         if (emphasis == TileEmphasis.Selected) {
             selected = true

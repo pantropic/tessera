@@ -6,6 +6,7 @@ import me.ax4w.tessera.R
 import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.LockScreenWallpaper
 import me.ax4w.tessera.motion.ExpressiveEffect
+import me.ax4w.tessera.stats.stepsSupported
 
 /**
  * One result the settings search can show.
@@ -205,6 +206,13 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
             dependsOn = needs(SettingsPage.LiveTiles, R.string.settings_live_photos) { it.livePhotos },
         ),
         setting(R.string.settings_live_media, R.string.settings_live_media_summary, R.string.settings_keywords_music),
+        setting(
+            R.string.media_buttons,
+            R.string.media_buttons_summary,
+            R.string.settings_keywords_music,
+            needs(SettingsPage.LiveTiles, R.string.settings_live_media) { it.liveMedia },
+        ),
+        setting(R.string.live_calendar, R.string.live_calendar_summary),
         setting(R.string.settings_live_weather, R.string.settings_live_weather_summary),
     )
     on(
@@ -217,9 +225,23 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         setting(R.string.backup_save, R.string.backup_save_summary, R.string.settings_keywords_backup),
         setting(R.string.backup_restore, R.string.backup_restore_summary, R.string.settings_keywords_backup),
     )
+    val previewsOn = needs(SettingsPage.Notifications, R.string.settings_notifications) {
+        it.notificationDisplay == NotificationDisplay.Previews
+    }
+    on(
+        SettingsPage.Notifications,
+        setting(R.string.sender_photos, R.string.sender_photos_summary, dependsOn = previewsOn),
+        setting(R.string.message_lists, R.string.message_lists_summary, dependsOn = previewsOn),
+        setting(R.string.notification_pictures, R.string.notification_pictures_summary, dependsOn = previewsOn),
+    )
+    if (stepsSupported) on(SettingsPage.Experimental, setting(R.string.steps, R.string.steps_summary))
     on(
         SettingsPage.Experimental,
         setting(R.string.experimental_close_into_tiles, R.string.experimental_close_into_tiles_summary),
+        setting(R.string.live_progress, R.string.live_progress_summary),
+        setting(R.string.people_tiles, R.string.people_tiles_summary),
+        setting(R.string.device_stats, R.string.device_stats_summary),
+        setting(R.string.screen_time, R.string.screen_time_summary),
     )
     if (LockScreenWallpaper.supported) {
         on(SettingsPage.Experimental, setting(R.string.lock_screen_music, R.string.lock_screen_music_summary))

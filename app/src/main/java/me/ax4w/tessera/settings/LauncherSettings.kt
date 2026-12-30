@@ -10,6 +10,7 @@ import me.ax4w.tessera.iconpacks.PackIcon
 import me.ax4w.tessera.lockscreen.CoverScreens
 import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.motion.ExpressiveMotion
+import me.ax4w.tessera.notifications.NotificationExtras
 import me.ax4w.tessera.photos.PhotoSource
 import me.ax4w.tessera.weather.TemperatureScale
 import me.ax4w.tessera.weather.WeatherLocation
@@ -161,7 +162,21 @@ data class LauncherSettings(
     val homeSearchBar: Boolean = false,
     val searchBarStyle: SearchBarStyle = SearchBarStyle.Frosted,
     val searchBarColor: Int? = null,
+    val senderPhotos: Boolean = false,
+    val messageLists: Boolean = false,
+    val notificationPictures: Boolean = false,
+    val mediaButtons: Boolean = false,
+    val liveCalendar: Boolean = false,
+    val liveProgress: Boolean = false,
+    val peopleTiles: Boolean = false,
+    val deviceStats: Boolean = false,
+    val screenTime: Boolean = false,
+    val steps: Boolean = false,
 ) {
+    /** What the notification listener has to read beyond titles and texts. */
+    val notificationExtras: NotificationExtras
+        get() = NotificationExtras(photos = senderPhotos, pictures = notificationPictures, progress = liveProgress)
+
     /** Whether the shortcut button theming switch means anything: buttons are on and icons themed. */
     val offersShortcutTheming: Boolean get() = largeTileShortcuts && themeAllAppIcons
 }

@@ -2,8 +2,13 @@
 package me.ax4w.tessera.live
 
 import android.graphics.Bitmap
+import android.graphics.drawable.Icon
+import me.ax4w.tessera.calendar.CalendarEvent
 import me.ax4w.tessera.clock.ClockReading
 import me.ax4w.tessera.media.Artwork
+import me.ax4w.tessera.media.MediaControls
+import me.ax4w.tessera.notifications.ChatLine
+import me.ax4w.tessera.notifications.OngoingNotification
 import me.ax4w.tessera.tiles.TileSize
 import me.ax4w.tessera.weather.HourForecast
 import me.ax4w.tessera.weather.Weather
@@ -12,7 +17,7 @@ import me.ax4w.tessera.weather.Weather
  * One live face of a tile: content that takes turns with the tile's normal icon and label.
  *
  * Faces are plain data so sources and tests need no UI; the start screen decides how to draw each
- * kind: [WeatherFace], [NotificationFace], [MediaFace], [PhotoFace] and [ClockFace].
+ * kind.
  */
 sealed interface TileFace {
 
@@ -34,9 +39,48 @@ sealed interface TileFace {
  *
  * @property title the sender or conversation; null if the notification has none.
  * @property text the message; null if it has none or is sensitive.
+ * @property photo the sender's or caller's picture, beside the title.
+ * @property picture the picture it brought, behind the text.
  */
-data class NotificationFace(val title: String?, val text: String?) : TileFace {
+data class NotificationFace(
+    val title: String?,
+    val text: String?,
+    val photo: Icon? = null,
+    val picture: Icon? = null,
+) : TileFace {
     override val key: String get() = "notification"
+}
+
+/** Several messages at once, newest first, on a tile with the room for them. */
+data class NotificationListFace(val lines: List<ChatLine>) : TileFace {
+    override val key: String get() = "notification.list"
+}
+
+/** Something ongoing in the tile's app, which stays up in place of the icon until it ends. */
+data class ProgressFace(val ongoing: OngoingNotification) : TileFace {
+    override val key: String get() = "progress"
+    override val restsOnTile: Boolean get() = true
+}
+
+/** Today's date and the next [event] on a calendar app's tile. */
+data class CalendarFace(val reading: ClockReading, val event: CalendarEvent?) : TileFace {
+    override val key: String get() = "calendar"
+    override val restsOnTile: Boolean get() = true
+}
+
+/** The phone's battery and free storage, on the settings app's tile. */
+data class DeviceFace(val batteryPercent: Int, val charging: Boolean, val freeBytes: Long) : TileFace {
+    override val key: String get() = "device"
+}
+
+/** How many [minutes] the tile's app was used today. */
+data class ScreenTimeFace(val minutes: Long) : TileFace {
+    override val key: String get() = "screen-time"
+}
+
+/** Today's step [count], on a fitness app's tile. */
+data class StepsFace(val count: Long) : TileFace {
+    override val key: String get() = "steps"
 }
 
 /**
@@ -54,8 +98,9 @@ data class NotificationBadge(val count: Int) : TileFace {
  * is shown the tile neither cycles nor shows a badge (see [FaceStack]).
  *
  * @property artwork the cover.
+ * @property controls the player to put buttons for on the cover; null for none.
  */
-data class MediaFace(val artwork: Artwork<Bitmap>) : TileFace {
+data class MediaFace(val artwork: Artwork<Bitmap>, val controls: MediaControls? = null) : TileFace {
     override val key: String get() = "media.cover"
     override val restsOnTile: Boolean get() = true
 }

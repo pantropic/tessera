@@ -236,6 +236,56 @@ class SettingsRepository(context: Context) {
         store.edit { if (color == null) it.remove(Keys.SEARCH_BAR_COLOR) else it[Keys.SEARCH_BAR_COLOR] = color }
     }
 
+    /** Stores senderPhotos. */
+    suspend fun setSenderPhotos(value: Boolean) {
+        store.edit { it[Keys.SENDER_PHOTOS] = value }
+    }
+
+    /** Stores messageLists. */
+    suspend fun setMessageLists(value: Boolean) {
+        store.edit { it[Keys.MESSAGE_LISTS] = value }
+    }
+
+    /** Stores notificationPictures. */
+    suspend fun setNotificationPictures(value: Boolean) {
+        store.edit { it[Keys.NOTIFICATION_PICTURES] = value }
+    }
+
+    /** Stores mediaButtons. */
+    suspend fun setMediaButtons(value: Boolean) {
+        store.edit { it[Keys.MEDIA_BUTTONS] = value }
+    }
+
+    /** Stores liveCalendar. */
+    suspend fun setLiveCalendar(value: Boolean) {
+        store.edit { it[Keys.LIVE_CALENDAR] = value }
+    }
+
+    /** Stores liveProgress. */
+    suspend fun setLiveProgress(value: Boolean) {
+        store.edit { it[Keys.LIVE_PROGRESS] = value }
+    }
+
+    /** Stores peopleTiles. */
+    suspend fun setPeopleTiles(value: Boolean) {
+        store.edit { it[Keys.PEOPLE_TILES] = value }
+    }
+
+    /** Stores deviceStats. */
+    suspend fun setDeviceStats(value: Boolean) {
+        store.edit { it[Keys.DEVICE_STATS] = value }
+    }
+
+    /** Stores screenTime. */
+    suspend fun setScreenTime(value: Boolean) {
+        store.edit { it[Keys.SCREEN_TIME] = value }
+    }
+
+    /** Stores steps. */
+    suspend fun setSteps(value: Boolean) {
+        store.edit { it[Keys.STEPS] = value }
+    }
+
     /** Stores the app list's folders. */
     suspend fun setDrawerFolders(folders: List<DrawerFolder>) {
         store.edit { it[Keys.DRAWER_FOLDERS] = encodeDrawerFolders(folders) }
@@ -524,6 +574,16 @@ class SettingsRepository(context: Context) {
                 searchBarStyle = SearchBarStyle.entries.firstOrNull { it.name == prefs[Keys.SEARCH_BAR_STYLE] }
                     ?: defaults.searchBarStyle,
                 searchBarColor = prefs[Keys.SEARCH_BAR_COLOR],
+                senderPhotos = prefs[Keys.SENDER_PHOTOS] ?: defaults.senderPhotos,
+                messageLists = prefs[Keys.MESSAGE_LISTS] ?: defaults.messageLists,
+                notificationPictures = prefs[Keys.NOTIFICATION_PICTURES] ?: defaults.notificationPictures,
+                mediaButtons = prefs[Keys.MEDIA_BUTTONS] ?: defaults.mediaButtons,
+                liveCalendar = prefs[Keys.LIVE_CALENDAR] ?: defaults.liveCalendar,
+                liveProgress = prefs[Keys.LIVE_PROGRESS] ?: defaults.liveProgress,
+                peopleTiles = prefs[Keys.PEOPLE_TILES] ?: defaults.peopleTiles,
+                deviceStats = prefs[Keys.DEVICE_STATS] ?: defaults.deviceStats,
+                screenTime = prefs[Keys.SCREEN_TIME] ?: defaults.screenTime,
+                steps = prefs[Keys.STEPS] ?: defaults.steps,
                 topSpacingDp = (prefs[Keys.TOP_SPACING] ?: defaults.topSpacingDp).coerceIn(TOP_SPACING_RANGE),
                 appDrawerGrid = prefs[Keys.APP_DRAWER_GRID] ?: defaults.appDrawerGrid,
                 drawerColumns = (prefs[Keys.DRAWER_COLUMNS] ?: defaults.drawerColumns).coerceIn(DRAWER_COLUMNS_RANGE),
@@ -604,6 +664,16 @@ class SettingsRepository(context: Context) {
         val HOME_SEARCH_BAR = booleanPreferencesKey("home_search_bar")
         val SEARCH_BAR_STYLE = stringPreferencesKey("search_bar_style")
         val SEARCH_BAR_COLOR = intPreferencesKey("search_bar_color")
+        val SENDER_PHOTOS = booleanPreferencesKey("sender_photos")
+        val MESSAGE_LISTS = booleanPreferencesKey("message_lists")
+        val NOTIFICATION_PICTURES = booleanPreferencesKey("notification_pictures")
+        val MEDIA_BUTTONS = booleanPreferencesKey("media_buttons")
+        val LIVE_CALENDAR = booleanPreferencesKey("live_calendar")
+        val LIVE_PROGRESS = booleanPreferencesKey("live_progress")
+        val PEOPLE_TILES = booleanPreferencesKey("people_tiles")
+        val DEVICE_STATS = booleanPreferencesKey("device_stats")
+        val SCREEN_TIME = booleanPreferencesKey("screen_time")
+        val STEPS = booleanPreferencesKey("steps")
         val TILE_COLOR_SOURCE = stringPreferencesKey("tile_color_source")
         val CUSTOM_TILE_COLORS = stringPreferencesKey("custom_tile_colors")
         val DRAWER_FOLDERS = stringPreferencesKey("drawer_folders")

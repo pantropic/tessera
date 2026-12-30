@@ -107,6 +107,7 @@ data class GridOrigin(
  * @property origin the grid tile the child was before it moved in, or null if it was never pinned
  *   (old saved folders have none and behave like that).
  * @property clockFace the app tile's clock face choice, kept like [photoSlideshow] (see [Tile.clockFace]).
+ * @property color the tile's own color, kept likewise (see [Tile.color]).
  */
 @Serializable(with = FolderAppSerializer::class)
 data class FolderApp(
@@ -115,6 +116,7 @@ data class FolderApp(
     val photoSlideshow: Boolean? = null,
     val origin: GridOrigin? = null,
     val clockFace: Boolean? = null,
+    val color: TileColorChoice? = null,
 ) {
     /** The child for [app], with an app's defaults. */
     constructor(app: AppKey) : this(TileKind.App(app))
@@ -226,6 +228,7 @@ sealed interface FolderableKind : TileKind
  *   apps and kinds.
  * @property startCell the tile's top-start cell on the grid with gaps, or null until a move there saved
  *   one; the packed grid ignores it.
+ * @property color the color the user gave this tile, or null to follow the color settings. Widgets have none.
  */
 @Serializable
 data class Tile(
@@ -239,6 +242,7 @@ data class Tile(
     val clockFace: Boolean? = null,
     val startCell: TileCell? = null,
     val span: TileSpan? = null,
+    val color: TileColorChoice? = null,
 ) {
     /** How many columns the tile covers on a grid of [gridColumns]. */
     fun columnsFor(gridColumns: Int): Int = span?.columns?.coerceIn(1, gridColumns) ?: size.columnsFor(gridColumns)

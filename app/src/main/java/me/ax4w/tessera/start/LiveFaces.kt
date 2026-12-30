@@ -30,12 +30,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.ax4w.tessera.live.CalendarFace
 import me.ax4w.tessera.live.ClockFace
+import me.ax4w.tessera.live.DeviceFace
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.MediaFace
 import me.ax4w.tessera.live.NotificationBadge
 import me.ax4w.tessera.live.NotificationFace
+import me.ax4w.tessera.live.NotificationListFace
 import me.ax4w.tessera.live.PhotoFace
+import me.ax4w.tessera.live.ProgressFace
+import me.ax4w.tessera.live.ScreenTimeFace
+import me.ax4w.tessera.live.StepsFace
 import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
@@ -181,19 +187,27 @@ internal fun LiveFaceContent(
     bottomReserve: Dp = 0.dp,
 ) {
     val size = tile.tile.size
+    val inFrame = Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve)
+    val textInFrame = Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve)
     when (face) {
         is PhotoFace -> PhotoFaceContent(face, photoCursor, Modifier.fillMaxSize())
         is WeatherFace -> WeatherFaceContent(face, size, Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding))
         is ClockFace -> ClockFaceContent(
-            face, size,
-            Modifier.fillMaxSize().faceBounds(frame, StartDimens.FacePadding, bottomReserve),
+            face, size, inFrame,
             contentScale = tile.clockContentScale,
         )
         // Previews never show on small tiles, so they get the same inset as the tile's name.
-        is NotificationFace -> NotificationFaceContent(
-            face, size, frame,
-            Modifier.fillMaxSize().faceBounds(frame, StartDimens.LabelPadding, bottomReserve),
-        )
+        is NotificationFace -> if (face.picture != null) {
+            PictureNotificationContent(face, size, frame, bottomReserve, Modifier.fillMaxSize())
+        } else {
+            NotificationFaceContent(face, size, frame, textInFrame)
+        }
+        is NotificationListFace -> NotificationListContent(face, size, textInFrame)
+        is ProgressFace -> ProgressFaceContent(face, size, textInFrame)
+        is CalendarFace -> CalendarFaceContent(face, size, inFrame)
+        is DeviceFace -> DeviceFaceContent(face, inFrame)
+        is ScreenTimeFace -> ScreenTimeFaceContent(face.minutes, inFrame)
+        is StepsFace -> StepsFaceContent(face.count, inFrame)
         is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }

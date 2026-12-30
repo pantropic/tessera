@@ -35,6 +35,8 @@ import me.ax4w.tessera.apps.HandlerInfo
 import me.ax4w.tessera.apps.ShortcutKey
 import me.ax4w.tessera.live.LiveSource
 import me.ax4w.tessera.live.TileFace
+import me.ax4w.tessera.media.MediaCommand
+import me.ax4w.tessera.media.MediaSessionRepository
 import me.ax4w.tessera.photos.PhotoRepository
 import me.ax4w.tessera.photos.PhotoTileState
 import me.ax4w.tessera.settings.SettingsRepository
@@ -42,6 +44,7 @@ import me.ax4w.tessera.tiles.FolderApp
 import me.ax4w.tessera.tiles.ONE_BY_ONE_GRID_VERSION
 import me.ax4w.tessera.tiles.Tile
 import me.ax4w.tessera.tiles.TileCell
+import me.ax4w.tessera.tiles.TileColorChoice
 import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.tiles.TileLayout
 import me.ax4w.tessera.tiles.TileRepository
@@ -104,6 +107,8 @@ class StartViewModel(
     private val liveSource: LiveSource,
     private val galleryApps: HandlerApps,
     private val clockApps: HandlerApps,
+    private val otherLiveApps: List<HandlerApps>,
+    private val mediaSessions: MediaSessionRepository,
     private val photoRepository: PhotoRepository,
     private val starterLayout: StarterLayout,
     private val widgetHost: WidgetHost,
@@ -220,8 +225,12 @@ class StartViewModel(
         viewModelScope.launch { weatherRepository.onForeground() }
         viewModelScope.launch { galleryApps.refresh() }
         viewModelScope.launch { clockApps.refresh() }
+        otherLiveApps.forEach { viewModelScope.launch { it.refresh() } }
         photoRepository.refreshAccess()
     }
+
+    /** Passes [command] from a tile's media buttons to the player of [packageName]. */
+    fun controlMedia(packageName: String, command: MediaCommand) = mediaSessions.control(packageName, command)
 
     /** Launches [app], animating from [sourceBounds] with [options]; an open folder closes. */
     fun launch(app: AppKey, sourceBounds: Rect?, options: Bundle?) {
@@ -486,6 +495,11 @@ class StartViewModel(
     /** Switches the clock face (the time in place of the icon) of the tile [id] on or off. */
     fun setClockFace(id: String, enabled: Boolean) {
         editAppTile(id, { it.copy(clockFace = enabled) }) { it.copy(clockFace = enabled) }
+    }
+
+    /** Gives the tile [id] a [color] of its own, or lets it follow the settings again (null). */
+    fun setTileColor(id: String, color: TileColorChoice?) {
+        editAppTile(id, { it.copy(color = color) }) { it.copy(color = color) }
     }
 
     /**
