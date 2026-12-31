@@ -36,9 +36,9 @@ fun notificationFaces(
     val previews = if (display == NotificationDisplay.Previews && size != TileSize.Small) {
         val lines = if (lists) messageLines(notifications.items, linesFor(size)) else emptyList()
         if (lines.size > 1) {
-            listOf(NotificationListFace(lines))
+            listOf(NotificationListFace(lines, notifications.items.first().postTime))
         } else {
-            notifications.items.take(MAX_NOTIFICATION_FACES).map { NotificationFace(it.title, it.text, it.photo, it.picture) }
+            notifications.items.take(MAX_NOTIFICATION_FACES).map { NotificationFace(it.title, it.text, it.photo, it.picture, it.postTime) }
         }
     } else {
         emptyList()

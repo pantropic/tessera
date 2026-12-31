@@ -206,7 +206,7 @@ Add unit tests for new pure logic. Release build: `./gradlew :app:assembleReleas
   user's own colors by its number, or the app's. It wins over the color settings; null, or a color that was removed, follows them.
 - Richer live tiles, each a switch, all off by default. Notifications (with Previews): sender photos, several messages on wide and
   large tiles, pictures. The listener reads photos, pictures and progress only while a setting wants them (`NotificationExtras`).
-  Live tiles: music buttons, as many as the tile has room for and none on small tiles (a cover paused while the launcher is visible keeps its play button, `MediaSessionRepository.paused`;
+  Live tiles: music buttons (on by default), as many as the tile has room for and none on small tiles, in theme colors, with the app's own session buttons (shuffle, like and so on; `mediaButtonRows`) and the output chooser, an unofficial System UI broadcast that does nothing where it is missing. A player without a cover shows its title (a player paused while the launcher is visible keeps its buttons, `MediaSessionRepository.players`;
   colors and wallpaper from music still see only what plays) and the calendar (date and next event, `calendar/`).
   Experimental, as they depend on what other apps and the phone hand out: live progress (ongoing notifications), people tiles (a pinned chat's
   tile shows the notifications with its shortcut id), battery and storage on the Settings app and screen time (usage access),

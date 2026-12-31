@@ -5,7 +5,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import me.ax4w.tessera.media.Artwork
-import me.ax4w.tessera.media.NowPlaying
+import me.ax4w.tessera.media.MediaControls
+import me.ax4w.tessera.media.Player
 import me.ax4w.tessera.notifications.AppNotification
 import me.ax4w.tessera.notifications.AppNotifications
 import me.ax4w.tessera.settings.LauncherSettings
@@ -41,7 +42,12 @@ class AppTileFacesTest {
     fun previewsGiveTheThreeNewestNotificationsAndTheCount() {
         val faces = notificationFaces(notifications, NotificationDisplay.Previews, TileSize.Wide)
         assertEquals(
-            listOf(NotificationFace("D", "four"), NotificationFace("C", "three"), NotificationFace("B", "two"), NotificationBadge(4)),
+            listOf(
+                NotificationFace("D", "four", postTime = 4),
+                NotificationFace("C", "three", postTime = 3),
+                NotificationFace("B", "two", postTime = 2),
+                NotificationBadge(4),
+            ),
             faces,
         )
     }
@@ -75,10 +81,21 @@ class AppTileFacesTest {
         assertEquals(emptyList<TileFace>(), source.faces(Tile("w", TileKind.Weather)).first())
     }
 
+    private fun player() = Player(playing = true, artwork = cover, controls = MediaControls(chatPackage, playing = true))
+
+    private fun face() = MediaFace(cover, MediaControls(chatPackage, playing = true))
+
+    @Test
+    fun aPlayerWithoutACoverStillGetsAFace() = runTest {
+        val bare = player().copy(artwork = null, title = "Episode")
+        val faces = MediaLiveSource(flowOf(mapOf(chatPackage to bare)), settings()).faces(chat).first()
+        assertEquals(listOf<TileFace>(MediaFace(null, bare.controls, "Episode")), faces)
+    }
+
     @Test
     fun theMediaSourceGivesTheCoverOnlyWhilePlayingAndEnabled() = runTest {
-        val playing = flowOf(mapOf(chatPackage to NowPlaying(cover)))
-        assertEquals(listOf<TileFace>(MediaFace(cover)), MediaLiveSource(playing, settings()).faces(chat).first())
+        val playing = flowOf(mapOf(chatPackage to player()))
+        assertEquals(listOf<TileFace>(face()), MediaLiveSource(playing, settings()).faces(chat).first())
         assertEquals(emptyList<TileFace>(), MediaLiveSource(playing, settings(media = false)).faces(chat).first())
         assertEquals(emptyList<TileFace>(), MediaLiveSource(playing, settings()).faces(tile("other")).first())
         assertEquals(emptyList<TileFace>(), MediaLiveSource(flowOf(emptyMap()), settings()).faces(chat).first())
@@ -89,11 +106,11 @@ class AppTileFacesTest {
         val source = CompositeLiveSource(
             listOf(
                 NotificationLiveSource(flowOf(mapOf(chatPackage to notifications)), settings()),
-                MediaLiveSource(flowOf(mapOf(chatPackage to NowPlaying(cover))), settings()),
+                MediaLiveSource(flowOf(mapOf(chatPackage to player())), settings()),
             ),
         )
         val stack = FaceStack.of(source.faces(chat).first())
-        assertEquals(MediaFace(cover), stack.resting)
+        assertEquals(face(), stack.resting)
         assertEquals(emptyList<TileFace>(), stack.cycling)
         assertEquals(0, stack.badgeCount)
     }
@@ -103,7 +120,7 @@ class AppTileFacesTest {
         val source = CompositeLiveSource(
             listOf(
                 NotificationLiveSource(flowOf(mapOf(chatPackage to notifications)), settings()),
-                MediaLiveSource(flowOf(mapOf(chatPackage to NowPlaying(cover))), settings(media = false)),
+                MediaLiveSource(flowOf(mapOf(chatPackage to player())), settings(media = false)),
             ),
         )
         val stack = FaceStack.of(source.faces(chat).first())

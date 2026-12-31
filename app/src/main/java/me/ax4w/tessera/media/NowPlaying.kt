@@ -24,11 +24,74 @@ sealed interface Artwork<out B> {
  */
 data class NowPlaying(val artwork: Artwork<Bitmap>)
 
-/** The player of [packageName] as a tile's buttons need it. */
-data class MediaControls(val packageName: String, val playing: Boolean)
+/**
+ * One app's player as its tile shows it, with or without a cover (many podcast and local players have none).
+ *
+ * @property playing false once paused.
+ */
+data class Player(
+    val playing: Boolean,
+    val artwork: Artwork<Bitmap>? = null,
+    val title: String? = null,
+    val artist: String? = null,
+    val controls: MediaControls,
+)
+
+/**
+ * The player of [packageName] as a tile's buttons need it.
+ *
+ * @property custom the app's own buttons, such as shuffle, like, add to playlist or skip 30 seconds.
+ */
+data class MediaControls(
+    val packageName: String,
+    val playing: Boolean,
+    val canPrevious: Boolean = true,
+    val canNext: Boolean = true,
+    val canRewind: Boolean = false,
+    val canFastForward: Boolean = false,
+    val custom: List<CustomControl> = emptyList(),
+)
+
+/** A button an app publishes on its media session: its [action] id, spoken [label] and [icon] in the app's resources. */
+data class CustomControl(val action: String, val label: String, val icon: Int)
 
 /** What a tile's media buttons can ask of a player. */
-enum class MediaCommand { Previous, PlayPause, Next }
+sealed interface MediaCommand {
+    /** Back to the item before. */
+    data object Previous : MediaCommand
+
+    /** Play or pause. */
+    data object PlayPause : MediaCommand
+
+    /** On to the next item. */
+    data object Next : MediaCommand
+
+    /** Back within the item. */
+    data object Rewind : MediaCommand
+
+    /** Ahead within the item. */
+    data object FastForward : MediaCommand
+
+    /** Opens the system's choice of where the sound plays. */
+    data object Output : MediaCommand
+
+    /** One of the app's own buttons. */
+    data class Custom(val control: CustomControl) : MediaCommand
+}
+
+/** The buttons for a player whose session allows [actions] (`PlaybackState.ACTION_*`); 0 is a player that says nothing. */
+fun mediaControls(packageName: String, playing: Boolean, actions: Long, custom: List<CustomControl>): MediaControls {
+    fun allows(action: Long) = actions and action != 0L
+    return MediaControls(
+        packageName = packageName,
+        playing = playing,
+        canPrevious = actions == 0L || allows(PlaybackState.ACTION_SKIP_TO_PREVIOUS),
+        canNext = actions == 0L || allows(PlaybackState.ACTION_SKIP_TO_NEXT),
+        canRewind = allows(PlaybackState.ACTION_REWIND),
+        canFastForward = allows(PlaybackState.ACTION_FAST_FORWARD),
+        custom = custom,
+    )
+}
 
 /**
  * A cover a media session offers for one item, as far as choosing what to show needs it ([nextCoverStep]).

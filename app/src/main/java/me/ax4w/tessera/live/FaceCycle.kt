@@ -31,5 +31,22 @@ fun faceDwellMillis(tileId: String): Long = DWELL_MIN_MS + Math.floorMod(tileId.
 fun faceStartDelayMillis(tileId: String): Long =
     Math.floorMod(tileId.hashCode() * 7 + 13, START_STEPS) * STEP_MS
 
+/** How recently a message must have arrived for a tile that just appeared to show it at once. */
+const val FRESH_MESSAGE_MILLIS = 30_000L
+
+/**
+ * The slot of the newest message among the [cycling] faces that arrived after [shownUntil], with its time; null
+ * if none did.
+ */
+fun newMessageSlot(cycling: List<TileFace>, shownUntil: Long): Pair<Int, Long>? =
+    cycling.mapIndexedNotNull { index, face ->
+        val time = when (face) {
+            is NotificationFace -> face.postTime
+            is NotificationListFace -> face.postTime
+            else -> return@mapIndexedNotNull null
+        }
+        (index + 1 to time).takeIf { time > shownUntil }
+    }.maxByOrNull { it.second }
+
 /** The slot after [current] on a tile with [faceCount] live faces: the front slot 0, then 1..[faceCount], around. */
 fun nextFaceSlot(current: Int, faceCount: Int): Int = (current + 1) % (faceCount + 1)

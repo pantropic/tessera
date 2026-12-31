@@ -102,6 +102,11 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setSearchBarColor(value) }
     }
 
+    /** Stores the floating search button's size. */
+    fun setSearchButtonSize(value: Int) {
+        viewModelScope.launch { repository.setSearchButtonSize(value) }
+    }
+
     /** Adds a tile to the home screen for each of [apps] that isn't there yet. */
     fun addApps(apps: List<AppKey>) {
         viewModelScope.launch { tiles.pinApps(apps) }

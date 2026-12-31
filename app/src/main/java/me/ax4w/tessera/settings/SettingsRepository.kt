@@ -231,6 +231,11 @@ class SettingsRepository(context: Context) {
         store.edit { if (color == null) it.remove(Keys.SEARCH_BAR_COLOR) else it[Keys.SEARCH_BAR_COLOR] = color }
     }
 
+    /** Stores the floating search button's size. */
+    suspend fun setSearchButtonSize(value: Int) {
+        store.edit { it[Keys.SEARCH_BUTTON_SIZE] = value.coerceIn(SEARCH_BUTTON_RANGE) }
+    }
+
     /** Stores senderPhotos. */
     suspend fun setSenderPhotos(value: Boolean) {
         store.edit { it[Keys.SENDER_PHOTOS] = value }
@@ -566,6 +571,7 @@ class SettingsRepository(context: Context) {
                 searchBarStyle = SearchBarStyle.entries.firstOrNull { it.name == prefs[Keys.SEARCH_BAR_STYLE] }
                     ?: defaults.searchBarStyle,
                 searchBarColor = prefs[Keys.SEARCH_BAR_COLOR],
+                searchButtonSizeDp = (prefs[Keys.SEARCH_BUTTON_SIZE] ?: defaults.searchButtonSizeDp).coerceIn(SEARCH_BUTTON_RANGE),
                 senderPhotos = prefs[Keys.SENDER_PHOTOS] ?: defaults.senderPhotos,
                 messageLists = prefs[Keys.MESSAGE_LISTS] ?: defaults.messageLists,
                 notificationPictures = prefs[Keys.NOTIFICATION_PICTURES] ?: defaults.notificationPictures,
@@ -656,6 +662,7 @@ class SettingsRepository(context: Context) {
         val HOME_SEARCH_BAR = booleanPreferencesKey("home_search_bar")
         val SEARCH_BAR_STYLE = stringPreferencesKey("search_bar_style")
         val SEARCH_BAR_COLOR = intPreferencesKey("search_bar_color")
+        val SEARCH_BUTTON_SIZE = intPreferencesKey("search_button_size")
         val SENDER_PHOTOS = booleanPreferencesKey("sender_photos")
         val MESSAGE_LISTS = booleanPreferencesKey("message_lists")
         val NOTIFICATION_PICTURES = booleanPreferencesKey("notification_pictures")

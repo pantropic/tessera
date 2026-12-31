@@ -157,7 +157,7 @@ class AppContainer(private val context: Context) {
                     calendarRepository.reading.map { (now, event) -> listOf(CalendarFace(now, event)) }
                 },
                 NotificationLiveSource(notificationRepository.notifications, settings),
-                MediaLiveSource(mediaSessionRepository.nowPlaying, settings, mediaSessionRepository.paused),
+                MediaLiveSource(mediaSessionRepository.players, settings),
                 PhotoLiveSource(photoRepository, galleryApps, settings),
                 HandlerLiveSource(settingsApps, settings, { it.deviceStats }) { tile ->
                     statsRepository.device.map { listOf(it) }.takeUnless { tile.size == TileSize.Small } ?: flowOf(emptyList())

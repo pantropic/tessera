@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import me.ax4w.tessera.R
@@ -62,6 +63,7 @@ private val SIDE_MARGIN = 16.dp
  *
  * @param progress how far the pager is towards the app list, from 0 to 1; read during layout only.
  * @param hidden whether it has slid off the bottom, out of the tiles' way.
+ * @param buttonSize side of the resting button; a bar keeps [SEARCH_BAR_HEIGHT].
  * @param onClick opens app search.
  */
 @Composable
@@ -72,20 +74,23 @@ fun HomeSearchBar(
     colors: SearchBarColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    buttonSize: Dp = SEARCH_BAR_HEIGHT,
 ) {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + BAR_MARGIN
     val away = animateFloatAsState(if (hidden) 1f else 0f, label = "searchBarAway")
-    val shape = RoundedCornerShape(SEARCH_BAR_HEIGHT / 2)
+    val shape = RoundedCornerShape(percent = 50)
     val isBar = kind == HomeSearch.Bar
+    val restSize = if (isBar) SEARCH_BAR_HEIGHT else buttonSize
+    val restIcon = restSize * ICON_SHARE
     Row(
         modifier
             .fillMaxSize()
             .layout { measurable, constraints ->
                 val moved = progress()
-                val height = SEARCH_BAR_HEIGHT.roundToPx()
+                val height = lerp(restSize.roundToPx(), SEARCH_BAR_HEIGHT.roundToPx(), moved)
                 val margin = SIDE_MARGIN.roundToPx()
                 val full = (constraints.maxWidth - 2 * margin).coerceAtLeast(height)
-                val width = if (isBar) full else lerp(height, full, moved)
+                val width = if (isBar) full else lerp(restSize.roundToPx(), full, moved)
                 val bar = measurable.measure(Constraints.fixed(width, height))
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     val rest = constraints.maxHeight - bottom.roundToPx() - height
@@ -98,10 +103,22 @@ fun HomeSearchBar(
             .background(colors.container)
             .border(1.dp, Color.White.copy(alpha = EDGE_ALPHA), shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(end = BAR_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_applist_search), contentDescription = null, tint = colors.content)
+        Icon(
+            painterResource(R.drawable.ic_applist_search),
+            contentDescription = null,
+            modifier = Modifier.layout { measurable, _ ->
+                // Centered in the resting button, moving to where a bar has it as the button widens.
+                val moved = if (isBar) 1f else progress()
+                val side = lerp(restIcon.roundToPx(), BAR_ICON.roundToPx(), moved)
+                val start = lerp(((restSize - restIcon) / 2).roundToPx(), BAR_PADDING.roundToPx(), moved)
+                val icon = measurable.measure(Constraints.fixed(side, side))
+                layout(start + side, side) { icon.place(start, 0) }
+            },
+            tint = colors.content,
+        )
         Text(
             text = stringResource(R.string.applist_search_hint),
             modifier = Modifier.graphicsLayer { alpha = if (isBar) 1f else progress() }.padding(start = 16.dp),
@@ -112,6 +129,13 @@ fun HomeSearchBar(
         )
     }
 }
+
+/** A bar's icon and the space beside it. */
+private val BAR_ICON = 24.dp
+private val BAR_PADDING = 16.dp
+
+/** The icon's share of a button's side. */
+private const val ICON_SHARE = 24f / 56f
 
 private const val GREY_ALPHA = 0.65f
 private const val TINTED_ALPHA = 0.6f

@@ -241,6 +241,16 @@ internal fun StartButtonSettingsScreen(onBack: () -> Unit) {
             onSelect = viewModel::setHomeSearch,
             label = { stringResource(it.labelRes()) },
         )
+        if (settings.homeSearch == HomeSearch.ButtonLeft || settings.homeSearch == HomeSearch.ButtonRight) {
+            SliderSettingItem(
+                title = stringResource(R.string.settings_search_button_size),
+                value = settings.searchButtonSizeDp,
+                valueRange = SEARCH_BUTTON_RANGE,
+                step = SEARCH_BUTTON_STEP,
+                valueLabel = { stringResource(R.string.settings_search_button_size_value, it) },
+                onValueChangeFinished = viewModel::setSearchButtonSize,
+            )
+        }
         SwitchSettingItem(
             title = stringResource(R.string.settings_show_all_apps_button),
             supportingText = stringResource(R.string.settings_show_all_apps_button_summary),

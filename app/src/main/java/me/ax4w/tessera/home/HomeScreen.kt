@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,7 @@ import me.ax4w.tessera.applist.SearchBarColors
 import me.ax4w.tessera.applist.searchBarColors
 import me.ax4w.tessera.motion.LocalExpressiveMotion
 import me.ax4w.tessera.settings.BackgroundMode
+import me.ax4w.tessera.settings.DEFAULT_SEARCH_BUTTON_DP
 import me.ax4w.tessera.settings.HomeSearch
 import me.ax4w.tessera.settings.settingsViewModel
 import me.ax4w.tessera.settings.startScreenUsesDarkIcons
@@ -99,7 +101,6 @@ fun HomeScreen(
         dimPercent = settings.wallpaperDimPercent,
         darkTheme = darkTheme,
     )
-    SystemBarIconsEffect(darkIcons = if (onAppList) !darkTheme else startDarkIcons)
 
     // The start screen and the app list can show the wallpaper blurred by the system. The blur
     // covers the whole window, so with only the app list blurred its radius follows the pager.
@@ -109,6 +110,9 @@ fun HomeScreen(
         backgroundMode = backgroundMode,
         crossWindowBlurEnabled = rememberCrossWindowBlurEnabled(),
     )
+    // A blurred start screen is tinted like the app list, so its icons follow the theme too.
+    val statusDarkIcons = if (blur.start) !darkTheme else startDarkIcons
+    SystemBarIconsEffect(darkIcons = if (onAppList) !darkTheme else statusDarkIcons)
     val blurMaxRadiusPx = with(LocalDensity.current) { (HOME_BLUR_RADIUS * (settings.blurStrengthPercent / 100f)).toPx().roundToInt() }
     WindowBlurBehindEffect(radiusPx = { homeBlurRadius(blur, pagerProgress(pagerState), blurMaxRadiusPx) })
 
@@ -159,7 +163,8 @@ fun HomeScreen(
                             }
                         },
                         onEditModeChange = { startEditing = it },
-                        bottomBarRoom = if (floatingSearch) SEARCH_BAR_ROOM else 0.dp,
+                        bottomBarRoom = if (floatingSearch) searchBarRoom(settings.homeSearch, settings.searchButtonSizeDp) else 0.dp,
+                        wallpaperBlurred = blur.start,
                         onScrollDown = { searchBarHidden = it },
                     )
                     HomePage.AppList -> AppListScreen(
@@ -191,6 +196,7 @@ fun HomeScreen(
                     pagerState = pagerState,
                     hidden = { searchBarHidden },
                     colors = barColors,
+                    buttonSize = settings.searchButtonSizeDp.dp,
                     onClick = {
                         scope.launch {
                             pagerState.animateScrollToPage(HomePage.AppList.ordinal)
@@ -202,7 +208,7 @@ fun HomeScreen(
             }
             // White icons over the wallpaper get a soft shadow behind them; it fades out as the
             // opaque app list slides in. A solid background needs none: the icons follow the theme.
-            if (backgroundMode == BackgroundMode.Wallpaper && !startDarkIcons) {
+            if (backgroundMode == BackgroundMode.Wallpaper && !statusDarkIcons) {
                 StatusBarScrim(alpha = { 1f - pagerProgress(pagerState) })
             }
         }
@@ -220,14 +226,16 @@ private fun FloatingSearch(
     hidden: () -> Boolean,
     colors: SearchBarColors,
     onClick: () -> Unit,
+    buttonSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val underway by remember(pagerState) { derivedStateOf { pagerProgress(pagerState) < 1f } }
-    if (underway) HomeSearchBar(kind, { pagerProgress(pagerState) }, hidden(), colors, onClick, modifier)
+    if (underway) HomeSearchBar(kind, { pagerProgress(pagerState) }, hidden(), colors, onClick, modifier, buttonSize)
 }
 
-/** Room the start screen leaves below its tiles for the floating search bar. */
-private val SEARCH_BAR_ROOM = 72.dp
+/** Room the start screen leaves below its tiles for the floating search bar, or a button of [buttonDp]. */
+private fun searchBarRoom(kind: HomeSearch, buttonDp: Int) =
+    (if (kind == HomeSearch.Bar) DEFAULT_SEARCH_BUTTON_DP else buttonDp).dp + 16.dp
 
 /**
  * How far the pager has moved towards the app list, from 0 (start screen) to 1 (app list), kept

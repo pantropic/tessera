@@ -1,0 +1,5 @@
+- Playing tiles: app icon, title without a cover, the app's own buttons, rewind, cast
+- New messages show on tiles at once
+- A size slider for the floating search button
+- Matching blur on the start screen and app list
+- Less space at the top of Settings

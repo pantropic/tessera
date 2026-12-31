@@ -161,10 +161,11 @@ data class LauncherSettings(
     val homeSearch: HomeSearch = HomeSearch.Off,
     val searchBarStyle: SearchBarStyle = SearchBarStyle.Frosted,
     val searchBarColor: Int? = null,
+    val searchButtonSizeDp: Int = DEFAULT_SEARCH_BUTTON_DP,
     val senderPhotos: Boolean = false,
     val messageLists: Boolean = false,
     val notificationPictures: Boolean = false,
-    val mediaButtons: Boolean = false,
+    val mediaButtons: Boolean = true,
     val liveCalendar: Boolean = false,
     val liveProgress: Boolean = false,
     val peopleTiles: Boolean = false,
@@ -193,6 +194,11 @@ val DRAWER_ICON_RANGE = 40..88
 
 /** Strength of the wallpaper blur behind the start screen and the app list, in percent of the standard radius. */
 const val DEFAULT_BLUR_STRENGTH = 100
+
+/** Side of the floating search button, in dp, and what its slider offers. */
+const val DEFAULT_SEARCH_BUTTON_DP = 56
+val SEARCH_BUTTON_RANGE = 48..88
+const val SEARCH_BUTTON_STEP = 4
 
 /** What the blur strength slider offers. */
 val BLUR_STRENGTH_RANGE = 25..200

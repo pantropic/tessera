@@ -156,6 +156,7 @@ fun StartScreen(
     onEditModeChange: (Boolean) -> Unit = {},
     bottomBarRoom: Dp = 0.dp,
     onScrollDown: (Boolean) -> Unit = {},
+    wallpaperBlurred: Boolean = false,
 ) {
     val context = LocalContext.current
     val packageManager = context.applicationContext.packageManager
@@ -222,7 +223,10 @@ fun StartScreen(
     )
 
     BoxWithConstraints(
-        modifier.fillMaxSize().startBackground(state.backgroundMode, state.wallpaperDimPercent).trackStartPage(tileAnchors),
+        modifier
+            .fillMaxSize()
+            .startBackground(state.backgroundMode, state.wallpaperDimPercent, wallpaperBlurred)
+            .trackStartPage(tileAnchors),
     ) {
         val density = LocalDensity.current
         val gridWidth = maxWidth - if (state.buttonsBesideTiles) SIDE_BUTTON_SPACE_DP.dp else 0.dp

@@ -41,18 +41,20 @@ sealed interface TileFace {
  * @property text the message; null if it has none or is sensitive.
  * @property photo the sender's or caller's picture, beside the title.
  * @property picture the picture it brought, behind the text.
+ * @property postTime when it was posted, in epoch milliseconds, so a new one can show at once.
  */
 data class NotificationFace(
     val title: String?,
     val text: String?,
     val photo: Icon? = null,
     val picture: Icon? = null,
+    val postTime: Long = 0,
 ) : TileFace {
     override val key: String get() = "notification"
 }
 
 /** Several messages at once, newest first, on a tile with the room for them. */
-data class NotificationListFace(val lines: List<ChatLine>) : TileFace {
+data class NotificationListFace(val lines: List<ChatLine>, val postTime: Long = 0) : TileFace {
     override val key: String get() = "notification.list"
 }
 
@@ -89,13 +91,20 @@ data class NotificationBadge(val count: Int) : TileFace {
 }
 
 /**
- * The cover of what an app tile's app is playing. It fills the whole tile and rests there: while it
+ * What an app tile's app is playing: its cover, or its title where it has none. It fills the whole tile and rests there: while it
  * is shown the tile neither cycles nor shows a badge (see [FaceStack]).
  *
- * @property artwork the cover.
+ * @property artwork the cover; null if the app gives none.
  * @property controls the player to put buttons for on the cover; null for none.
+ * @property title what plays, shown where there is no cover.
+ * @property artist who it is by.
  */
-data class MediaFace(val artwork: Artwork<Bitmap>, val controls: MediaControls? = null) : TileFace {
+data class MediaFace(
+    val artwork: Artwork<Bitmap>?,
+    val controls: MediaControls? = null,
+    val title: String? = null,
+    val artist: String? = null,
+) : TileFace {
     override val key: String get() = "media.cover"
     override val restsOnTile: Boolean get() = true
 }

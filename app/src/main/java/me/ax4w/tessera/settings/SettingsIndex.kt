@@ -168,6 +168,12 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         setting(R.string.settings_show_settings_button, R.string.settings_show_settings_button_summary),
         setting(R.string.settings_show_search_button, R.string.settings_show_search_button_summary),
         setting(R.string.settings_home_search, R.string.settings_home_search_bar_summary),
+        setting(
+            R.string.settings_search_button_size,
+            dependsOn = needs(SettingsPage.StartButtons, R.string.settings_home_search) {
+                it.homeSearch == HomeSearch.ButtonLeft || it.homeSearch == HomeSearch.ButtonRight
+            },
+        ),
         setting(R.string.settings_show_all_apps_button, R.string.settings_show_all_apps_button_summary),
         setting(
             R.string.settings_buttons_beside_tiles,

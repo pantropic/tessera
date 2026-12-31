@@ -1,5 +1,9 @@
 # Contributors
 
+This fork is maintained by AK.
+
+## Original Tessera
+
 Tessera is made by [ax4w](https://gitlab.com/ax4w). These people helped shape it too. Thank you!
 
 | Who | What | Version |

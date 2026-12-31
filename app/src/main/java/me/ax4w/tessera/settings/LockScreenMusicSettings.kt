@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package me.ax4w.tessera.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -24,6 +23,7 @@ import me.ax4w.tessera.lockscreen.PictureFit
 import me.ax4w.tessera.lockscreen.WallpaperPlaces
 import me.ax4w.tessera.lockscreen.rememberWallpaperPlaces
 import me.ax4w.tessera.ui.appContainer
+import me.ax4w.tessera.ui.startActivitySafely
 
 /** Why the last try to set up the music wallpaper didn't work. */
 private enum class LockScreenProblem { UnreadablePicture, NoPreview }
@@ -101,13 +101,13 @@ internal fun LockScreenMusicScreen(onBack: () -> Unit) {
                         stringResource(place),
                     ),
                     onClick = {
-                        if (onBoth) context.startActivity(LockScreenWallpaper.pickerIntent()) else problem = openPreview(context)
+                        if (onBoth) context.startActivitySafely(LockScreenWallpaper.pickerIntent()) else problem = openPreview(context)
                     },
                 )
                 NavigationSettingItem(
                     title = stringResource(R.string.lock_screen_turn_off),
                     supportingText = stringResource(R.string.lock_screen_turn_off_summary),
-                    onClick = { context.startActivity(LockScreenWallpaper.pickerIntent()) },
+                    onClick = { context.startActivitySafely(LockScreenWallpaper.pickerIntent()) },
                 )
             }
             NotificationAccessItems(needed = true)
@@ -158,9 +158,5 @@ private fun WallpaperPlaces.nameRes(): Int? = when {
 }
 
 /** Opens the system's preview of the wallpaper; the problem if this phone has none. */
-private fun openPreview(context: Context): LockScreenProblem? = try {
-    context.startActivity(LockScreenWallpaper.previewIntent(context))
-    null
-} catch (_: ActivityNotFoundException) {
-    LockScreenProblem.NoPreview
-}
+private fun openPreview(context: Context): LockScreenProblem? =
+    LockScreenProblem.NoPreview.takeUnless { context.startActivitySafely(LockScreenWallpaper.previewIntent(context)) }

@@ -2,6 +2,7 @@
 package me.ax4w.tessera.media
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -66,7 +67,7 @@ private const val STAND_IN_WAIT_MS = 1_000L
  * @param access whether notification access is granted, and the listener it is granted to.
  */
 class MediaSessionRepository(
-    context: Context,
+    private val context: Context,
     private val access: NotificationAccess,
 ) {
     private val manager = context.getSystemService(MediaSessionManager::class.java)
@@ -84,10 +85,10 @@ class MediaSessionRepository(
      */
     val nowPlaying: StateFlow<Map<String, NowPlaying>> = state.asStateFlow()
 
-    private val pausedState = MutableStateFlow<Map<String, NowPlaying>>(emptyMap())
+    private val playerState = MutableStateFlow<Map<String, Player>>(emptyMap())
 
-    /** The apps with a cover that were paused while someone watched, so a tile's play button stays in reach. */
-    val paused: StateFlow<Map<String, NowPlaying>> = pausedState.asStateFlow()
+    /** Every playing app, and what was paused while someone watched, for tiles; a cover is not required. */
+    val players: StateFlow<Map<String, Player>> = playerState.asStateFlow()
 
     /** Asks the player of [packageName] to do [command]. Call on the main thread. */
     fun control(packageName: String, command: MediaCommand) {
@@ -97,7 +98,27 @@ class MediaSessionRepository(
             MediaCommand.Previous -> controls.skipToPrevious()
             MediaCommand.Next -> controls.skipToNext()
             MediaCommand.PlayPause -> if (session.playing) controls.pause() else controls.play()
+            MediaCommand.Rewind -> controls.rewind()
+            MediaCommand.FastForward -> controls.fastForward()
+            MediaCommand.Output -> openOutputSwitcher(packageName)
+            is MediaCommand.Custom -> {
+                // Looked up again: the app may have changed its buttons, and their extras go back with the action.
+                val action = session.controller.playbackState?.customActions?.firstOrNull { it.action == command.control.action }
+                if (action != null) controls.sendCustomAction(action, action.extras)
+            }
         }
+    }
+
+    /**
+     * Asks System UI for its output chooser (speakers, headphones, cast) for [packageName]'s sound. This is not a
+     * public API: where System UI doesn't have it, nothing happens.
+     */
+    private fun openOutputSwitcher(packageName: String) {
+        context.sendBroadcast(
+            Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG")
+                .setPackage("com.android.systemui")
+                .putExtra("package_name", packageName),
+        )
     }
 
     /**
@@ -106,8 +127,7 @@ class MediaSessionRepository(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
-        val watched = state.subscriptionCount
-            .map { it > 0 }
+        val watched = combine(state.subscriptionCount, playerState.subscriptionCount) { covers, tiles -> covers + tiles > 0 }
             .distinctUntilChanged()
             .transformLatest { watched ->
                 if (!watched) delay(UNWATCHED_GRACE_MS)
@@ -119,7 +139,7 @@ class MediaSessionRepository(
                 .collectLatest { (granted, isWatched) ->
                     if (!granted) {
                         state.value = emptyMap()
-                        pausedState.value = emptyMap()
+                        playerState.value = emptyMap()
                     }
                     if (granted && isWatched) {
                         try {
@@ -148,7 +168,7 @@ class MediaSessionRepository(
         manager.removeOnActiveSessionsChangedListener(sessionsListener)
         sessions.forEach { it.release() }
         sessions.clear()
-        pausedState.value = emptyMap()
+        playerState.value = playerState.value.filterValues { it.playing }
     }
 
     /**
@@ -169,17 +189,16 @@ class MediaSessionRepository(
 
     /** Recomputes [nowPlaying] from what the followed sessions last reported; no calls to the apps. */
     private fun publish() {
-        state.value = coversOf { it.playing }
-        pausedState.value = coversOf { it.paused }
-    }
-
-    /** The covers of the followed sessions that match [included], by package. */
-    private fun coversOf(included: (FollowedSession) -> Boolean): Map<String, NowPlaying> =
-        sessions
-            .filter(included)
+        state.value = sessions
+            .filter { it.playing }
             .mapNotNull { session -> session.cover?.let { session.controller.packageName to it } }
             .distinctBy { it.first }
             .toMap()
+        // Playing sessions first, so a paused one never hides a playing one of the same app.
+        playerState.value = (sessions.filter { it.playing } + sessions.filter { it.paused })
+            .distinctBy { it.controller.packageName }
+            .associate { it.controller.packageName to it.player() }
+    }
 
     /**
      * One followed session: its playback state and cover as its callbacks last reported them, read once
@@ -193,6 +212,24 @@ class MediaSessionRepository(
         /** Whether it was paused since it is followed. */
         var paused = false
             private set
+
+        private var playbackState: PlaybackState? = controller.playbackState
+
+        private var metadata: MediaMetadata? = controller.metadata
+
+        /** The session as a tile shows it. */
+        fun player() = Player(
+            playing = playing,
+            artwork = cover?.artwork,
+            title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
+            artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST),
+            controls = mediaControls(
+                packageName = controller.packageName,
+                playing = playing,
+                actions = playbackState?.actions ?: 0L,
+                custom = playbackState?.customActions.orEmpty().map { CustomControl(it.action, it.name.toString(), it.icon) },
+            ),
+        )
 
         /** Its item's cover, scaled down, or null if it has none. */
         var cover: NowPlaying? = null
@@ -222,16 +259,19 @@ class MediaSessionRepository(
         }
 
         override fun onPlaybackStateChanged(state: PlaybackState?) {
+            playbackState = state
             val now = isNowPlayingState(state?.state)
             val pausedNow = !now && state?.state == PlaybackState.STATE_PAUSED && (playing || paused)
-            if (now == playing && pausedNow == paused) return
+            // Published even if neither changed, for new buttons; the flows drop what looks the same.
             playing = now
             paused = pausedNow
             publish()
         }
 
         override fun onMetadataChanged(metadata: MediaMetadata?) {
-            if (updateCover(metadata)) publish()
+            this.metadata = metadata
+            updateCover(metadata)
+            publish()
         }
 
         override fun onSessionDestroyed() {

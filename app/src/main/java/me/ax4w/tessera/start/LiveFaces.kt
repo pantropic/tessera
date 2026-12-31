@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -33,6 +34,7 @@ import kotlinx.coroutines.delay
 import me.ax4w.tessera.live.CalendarFace
 import me.ax4w.tessera.live.ClockFace
 import me.ax4w.tessera.live.DeviceFace
+import me.ax4w.tessera.live.FRESH_MESSAGE_MILLIS
 import me.ax4w.tessera.live.FaceStack
 import me.ax4w.tessera.live.MediaFace
 import me.ax4w.tessera.live.NotificationBadge
@@ -45,11 +47,13 @@ import me.ax4w.tessera.live.TileFace
 import me.ax4w.tessera.live.WeatherFace
 import me.ax4w.tessera.live.faceDwellMillis
 import me.ax4w.tessera.live.faceStartDelayMillis
+import me.ax4w.tessera.live.newMessageSlot
 import me.ax4w.tessera.live.nextFaceSlot
 import me.ax4w.tessera.motion.ExpressiveEffect
 import me.ax4w.tessera.motion.expressiveIntensity
 import me.ax4w.tessera.motion.faceEnterScale
 import me.ax4w.tessera.motion.spring
+import me.ax4w.tessera.tiles.TileKind
 import me.ax4w.tessera.ui.rememberReducedMotion
 
 /** Fraction of a face's height it slides while changing: a gentle nudge, not a swipe. */
@@ -102,12 +106,22 @@ internal fun CyclingFaces(
     val reducedMotion = rememberReducedMotion()
     val faceCount = stack.cycling.size
     var slot by remember { mutableIntStateOf(0) }
+    var shownUntil by remember { mutableLongStateOf(System.currentTimeMillis() - FRESH_MESSAGE_MILLIS) }
+    val newestMessage = newMessageSlot(stack.cycling, 0)?.second
 
-    LaunchedEffect(tileId, faceCount, paused, reducedMotion) {
+    LaunchedEffect(tileId, faceCount, paused, reducedMotion, newestMessage) {
         when {
             paused || reducedMotion || faceCount == 0 -> slot = 0
             else -> lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                delay(faceStartDelayMillis(tileId))
+                // A new message shows at once; anything else waits for the tile's own rhythm.
+                val arrived = newMessageSlot(stack.cycling, shownUntil)
+                if (arrived == null) {
+                    delay(faceStartDelayMillis(tileId))
+                } else {
+                    slot = arrived.first
+                    shownUntil = arrived.second
+                    delay(faceDwellMillis(tileId))
+                }
                 while (true) {
                     slot = nextFaceSlot(slot, faceCount)
                     delay(faceDwellMillis(tileId))
@@ -206,7 +220,7 @@ internal fun LiveFaceContent(
         is CalendarFace -> CalendarFaceContent(face, size, inFrame)
         is DeviceFace -> DeviceFaceContent(face, inFrame)
         is ScreenTimeFace -> ScreenTimeFaceContent(face.minutes, inFrame)
-        is MediaFace -> MediaFaceContent(face, Modifier.fillMaxSize())
+        is MediaFace -> MediaFaceContent(face, (tile.tile.kind as? TileKind.App)?.app, frame, Modifier.fillMaxSize())
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }
 }

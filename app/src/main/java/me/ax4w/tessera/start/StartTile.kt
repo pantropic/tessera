@@ -264,12 +264,12 @@ internal fun StartTile(
         label = "faceFrame",
     )
     val controls = faces.firstNotNullOfOrNull { (it as? MediaFace)?.controls }
-    val mediaCommands = remember(controls, tile.tile, grid, geometry) {
-        if (controls == null) emptyList() else mediaCommands(faceRoom(tile.tile, grid, geometry.faceFrame))
+    val mediaRows = remember(controls, tile.tile, grid, geometry) {
+        if (controls == null) emptyList() else mediaButtonRows(faceRoom(tile.tile, grid, geometry.faceFrame), controls)
     }
     val mediaActions = controls?.let { player ->
-        mediaCommands.map { command ->
-            accessibilityAction(stringResource(command.labelRes(player.playing))) { actions.onMedia(player, command) }
+        mediaRows.flatten().map { command ->
+            accessibilityAction(command.label(player.playing)) { actions.onMedia(player, command) }
         }
     }.orEmpty()
     // The gesture detector is installed once; these keep its callbacks pointing at current values.
@@ -366,8 +366,8 @@ internal fun StartTile(
                         modifier = Modifier.clearAndSetSemantics {},
                         bottomReserve = if (app != null) StartDimens.ShortcutReserve else 0.dp,
                     )
-                    if (controls != null && mediaCommands.isNotEmpty() && emphasis == TileEmphasis.Normal) {
-                        MediaButtonRow(mediaCommands, controls.playing, { faceFrame.value }, { actions.onMedia(controls, it) })
+                    if (controls != null && mediaRows.isNotEmpty() && emphasis == TileEmphasis.Normal) {
+                        MediaButtonRows(mediaRows, controls, { faceFrame.value }, { actions.onMedia(controls, it) })
                     } else if (app != null) {
                         TileShortcutRow(
                             app = app,

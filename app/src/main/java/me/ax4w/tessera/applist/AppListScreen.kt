@@ -440,5 +440,5 @@ private fun isImeVisible(): Boolean = WindowInsets.ime.getBottom(LocalDensity.cu
 
 /** Starts the system uninstall dialog for [entry] from this (Activity) context, if possible. */
 private fun Context.startUninstall(viewModel: AppListViewModel, entry: AppEntry) {
-    viewModel.prepareUninstall(entry.key)?.let(::startActivity)
+    viewModel.prepareUninstall(entry.key)?.let { startActivitySafely(it) }
 }

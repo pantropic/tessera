@@ -8,7 +8,7 @@
     <string name="notification_pictures">Pictures from notifications</string>
     <string name="notification_pictures_summary">Show the picture an app sends, like a news photo</string>
     <string name="media_buttons">Music buttons</string>
-    <string name="media_buttons_summary">Play, pause and skip on the cover. A paused cover stays while the home screen is open</string>
+    <string name="media_buttons_summary">Play, skip, cast and the app’s own buttons. A paused player stays while the home screen is open</string>
     <string name="live_calendar">Calendar</string>
     <string name="live_calendar_summary">Date and next event on your calendar app’s tile</string>
     <string name="live_progress">Live progress</string>
@@ -34,6 +34,9 @@
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="media_next">Next</string>
+    <string name="media_rewind">Rewind</string>
+    <string name="media_fast_forward">Fast forward</string>
+    <string name="media_output">Choose speaker or cast</string>
     <string name="calendar_untitled">Untitled event</string>
     <string name="tile_color_action">Tile color</string>
     <string name="tile_color_automatic">Same as other tiles</string>
