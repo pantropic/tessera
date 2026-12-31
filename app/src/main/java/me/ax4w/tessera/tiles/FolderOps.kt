@@ -67,7 +67,7 @@ private fun Tile.asFolderApp(gridIndex: Int): FolderApp? {
         kind = folderable,
         size = if (size in CHILD_SIZES) size else TileSize.Medium,
         photoSlideshow = photoSlideshow,
-        origin = GridOrigin(gridIndex, size, shape),
+        origin = GridOrigin(gridIndex, size, shape, span),
         clockFace = clockFace,
         color = color,
     )
@@ -80,7 +80,7 @@ private fun Tile.asFolderApp(gridIndex: Int): FolderApp? {
  */
 private fun FolderApp.toGridTile(folderTileId: String): Tile =
     toTile(folderTileId).let { tile ->
-        origin?.let { tile.copy(size = it.size, shape = it.shape) } ?: tile
+        origin?.let { tile.copy(size = it.size, shape = it.shape, span = it.span) } ?: tile
     }
 
 /** The next size of a folder child: small and medium swap, as bigger sizes do not exist in folders. */
@@ -183,7 +183,7 @@ fun List<Tile>.withTileTurnedIntoFolder(tileId: String, name: String): List<Tile
     val tile = getOrNull(index) ?: return this
     val child = tile.asFolderApp(index) ?: return this
     val folder = TileKind.Folder(folderId = tileId, name = name, apps = listOf(child))
-    return withTileUpdated(tileId) { Tile(tileId, folder, tile.size, tile.shape, startCell = tile.startCell) }
+    return withTileUpdated(tileId) { Tile(tileId, folder, tile.size, tile.shape, startCell = tile.startCell, span = tile.span) }
 }
 
 /**

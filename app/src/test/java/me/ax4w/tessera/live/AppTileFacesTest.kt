@@ -93,6 +93,13 @@ class AppTileFacesTest {
     }
 
     @Test
+    fun aSessionWithoutCoverOrTitleLeavesTheTileAlone() = runTest {
+        val nameless = player().copy(artwork = null, title = " ")
+        val source = MediaLiveSource(flowOf(mapOf(chatPackage to nameless)), settings())
+        assertEquals(emptyList<TileFace>(), source.faces(chat).first())
+    }
+
+    @Test
     fun theMediaSourceGivesTheCoverOnlyWhilePlayingAndEnabled() = runTest {
         val playing = flowOf(mapOf(chatPackage to player()))
         assertEquals(listOf<TileFace>(face()), MediaLiveSource(playing, settings()).faces(chat).first())

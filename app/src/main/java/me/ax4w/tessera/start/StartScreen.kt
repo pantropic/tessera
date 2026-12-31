@@ -607,9 +607,7 @@ private fun WidgetRequestsEffect(viewModel: StartViewModel) {
                 is WidgetRequest.AskBind -> bindLauncher.launch(request.intent)
                 is WidgetRequest.Configure -> {
                     val activity = context.findActivity()
-                    if (activity != null) {
-                        widgetHost.startConfiguration(activity, request.appWidgetId)
-                    } else {
+                    if (activity == null || !widgetHost.startConfiguration(activity, request.appWidgetId)) {
                         widgetHost.onConfigureResult(Activity.RESULT_CANCELED)
                     }
                 }

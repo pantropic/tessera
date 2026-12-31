@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +57,7 @@ data class DrawerGrid(val columns: Int, val iconSizeDp: Int, val labels: Boolean
 @Composable
 internal fun AppGrid(
     state: AppListUiState,
+    gridState: LazyGridState,
     grid: DrawerGrid,
     actions: EntryRowActions,
     contentPadding: PaddingValues,
@@ -71,8 +71,10 @@ internal fun AppGrid(
             state.sections.flatMap { it.items }.sortedBy { it is ListEntry.OwnTile }
         }
     }
-    val gridState = rememberLazyGridState()
-    LaunchedEffect(state.query) { gridState.scrollToItem(0) }
+    if (state.isSearching && entries.isEmpty() && onSearchWeb == null) {
+        NoResults(contentPadding, modifier)
+        return
+    }
     BoxWithConstraints(modifier) {
         // Big icons shrink to what a column can hold.
         val fitted = grid.copy(iconSizeDp = minOf(grid.iconSizeDp, (maxWidth / grid.columns - 8.dp).value.toInt()))

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -59,6 +60,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import me.ax4w.tessera.R
 import me.ax4w.tessera.apps.AppEntry
@@ -143,6 +145,9 @@ fun AppListScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    // Scrolling a list that isn't laid out would suspend.
+    val scrollToTop: suspend () -> Unit = { if (grid != null) gridState.scrollToItem(0) else listState.scrollToItem(0) }
     var overlayOpen by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     val snackbar = remember { SnackbarHostState() }
@@ -180,7 +185,7 @@ fun AppListScreen(
         viewModel.stopRename()
         overlayOpen = false
         dismissKeyboard(focusManager, keyboard)
-        listState.scrollToItem(0)
+        scrollToTop()
     }
     LaunchedEffect(isVisible) {
         if (!isVisible) {
@@ -226,12 +231,12 @@ fun AppListScreen(
     LaunchedEffect(focusSearch) {
         if (focusSearch) openSearch()
     }
-    LaunchedEffect(state.query) { listState.scrollToItem(0) }
+    LaunchedEffect(state.query) { scrollToTop() }
     // Only the user's drags count, so the card's own scroll into view doesn't close it and the
     // scroll to top on a new query (a programmatic scroll) doesn't hide the keyboard. Dragging
     // the list also drops focus and hides the keyboard; the typed query is kept.
-    LaunchedEffect(listState) {
-        listState.interactionSource.interactions.collect {
+    LaunchedEffect(listState, gridState) {
+        merge(listState.interactionSource.interactions, gridState.interactionSource.interactions).collect {
             if (it is DragInteraction.Start) {
                 viewModel.collapse()
                 dismissKeyboard(focusManager, keyboard)
@@ -293,15 +298,18 @@ fun AppListScreen(
                     val navigationInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
                     val navigationClearance = navigationInsets.calculateBottomPadding()
                     val bottomClearance = SELECTION_BOTTOM_CLEARANCE + if (searchAtBottom) 0.dp else navigationClearance
+                    // Pulling down at the top opens search.
+                    val pullable = Modifier.pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch)
                     Row(Modifier.weight(1f)) {
                         if (grid != null) {
                             AppGrid(
                                 state = listed,
+                                gridState = gridState,
                                 grid = grid,
                                 actions = actions,
                                 onSearchWeb = searchWeb.takeIf { webSearch },
                                 contentPadding = PaddingValues(bottom = bottomClearance),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).then(pullable),
                             )
                         } else {
                             AppListContent(
@@ -315,8 +323,7 @@ fun AppListScreen(
                                 onSearchWeb = searchWeb.takeIf { webSearch },
                                 contentPadding = PaddingValues(bottom = bottomClearance),
                                 headerBand = if (blurBehind) Color.Transparent else surfaceColor,
-                                // Pulling down at the top of the list opens search, like the search field just above.
-                                modifier = Modifier.weight(1f).pullToSearch(openSearchByPull, bounce = pullBounce, stretch = pullStretch),
+                                modifier = Modifier.weight(1f).then(pullable),
                             )
                         }
                         AnimatedVisibility(
@@ -325,7 +332,7 @@ fun AppListScreen(
                             enter = fadeIn() + expandHorizontally(clip = false),
                             exit = fadeOut() + shrinkHorizontally(clip = false),
                         ) {
-                            val sliderSections = remember(state.availableSections) { sliderSections(state.availableSections) }
+                            val sliderSections = remember(listed.availableSections) { sliderSections(listed.availableSections) }
                             val currentSection by remember(listed.sections) {
                                 derivedStateOf { sectionAtIndex(listed.sections, listState.firstVisibleItemIndex) }
                             }
@@ -375,7 +382,7 @@ fun AppListScreen(
                 )
                 JumpGrid(
                     visible = overlayOpen,
-                    availableSections = state.availableSections,
+                    availableSections = listed.availableSections,
                     onSection = { id ->
                         overlayOpen = false
                         headerIndexOf(listed.sections, id)?.let { scope.launch { listState.scrollToItem(it) } }
@@ -422,12 +429,10 @@ private fun AppListUiState.withoutApps(apps: Set<AppKey>): AppListUiState =
     if (apps.isEmpty()) {
         this
     } else {
-        copy(
-            sections = sections.map { section ->
-                section.copy(items = section.items.filterNot { it is ListEntry.App && it.app.key in apps })
-            }
-                .filter { it.items.isNotEmpty() },
-        )
+        val left = sections
+            .map { section -> section.copy(items = section.items.filterNot { it is ListEntry.App && it.app.key in apps }) }
+            .filter { it.items.isNotEmpty() }
+        copy(sections = left, availableSections = left.mapTo(HashSet()) { it.id })
     }
 
 /** This state with folders left nameless, so the list names none. */

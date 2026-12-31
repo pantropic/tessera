@@ -263,7 +263,7 @@ private fun placeStartTileAt(
         result += swap
         return result.withoutEmptyRows()
     }
-    val traded = lone?.takeIf { it.tile.size == moved.tile.size }?.let { tradePlaces(stationary, current, moved, it) }
+    val traded = lone?.takeIf { it.hasFootprintOf(moved) }?.let { tradePlaces(stationary, current, moved, it) }
     if (traded != null) return traded.withoutEmptyRows()
     val aside = sidestep(blocked, current, moved)
     if (aside != null) return (stationary + moved + aside).withoutEmptyRows()
@@ -281,7 +281,7 @@ private fun placeStartTileAt(
  */
 private fun sidestep(blocked: List<TilePlacement>, current: TilePlacement, moved: TilePlacement): List<TilePlacement>? {
     val distance = current.column - moved.column
-    val isMove = moved.tile.size == current.tile.size && moved.row == current.row && distance != 0
+    val isMove = moved.hasFootprintOf(current) && moved.row == current.row && distance != 0
     if (!isMove || blocked.isEmpty()) return null
     if (blocked.any { it.column < moved.column || it.endColumn > moved.endColumn || !it.isInRowsOf(moved) }) return null
     val shift = max(abs(distance), current.columnSpan)
@@ -426,6 +426,9 @@ internal fun List<Tile>.withoutStartCells(): List<Tile> =
 
 /** The furthest start column that still fits the tile's width. */
 private fun lastColumn(tile: Tile, columns: Int): Int = (columns - tile.columnsFor(columns)).coerceAtLeast(0)
+
+/** Whether this tile covers as many columns and rows as [other]; freely sized tiles can differ within one [TileSize]. */
+private fun TilePlacement.hasFootprintOf(other: TilePlacement): Boolean = columnSpan == other.columnSpan && rowSpan == other.rowSpan
 
 /** Whether two tiles share any cells. */
 private fun TilePlacement.overlaps(other: TilePlacement): Boolean =

@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import me.ax4w.tessera.R
@@ -72,6 +73,9 @@ internal fun mediaButtonRows(room: Size, controls: MediaControls): List<List<Med
     val above = if (room.height >= TWO_ROW_ROOM) extras.drop(beside.size).take(fitting) else emptyList()
     return listOf(above, row).filter { it.isNotEmpty() }
 }
+
+/** The height [rows] of buttons take from the bottom of a face, with a gap above them. */
+internal fun mediaButtonsReserve(rows: Int): Dp = (rows * (BUTTON_SIDE + BUTTON_GAP)).dp
 
 /** The room in dp for [tile]'s face on a [grid] with a shape framing it as [frame]. */
 internal fun faceRoom(tile: Tile, grid: GridDp, frame: TileFaceFrame): Size {

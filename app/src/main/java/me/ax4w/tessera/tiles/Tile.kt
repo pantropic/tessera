@@ -87,12 +87,14 @@ data class WidgetProvider(
  *   the list when it comes back.
  * @property size the tile's size on the grid (children themselves are only small or medium).
  * @property shape the tile's shape choice, see [Tile.shape].
+ * @property span the tile's freely chosen footprint, see [Tile.span].
  */
 @Serializable
 data class GridOrigin(
     val index: Int,
     val size: TileSize = TileSize.Medium,
     val shape: TileShape? = null,
+    val span: TileSpan? = null,
 )
 
 /**

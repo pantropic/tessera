@@ -355,6 +355,7 @@ internal fun StartTile(
                 ) {
                     // The tile's own semantics describe it; its visible text must not be read twice.
                     val app = (tile.tile.kind as? TileKind.App)?.app?.takeIf { shortcuts.isNotEmpty() }
+                    val showsMediaButtons = controls != null && mediaRows.isNotEmpty() && emphasis == TileEmphasis.Normal
                     TileContent(
                         tile = tile,
                         showLabel = showLabel,
@@ -364,9 +365,13 @@ internal fun StartTile(
                         frame = { faceFrame.value },
                         onFaceChanging = { faceChanging = it },
                         modifier = Modifier.clearAndSetSemantics {},
-                        bottomReserve = if (app != null) StartDimens.ShortcutReserve else 0.dp,
+                        bottomReserve = when {
+                            showsMediaButtons -> mediaButtonsReserve(mediaRows.size)
+                            app != null -> StartDimens.ShortcutReserve
+                            else -> 0.dp
+                        },
                     )
-                    if (controls != null && mediaRows.isNotEmpty() && emphasis == TileEmphasis.Normal) {
+                    if (controls != null && showsMediaButtons) {
                         MediaButtonRows(mediaRows, controls, { faceFrame.value }, { actions.onMedia(controls, it) })
                     } else if (app != null) {
                         TileShortcutRow(

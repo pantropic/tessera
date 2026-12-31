@@ -1,0 +1,6 @@
+- Playing tiles: the title no longer lies under the buttons
+- Freely sized tiles keep their size in folders and move correctly
+- App grid: pull down to search, back to the top on home
+- No empty widget slot left behind on home
+- More settings found by search
+- Widget crash fixes

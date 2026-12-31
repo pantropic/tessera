@@ -71,6 +71,7 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         dependsOn: List<SettingsDependency> = emptyList(),
     ) = SettingsEntry(SettingsPage.Main, title, summary, keywords, dependsOn)
 
+    val searchOn = needs(SettingsPage.StartButtons, R.string.settings_home_search) { it.homeSearch != HomeSearch.Off }
     on(
         SettingsPage.Colors,
         setting(R.string.settings_theme, keywords = R.string.settings_keywords_theme),
@@ -80,11 +81,22 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
             keywords = R.string.settings_keywords_color_theme,
             dependsOn = needs(SettingsPage.Colors, R.string.color_wallpaper_colors) { !it.useWallpaperColors },
         ),
-        setting(R.string.settings_tile_color, keywords = R.string.settings_keywords_tile_color),
-        setting(R.string.settings_solid_colors, R.string.settings_solid_colors_summary),
+        setting(R.string.settings_color_source, R.string.settings_color_source_summary, R.string.settings_keywords_tile_color),
         setting(
-            R.string.settings_search_bar_style,
-            dependsOn = needs(SettingsPage.StartButtons, R.string.settings_home_search) { it.homeSearch != HomeSearch.Off },
+            R.string.settings_custom_colors,
+            dependsOn = needs(SettingsPage.Colors, R.string.settings_color_source) { it.tileColorSource == TileColorSource.Custom },
+        ),
+        setting(
+            R.string.settings_tile_color,
+            keywords = R.string.settings_keywords_tile_color,
+            dependsOn = needs(SettingsPage.Colors, R.string.settings_color_source) { it.tileColorSource == TileColorSource.Theme },
+        ),
+        setting(R.string.settings_solid_colors, R.string.settings_solid_colors_summary),
+        setting(R.string.settings_search_bar_style, dependsOn = searchOn),
+        setting(
+            R.string.settings_search_bar_own_color,
+            dependsOn = searchOn +
+                needs(SettingsPage.Colors, R.string.settings_search_bar_style) { it.searchBarStyle != SearchBarStyle.Frosted },
         ),
     )
     val drawerOn = needs(SettingsPage.AppList, R.string.settings_drawer_grid) { it.appDrawerGrid }
@@ -185,7 +197,13 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         SettingsPage.AppList,
         setting(R.string.settings_search_on_open, R.string.settings_search_on_open_summary),
         setting(R.string.settings_web_search, R.string.settings_web_search_summary, R.string.settings_keywords_web_search),
-        setting(R.string.settings_letter_slider, R.string.settings_letter_slider_summary, R.string.settings_keywords_letter_slider),
+        setting(
+            R.string.settings_letter_slider,
+            R.string.settings_letter_slider_summary,
+            R.string.settings_keywords_letter_slider,
+            needs(SettingsPage.AppList, R.string.settings_drawer_grid) { !it.appDrawerGrid },
+        ),
+        setting(R.string.drawer_folder_new, R.string.drawer_folders_summary),
         setting(R.string.settings_app_list_blur, R.string.settings_app_list_blur_summary),
         setting(R.string.settings_hidden_apps, keywords = R.string.settings_keywords_hidden_apps),
     )
@@ -243,6 +261,11 @@ internal val SETTINGS_INDEX: List<SettingsEntry> = buildList {
         setting(R.string.experimental_close_into_tiles, R.string.experimental_close_into_tiles_summary),
         setting(R.string.live_progress, R.string.live_progress_summary),
         setting(R.string.people_tiles, R.string.people_tiles_summary),
+        setting(
+            R.string.people_add,
+            R.string.people_add_summary,
+            dependsOn = needs(SettingsPage.Experimental, R.string.people_tiles) { it.peopleTiles },
+        ),
         setting(R.string.device_stats, R.string.device_stats_summary),
         setting(R.string.screen_time, R.string.screen_time_summary),
     )

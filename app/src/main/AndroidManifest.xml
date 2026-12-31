@@ -72,6 +72,8 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="time/epoch" />
         </intent>
+        <!-- The sound output chooser. -->
+        <package android:name="com.android.systemui" />
         <!-- Icon packs: the actions other launchers' packs declare, so they can be listed. -->
         <intent>
             <action android:name="org.adw.launcher.THEMES" />

@@ -22,9 +22,9 @@ const val MAX_NOTIFICATION_FACES = 3
  * - [NotificationDisplay.Previews]: up to [MAX_NOTIFICATION_FACES] newest notifications as faces
  *   (none on small tiles, which are too small to read them), then the count badge.
  * - [NotificationDisplay.CountOnly]: the count badge alone.
- * With [lists], tiles with the room show several messages at once instead of one after another.
- *
  * - [NotificationDisplay.Off], or no notifications: nothing.
+ *
+ * With [lists], tiles with the room show several messages at once instead of one after another.
  */
 fun notificationFaces(
     notifications: AppNotifications?,

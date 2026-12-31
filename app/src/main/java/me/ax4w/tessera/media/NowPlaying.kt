@@ -89,7 +89,8 @@ fun mediaControls(packageName: String, playing: Boolean, actions: Long, custom: 
         canNext = actions == 0L || allows(PlaybackState.ACTION_SKIP_TO_NEXT),
         canRewind = allows(PlaybackState.ACTION_REWIND),
         canFastForward = allows(PlaybackState.ACTION_FAST_FORWARD),
-        custom = custom,
+        // Some apps list an action twice.
+        custom = custom.distinctBy { it.action },
     )
 }
 

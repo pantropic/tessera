@@ -31,6 +31,34 @@ class TileSpanTest {
     }
 
     @Test
+    fun `a trade of places never leaves the grid`() {
+        // Both tiles have the content of a medium one, but the wide one doesn't fit in the narrow one's place.
+        val narrow = tile("narrow", 2, 2).copy(startCell = TileCell(4, 0))
+        val wide = tile("wide", 3, 2).copy(startCell = TileCell(0, 0))
+        val placed = moveStartTile(placeStartTiles(listOf(wide, narrow)), "narrow", TileCell(1, 0))
+        assert(placed.all { it.endColumn <= START_GRID_COLUMNS }) { placed }
+    }
+
+    @Test
+    fun `growing a tile at the edge moves the ones in its way down`() {
+        val grown = tile("a", 2, 2).copy(startCell = TileCell(4, 0))
+        val other = tile("b", 2, 2).copy(startCell = TileCell(2, 0))
+        val tiles = listOf(other, grown)
+        val resized = tiles.withStartTileResized("a", TileSize.Medium, setOf("a", "b"), span = TileSpan(3, 2))
+        assertEquals(TileCell(3, 0), resized.single { it.id == "a" }.startCell)
+        assertEquals(TileCell(2, 2), resized.single { it.id == "b" }.startCell)
+    }
+
+    @Test
+    fun `a free size survives a folder`() {
+        val tiles = listOf(tile("x"), tile("a").copy(span = TileSpan(3, 2)))
+        val folder = tiles.withTileTurnedIntoFolder("a", "F")
+        assertEquals(TileSpan(3, 2), folder.last().span)
+        val child = folder.last().folderChildTiles().single()
+        assertEquals(TileSpan(3, 2), folder.withFolderChildRemoved(child.id).last().span)
+    }
+
+    @Test
     fun `every free size has a shape it allows`() {
         for (columns in 1..6) {
             for (rows in 1..MAX_SPAN_ROWS) {

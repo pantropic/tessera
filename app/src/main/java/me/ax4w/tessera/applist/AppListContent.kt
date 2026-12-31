@@ -75,14 +75,7 @@ fun AppListContent(
 
     val webSearchRow = onSearchWeb.takeIf { state.isSearching && !state.isSelecting }
     if (state.isSearching && state.results.isEmpty() && webSearchRow == null) {
-        Box(modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
-            Text(
-                text = stringResource(R.string.applist_no_results),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(32.dp),
-            )
-        }
+        NoResults(contentPadding, modifier)
         return
     }
     LazyColumn(
@@ -101,5 +94,18 @@ fun AppListContent(
                 entryRows(section.items)
             }
         }
+    }
+}
+
+/** What the app list shows for a search that finds nothing. */
+@Composable
+internal fun NoResults(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
+        Text(
+            text = stringResource(R.string.applist_no_results),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(32.dp),
+        )
     }
 }

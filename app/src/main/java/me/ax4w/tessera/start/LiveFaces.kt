@@ -189,7 +189,7 @@ internal fun Modifier.faceBounds(
  * @param tile the tile whose size and shape determine the face layout.
  * @param frame the shape's current [TileFaceFrame].
  * @param photoCursor the tile's slideshow position, for a [PhotoFace].
- * @param bottomReserve height text faces leave free at the bottom, for the tile's shortcut buttons.
+ * @param bottomReserve height text faces leave free at the bottom, for the tile's shortcut or media buttons.
  */
 @Composable
 internal fun LiveFaceContent(
@@ -220,7 +220,7 @@ internal fun LiveFaceContent(
         is CalendarFace -> CalendarFaceContent(face, size, inFrame)
         is DeviceFace -> DeviceFaceContent(face, inFrame)
         is ScreenTimeFace -> ScreenTimeFaceContent(face.minutes, inFrame)
-        is MediaFace -> MediaFaceContent(face, (tile.tile.kind as? TileKind.App)?.app, frame, Modifier.fillMaxSize())
+        is MediaFace -> MediaFaceContent(face, (tile.tile.kind as? TileKind.App)?.app, frame, Modifier.fillMaxSize(), bottomReserve)
         is NotificationBadge -> Unit // Drawn on the front face by TileContent, never as a face of its own.
     }
 }

@@ -138,8 +138,8 @@ class PinRequestActivity : ComponentActivity() {
                 val widget = handler.addWidget(request)
                 if (widget != null && handler.needsConfiguration(widget)) {
                     configuring = widget
-                    handler.configure(this@PinRequestActivity, widget)
-                    return@launch
+                    if (handler.configure(this@PinRequestActivity, widget)) return@launch
+                    handler.onConfigured(widget, RESULT_CANCELED)
                 }
             }
             finish()

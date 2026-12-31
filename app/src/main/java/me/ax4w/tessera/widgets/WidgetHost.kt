@@ -6,11 +6,15 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.DeadObjectException
+import android.os.TransactionTooLargeException
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -91,8 +95,18 @@ class WidgetHost(private val context: Context) {
     /** Result codes of widget configuration screens, in the order they finish. */
     val configureResults: SharedFlow<Int> = _configureResults
 
-    /** Starts delivering widget updates to the views; call while the launcher is visible. */
-    fun startListening() = host.startListening()
+    /**
+     * Starts delivering widget updates to the views; call while the launcher is visible. Updates too big for one
+     * transaction are skipped instead of crashing.
+     */
+    fun startListening() {
+        try {
+            host.startListening()
+        } catch (e: RuntimeException) {
+            if (e.cause !is TransactionTooLargeException && e.cause !is DeadObjectException) throw e
+            Log.w(TAG, "Could not read all widget updates", e)
+        }
+    }
 
     /** Stops delivering updates; call when the launcher is no longer visible. */
     fun stopListening() = host.stopListening()
@@ -138,9 +152,21 @@ class WidgetHost(private val context: Context) {
         return (info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
     }
 
-    /** Opens the widget's configuration screen; the outcome arrives through [configureResults]. */
-    fun startConfiguration(activity: Activity, appWidgetId: Int) {
-        host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, REQUEST_CONFIGURE, null)
+    /**
+     * Opens the widget's configuration screen; the outcome arrives in [activity]'s `onActivityResult`.
+     *
+     * @return false if the screen can't be opened; no result follows then.
+     */
+    fun startConfiguration(activity: Activity, appWidgetId: Int): Boolean {
+        try {
+            host.startAppWidgetConfigureActivityForResult(activity, appWidgetId, 0, REQUEST_CONFIGURE, null)
+            return true
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No configuration screen for widget $appWidgetId", e)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Configuration screen of widget $appWidgetId is off limits", e)
+        }
+        return false
     }
 
     /** Called by the activity with the result of the configuration screen. */
@@ -234,5 +260,7 @@ class WidgetHost(private val context: Context) {
         const val REQUEST_CONFIGURE = 0x7E56
 
         private const val ICON_PX = 96
+
+        private const val TAG = "WidgetHost"
     }
 }

@@ -40,6 +40,12 @@ class MediaButtonsTest {
     }
 
     @Test
+    fun aButtonTheAppListsTwiceShowsOnce() {
+        val twice = listOf(shuffle, shuffle.copy(icon = 2))
+        assertEquals(listOf(shuffle), mediaControls("music", playing = true, actions = 0, custom = twice).custom)
+    }
+
+    @Test
     fun aPlayerThatCannotSkipWindsInstead() {
         val podcast = mediaControls(
             "podcast",

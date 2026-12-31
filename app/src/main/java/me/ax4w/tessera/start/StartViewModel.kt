@@ -307,9 +307,15 @@ class StartViewModel(
         if (edit.value.selectedTileId == id) exitEditMode() else select(id)
     }
 
-    /** Leaves edit mode, dropping any drag in progress without moving the tile. */
+    /**
+     * Leaves edit mode, dropping any drag in progress without moving the tile. Also removes a slot the home menu
+     * added that is still waiting for a widget.
+     */
     fun exitEditMode() {
+        val unused = slotFromMenu
+        slotFromMenu = null
         edit.value = EditState()
+        unused?.let(::unpin)
     }
 
     /**

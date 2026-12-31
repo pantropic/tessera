@@ -107,7 +107,7 @@ internal fun tileDescription(tile: StartTileUi, faces: List<TileFace>): String {
  * @param frame where the tile's shape lets the face draw; read during layout so a morphing shape
  *   moves the face without recomposing it.
  * @param onFaceChanging told whether the tile's face is changing (see [CyclingFaces]).
- * @param bottomReserve height the face leaves free at its bottom, for the tile's shortcut buttons;
+ * @param bottomReserve height the face leaves free at its bottom, for the tile's shortcut or media buttons;
  *   photos and covers still fill the whole tile.
  */
 @Composable

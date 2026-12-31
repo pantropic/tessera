@@ -96,8 +96,11 @@ class PinRequestHandler(
     /** Whether [widget] has a configuration screen that should run before it is shown. */
     fun needsConfiguration(widget: PinnedWidget): Boolean = widgetHost.needsConfiguration(widget.appWidgetId)
 
-    /** Opens the configuration screen of [widget]; the result arrives in [activity]'s `onActivityResult`. */
-    fun configure(activity: Activity, widget: PinnedWidget) = widgetHost.startConfiguration(activity, widget.appWidgetId)
+    /**
+     * Opens the configuration screen of [widget]; the result arrives in [activity]'s `onActivityResult`. Returns
+     * false if it can't be opened.
+     */
+    fun configure(activity: Activity, widget: PinnedWidget): Boolean = widgetHost.startConfiguration(activity, widget.appWidgetId)
 
     /**
      * The configuration screen of [widget] ended with [resultCode]. A cancelled screen discards the
