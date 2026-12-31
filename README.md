@@ -14,33 +14,31 @@ Android's own design.
 
 <p align="center"><a href="assets/tessera-keynote.mp4">Watch the 27-second tour (video)</a></p>
 
-## In active development
+## About this version
 
-Tessera is young and changes quickly. A new version comes out most Sundays, and features, settings and
-the way things look or behave can still change between them. Your start screen and settings carry over
-when you update. For extra safety, save a backup now and then under **Settings → Backup**.
+This is AK's fork of [Tessera](https://gitlab.com/tessera-foss/tessera) by ax4w, with its own releases and signing
+key. It can't update an installed copy of the original: back up under **Settings → Backup**, uninstall it, then
+install this one.
 
-Merge requests are welcome, into the branch `dev`. They are merged Monday to Friday; the weekend is for
-testing before the Sunday release.
-
-## Testers wanted
-
-Tessera is built and tested on a Pixel and the Android emulator. If you have another phone (Samsung,
-Xiaomi, OnePlus, Motorola, Nothing, a foldable, or a system without Google like GrapheneOS), please try
-it and tell us how it goes: what works, what looks or feels off, and whether the features under
-**Settings → Experimental** work on your phone. [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new)
-with your phone's model and Android version.
+It changes often and is not tested on many phones. If something looks or works wrong,
+[open an issue](https://github.com/pantropic/tessera/issues/new) with your phone's model and Android version.
 
 ## Features
 
 - **Live tiles:** notification previews and counts, the cover of what's playing on your music
   app's tile, a photo slideshow on your gallery's tile, the time (and next alarm) on your clock's
   tile, and a weather tile
+- **Playing tiles:** with **Music buttons** on, play, skip, rewind, cast and the app's own buttons (shuffle, like)
+  sit on the tile of whatever is playing
+- **More on tiles** (optional): sender photos, several messages on big tiles, pictures from notifications and your
+  next calendar event. Experimental: live progress, people tiles, battery and storage, and screen time
 - **Weather screen:** tap the weather tile for the next 24 hours and 7 days, what it feels like,
   the chance of rain, wind, humidity, UV, sunrise and sunset; pull to refresh
 - **Your layout:** four tile sizes, two to four medium tiles per row, Material You shapes (squircle, circle, flower, cookie and more;
   new tiles get a random one), and Android widgets right between the tiles. Tiles
-  move up to fill empty spots, or stay where you drop them if you prefer gaps
+  move up to fill empty spots, or stay where you drop them if you prefer gaps. Drag a tile's handles to resize
+  it, or choose its width and height freely
+- **Floating search** (optional): a search bar or a round button at the bottom of the home screen
 - **Shortcuts on large tiles:** a large app tile shows the app's shortcuts (new message, recent
   contacts…) as buttons; choose them per tile
 - **Folders:** a folder is a tile that opens in place on the start screen and adds up the
@@ -49,19 +47,19 @@ with your phone's model and Android version.
   colors. Pick a different icon from your packs for any single app or web app
 - **A–Z app list** with search, a letter slider along the edge, letter jump and app shortcuts. Pull
   the list down at the top to start typing. Give any app a name of your own; it shows in the list
-  and on its tiles.
+  and on its tiles. It can have folders of its own, or show as a grid of icons with your column count and size.
 - **Color themes** (optional): turn off wallpaper colors to give Tessera a Gruvbox, Catppuccin,
   Rosé Pine, Tokyo Night, Everforest, Nord, Solarized or black-and-white Monochrome look, or make your own. They recolor Tessera
   only; Android doesn't let apps change the system's colors.
-- **Tiles in your style** (optional): give every tile the same color instead of a mix, or make them
-  see-through glass over your wallpaper
+- **Tiles in your style** (optional): color tiles with the theme, your own colors or each app's color,
+  give one tile its own color, or make them see-through glass or solid
 - **Colors from music** (optional): while something plays, Tessera takes on the colors of its cover
 - **Music wallpaper** (experimental, Android 14 and newer): a wallpaper with your own picture that
   turns into the blurred cover of what's playing, on the lock screen, the home screen or both
 - **Expressive motion** (on by default): springy, bouncy animations for live tiles, folders, pull to
   search and tiles coming back home, with one bounciness slider and a switch for each effect
-- **Private:** no Google Play services, no tracking. Only weather requests leave your phone. If you
-  use your current location, Android also looks up the name of the town, on many phones through Google;
+- **Private:** no Google Play services, no tracking. Only weather requests leave your phone, plus loading a cover
+  when the playing app gives just a web address for it. If you use your current location, Android also looks up the name of the town, on many phones through Google;
   pick a city by hand to avoid that.
 
 <p align="center">
@@ -75,8 +73,9 @@ with your phone's model and Android version.
 - **Pin an app:** swipe left to the app list, long-press the app, then tap **Pin**.
 - **Search:** swipe left to the app list and type. When the list is at the top, pull it down to open
   the keyboard.
-- **Edit the start screen:** long-press any tile. Drag tiles to move them, and use the bar
-  beside it to resize the selected tile, change its shape or color, or unpin it. For an app, its **⋮** button
+- **Home menu:** hold an empty spot on the start screen to change the wallpaper, add widgets or open the settings.
+- **Edit the start screen:** long-press any tile. Drag tiles to move them, drag the handles to resize them, and use
+  the bar beside the tile to resize the selected tile, change its shape or color, or unpin it. For an app, its **⋮** button
   renames the app or adds it to a folder. Tap **Back** when you're done.
 - **Make a folder:** in the app list, tap the round button at the bottom right. Tick the apps you
   want, then tap **New folder** and give it a name. **Add to folder** puts the apps into a folder
@@ -101,6 +100,7 @@ Tessera needs Android 12 or newer. Google Play services are not required.
 
 - **Obtainium:** tap the badge on your phone, or add `https://gitlab.com/pantropic/tessera` as a
   source. It installs and updates from the GitLab releases.
+- **APK:** download it from the [GitHub releases](https://github.com/pantropic/tessera/releases/latest).
 
 When the app is installed from a file, Android may mark notification access as a restricted
 setting. Tessera shows you how to allow it.
@@ -111,12 +111,12 @@ Every permission is optional. A tile that's missing its permission says so and l
 
 | Permission | Used for |
 | --- | --- |
-| Notification access | Notification counts and previews on tiles, and the cover of what's playing |
+| Notification access | Notification counts and previews on tiles, the cover of what's playing and music buttons |
 | Photos | The slideshow on your gallery's tile. You can allow just selected photos. |
 | Approximate location | Local weather. You can pick a city by hand instead. |
 | Calendar | The next event on your calendar app's tile |
 | Usage access | Screen time on tiles (experimental) |
-| Internet | Fetching the weather. Nothing else is sent anywhere. |
+| Internet | Fetching the weather, and covers that are only given as a web address. |
 
 ## Building
 
@@ -137,7 +137,7 @@ checks the formatting and `./gradlew spotlessApply` fixes most of it.
 
 ## About this project
 
-Found a bug? [Open an issue](https://gitlab.com/tessera-foss/tessera/-/issues/new). The people who contributed are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+Found a bug? [Open an issue](https://github.com/pantropic/tessera/issues/new). The people who contributed are in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## License
 
